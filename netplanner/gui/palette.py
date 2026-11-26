@@ -36,6 +36,17 @@ PALETTE_DEVICE_TYPES = [
     DeviceType.OTHER,
 ]
 
+PALETTE_SECURITY_TYPES = [
+    DeviceType.ACCESS_CONTROL_PANEL,
+    DeviceType.CARD_READER,
+    DeviceType.KEYPAD,
+    DeviceType.REX_SENSOR,
+    DeviceType.DOOR_CONTACT,
+    DeviceType.SECURITY_CAMERA,
+    DeviceType.INTRUSION_ALARM_PANEL,
+    DeviceType.FIRE_ALARM_PANEL,
+]
+
 # Sentinel for the annotation tool. Device and link tools are carried by
 # their own enums; a text box is neither, so the palette emits this
 # marker and the canvas compares against it by value.
@@ -67,9 +78,11 @@ class EquipmentPalette(QDockWidget):
 
         layout.addWidget(_section_label("Equipment"))
         for dtype in PALETTE_DEVICE_TYPES:
-            style = style_for(dtype)
-            label = f"{style.glyph}  {dtype.value.replace('_', ' ').title()}"
-            self._make_button(label, dtype, layout)
+            self._make_button(_device_label(dtype), dtype, layout)
+
+        layout.addWidget(_section_label("Security & Life Safety"))
+        for dtype in PALETTE_SECURITY_TYPES:
+            self._make_button(_device_label(dtype), dtype, layout)
 
         layout.addWidget(_section_label("Connections"))
         for ltype in PALETTE_LINK_TYPES:
@@ -120,6 +133,10 @@ class EquipmentPalette(QDockWidget):
     @staticmethod
     def preferred_area() -> Qt.DockWidgetArea:
         return Qt.DockWidgetArea.LeftDockWidgetArea
+
+
+def _device_label(dtype: DeviceType) -> str:
+    return f"{style_for(dtype).glyph}  {dtype.label}"
 
 
 def _section_label(text: str) -> QLabel:

@@ -14,6 +14,15 @@ equipment, cable it up port-by-port, and export the result.
   points, dish radios (PtP), AP radios (sector), and workstations, each
   with its own color and glyph. Click a type, click the canvas to place;
   devices are auto-named (`rtr1`, `sw1`, `dish1`, ...).
+- **Security & life safety** — a second palette section for access
+  control panels, card readers, keypads, REX (request-to-exit) sensors,
+  door contacts, security cameras, intrusion alarm panels, and fire
+  alarm control panels (`acp1`, `rdr1`, `rex1`, `facp1`, ...). Field
+  devices come with the terminal they really have rather than an
+  Ethernet port: readers and keypads get an OSDP/Wiegand reader port,
+  REX sensors and door contacts a dry-contact input, and panels get
+  reader, input, zone or SLC/NAC terminals alongside their `eth0`. Wire
+  those with a **Serial** connection, and cameras with **Ethernet**.
 - **Interfaces** — every device is created with a realistic set of ports
   (e.g. routers get 4x 1 Gbps, switches get 8x 1 Gbps + 2x 10 Gbps
   uplinks, radios get a port with no rate yet). Right-click a device →

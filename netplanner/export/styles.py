@@ -39,6 +39,14 @@ STYLES: dict[DeviceType, TypeStyle] = {
     DeviceType.AP_RADIO:     TypeStyle("#eef6ee", "#2f6f4f", "⛯", "apr"),
     DeviceType.WORKSTATION:  TypeStyle("#e4f7fb", "#007b83", "🖵", "ws"),
     DeviceType.OTHER:        TypeStyle("#f1f3f4", "#5f6368", "●", "dev"),
+    DeviceType.ACCESS_CONTROL_PANEL:  TypeStyle("#ebeaf7", "#3f3d9c", "⊞", "acp"),
+    DeviceType.SECURITY_CAMERA:       TypeStyle("#eceff1", "#37474f", "📷", "cam"),
+    DeviceType.CARD_READER:           TypeStyle("#e0f2f1", "#00695c", "▤", "rdr"),
+    DeviceType.KEYPAD:                TypeStyle("#e8f5e9", "#33691e", "⌨", "kp"),
+    DeviceType.REX_SENSOR:            TypeStyle("#f1f8e9", "#558b2f", "⇥", "rex"),
+    DeviceType.DOOR_CONTACT:          TypeStyle("#efebe9", "#5d4037", "◫", "dc"),
+    DeviceType.FIRE_ALARM_PANEL:      TypeStyle("#fff0e6", "#d84315", "🔥", "facp"),
+    DeviceType.INTRUSION_ALARM_PANEL: TypeStyle("#fff8e1", "#8d6e00", "🔔", "iap"),
 }
 
 

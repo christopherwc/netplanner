@@ -40,6 +40,28 @@ class DeviceType(Enum):
     AP_RADIO = "ap_radio"
     WORKSTATION = "workstation"
     OTHER = "other"
+    # Physical security and life safety. Most of these never carry an
+    # IP: readers, keypads and door sensors hang off a panel's reader
+    # bus or input terminals, which the diagram draws as Serial links.
+    ACCESS_CONTROL_PANEL = "access_control_panel"
+    SECURITY_CAMERA = "security_camera"
+    CARD_READER = "card_reader"
+    KEYPAD = "keypad"
+    REX_SENSOR = "rex_sensor"
+    DOOR_CONTACT = "door_contact"
+    FIRE_ALARM_PANEL = "fire_alarm_panel"
+    INTRUSION_ALARM_PANEL = "intrusion_alarm_panel"
+
+    @property
+    def label(self) -> str:
+        """Human-readable name for the palette button.
+
+        Title-casing the value is right for every type but REX, an
+        acronym ("Request to Exit") that .title() would turn into "Rex".
+        """
+        if self is DeviceType.REX_SENSOR:
+            return "REX Sensor"
+        return self.value.replace("_", " ").title()
 
 
 class DeviceStatus(Enum):
