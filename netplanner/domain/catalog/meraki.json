@@ -233,6 +233,11 @@
       {
        "name": "LAN 10 (SFP)",
        "speed": 1000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
       }
      ]
     }
@@ -1137,6 +1142,79 @@
       {
        "name": "Ethernet 0",
        "speed": 2500
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "MG Cellular Gateways",
+   "device_type": "router",
+   "source": "https://documentation.meraki.com/SASE_and_SD-WAN/Cellular/Product_Information/Overviews_and_Datasheets",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "MG41",
+     "summary": "Cat 18 LTE-A Pro, 2x 1G (PoE-in), internal antennas",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Cellular (LTE)",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "MG41E",
+     "summary": "Cat 18 LTE-A Pro, 2x 1G (PoE-in), external antennas",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Cellular (LTE)",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "MG52",
+     "summary": "5G SA, 2x 2.5G (PoE-in), dual SIM + eSIM, internal antennas",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 2500
+      },
+      {
+       "name": "Cellular (5G)",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "MG52E",
+     "summary": "5G SA, 2x 2.5G (PoE-in), dual SIM + eSIM, external antennas",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 2500
+      },
+      {
+       "name": "Cellular (5G)",
+       "speed": null
       }
      ]
     }

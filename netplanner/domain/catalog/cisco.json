@@ -2,6 +2,115 @@
  "manufacturer": "Cisco",
  "families": [
   {
+   "family": "Catalyst 9200",
+   "device_type": "switch",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9200-series-switches/nb-06-cat9200-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "GigabitEthernet0/0",
+     "speed": 1000,
+     "role": "management"
+    },
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    },
+    {
+     "name": "Console (USB mini-B)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "C9200-24T",
+     "summary": "24x 1G data, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200-24P",
+     "summary": "24x 1G full PoE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200-24PB",
+     "summary": "24x 1G full PoE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200-48T",
+     "summary": "48x 1G data, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200-48P",
+     "summary": "48x 1G full PoE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200-48PL",
+     "summary": "48x 1G partial PoE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200-48PB",
+     "summary": "48x 1G full PoE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    }
+   ]
+  },
+  {
    "family": "Catalyst 9200L",
    "device_type": "switch",
    "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9200-series-switches/nb-06-cat9200-ser-data-sheet-cte-en.html",
@@ -1147,6 +1256,11 @@
        "speed": 400000
       },
       {
+       "name": "GigabitEthernet0/0",
+       "speed": 1000,
+       "role": "management"
+      },
+      {
        "name": "Console (RJ-45)",
        "speed": null,
        "role": "console"
@@ -1167,6 +1281,11 @@
        "count": 32,
        "start": 1,
        "speed": 100000
+      },
+      {
+       "name": "GigabitEthernet0/0",
+       "speed": 1000,
+       "role": "management"
       },
       {
        "name": "Console (RJ-45)",
@@ -1197,6 +1316,11 @@
        "speed": 100000
       },
       {
+       "name": "GigabitEthernet0/0",
+       "speed": 1000,
+       "role": "management"
+      },
+      {
        "name": "Console (RJ-45)",
        "speed": null,
        "role": "console"
@@ -1225,6 +1349,11 @@
        "speed": 100000
       },
       {
+       "name": "GigabitEthernet0/0",
+       "speed": 1000,
+       "role": "management"
+      },
+      {
        "name": "Console (RJ-45)",
        "speed": null,
        "role": "console"
@@ -1245,6 +1374,11 @@
        "count": 16,
        "start": 1,
        "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet0/0",
+       "speed": 1000,
+       "role": "management"
       },
       {
        "name": "Console (RJ-45)",
@@ -1273,6 +1407,11 @@
        "count": 2,
        "start": 1,
        "speed": 40000
+      },
+      {
+       "name": "GigabitEthernet0/0",
+       "speed": 1000,
+       "role": "management"
       },
       {
        "name": "Console (RJ-45)",
@@ -2229,7 +2368,13 @@
    "device_type": "router",
    "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8200-series-edge-platforms/nb-06-cat8200-series-edge-plat-ds-cte-en.html",
    "checked": "2026-11-26",
-   "common_ports": [],
+   "common_ports": [
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
    "models": [
     {
      "model": "C8200-1N-4T",
@@ -2262,7 +2407,18 @@
    "device_type": "router",
    "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html",
    "checked": "2026-11-26",
-   "common_ports": [],
+   "common_ports": [
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    },
+    {
+     "name": "Console (micro-USB)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
    "models": [
     {
      "model": "C8300-2N2S-4T2X",
@@ -2928,79 +3084,6 @@
    "common_ports": [],
    "models": [
     {
-     "model": "C1101-4P",
-     "summary": "1x 1G WAN, 4x 1G LAN",
-     "ports": [
-      {
-       "name": "GigabitEthernet0/0/{n}",
-       "count": 1,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "GigabitEthernet0/1/{n}",
-       "count": 4,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "Console (micro-USB)",
-       "speed": null,
-       "role": "console"
-      }
-     ]
-    },
-    {
-     "model": "C1101-4PLTEP",
-     "summary": "1x 1G WAN, 4x 1G LAN, 1 PIM slot",
-     "ports": [
-      {
-       "name": "GigabitEthernet0/0/{n}",
-       "count": 1,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "GigabitEthernet0/1/{n}",
-       "count": 4,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "Console (micro-USB)",
-       "speed": null,
-       "role": "console"
-      }
-     ]
-    },
-    {
-     "model": "C1109-2PLTEGB",
-     "summary": "1x 1G WAN, 2x 1G LAN, embedded LTE",
-     "ports": [
-      {
-       "name": "GigabitEthernet0/0/{n}",
-       "count": 1,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "GigabitEthernet0/1/{n}",
-       "count": 2,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "Cellular0/2/0",
-       "speed": null
-      },
-      {
-       "name": "Console (micro-USB)",
-       "speed": null,
-       "role": "console"
-      }
-     ]
-    },
-    {
      "model": "C1109-4PLTE2P",
      "summary": "1x 1G WAN, 4x 1G LAN, 2 PIM slots",
      "ports": [
@@ -3024,36 +3107,8 @@
      ]
     },
     {
-     "model": "C1111X-8P",
-     "summary": "1x 1G + 1x 1G/SFP WAN, 8x 1G LAN, 8 GB",
-     "ports": [
-      {
-       "name": "GigabitEthernet0/0/{n}",
-       "count": 2,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "GigabitEthernet0/1/{n}",
-       "count": 8,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "Console (RJ-45)",
-       "speed": null,
-       "role": "console"
-      },
-      {
-       "name": "Console (micro-USB)",
-       "speed": null,
-       "role": "console"
-      }
-     ]
-    },
-    {
      "model": "C1161-8P",
-     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3076,7 +3131,7 @@
     },
     {
      "model": "C1161X-8P",
-     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, 8 GB",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, 8 GB (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3099,7 +3154,7 @@
     },
     {
      "model": "C1161-8PLTEP",
-     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3122,7 +3177,7 @@
     },
     {
      "model": "C1161X-8PLTEP",
-     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE, 8 GB",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE, 8 GB (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3145,7 +3200,7 @@
     },
     {
      "model": "C1131-8PW",
-     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, Wi-Fi 6 AP",
+     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, Wi-Fi 6 AP (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3172,7 +3227,7 @@
     },
     {
      "model": "C1131X-8PW",
-     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, Wi-Fi 6 AP, 8 GB",
+     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, Wi-Fi 6 AP, 8 GB (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3199,7 +3254,7 @@
     },
     {
      "model": "C1131-8PLTEPW",
-     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE, Wi-Fi 6 AP",
+     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE, Wi-Fi 6 AP (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3226,7 +3281,7 @@
     },
     {
      "model": "C1131X-8PLTEPW",
-     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE, Wi-Fi 6 AP, 8 GB",
+     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE, Wi-Fi 6 AP, 8 GB (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3250,99 +3305,150 @@
        "role": "console"
       }
      ]
-    }
-   ]
-  },
-  {
-   "family": "ISR 1100",
-   "device_type": "router",
-   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/1000-series-integrated-services-routers-isr/datasheet-c78-742893.html",
-   "checked": "2026-11-26",
-   "common_ports": [
-    {
-     "name": "Console (RJ-45)",
-     "speed": null,
-     "role": "console"
-    }
-   ],
-   "models": [
-    {
-     "model": "ISR1100-4G",
-     "summary": "4x 1G WAN/LAN",
-     "ports": [
-      {
-       "name": "GigabitEthernet0/0/{n}",
-       "count": 4,
-       "start": 0,
-       "speed": 1000
-      }
-     ]
     },
     {
-     "model": "ISR1100-6G",
-     "summary": "4x 1G + 2x 1G SFP/RJ-45",
+     "model": "C1121-4P",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 4x 1G LAN (optional PoE)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
-       "count": 6,
+       "count": 2,
        "start": 0,
        "speed": 1000
-      }
-     ]
-    },
-    {
-     "model": "ISR1100-4GLTENA",
-     "summary": "4x 1G WAN/LAN, embedded LTE (North America)",
-     "ports": [
+      },
       {
-       "name": "GigabitEthernet0/0/{n}",
+       "name": "GigabitEthernet0/1/{n}",
        "count": 4,
        "start": 0,
        "speed": 1000
       },
       {
-       "name": "Cellular0/2/0",
-       "speed": null
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
       }
      ]
     },
     {
-     "model": "ISR1100-4GLTEGB",
-     "summary": "4x 1G WAN/LAN, embedded LTE (Europe)",
+     "model": "C1121-4PLTEP",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 4x 1G LAN, pluggable LTE/5G",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
        "count": 4,
        "start": 0,
        "speed": 1000
       },
       {
-       "name": "Cellular0/2/0",
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1121X-8P",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN (optional PoE), 8 GB",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1121X-8PLTEP",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE/5G, 8 GB",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1121-8PLTEPW",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE/5G, 802.11ac AP",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Wi-Fi 5 AP (embedded)",
        "speed": null
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
       }
      ]
     },
     {
-     "model": "ISR1100X-4G",
-     "summary": "4x 1G WAN/LAN, 8 GB",
+     "model": "C1121X-8PLTEPW",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE/5G, 802.11ac AP, 8 GB",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
-       "count": 4,
+       "count": 2,
        "start": 0,
        "speed": 1000
-      }
-     ]
-    },
-    {
-     "model": "ISR1100X-6G",
-     "summary": "4x 1G + 2x 1G SFP/RJ-45, 8 GB",
-     "ports": [
+      },
       {
-       "name": "GigabitEthernet0/0/{n}",
-       "count": 6,
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
        "start": 0,
        "speed": 1000
+      },
+      {
+       "name": "Wi-Fi 5 AP (embedded)",
+       "speed": null
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
       }
      ]
     }
@@ -4032,6 +4138,331 @@
       {
        "name": "Ethernet0",
        "speed": 2500
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9163E",
+     "summary": "Wi-Fi 6E outdoor, external antennas, 2.5G mGig",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Catalyst 9100 Wi-Fi 6/6E",
+   "device_type": "access_point",
+   "source": "https://www.cisco.com/c/en/us/products/wireless/access-points/index.html",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "C9105AXI",
+     "summary": "Wi-Fi 6 2x2 dual-band, 1G PoE (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9105AXW",
+     "summary": "Wi-Fi 6 2x2 wall-plate, 2.5G uplink + 3x 1G LAN (LAN1 PoE-out) (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet2",
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet3",
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9115AXI",
+     "summary": "Wi-Fi 6 4x4 dual-band, 2.5G mGig (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9115AXE",
+     "summary": "Wi-Fi 6 4x4 dual-band, external antennas, 2.5G mGig (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9120AXI",
+     "summary": "Wi-Fi 6 4x4 dual-band, 2.5G mGig (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9120AXE",
+     "summary": "Wi-Fi 6 4x4 dual-band, external antennas, 2.5G mGig (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9124AXI",
+     "summary": "Wi-Fi 6 outdoor, omni; 2.5G uplink, 1G SFP, 1G PoE-out downlink",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet2",
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9124AXD",
+     "summary": "Wi-Fi 6 outdoor, directional; 2.5G uplink, 1G SFP, 1G PoE-out downlink",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet2",
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9124AXE",
+     "summary": "Wi-Fi 6 outdoor, external antennas; 2.5G uplink, 1G SFP, 1G PoE-out downlink",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet2",
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9130AXI",
+     "summary": "Wi-Fi 6 8x8 5 GHz, 5G mGig (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 5000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9130AXE",
+     "summary": "Wi-Fi 6 8x8 5 GHz, external antennas, 5G mGig (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 5000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9136I",
+     "summary": "Wi-Fi 6E tri-radio, dual 5G mGig uplinks",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 5000
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 5000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Industrial Wireless (IW916x)",
+   "device_type": "access_point",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/networking/industrial-wireless/catalyst-iw9165-series-ds.html",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "IW9165E",
+     "summary": "Rugged DIN-rail Wi-Fi 6E/URWB, 2.5G (PoE-in) + 1G",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "IW9165D",
+     "summary": "Heavy-duty IP67 Wi-Fi 6E/URWB, directional, 2.5G (PoE-in) + 1G",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "IW9167E",
+     "summary": "Heavy-duty Wi-Fi 6E tri-radio, external antennas, 5G mGig + 10G SFP",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 5000
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "IW9167I",
+     "summary": "Heavy-duty Wi-Fi 6E tri-radio, internal antennas, 5G mGig",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 5000
       },
       {
        "name": "Console (RJ-45)",
