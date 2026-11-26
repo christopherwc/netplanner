@@ -70,7 +70,7 @@ To keep the roadmap honest, here is the baseline it starts from:
   the vendor datasheet, plus the source and the date it was checked.
   End-of-sale models are excluded. Uplink network modules and modular
   chassis with slot kinds are merged (#55–#57). Server hardware
-  components (CPUs, memory, drives, NICs, PSUs) are in review (#63).
+  components (CPUs, memory, drives, NICs, PSUs) are merged (#63).
 - **Interfaces**: each has a name, an IPv4 address in CIDR notation, a
   MAC, VLANs in access or trunk mode, a stated maximum rate, the rate it
   negotiates with the far end, and a terminal/port distinction.
@@ -378,7 +378,7 @@ separately:
 | Layer | What it is | Today |
 |---|---|---|
 | **A. Device categories** | *Kinds* of equipment: router, PDU, smoke detector… | 17 types (data-driven after Phase 2) |
-| **B. Model library** | Specific make + model with its real port template, modules, form factor, power draw, and so on | 418 Cisco, Meraki and MikroTik templates with datasheet-sourced ports, modules and chassis; server components in review (#63) |
+| **B. Model library** | Specific make + model with its real port template, modules, form factor, power draw, and so on | 418 Cisco, Meraki and MikroTik templates with datasheet-sourced ports, modules and chassis; server components for Dell, HPE, Lenovo, Supermicro and IEIT (#63) |
 | **C. Config support** | Detecting, viewing, syntax-highlighting and parsing a vendor's config files | Cisco IOS, MikroTik, Ubiquiti/VyOS |
 
 ### 3.1 Catalog content & workflow
@@ -390,7 +390,7 @@ separately:
       filter.
 - [x] End-of-sale cleanup and gaps (#55), uplink network modules (#56),
       modular chassis and slot kinds (#57).
-- [ ] Server hardware components and the top enterprise server vendors
+- [x] Server hardware components and the top enterprise server vendors
       (#63).
 - [ ] Extend template fields to terminals (OSDP, SLC, NAC, dry
       contacts), PoE budget, rack units, power draw and weight, so
