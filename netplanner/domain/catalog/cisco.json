@@ -1,0 +1,48 @@
+{
+  "manufacturer": "Cisco",
+  "families": [
+    {
+      "family": "Catalyst 9200L",
+      "device_type": "switch",
+      "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9200-series-switches/nb-06-cat9200-ser-data-sheet-cte-en.html",
+      "checked": "2026-11-26",
+      "common_ports": [
+        {"name": "GigabitEthernet0/0", "speed": 1000, "role": "management"},
+        {"name": "Console (RJ-45)", "role": "console"},
+        {"name": "Console (USB mini-B)", "role": "console"}
+      ],
+      "models": [
+        {"model": "C9200L-24T-4G", "summary": "24x 1G data, 4x 1G fixed SFP uplinks",
+         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 24, "speed": 1000},
+                   {"name": "GigabitEthernet1/1/{n}", "count": 4, "speed": 1000}]},
+        {"model": "C9200L-24P-4G", "summary": "24x 1G full PoE+, 4x 1G fixed SFP uplinks",
+         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 24, "speed": 1000},
+                   {"name": "GigabitEthernet1/1/{n}", "count": 4, "speed": 1000}]},
+        {"model": "C9200L-48T-4G", "summary": "48x 1G data, 4x 1G fixed SFP uplinks",
+         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000},
+                   {"name": "GigabitEthernet1/1/{n}", "count": 4, "speed": 1000}]},
+        {"model": "C9200L-48P-4G", "summary": "48x 1G full PoE+, 4x 1G fixed SFP uplinks",
+         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000},
+                   {"name": "GigabitEthernet1/1/{n}", "count": 4, "speed": 1000}]},
+        {"model": "C9200L-48PL-4G", "summary": "48x 1G partial PoE+, 4x 1G fixed SFP uplinks",
+         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000},
+                   {"name": "GigabitEthernet1/1/{n}", "count": 4, "speed": 1000}]},
+        {"model": "C9200L-24T-4X", "summary": "24x 1G data, 4x 1/10G fixed SFP+ uplinks",
+         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 24, "speed": 1000},
+                   {"name": "TenGigabitEthernet1/1/{n}", "count": 4, "speed": 10000}]},
+        {"model": "C9200L-24P-4X", "summary": "24x 1G full PoE+, 4x 1/10G fixed SFP+ uplinks",
+         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 24, "speed": 1000},
+                   {"name": "TenGigabitEthernet1/1/{n}", "count": 4, "speed": 10000}]},
+        {"model": "C9200L-48T-4X", "summary": "48x 1G data, 4x 1/10G fixed SFP+ uplinks",
+         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000},
+                   {"name": "TenGigabitEthernet1/1/{n}", "count": 4, "speed": 10000}]},
+        {"model": "C9200L-48P-4X", "summary": "48x 1G full PoE+, 4x 1/10G fixed SFP+ uplinks",
+         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000},
+                   {"name": "TenGigabitEthernet1/1/{n}", "count": 4, "speed": 10000}]},
+        {"model": "C9200L-48PL-4X", "summary": "48x 1G partial PoE+, 4x 1/10G fixed SFP+ uplinks",
+         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000},
+                   {"name": "TenGigabitEthernet1/1/{n}", "count": 4, "speed": 10000}]}
+      ]
+    }
+  ]
+}

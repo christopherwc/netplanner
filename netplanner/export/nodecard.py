@@ -218,7 +218,8 @@ def build_card(device: Device, vlan_filter: set[int] | None = None) -> NodeCard:
     height = HEADER_H + TYPE_BAND_H + sum(b.height for b in blocks) + PAD
     if native_vlan_line:
         height += NATIVE_VLAN_H
-    if device.device_model:
+    model_line = f"{device.manufacturer} {device.device_model}".strip()
+    if model_line:
         height += MODEL_H
     if more:
         height += FOOTER_H
@@ -251,7 +252,7 @@ def build_card(device: Device, vlan_filter: set[int] | None = None) -> NodeCard:
         status=device.status,
         matches_filter=device_matches_filter(device, vlan_filter),
         stripe_colors=stripe_colors,
-        device_model=device.device_model,
+        device_model=model_line,
         native_vlan_line=native_vlan_line,
         loopback_line=loopback_line,
         config_line=config_line,

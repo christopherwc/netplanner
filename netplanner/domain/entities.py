@@ -423,9 +423,10 @@ class Interface:
     # means the rate is unknown — a radio nobody has measured yet — and
     # is carried as unknown rather than guessed.
     max_speed_mbps: int | None = DEFAULT_MAX_SPEED_MBPS
-    # A field-wiring terminal — a reader bus, a dry-contact input, an
-    # alarm zone — rather than a network port. It has no IP, MAC or
-    # VLAN, so cards, the VLAN legend and the editor leave those out.
+    # A terminal rather than a network port: field wiring (a reader
+    # bus, a dry-contact input, an alarm zone) or a serial console. It
+    # has no IP, MAC or VLAN, so cards, the VLAN legend and the editor
+    # leave those out.
     terminal: bool = False
     id: str = field(default_factory=new_id)
 
@@ -472,7 +473,8 @@ class Device:
     x: float = 0.0
     y: float = 0.0
     notes: str = ""  # free-form text shown in its own card section
-    device_model: str = ""  # e.g. "Cisco ISR 4331", shown under the name
+    device_model: str = ""  # e.g. "C9300-48P" or "ISR 4331", shown under the name
+    manufacturer: str = ""  # e.g. "Cisco"; set when placed from a template
     loopback_ip: str | None = None  # CIDR, e.g. "10.255.0.1/32"; not tied to a physical interface
     native_vlan: int = 1  # device-wide native/management VLAN, shown on the card
     status: DeviceStatus = DeviceStatus.ACTIVE  # deployment tag, shown on the card

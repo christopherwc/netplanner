@@ -55,6 +55,10 @@ netplanner = "netplanner.main:main"
 [tool.setuptools.packages.find]
 include = ["netplanner*"]
 
+# The equipment template catalog ships as JSON next to its loader.
+[tool.setuptools.package-data]
+"netplanner.domain.catalog" = ["*.json"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

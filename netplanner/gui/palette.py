@@ -52,6 +52,7 @@ PALETTE_SECURITY_TYPES = [
 # their own enums; a text box is neither, so the palette emits this
 # marker and the canvas compares against it by value.
 TEXT_TOOL = "text_box"
+TEMPLATE_BUTTON_TEXT = "⧉  From template…"
 SITE_TOOL = "site"
 
 PALETTE_LINK_TYPES = [
@@ -80,6 +81,19 @@ class EquipmentPalette(QDockWidget):
         layout.addWidget(_section_label("Equipment"))
         for dtype in PALETTE_DEVICE_TYPES:
             self._make_button(_device_label(dtype), dtype, layout)
+        # Not a fixed tool: it opens the catalog, and the model chosen
+        # there becomes the tool. Wired with weak_call for the same
+        # reason as _make_button's buttons.
+        self._template_btn = QPushButton(TEMPLATE_BUTTON_TEXT)
+        self._template_btn.setCheckable(True)
+        self._template_btn.setStyleSheet("text-align: left; padding: 6px;")
+        self._template_btn.setToolTip(
+            "Place a Cisco, Meraki or MikroTik model with its real ports, "
+            "console and management ports already filled in."
+        )
+        self._template_btn.clicked.connect(weak_call(self, "_choose_template"))
+        self._group.addButton(self._template_btn)
+        layout.addWidget(self._template_btn)
 
         layout.addWidget(_section_label("Security & Life Safety"))
         for dtype in PALETTE_SECURITY_TYPES:
@@ -129,7 +143,21 @@ class EquipmentPalette(QDockWidget):
 
     def reset_to_select(self) -> None:
         self._select_btn.setChecked(True)
+        self._template_btn.setText(TEMPLATE_BUTTON_TEXT)
         self.tool_changed.emit(None)
+
+    def _choose_template(self) -> None:
+        """Pick a model; it stays armed (and named on the button) until
+        another tool is chosen, so several can be placed in a row."""
+        from netplanner.gui.template_picker import TemplatePickerDialog
+
+        dialog = TemplatePickerDialog(parent=self.window())
+        template = dialog.selected_template() if dialog.exec() else None
+        if template is None:
+            self.reset_to_select()
+            return
+        self._template_btn.setText(f"⧉  {template.label}")
+        self.tool_changed.emit(template)
 
     @staticmethod
     def preferred_area() -> Qt.DockWidgetArea:

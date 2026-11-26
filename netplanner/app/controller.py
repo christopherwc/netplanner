@@ -40,6 +40,7 @@ from netplanner.app.commands import (
     SetUnderlaysLockedCommand,
 )
 from netplanner.app.validation import Issue, validate
+from netplanner.domain.catalog import DeviceTemplate
 from netplanner.domain.entities import (
     ConfigFile,
     Device,
@@ -94,6 +95,27 @@ class AppController:
             x=x,
             y=y,
             interfaces=default_interfaces(device_type),
+        )
+        self.commands.push(AddDeviceCommand(self.plan, device))
+        return device
+
+    def add_device_from_template(self, template: DeviceTemplate, x: float, y: float) -> Device:
+        """Place a vendor model with its real ports, auto-named by its type (undoable).
+
+        The template's one-line spec goes into the notes, so the card
+        says what the box is without opening it.
+        """
+        name = self.next_device_name(template.device_type)
+        logger.info("Adding device '%s' from template %s at (%.0f, %.0f)", name, template.key, x, y)
+        device = Device(
+            name=name,
+            device_type=template.device_type,
+            x=x,
+            y=y,
+            manufacturer=template.manufacturer,
+            device_model=template.model,
+            notes=template.summary,
+            interfaces=template.build_interfaces(),
         )
         self.commands.push(AddDeviceCommand(self.plan, device))
         return device
@@ -174,13 +196,16 @@ class AppController:
         native_vlan: int,
         status: DeviceStatus,
         new_interfaces: list[Interface],
+        *,
+        manufacturer: str | None = None,
     ) -> None:
         """Update model, loopback IP, notes, native VLAN, status, and
-        interfaces as one undo step."""
+        interfaces as one undo step. `manufacturer` is left unchanged
+        when not given."""
         self.commands.push(
             EditDevicePropertiesCommand(
                 self.plan, device_id, device_model, loopback_ip, notes,
-                native_vlan, status, new_interfaces,
+                native_vlan, status, new_interfaces, manufacturer=manufacturer,
             )
         )
 

@@ -175,6 +175,16 @@ class NetworkPlan:
                     peers[near] = far_iface.speed_mbps if far_iface else None
         return peers
 
+    def linked_interface_ids(self, device: Device) -> set[str]:
+        """Ids of a device's ports that have a cable plugged in."""
+        ports = {iface.id for iface in device.interfaces}
+        return {
+            end
+            for link in self.links
+            for end in (link.a_interface_id, link.b_interface_id)
+            if end in ports
+        }
+
     def interface_by_id(self, interface_id: str) -> Interface | None:
         """Find an interface anywhere in the plan by its id."""
         for device in self.devices:

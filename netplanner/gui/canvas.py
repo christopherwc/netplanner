@@ -38,6 +38,7 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
+from netplanner.domain.catalog import DeviceTemplate
 from netplanner.domain.entities import (
     Device,
     DeviceType,
@@ -436,7 +437,9 @@ class DeviceItem(QGraphicsItem):
             # The far-end rates make the Negotiated column real: it
             # shows what each port will run at, not just what it offers.
             dialog = DevicePropertiesDialog(
-                self.device, self.controller.plan.peer_speeds_for(self.device)
+                self.device,
+                self.controller.plan.peer_speeds_for(self.device),
+                linked_ports=self.controller.plan.linked_interface_ids(self.device),
             )
             if dialog.exec():
                 self.controller.edit_device_properties(
@@ -447,6 +450,7 @@ class DeviceItem(QGraphicsItem):
                     dialog.result_native_vlan(),
                     dialog.result_status(),
                     dialog.result_interfaces(),
+                    manufacturer=dialog.result_manufacturer(),
                 )
                 # Configs are a separate undo step: they are bulk content
                 # rather than device settings, and pushing them together
@@ -1121,7 +1125,7 @@ class PlanScene(QGraphicsScene):
     def __init__(self, controller: AppController):
         super().__init__()
         self.controller = controller
-        self.armed_tool: DeviceType | LinkType | str | None = None
+        self.armed_tool: DeviceType | DeviceTemplate | LinkType | str | None = None
         self.show_details = True  # sectioned cards by default; View menu toggles
         self._pending_source: DeviceItem | None = None
         self._pending_a_iface: str | None = None
@@ -1282,6 +1286,13 @@ class PlanScene(QGraphicsScene):
 
         if self.armed_tool == TEXT_TOOL and device_item is None:
             self._place_textbox(event.scenePos())
+            event.accept()
+            return
+
+        if isinstance(self.armed_tool, DeviceTemplate) and device_item is None:
+            pos = event.scenePos()
+            self.controller.add_device_from_template(self.armed_tool, pos.x(), pos.y())
+            self.rebuild()
             event.accept()
             return
 
@@ -1615,8 +1626,9 @@ class NetworkCanvas(QGraphicsView):
         """The scene point at the middle of what is on screen now."""
         return self.mapToScene(required(self.viewport(), "viewport").rect().center())
 
-    def set_tool(self, tool: DeviceType | LinkType | None) -> None:
-        """Arm a palette tool: DeviceType places, LinkType connects, None selects."""
+    def set_tool(self, tool: DeviceType | DeviceTemplate | LinkType | None) -> None:
+        """Arm a palette tool: a DeviceType or DeviceTemplate places,
+        a LinkType connects, None selects."""
         self._scene.armed_tool = tool
         self._scene._clear_pending()
         cursor = (
