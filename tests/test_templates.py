@@ -90,6 +90,7 @@ def test_template_port_names_match_how_a_running_config_names_them():
         ("FiveGigabitEthernet1/0/1", "Fi1/0/1"),
         ("TwentyFiveGigE1/1/1", "Twe1/1/1"),
         ("HundredGigE1/1/1", "Hu1/1/1"),
+        ("FourHundredGigE1/0/29", "Fou1/0/29"),
         ("sfp-sfpplus1", "SFP-SFPPLUS1"),
     ]:
         assert interface_match_key(template_name) == interface_match_key(config_name)
@@ -203,7 +204,7 @@ def test_picker_lists_filters_and_selects(app):
     assert not dialog._ok_button().isEnabled()
 
     dialog.search.setText("48pl")
-    assert sorted(_visible_models(dialog)) == ["C9200L-48PL-4G", "C9200L-48PL-4X"]
+    assert sorted(_visible_models(dialog)) == ["C9200-48PL", "C9200L-48PL-4G", "C9200L-48PL-4X"]
     dialog.search.setText("")
     dialog.manufacturer.setCurrentText("Meraki")
     assert all(find_template(f"Meraki/{m}") for m in _visible_models(dialog))
@@ -358,6 +359,25 @@ def test_apply_template_is_off_for_types_without_templates(app, controller):
     switch = controller.add_device("sw1", DeviceType.SWITCH, 0, 0)
     switch_dialog = _dialog_for(controller, switch)
     assert switch_dialog._general.apply_template_btn.isEnabled()
+
+
+def test_end_of_sale_models_are_not_offered():
+    """Each went end-of-sale on 2026-07-28 (EOL15648, EOL15650, EOL15719)."""
+    gone = ["ISR1100-4G", "ISR1100-6G", "ISR1100-4GLTENA", "ISR1100-4GLTEGB",
+            "ISR1100X-4G", "ISR1100X-6G", "C1101-4P", "C1101-4PLTEP",
+            "C1109-2PLTEGB", "C1111X-8P"]
+    assert not [m for m in gone if find_template(f"Cisco/{m}")]
+    assert find_template("Cisco/C1121X-8P") is not None  # the named replacement
+
+
+def test_catalyst_9500_management_and_edge_consoles():
+    for t in load_catalog():
+        if t.family == "Catalyst 9500":
+            assert ("GigabitEthernet0/0", 1000, "management") in {
+                (p.name, p.speed, p.role) for p in t.ports
+            }
+    edge = {p.name for p in find_template("Cisco/C8300-1N1S-6T").ports if p.role == "console"}
+    assert edge == {"Console (RJ-45)", "Console (micro-USB)"}
 
 
 def test_catalyst_9500_consoles_match_each_model():

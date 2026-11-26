@@ -136,6 +136,7 @@ _CISCO_FAMILIES: dict[str, tuple[str, ...]] = {
     "te": ("tengigabitethernet", "tengig", "ten", "te"),
     "fo": ("fortygigabitethernet", "forty", "fo"),
     "hu": ("hundredgigabitethernet", "hundredgige", "hundred", "hu"),
+    "fou": ("fourhundredgigabitethernet", "fourhundredgige", "fou"),
     "fa": ("fastethernet", "fast", "fa"),
     "eth": ("ethernet", "eth"),
     "se": ("serial", "se"),
