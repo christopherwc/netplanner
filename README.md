@@ -23,6 +23,11 @@ equipment, cable it up port-by-port, and export the result.
   REX sensors and door contacts a dry-contact input, and panels get
   reader, input, zone or SLC/NAC terminals alongside their `eth0`. Wire
   those with a **Serial** connection, and cameras with **Ethernet**.
+  Terminals are not network ports: cards show just their name (no MAC
+  or VLAN), they are left out of the VLAN legend, and their rate, IP,
+  MAC and VLAN cells are locked in the interface editor. A reader, keypad,
+  REX sensor or door contact has no native VLAN line either. Ports added
+  by hand with *Add interface* are network ports.
 - **Interfaces** — every device is created with a realistic set of ports
   (e.g. routers get 4x 1 Gbps, switches get 8x 1 Gbps + 2x 10 Gbps
   uplinks, radios get a port with no rate yet). Right-click a device →

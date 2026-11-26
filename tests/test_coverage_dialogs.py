@@ -528,3 +528,45 @@ def test_gutter_scroll_and_resize_paths(app):
     view.resizeEvent(QResizeEvent(QSize(400, 300), QSize(200, 150)))
     assert view._gutter.geometry().width() == view.gutter_width()
     view.deleteLater()
+
+
+def test_terminal_rows_are_locked_and_keep_their_flag(app):
+    from PyQt6.QtCore import Qt
+
+    from netplanner.domain.interfaces import default_interfaces
+    from netplanner.gui.dialogs import COL_MAC, COL_MAX_SPEED, COL_VLAN_MODE, COL_VLANS
+
+    panel = Device(
+        name="acp1",
+        device_type=DeviceType.ACCESS_CONTROL_PANEL,
+        interfaces=default_interfaces(DeviceType.ACCESS_CONTROL_PANEL),
+    )
+    dialog = DevicePropertiesDialog(panel)  # keep a reference: it owns the table
+    tab = dialog._interfaces
+    table = tab.table
+
+    # eth0 (row 0) stays a fully editable network port...
+    assert table.cellWidget(0, COL_MAX_SPEED).isEnabled()
+    assert table.item(0, COL_IP).flags() & Qt.ItemFlag.ItemIsEditable
+    # ...while rdr1 (row 1) is a terminal: only its name can change.
+    assert not table.cellWidget(1, COL_MAX_SPEED).isEnabled()
+    assert not table.cellWidget(1, COL_VLAN_MODE).isEnabled()
+    for col in (COL_IP, COL_MAC, COL_VLANS):
+        assert table.item(1, col).text() == "—"
+        assert not table.item(1, col).flags() & Qt.ItemFlag.ItemIsEditable
+    assert table.item(1, COL_NAME).flags() & Qt.ItemFlag.ItemIsEditable
+
+    table.item(1, COL_NAME).setText("rdr1 (front door)")
+    result = tab.result_interfaces()
+    assert [i.terminal for i in result] == [i.terminal for i in panel.interfaces]
+    renamed = result[1]
+    assert renamed.name == "rdr1 (front door)" and renamed.terminal
+    assert renamed.id == panel.interfaces[1].id  # its cable stays attached
+    assert renamed.ip_address is None and renamed.max_speed_mbps is None
+
+    # A config sync rebuilds the table; terminals must come back locked.
+    from netplanner.domain.config_interfaces import ParsedInterface
+
+    tab.apply_parsed_interfaces([ParsedInterface(name="eth0", ip_address="10.0.0.5/24")])
+    assert table.item(1, COL_IP).text() == "—"
+    assert [i.terminal for i in tab.result_interfaces()] == [i.terminal for i in panel.interfaces]

@@ -248,18 +248,19 @@ class DeviceItem(QGraphicsItem):
         painter.drawText(band_rect, Qt.AlignmentFlag.AlignCenter, card.type_label.upper())
         y += nodecard.TYPE_BAND_H
 
-        # Native VLAN: always shown (device-wide default is VLAN 1)
-        native_vlan_font = QFont()
-        native_vlan_font.setPointSize(7)
-        native_vlan_font.setBold(True)
-        painter.setFont(native_vlan_font)
-        painter.setPen(QPen(QColor("#333333")))
-        painter.drawText(
-            QRectF(left + 8, y, card.width - 16, nodecard.NATIVE_VLAN_H),
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            card.native_vlan_line,
-        )
-        y += nodecard.NATIVE_VLAN_H
+        # Native VLAN: shown for every device on the network (default VLAN 1)
+        if card.native_vlan_line:
+            native_vlan_font = QFont()
+            native_vlan_font.setPointSize(7)
+            native_vlan_font.setBold(True)
+            painter.setFont(native_vlan_font)
+            painter.setPen(QPen(QColor("#333333")))
+            painter.drawText(
+                QRectF(left + 8, y, card.width - 16, nodecard.NATIVE_VLAN_H),
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                card.native_vlan_line,
+            )
+            y += nodecard.NATIVE_VLAN_H
 
         # Loopback IP: single line, only when set
         if card.loopback_line:
@@ -300,6 +301,15 @@ class DeviceItem(QGraphicsItem):
         for block in card.iface_blocks:
             painter.setFont(iface_font)
             painter.setPen(QPen(QColor("#111111")))
+            if block.terminal:
+                # Field wiring: the terminal's name is all there is to show.
+                painter.drawText(
+                    QRectF(left + 8, y, card.width - 16, block.height),
+                    Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                    block.top,
+                )
+                y += block.height
+                continue
             painter.drawText(
                 QRectF(left + 8, y, card.width - 16, third + 2),
                 Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
@@ -337,7 +347,7 @@ class DeviceItem(QGraphicsItem):
                 Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
                 block.vlan,
             )
-            y += nodecard.IFACE_BLOCK_H
+            y += block.height
 
         # Overflow indicator for devices with many ports
         if card.more_count:

@@ -1007,3 +1007,13 @@ def test_zoom_out_is_clamped_at_the_minimum(canvas):
     for _ in range(50):
         canvas.zoom_out()
     assert _view_scale(canvas) == pytest.approx(MIN_ZOOM)
+
+
+def test_cards_with_field_terminals_paint(controller, scene):
+    """A panel mixes a network port with terminals; a reader is all
+    terminal and has no native VLAN line. Both must paint."""
+    acp = controller.add_device("acp1", DeviceType.ACCESS_CONTROL_PANEL, 0, 0)
+    rdr = controller.add_device("rdr1", DeviceType.CARD_READER, 0, 400)
+    assert not rdr.on_network and acp.on_network
+    scene.rebuild()
+    render_scene(scene)

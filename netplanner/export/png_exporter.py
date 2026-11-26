@@ -208,14 +208,15 @@ def _export_png_impl(scene, path: Path) -> None:
         )
         y += TYPE_BAND_H * SCALE
 
-        # Native VLAN: always shown (device-wide default is VLAN 1)
-        draw.text(
-            (left + 8 * SCALE, y + NATIVE_VLAN_H * SCALE / 2),
-            card.native_vlan_line,
-            fill="#333333",
-            anchor="lm",
-        )
-        y += NATIVE_VLAN_H * SCALE
+        # Native VLAN: shown for every device on the network (default VLAN 1)
+        if card.native_vlan_line:
+            draw.text(
+                (left + 8 * SCALE, y + NATIVE_VLAN_H * SCALE / 2),
+                card.native_vlan_line,
+                fill="#333333",
+                anchor="lm",
+            )
+            y += NATIVE_VLAN_H * SCALE
 
         # Loopback IP: single line, only when set
         if card.loopback_line:
@@ -239,6 +240,16 @@ def _export_png_impl(scene, path: Path) -> None:
 
         # Interface blocks: name+IP, MAC beneath in gray, VLAN beneath that in blue
         for block in card.iface_blocks:
+            if block.terminal:
+                # Field wiring: the terminal's name is all there is to show.
+                draw.text(
+                    (left + 8 * SCALE, y + block.height * SCALE / 2),
+                    block.top,
+                    fill=TEXT_COLOR,
+                    anchor="lm",
+                )
+                y += block.height * SCALE
+                continue
             draw.text(
                 (left + 8 * SCALE, y + IFACE_BLOCK_H * SCALE * 0.18),
                 block.top,
@@ -270,7 +281,7 @@ def _export_png_impl(scene, path: Path) -> None:
                 fill=MUTED_TEXT if not block.matches_filter else "#1a56db",
                 anchor="lm",
             )
-            y += IFACE_BLOCK_H * SCALE
+            y += block.height * SCALE
 
         if card.more_count:
             draw.text(

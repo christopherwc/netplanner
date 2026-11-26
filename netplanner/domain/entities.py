@@ -423,6 +423,10 @@ class Interface:
     # means the rate is unknown — a radio nobody has measured yet — and
     # is carried as unknown rather than guessed.
     max_speed_mbps: int | None = DEFAULT_MAX_SPEED_MBPS
+    # A field-wiring terminal — a reader bus, a dry-contact input, an
+    # alarm zone — rather than a network port. It has no IP, MAC or
+    # VLAN, so cards, the VLAN legend and the editor leave those out.
+    terminal: bool = False
     id: str = field(default_factory=new_id)
 
     @property
@@ -478,6 +482,17 @@ class Device:
     def interface_by_name(self, name: str) -> Interface | None:
         """Find an interface by display name; None if absent."""
         return next((i for i in self.interfaces if i.name == name), None)
+
+    @property
+    def on_network(self) -> bool:
+        """False for equipment wired only through field terminals — a
+        card reader, a door contact — which has no native VLAN to show.
+
+        A device with no ports at all still counts as networked: nobody
+        has said what it is wired with yet, and hiding its native VLAN
+        would change how every bare "Other" box has always looked.
+        """
+        return not self.interfaces or any(not i.terminal for i in self.interfaces)
 
 
 @dataclass

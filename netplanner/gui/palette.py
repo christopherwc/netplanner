@@ -11,6 +11,7 @@ Esc (or the Select button) returns to normal selection mode.
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtGui import QPalette
 from PyQt6.QtWidgets import (
     QButtonGroup,
     QDockWidget,
@@ -140,6 +141,18 @@ def _device_label(dtype: DeviceType) -> str:
 
 
 def _section_label(text: str) -> QLabel:
+    """A muted, bold heading that follows the active theme.
+
+    The color comes from the palette's PlaceholderText role rather than
+    a stylesheet: a hardcoded gray was readable on the light theme and
+    nearly invisible on the dark one, and a palette role is re-read
+    whenever the theme changes. No stylesheet at all, since a style
+    sheet color would override the role.
+    """
     label = QLabel(text)
-    label.setStyleSheet("font-weight: bold; color: #666; margin-top: 8px;")
+    font = label.font()
+    font.setBold(True)
+    label.setFont(font)
+    label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+    label.setContentsMargins(0, 8, 0, 0)
     return label
