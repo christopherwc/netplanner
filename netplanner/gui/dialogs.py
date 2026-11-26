@@ -40,14 +40,17 @@ from netplanner.domain.catalog import (
     merge_template_interfaces,
     modules_for,
 )
+from netplanner.domain.catalog.hardware import Part
 from netplanner.domain.config_interfaces import ParsedInterface, mirror_interfaces, parse_interfaces
 from netplanner.domain.entities import (
     DEFAULT_MAX_SPEED_MBPS,
     GBPS,
     MBPS,
+    Component,
     ConfigFile,
     Device,
     DeviceStatus,
+    DeviceType,
     Interface,
     Link,
     LinkType,
@@ -63,6 +66,7 @@ from netplanner.domain.entities import (
 from netplanner.errors import ConfigImportError
 from netplanner.export.styles import link_style_for
 from netplanner.gui.config_viewer import ConfigViewerDialog
+from netplanner.gui.hardware_tab import HardwareTab
 from netplanner.gui.qtutil import mute, required
 
 logger = logging.getLogger(__name__)
@@ -251,6 +255,16 @@ class DevicePropertiesDialog(QDialog):
 
         self._configs = _ConfigsTab(device)
         tabs.addTab(self._configs, f"Configs ({len(device.configs)})")
+
+        # Servers get a Hardware tab: CPUs, memory, drives, controllers.
+        self._device_components = list(device.components)
+        self._hardware: HardwareTab | None = None
+        if device.device_type is DeviceType.SERVER:
+            self._hardware = HardwareTab(device.components)
+            tabs.addTab(self._hardware, "Hardware")
+            self._hardware.add_btn.clicked.connect(self._choose_component)
+            self._hardware.remove_btn.clicked.connect(self._remove_components)
+            self._refresh_hardware_host()
         self._configs.sync_requested.connect(self._sync_interfaces_from_config)
 
         box = QDialogButtonBox(
@@ -281,6 +295,11 @@ class DevicePropertiesDialog(QDialog):
 
     def result_interfaces(self) -> list[Interface]:
         return self._interfaces.result_interfaces()
+
+    def result_components(self) -> list[Component]:
+        if self._hardware is None:
+            return list(self._device_components)
+        return self._hardware.components()
 
     def result_configs(self) -> list[ConfigFile]:
         return self._configs.result_configs()
@@ -320,10 +339,63 @@ class DevicePropertiesDialog(QDialog):
         self._interfaces.load_interfaces(merged)
         self._general.manufacturer_edit.setText(template.manufacturer)
         self._general.model_edit.setText(template.model)
+        if self._hardware is not None:
+            self._refresh_hardware_host()
         # Never overwrite notes someone wrote; fill them only when empty.
         if not self._general.notes_edit.toPlainText().strip():
             self._general.notes_edit.setPlainText(template.summary)
         return True
+
+    # ------------------------------------------------------------- hardware
+    def _host(self) -> DeviceTemplate | None:
+        return find_template(f"{self.result_manufacturer()}/{self.result_device_model()}")
+
+    def _refresh_hardware_host(self) -> None:
+        host = self._host()
+        required(self._hardware, "hardware tab").set_hardware(host.hardware if host else None)
+
+    def _choose_component(self) -> None:
+        from netplanner.gui.hardware_tab import ComponentPickerDialog
+
+        hardware_tab = required(self._hardware, "hardware tab")
+        host = self._host()
+        if host is None or host.hardware is None or host.options is None:
+            QMessageBox.information(
+                self,
+                "Add component",
+                "Components can be added to a server placed from a template; this "
+                "device's model isn't a catalog server. Apply a server template first.",
+            )
+            return
+        picker = ComponentPickerDialog(
+            list(host.options.parts), host.hardware, hardware_tab.components(), parent=self
+        )
+        choice = picker.selection() if picker.exec() else None
+        if choice is not None:
+            self.add_component(*choice)
+
+    def add_component(self, part: Part, quantity: int, slot: str) -> None:
+        """Fit `part`: a Hardware row, plus the ports of a NIC card."""
+        component, interfaces = part.to_component(quantity, slot)
+        required(self._hardware, "hardware tab").add(component)
+        for iface in interfaces:
+            self._interfaces._append_row(
+                iface.name, iface.max_speed_mbps, "", iface.mac_address,
+                iface.vlan_mode, "1", iface.id,
+            )
+
+    def _remove_components(self) -> None:
+        taken = required(self._hardware, "hardware tab").take_selected()
+        port_ids = {i for c in taken for i in c.interface_ids}
+        if not port_ids:
+            return
+        answer = QMessageBox.question(
+            self,
+            "Remove component",
+            f"Also remove the {len(port_ids)} network port(s) the removed card(s) added?",
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self._interfaces.remove_interfaces(port_ids)
 
     # -------------------------------------------------------------- modules
     def _choose_module(self) -> None:
@@ -823,6 +895,13 @@ class _InterfacesTab(QWidget):
         """
         self.load_interfaces(mirror_interfaces(self.result_interfaces(), parsed))
         return len(parsed)
+
+    def remove_interfaces(self, ids: set[str]) -> None:
+        """Drop the rows of these interface ids (a removed NIC card's ports)."""
+        for row in reversed(range(self.table.rowCount())):
+            item = required(self.table.item(row, COL_NAME), "name cell")
+            if item.data(Qt.ItemDataRole.UserRole) in ids:
+                self.table.removeRow(row)
 
     def load_interfaces(self, interfaces: list[Interface]) -> None:
         """Replace every row with `interfaces` (config sync, templates)."""

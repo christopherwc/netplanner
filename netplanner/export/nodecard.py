@@ -46,12 +46,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from netplanner.domain.entities import Device, DeviceStatus
+from netplanner.domain.entities import Device, DeviceStatus, hardware_summary
 
 # Geometry constants (canvas pixels == export points).
 NODE_W = 190.0
 HEADER_H = 22.0
 MODEL_H = 14.0          # device-model line, shown under the name when set
+HARDWARE_H = 13.0       # server hardware line (CPUs, RAM, drives), when fitted
 TYPE_BAND_H = 16.0
 NATIVE_VLAN_H = 16.0    # single line, shown unless the device is only field-wired
 LOOPBACK_H = 16.0       # single line, shown when a loopback IP is set
@@ -126,6 +127,7 @@ class NodeCard:
         return bool(self.stripe_colors)
 
     device_model: str = ""
+    hardware_line: str = ""      # "2x Xeon 6737P · 512 GB RAM · 8x 3.84 TB NVMe", or ""
     native_vlan_line: str = ""    # "Native VLAN: 1", or "" for a field-wired device
     loopback_line: str = ""       # "Loopback: 10.255.0.1/32", or "" if unset
     config_line: str = ""         # "2 config file(s)", or "" when none attached
@@ -221,6 +223,9 @@ def build_card(device: Device, vlan_filter: set[int] | None = None) -> NodeCard:
     model_line = f"{device.manufacturer} {device.device_model}".strip()
     if model_line:
         height += MODEL_H
+    hardware_line = hardware_summary(device.components)
+    if hardware_line:
+        height += HARDWARE_H
     if more:
         height += FOOTER_H
     if loopback_line:
@@ -253,6 +258,7 @@ def build_card(device: Device, vlan_filter: set[int] | None = None) -> NodeCard:
         matches_filter=device_matches_filter(device, vlan_filter),
         stripe_colors=stripe_colors,
         device_model=model_line,
+        hardware_line=hardware_line,
         native_vlan_line=native_vlan_line,
         loopback_line=loopback_line,
         config_line=config_line,
