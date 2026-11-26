@@ -1,4 +1,262 @@
 {
  "manufacturer": "IEIT Systems",
- "families": []
+ "families": [
+  {
+   "family": "NF5180G7",
+   "device_type": "server",
+   "source": "https://en.ieisystem.com/product/server/10757.html",
+   "checked": "2026-11-26",
+   "rack_units": 1,
+   "common_ports": [
+    {
+     "name": "BMC (dedicated)",
+     "speed": 1000,
+     "role": "management"
+    }
+   ],
+   "options": {
+    "pools": [
+     "xeon-scalable-4-5gen",
+     "ddr5-5600-rdimm",
+     "drives-2.5in",
+     "drives-3.5in",
+     "drives-e1s",
+     "drives-m2"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "RAID/SAS controller (mezzanine)",
+      "detail": "model per order",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "Intel NVMe RAID key (VROC)",
+      "detail": "onboard NVMe RAID",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "psu",
+      "model": "550W CRPS power supply",
+      "detail": "1+1 redundant"
+     },
+     {
+      "kind": "psu",
+      "model": "800W CRPS power supply",
+      "detail": "1+1 redundant"
+     },
+     {
+      "kind": "psu",
+      "model": "1300W CRPS power supply",
+      "detail": "1+1 redundant"
+     },
+     {
+      "kind": "psu",
+      "model": "1600W CRPS power supply",
+      "detail": "1+1 redundant"
+     },
+     {
+      "kind": "psu",
+      "model": "2000W CRPS power supply",
+      "detail": "1+1 redundant"
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "NF5180G7 (12x 2.5in)",
+     "summary": "1U 2S 4th/5th Gen Xeon Scalable, 32 DDR5-5600 DIMMs, 12x 2.5in SAS/SATA/NVMe, up to 6 PCIe incl. 2x OCP 3.0 + RAID mezz",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "RAID mezzanine",
+        "kind": "controller"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 12
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "NF5180G7 (10x 2.5in + 2 rear)",
+     "summary": "1U 2S 4th/5th Gen Xeon Scalable, 32 DDR5-5600 DIMMs, 10x 2.5in + 2x 2.5in rear, up to 6 PCIe incl. 2x OCP 3.0 + RAID mezz",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "RAID mezzanine",
+        "kind": "controller"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 12
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "NF5180G7 (4x 3.5in + 4x 2.5in)",
+     "summary": "1U 2S 4th/5th Gen Xeon Scalable, 32 DDR5-5600 DIMMs, 4x 3.5in + 4x 2.5in, up to 6 PCIe incl. 2x OCP 3.0 + RAID mezz",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "RAID mezzanine",
+        "kind": "controller"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 4
+       },
+       {
+        "form": "2.5in",
+        "count": 4
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "NF5180G7 (32x E1.S)",
+     "summary": "1U 2S 4th/5th Gen Xeon Scalable, 32 DDR5-5600 DIMMs, 32x E1.S NVMe, up to 6 PCIe incl. 2x OCP 3.0 + RAID mezz",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "RAID mezzanine",
+        "kind": "controller"
+       }
+      ],
+      "bays": [
+       {
+        "form": "E1.S",
+        "count": 32
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
 }

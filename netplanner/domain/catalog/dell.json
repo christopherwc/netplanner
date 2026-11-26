@@ -1,4 +1,304 @@
 {
  "manufacturer": "Dell",
- "families": []
+ "families": [
+  {
+   "family": "PowerEdge R670",
+   "device_type": "server",
+   "source": "https://www.dell.com/en-us/shop/povw/poweredge-r670",
+   "checked": "2026-11-26",
+   "rack_units": 1,
+   "common_ports": [
+    {
+     "name": "iDRAC (dedicated)",
+     "speed": null,
+     "role": "management"
+    }
+   ],
+   "options": {
+    "pools": [
+     "xeon6-6500p-6700p-6700e",
+     "ddr5-6400-rdimm",
+     "drives-2.5in",
+     "drives-e3s-1t"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "PERC H365i Controller, Front, DC-MHS",
+      "detail": "front RAID",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "PERC H965i Controller, Front, DC-MHS",
+      "detail": "front RAID",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "PERC H965e Adapter",
+      "detail": "external RAID",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "HBA465e Adapter",
+      "detail": "external HBA",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "BOSS-N1 DC-MHS",
+      "detail": "1 or 2x M.2 480/960 GB, RAID 0/1",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57414 Dual Port 25GbE SFP28 OCP 3.0",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA L4 24GB",
+      "detail": "single-width, 72 W",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "psu",
+      "model": "800W hot-plug MHS PSU",
+      "detail": ""
+     },
+     {
+      "kind": "psu",
+      "model": "1100W hot-plug MHS PSU",
+      "detail": ""
+     },
+     {
+      "kind": "psu",
+      "model": "1400W -48VDC hot-plug MHS PSU",
+      "detail": ""
+     },
+     {
+      "kind": "psu",
+      "model": "1500W hot-plug MHS PSU",
+      "detail": ""
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "PowerEdge R670 (8x 2.5in)",
+     "summary": "1U 2S Xeon 6, 32 DIMMs (8 TB), 8x 2.5in SAS/SATA/NVMe, 2x PCIe 5.0 + OCP 3.0, iDRAC10",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       },
+       {
+        "id": "Front PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 8
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge R670 (10x 2.5in)",
+     "summary": "1U 2S Xeon 6, 32 DIMMs (8 TB), 10x 2.5in SAS/SATA, 2x PCIe 5.0 + OCP 3.0, iDRAC10",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       },
+       {
+        "id": "Front PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 10
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge R670 (8x E3.S)",
+     "summary": "1U 2S Xeon 6, 32 DIMMs (8 TB), 8x E3.S NVMe, 2x PCIe 5.0 + OCP 3.0, iDRAC10",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       },
+       {
+        "id": "Front PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "E3.S 1T",
+        "count": 8
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge R670 (16x E3.S)",
+     "summary": "1U 2S Xeon 6, 32 DIMMs (8 TB), 16x E3.S NVMe, 2x PCIe 5.0 + OCP 3.0, iDRAC10",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       },
+       {
+        "id": "Front PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "E3.S 1T",
+        "count": 16
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge R670 (20x E3.S + 2 rear)",
+     "summary": "1U 2S Xeon 6, 32 DIMMs (8 TB), 20x E3.S front + 2x E3.S rear NVMe, 2x PCIe 5.0 + OCP 3.0, iDRAC10",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       },
+       {
+        "id": "Front PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "E3.S 1T",
+        "count": 22
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
 }

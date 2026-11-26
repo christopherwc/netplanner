@@ -1,4 +1,168 @@
 {
  "manufacturer": "Supermicro",
- "families": []
+ "families": [
+  {
+   "family": "Hyper X14 (1U, single socket)",
+   "device_type": "server",
+   "source": "https://www.supermicro.com/en/products/system/datasheet/sys-112h-tn",
+   "checked": "2026-11-26",
+   "rack_units": 1,
+   "common_ports": [
+    {
+     "name": "BMC (dedicated)",
+     "speed": 1000,
+     "role": "management"
+    }
+   ],
+   "options": {
+    "pools": [
+     "xeon6-6500p-6700p-6700e",
+     "ddr5-6400-rdimm",
+     "drives-2.5in",
+     "drives-m2"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "Intel VROC RAID key",
+      "detail": "NVMe RAID 0/1/5/10 on CPU-attached drives",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA L4",
+      "detail": "single-width",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA L40S",
+      "detail": "double-width",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 4000 Blackwell",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 4500 Blackwell Server Edition",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "Intel Data Center GPU Flex 170",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "psu",
+      "model": "Supermicro 1200W Titanium Level (96%) power supply",
+      "detail": "redundant 1+1"
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "SYS-112H-TN (8 bays)",
+     "summary": "1U 1S Xeon 6, 16 DIMMs (2 TB at 1DPC), 8x 2.5in NVMe/SAS/SATA, 2x M.2, up to 3 PCIe 5.0 + AIOM",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 16,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "AIOM",
+        "kind": "ocp"
+       },
+       {
+        "id": "VROC",
+        "kind": "controller"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "SYS-112H-TN (12 bays)",
+     "summary": "1U 1S Xeon 6, 16 DIMMs (2 TB at 1DPC), 12x 2.5in, 2x M.2, up to 3 PCIe 5.0 + AIOM",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 16,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "AIOM",
+        "kind": "ocp"
+       },
+       {
+        "id": "VROC",
+        "kind": "controller"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 12
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
 }

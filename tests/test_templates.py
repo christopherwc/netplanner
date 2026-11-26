@@ -58,9 +58,7 @@ def test_every_template_is_well_formed(template: DeviceTemplate):
 def test_models_are_unique_within_a_vendor_and_every_vendor_ships():
     keys = [t.key for t in load_catalog()]
     assert len(keys) == len(set(keys))
-    shipped = {t.manufacturer for t in load_catalog()}
-    assert NETWORK_VENDORS <= shipped <= MANUFACTURERS
-    assert "Lenovo" in shipped  # first server vendor seeded
+    assert {t.manufacturer for t in load_catalog()} == MANUFACTURERS
 
 
 def test_a_counted_port_group_must_number_its_ports():
