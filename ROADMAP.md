@@ -383,15 +383,46 @@ separately:
 
 ### 3.1 Catalog content & workflow
 
-- [x] **Model library foundation**: per-vendor templates with port
-      groups, roles (data/management/console), and the source and
-      check date of each family (#54).
-- [x] Template picker with model/family/spec search and a manufacturer
-      filter.
-- [x] End-of-sale cleanup and gaps (#55), uplink network modules (#56),
-      modular chassis and slot kinds (#57).
-- [x] Server hardware components and the top enterprise server vendors
-      (#63).
+- [x] **Model library foundation**
+      ([PR #54](https://github.com/christopherwc/netplanner/pull/54)):
+      added one JSON template file per vendor (390 Cisco, Meraki and
+      MikroTik models at merge). Each records port groups with roles
+      (data/management/console) and vendor-native port names. Every
+      family also records its datasheet source and check date.
+- [x] **Template picker**
+      ([PR #54](https://github.com/christopherwc/netplanner/pull/54)):
+      added *Palette → From template…*, a searchable Manufacturer ›
+      Family › Model picker that shows each model's port count and
+      spec. *Apply template…* gives an existing device a model and keeps
+      its cables and IP/VLAN settings on same-named ports.
+- [x] **End-of-sale cleanup and gaps**
+      ([PR #55](https://github.com/christopherwc/netplanner/pull/55)):
+      removed the ISR 1100/1101/1109/1111 models that are past their
+      last order date. Added their replacements and other missing current
+      models (C1121/C1121X, Catalyst 9200 modular-uplink, Catalyst 9100
+      and industrial APs, Meraki MG41/MG52). Filled in console and
+      management ports from the hardware installation guides.
+- [x] **Uplink network modules**
+      ([PR #56](https://github.com/christopherwc/netplanner/pull/56)):
+      added *Edit properties → Interfaces → Add module…*. It lists a
+      device's free slots and the modules that fit its model, then adds
+      the module's ports with slot-correct names, such as C9300-NM-8X →
+      `TenGigabitEthernet1/1/1…8`.
+- [x] **Modular chassis and slot kinds**
+      ([PR #57](https://github.com/christopherwc/netplanner/pull/57)):
+      slots now have kinds (supervisor, line card, NIM, PIM, module), so
+      *Add module…* offers only modules that fit a free slot of the
+      right kind. Added Secure Firewall network modules, Catalyst
+      8200/8300 NIMs and cellular PIMs, and the Catalyst
+      9404R/9407R/9410R and 9606R chassis with their slot maps.
+- [x] **Server hardware components and the top enterprise server
+      vendors**
+      ([PR #63](https://github.com/christopherwc/netplanner/pull/63)):
+      added CPUs, memory, drives, controllers, NICs, GPUs and PSUs as
+      device components. Added a Hardware tab that counts parts against
+      chassis capacity (sockets, DIMM slots, drive bays, PCIe/OCP slots).
+      Added server templates for Dell, HPE, Lenovo, Supermicro and
+      IEIT.
 - [ ] Extend template fields to terminals (OSDP, SLC, NAC, dry
       contacts), PoE budget, rack units, power draw and weight, so
       non-network categories and the §3.4 checks can use them.
