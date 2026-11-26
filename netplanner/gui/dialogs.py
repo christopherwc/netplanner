@@ -54,7 +54,7 @@ from netplanner.domain.entities import (
 from netplanner.errors import ConfigImportError
 from netplanner.export.styles import link_style_for
 from netplanner.gui.config_viewer import ConfigViewerDialog
-from netplanner.gui.qtutil import required
+from netplanner.gui.qtutil import mute, required
 
 logger = logging.getLogger(__name__)
 
@@ -63,20 +63,18 @@ logger = logging.getLogger(__name__)
 # and have to stay adjacent: hand-renumbering them is how a cell ends up
 # wired to the widget next door.
 COL_NAME = 0
-COL_MAX_SPEED = 1
-COL_UNIT = 2
-COL_NEGOTIATED = 3
-COL_IP = 4
-COL_MAC = 5
-COL_VLAN_MODE = 6
-COL_VLANS = 7
-
-# The name cell carries the interface id (UserRole) and, one role up,
-# whether the row is a field-wiring terminal (see Interface.terminal).
-_TERMINAL_ROLE = Qt.ItemDataRole.UserRole.value + 1
+COL_TERMINAL = 1
+COL_MAX_SPEED = 2
+COL_UNIT = 3
+COL_NEGOTIATED = 4
+COL_IP = 5
+COL_MAC = 6
+COL_VLAN_MODE = 7
+COL_VLANS = 8
 
 _COLUMN_LABELS = [
     "Name",
+    "Terminal",
     "Maximum Interface Speed",
     "Unit",
     "Negotiated",
@@ -354,6 +352,11 @@ class _InterfacesTab(QWidget):
         self.table.setHorizontalHeaderLabels(_COLUMN_LABELS)
         required(self.table.horizontalHeader(), "table header").setStretchLastSection(True)
         layout.addWidget(self.table)
+        # Ticking or unticking a row's Terminal box locks or reopens its
+        # network cells. _append_row blocks the table's signals while it
+        # builds a row: filling a checkable cell emits itemChanged too,
+        # before the row's other cells exist.
+        self.table.itemChanged.connect(self._on_item_changed)
 
         for iface in device.interfaces:
             self._append_row(
@@ -400,15 +403,46 @@ class _InterfacesTab(QWidget):
 
         A field-wiring terminal's row keeps only its name editable: it
         has no rate, IP, MAC or VLAN, so those cells read "—" and are
-        locked rather than inviting values that would mean nothing.
+        locked rather than inviting values that would mean nothing. The
+        Terminal checkbox is what says so, and the user can flip it: a
+        port added by hand to a panel is often another terminal.
         """
+        was_blocked = self.table.blockSignals(True)
+        try:
+            self._build_row(
+                name, max_speed_mbps, ip, mac, vlan_mode, vlans_text, iface_id, terminal
+            )
+        finally:
+            self.table.blockSignals(was_blocked)
+
+    def _build_row(
+        self,
+        name: str,
+        max_speed_mbps: int | None,
+        ip: str,
+        mac: str,
+        vlan_mode: VlanMode,
+        vlans_text: str,
+        iface_id: str | None,
+        terminal: bool,
+    ) -> None:
         row = self.table.rowCount()
         self.table.insertRow(row)
 
         name_item = QTableWidgetItem(name)
         name_item.setData(Qt.ItemDataRole.UserRole, iface_id)
-        name_item.setData(_TERMINAL_ROLE, terminal)
         self.table.setItem(row, COL_NAME, name_item)
+
+        terminal_item = QTableWidgetItem()
+        terminal_item.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled)
+        terminal_item.setCheckState(
+            Qt.CheckState.Checked if terminal else Qt.CheckState.Unchecked
+        )
+        terminal_item.setToolTip(
+            "Tick for a field-wiring terminal (reader bus, dry contact, alarm "
+            "zone): it has no rate, IP address, MAC address or VLAN."
+        )
+        self.table.setItem(row, COL_TERMINAL, terminal_item)
 
         # A rate is shown in the unit it reads best in, so a 1000 Mbps
         # port opens as "1" beside Gbps rather than "1000" beside Mbps.
@@ -470,20 +504,35 @@ class _InterfacesTab(QWidget):
         self._refresh_negotiated(row)  # draw the figure the row starts with
 
         if terminal:
-            self._lock_terminal_row(row, name_item)
+            self._set_terminal_cells(row, True)
 
-    def _lock_terminal_row(self, row: int, name_item: QTableWidgetItem) -> None:
-        """Blank and lock every network cell of a terminal's row."""
-        name_item.setToolTip(
-            "Field-wiring terminal (reader bus, dry contact, alarm zone): "
-            "it has no rate, IP address, MAC address or VLAN."
-        )
+    def _is_terminal(self, row: int) -> bool:
+        item = required(self.table.item(row, COL_TERMINAL), "terminal cell")
+        return item.checkState() == Qt.CheckState.Checked
+
+    def _on_item_changed(self, item: QTableWidgetItem) -> None:
+        if item.column() == COL_TERMINAL:
+            self._set_terminal_cells(item.row(), self._is_terminal(item.row()))
+
+    def _set_terminal_cells(self, row: int, terminal: bool) -> None:
+        """Lock a terminal's network cells, or reopen them for a port.
+
+        Locked cells read "—". Reopened ones start from the defaults a
+        new row gets (no IP, placeholder MAC, VLAN 1): whatever they
+        held before the row became a terminal was discarded with it.
+        """
         for col in (COL_MAX_SPEED, COL_UNIT, COL_VLAN_MODE):
-            required(self.table.cellWidget(row, col), "interface cell widget").setEnabled(False)
-        for col in (COL_IP, COL_MAC, COL_VLANS):
-            item = QTableWidgetItem("—")
-            item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable & ~Qt.ItemFlag.ItemIsEnabled)
+            required(self.table.cellWidget(row, col), "interface cell widget").setEnabled(
+                not terminal
+            )
+        for col, default in ((COL_IP, ""), (COL_MAC, blank_mac()), (COL_VLANS, "1")):
+            item = QTableWidgetItem("—" if terminal else default)
+            if terminal:
+                item.setFlags(
+                    item.flags() & ~Qt.ItemFlag.ItemIsEditable & ~Qt.ItemFlag.ItemIsEnabled
+                )
             self.table.setItem(row, col, item)
+        self._refresh_negotiated(row)
 
     def _row_of(self, widget: QWidget, column: int) -> int:
         """Which row holds `widget` in `column`, or -1 if it has gone.
@@ -544,6 +593,9 @@ class _InterfacesTab(QWidget):
         if item is None or name_item is None:
             return
 
+        if self._is_terminal(row):
+            item.setText("—")  # a terminal runs at no rate at all
+            return
         iface_id = name_item.data(Qt.ItemDataRole.UserRole)
         own = self._row_rate_mbps(row)
         peer = self._peer_speeds.get(iface_id)
@@ -594,13 +646,15 @@ class _InterfacesTab(QWidget):
             vlans_text = (vlans_item.text() if vlans_item else "").strip()
             access_vlan, trunk_vlans = _parse_vlans(vlan_mode, vlans_text)
             iface_id = name_item.data(Qt.ItemDataRole.UserRole)
-            if name_item.data(_TERMINAL_ROLE):
+            if self._is_terminal(row):
                 # The locked cells hold "—", not values: a terminal
                 # keeps the defaults and only its name is ever edited.
-                # It always came from a saved port, so it has an id.
-                result.append(
-                    Interface(name=name, max_speed_mbps=None, terminal=True, id=iface_id)
-                )
+                terminal = Interface(name=name, max_speed_mbps=None, terminal=True)
+                # A row ticked as a terminal after Add interface has no
+                # id yet and keeps the fresh one Interface made.
+                if iface_id:
+                    terminal.id = iface_id
+                result.append(terminal)
                 continue
 
             # Built directly rather than splatted from a dict: a dict
@@ -673,7 +727,7 @@ def _hint_label() -> QLabel:
     label = QLabel(
         "VLAN(s): a single ID for Access, or comma-separated IDs for Trunk (e.g. 10,20,30)"
     )
-    label.setStyleSheet("color: #666; font-size: 11px;")
+    mute(label)
     return label
 
 
@@ -736,7 +790,7 @@ class _ConfigsTab(QWidget):
             "Configs are stored inside the plan. Double-click a file to open it. "
             "Viewing is read-only — re-import to update a file."
         )
-        hint.setStyleSheet("color: #666; font-size: 11px;")
+        mute(hint)
         hint.setWordWrap(True)
         layout.addWidget(hint)
 
@@ -967,7 +1021,11 @@ class LinkPropertiesDialog(QDialog):
 
         if endpoints:
             header = QLabel(endpoints)
-            header.setStyleSheet("color: #444; font-weight: bold;")
+            # Bold in the theme's own text color: a fixed #444 vanished
+            # against the dark theme's window.
+            font = header.font()
+            font.setBold(True)
+            header.setFont(font)
             layout.addWidget(header)
 
         form = QFormLayout()
@@ -1036,7 +1094,7 @@ class LinkPropertiesDialog(QDialog):
         layout.addLayout(form)
 
         hint = QLabel("The label is drawn on the cable, on the canvas and in exports.")
-        hint.setStyleSheet("color: #666; font-size: 11px;")
+        mute(hint)
         hint.setWordWrap(True)
         layout.addWidget(hint)
 
@@ -1157,7 +1215,7 @@ class SiteDialog(QDialog):
             "Membership follows position — drag equipment in or out to change it."
         )
         summary.setWordWrap(True)
-        summary.setStyleSheet("color: #666; font-size: 11px;")
+        mute(summary)
         layout.addWidget(summary)
 
         box = QDialogButtonBox(

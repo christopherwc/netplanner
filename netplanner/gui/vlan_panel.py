@@ -27,7 +27,7 @@ from PyQt6.QtWidgets import (
 
 from netplanner.app.controller import AppController
 from netplanner.export.vlans import VlanUsage, plan_vlan_usage
-from netplanner.gui.qtutil import required, weak_call
+from netplanner.gui.qtutil import mute, required, weak_call
 
 SWATCH = 12  # px square color chip in the legend
 
@@ -51,7 +51,7 @@ class VlanPanel(QDockWidget):
             "Untick everything to show the plan normally."
         )
         intro.setWordWrap(True)
-        intro.setStyleSheet("color: #666; font-size: 11px;")
+        mute(intro)
         self._layout.addWidget(intro)
 
         buttons = QHBoxLayout()
@@ -80,8 +80,10 @@ class VlanPanel(QDockWidget):
         scroll.setWidget(self._rows_host)
         self._layout.addWidget(scroll)
 
-        self._empty_label = QLabel("No VLANs in this plan yet.")
-        self._empty_label.setStyleSheet("color: #888; font-style: italic;")
+        self._empty_label = mute(QLabel("No VLANs in this plan yet."))
+        font = self._empty_label.font()
+        font.setItalic(True)
+        self._empty_label.setFont(font)
         self._layout.addWidget(self._empty_label)
 
         self.setWidget(container)
@@ -139,7 +141,8 @@ class VlanPanel(QDockWidget):
         layout.addLayout(top)
 
         summary = QLabel(usage.summary)
-        summary.setStyleSheet("color: #777; font-size: 10px; margin-left: 20px;")
+        mute(summary, pixel_size=10)
+        summary.setContentsMargins(20, 0, 0, 0)  # line up under the checkbox text
         layout.addWidget(summary)
         return row
 

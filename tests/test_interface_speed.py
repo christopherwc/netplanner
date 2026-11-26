@@ -228,11 +228,12 @@ def _linked_pair(a_mbps=1_000, b_mbps=1_000):
 
 def test_the_columns_read_left_to_right_as_rate_unit_negotiated(app):
     """The order the table is meant to be read in: what the port can do,
-    in what unit, and what that comes to once the far end has its say."""
+    in what unit, and what that comes to once the far end has its say.
+    Terminal sits by the name, since it decides whether the rest apply."""
     from netplanner.gui.dialogs import _COLUMN_LABELS
 
     assert _COLUMN_LABELS == [
-        "Name", "Maximum Interface Speed", "Unit", "Negotiated",
+        "Name", "Terminal", "Maximum Interface Speed", "Unit", "Negotiated",
         "IP address (CIDR)", "MAC address", "VLAN mode", "VLAN(s)",
     ]
 

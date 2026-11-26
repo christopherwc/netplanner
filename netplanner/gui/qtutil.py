@@ -22,7 +22,8 @@ import weakref
 from collections.abc import Callable
 from typing import Any
 
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtGui import QPalette
+from PyQt6.QtWidgets import QApplication, QLabel
 
 
 def weak_call(instance: object, method_name: str, *args: Any) -> Callable[..., Any]:
@@ -57,6 +58,22 @@ def weak_call(instance: object, method_name: str, *args: Any) -> Callable[..., A
 
     call.__name__ = method_name
     return call
+
+
+def mute(label: QLabel, pixel_size: int = 11) -> QLabel:
+    """Style `label` as small, muted secondary text that follows the theme.
+
+    The color is the palette's PlaceholderText role, which both built-in
+    themes set to a gray readable on their window color. A stylesheet
+    "color: #666" was readable on the light theme and nearly invisible
+    on the dark one, and a stylesheet color would override the role, so
+    the size goes through the font instead.
+    """
+    font = label.font()
+    font.setPixelSize(pixel_size)
+    label.setFont(font)
+    label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
+    return label
 
 
 def required[T](value: T | None, what: str) -> T:
