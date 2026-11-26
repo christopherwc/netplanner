@@ -10,7 +10,7 @@
    "common_ports": [
     {
      "name": "iLO (dedicated)",
-     "speed": null,
+     "speed": 1000,
      "role": "management"
     }
    ],
