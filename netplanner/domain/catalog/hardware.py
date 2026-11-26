@@ -97,6 +97,7 @@ class Part:
     cores: int | None = None
     tdp_w: int | None = None  # CPUs: thermal design power
     memory_channels: int | None = None  # CPUs: DDR channels per socket
+    single_socket: bool = False  # CPUs: a 1-socket-only SKU (no UPI/xGMI links)
     form: str = ""  # drives: the bay form factor they need ("2.5in", "E3.S", "3.5in")
     slot_kinds: tuple[str, ...] = ()  # positional parts: slot kinds they fit
     ports: tuple[tuple[str, int, int | None], ...] = ()  # NIC: (name with {slot}/{n}, count, Mbps)
@@ -111,6 +112,7 @@ class Part:
             cores=data.get("cores"),
             tdp_w=data.get("tdp_w"),
             memory_channels=data.get("memory_channels"),
+            single_socket=data.get("single_socket", False),
             form=data.get("form", ""),
             slot_kinds=tuple(data.get("slot_kinds", [])),
             ports=tuple(
@@ -219,6 +221,8 @@ def compatibility_warnings(
 
     for c in cpus:
         part = known.get(("cpu", c.model))
+        if part and part.single_socket and sockets > 1:
+            warnings.append(f"{c.model} is a 1-socket-only processor; fit just one")
         tdp = part.tdp_w if part else None
         if tdp and hw.max_cpu_tdp_w and tdp > hw.max_cpu_tdp_w:
             warnings.append(

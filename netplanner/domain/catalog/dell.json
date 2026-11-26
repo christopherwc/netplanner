@@ -4,7 +4,7 @@
   {
    "family": "PowerEdge R670",
    "device_type": "server",
-   "source": "https://www.dell.com/en-us/shop/povw/poweredge-r670",
+   "source": "https://www.dell.com/en-us/shop/povw/poweredge-r670 and the R670 Installation and Service Manual (dell.com/support/manuals, r670_ism_pub)",
    "checked": "2026-11-26",
    "rack_units": 1,
    "common_ports": [
@@ -86,6 +86,292 @@
       ]
      },
      {
+      "kind": "controller",
+      "model": "PERC H975i Controller, Front, DC-MHS",
+      "detail": "front RAID",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "M.2 Interposer board (DC-MHS)",
+      "detail": "1 or 2x M.2 NVMe 480/960 GB, no RAID",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 5719 Quad Port 1GbE BASE-T OCP 3.0",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57412 Dual Port 10GbE BASE-T OCP 3.0",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57412 Quad Port 10GbE BASE-T OCP 3.0",
+      "detail": "4x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57608 Quad Port 25GbE SFP28 OCP 3.0",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57608 Dual Port 100GbE QSFP56 OCP 3.0",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom Dual Port 400GbE QSFP112 OCP 3.0",
+      "detail": "2x 400G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 400000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E610-XAT2 Dual Port 10GbE BASE-T OCP 3.0",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E610-XAT4 Quad Port 10GbE BASE-T OCP 3.0",
+      "detail": "4x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E610-IAT4 Quad Port 1/2.5GbE BASE-T OCP 3.0",
+      "detail": "4x 2.5G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 2500
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "NVIDIA ConnectX-6 Lx Dual Port 25GbE SFP28 OCP 3.0",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "NVIDIA ConnectX-6 Dx Dual Port 100GbE QSFP56 OCP 3.0",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57414 Dual Port 25GbE SFP28 PCIe",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57608 Dual Port 100GbE QSFP56 PCIe",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "NVIDIA ConnectX-6 Lx Dual Port 25GbE SFP28 PCIe",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "NVIDIA ConnectX-6 Dx Dual Port 100GbE QSFP56 PCIe",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "NVIDIA ConnectX-7 Single Port 400GbE OSFP PCIe",
+      "detail": "1x 400G / NDR",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 1,
+        "speed": 400000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "NVIDIA ConnectX-7 Dual Port 200GbE QSFP112 PCIe",
+      "detail": "2x 200G / NDR200",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 200000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "NVIDIA ConnectX-8 C8240 Dual Port 400GbE QSFP112 PCIe",
+      "detail": "2x 400G / NDR",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 400000
+       }
+      ]
+     },
+     {
       "kind": "psu",
       "model": "800W hot-plug MHS PSU",
       "detail": ""
@@ -143,7 +429,9 @@
         "form": "2.5in",
         "count": 8
        }
-      ]
+      ],
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 5200
      }
     },
     {
@@ -181,7 +469,9 @@
         "form": "2.5in",
         "count": 10
        }
-      ]
+      ],
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 5200
      }
     },
     {
@@ -219,7 +509,9 @@
         "form": "E3.S 1T",
         "count": 8
        }
-      ]
+      ],
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 5200
      }
     },
     {
@@ -257,7 +549,9 @@
         "form": "E3.S 1T",
         "count": 16
        }
-      ]
+      ],
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 5200
      }
     },
     {
@@ -284,6 +578,647 @@
        {
         "id": "Front PERC",
         "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "E3.S 1T",
+        "count": 22
+       }
+      ],
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 5200
+     }
+    }
+   ]
+  },
+  {
+   "family": "PowerEdge R6725",
+   "device_type": "server",
+   "source": "https://www.dell.com/support/manuals/en-us/poweredge-r6725/r6725_ism",
+   "checked": "2026-11-26",
+   "rack_units": 1,
+   "common_ports": [
+    {
+     "name": "iDRAC (dedicated)",
+     "speed": 1000,
+     "role": "management"
+    }
+   ],
+   "options": {
+    "pools": [
+     "epyc-9005",
+     "ddr5-6400-rdimm",
+     "drives-2.5in",
+     "drives-3.5in",
+     "drives-e3s-1t"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "PERC H365i",
+      "detail": "front RAID, PERC12",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "PERC H965i Controller, Front, DC-MHS",
+      "detail": "front RAID, PERC12",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "PERC H975i",
+      "detail": "front RAID, PERC13",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "PERC H965e Adapter",
+      "detail": "external RAID",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "HBA465e Adapter",
+      "detail": "external HBA",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "BOSS-N1 DC-MHS",
+      "detail": "rear, 1 or 2x M.2 480/960 GB, RAID 0/1",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 5719 Quad Port 1GbE Base-T Adapter, OCP 3.0 NIC",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57412 Dual Port 10GbE BASE-T Adapter, OCP 3.0 NIC",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57412 Quad Port 10GbE Base-T adapter, OCP 3.0 NIC",
+      "detail": "4x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57414 Dual Port 25GbE SFP28 Adapter, OCP 3.0 NIC",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57608 Quad Port 25GbE SFP28 Adapter, OCP 3.0 NIC",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57608 Dual Port 100GbE QSFP56 Adapter, OCP NIC 3.0",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57608 Dual Port 200GbE (Single Port 400GbE) QSFP112 Adapter, OCP 3.0 NIC",
+      "detail": "2x 200G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 200000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel Ethernet E610-XAT2 Dual Port 10GbE BASE-T Adapter, OCP 3.0 NIC",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel Ethernet E610-XAT4 Quad Port 10GbE BASE-T Adapter, OCP 3.0 NIC",
+      "detail": "4x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel Ethernet E610-IAT4 Quad Port 1/2.5 GbE BASE-T Adapter, OCP 3.0 NIC",
+      "detail": "4x 2G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 2500
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "NVIDIA ConnectX-6 Dx Dual Port 100GbE QSFP56 Adapter, No Crypto, OCP 3.0 NIC",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "NVIDIA ConnectX-6 Lx Dual Port 25GbE SFP28 Adapter, OCP 3.0 NIC",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57414 25GbE SFP28 Dual Port Adapter, PCIe Low Profile",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57608 Dual Port 100GbE QSFP56 Adapter, PCIe Low Profile",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57608 Dual Port 200GbE (Single Port 400GbE) QSFP112 Adapter, PCIe Low Profile",
+      "detail": "2x 200G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 200000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "NVIDIA ConnectX-6 Dx Dual Port 100GbE QSFP56 Adapter, No Crypto, PCIe Low Profile",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "NVIDIA ConnectX-6 Lx Dual Port 25G SFP28 Adapter, PCIe Low Profile",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Nvidia ConnectX-7 Single Port NDR VPI/400GbE OSFP-RHS Adapter, No Crypto, PCIe Low Profile",
+      "detail": "1x 400G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 1,
+        "speed": 400000
+       }
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA L4, PCIe, 72W, 24GB Passive, Single Wide Low Profile GPU",
+      "detail": "single-width, 72 W",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "psu",
+      "model": "800W Titanium hot-plug MHS PSU",
+      "detail": "100-240 Vac"
+     },
+     {
+      "kind": "psu",
+      "model": "800W Platinum hot-plug MHS PSU",
+      "detail": "100-240 Vac"
+     },
+     {
+      "kind": "psu",
+      "model": "1100W Titanium hot-plug MHS PSU",
+      "detail": "100-240 Vac"
+     },
+     {
+      "kind": "psu",
+      "model": "1100W Platinum hot-plug MHS PSU",
+      "detail": "100-240 Vac"
+     },
+     {
+      "kind": "psu",
+      "model": "1400W -48VDC hot-plug MHS PSU",
+      "detail": "-48 to -60 Vdc"
+     },
+     {
+      "kind": "psu",
+      "model": "1500W Titanium hot-plug MHS PSU",
+      "detail": "100-240 Vac"
+     },
+     {
+      "kind": "psu",
+      "model": "1500W 277VAC/HVDC hot-plug MHS PSU",
+      "detail": "277 Vac or 336 Vdc"
+     },
+     {
+      "kind": "psu",
+      "model": "1800W Titanium hot-plug MHS PSU",
+      "detail": "200-240 Vac"
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "PowerEdge R6725 (4x 3.5in)",
+     "summary": "1U 2S EPYC 9005, 24 DIMMs (6 TB), 4x 3.5in SAS/SATA, 2x PCIe 5.0 + 2x OCP 3.0, iDRAC10",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 24,
+      "psu": 2,
+      "dimm_mts_1dpc": 6400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 4
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge R6725 (8x 2.5in)",
+     "summary": "1U 2S EPYC 9005, 24 DIMMs (6 TB), 8x 2.5in SAS/SATA/NVMe, 2x PCIe 5.0 + 2x OCP 3.0, iDRAC10",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 24,
+      "psu": 2,
+      "dimm_mts_1dpc": 6400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "Front PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 8
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge R6725 (10x 2.5in)",
+     "summary": "1U 2S EPYC 9005, 24 DIMMs (6 TB), 10x 2.5in SAS/SATA (up to 4 Universal), 2x PCIe 5.0 + 2x OCP 3.0, iDRAC10",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 24,
+      "psu": 2,
+      "dimm_mts_1dpc": 6400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "Front PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 10
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge R6725 (8x E3.S)",
+     "summary": "1U 2S EPYC 9005, 24 DIMMs (6 TB), 8x E3.S NVMe direct, 2x PCIe 5.0 + 2x OCP 3.0, iDRAC10",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 24,
+      "psu": 2,
+      "dimm_mts_1dpc": 6400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "E3.S 1T",
+        "count": 8
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge R6725 (16x E3.S)",
+     "summary": "1U 2S EPYC 9005, 24 DIMMs (6 TB), 16x E3.S NVMe, 2x PCIe 5.0 + 2x OCP 3.0, iDRAC10",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 24,
+      "psu": 2,
+      "dimm_mts_1dpc": 6400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "Front PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "E3.S 1T",
+        "count": 16
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge R6725 (20x E3.S + 2 rear)",
+     "summary": "1U 2S EPYC 9005, 24 DIMMs (6 TB), 20x E3.S front + 2x E3.S rear NVMe, 2x PCIe 5.0 + 2x OCP 3.0, iDRAC10",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 24,
+      "psu": 2,
+      "dimm_mts_1dpc": 6400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
        },
        {
         "id": "BOSS",

@@ -777,6 +777,898 @@
      }
     }
    ]
+  },
+  {
+   "family": "ProLiant Compute DL325 Gen12",
+   "device_type": "server",
+   "source": "https://support.hpe.com/hpesc/public/api/document/a50009232enw",
+   "checked": "2026-11-26",
+   "rack_units": 1,
+   "common_ports": [
+    {
+     "name": "iLO (dedicated)",
+     "speed": 1000,
+     "role": "management"
+    }
+   ],
+   "options": {
+    "pools": [
+     "epyc-9005",
+     "ddr5-6400-rdimm",
+     "drives-2.5in",
+     "drives-e3s-1t",
+     "drives-3.5in"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "HPE MR216i-p Gen11 x16 Lanes without Cache PCI SPDM Plug-in Storage Controller",
+      "detail": "Tri-Mode, no cache",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "HPE MR216i-o Gen11 x16 Lanes without Cache OCP SPDM Storage Controller",
+      "detail": "Tri-Mode, no cache, OCP form factor",
+      "slot_kinds": [
+       "ocp"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "HPE MR408i-p Gen11 x8 Lanes 4GB Cache PCI SPDM Plug-in Storage Controller",
+      "detail": "Tri-Mode RAID, 4 GB cache",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "HPE MR408i-o Gen11 x8 Lanes 4GB Cache OCP SPDM Storage Controller",
+      "detail": "Tri-Mode RAID, 4 GB cache, OCP form factor",
+      "slot_kinds": [
+       "ocp"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "HPE MR416i-p Gen11 x16 Lanes 8GB Cache PCI SPDM Plug-in Storage Controller",
+      "detail": "Tri-Mode RAID, 8 GB cache",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "HPE MR416i-o Gen11 x16 Lanes 8GB Cache OCP SPDM Storage Controller",
+      "detail": "Tri-Mode RAID, 8 GB cache, OCP form factor",
+      "slot_kinds": [
+       "ocp"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "HPE MR932i-p x32 Lanes PCIe Gen5 SPDM Plug-in Storage Controller",
+      "detail": "Tri-Mode RAID, PCIe 5.0",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "HPE Smart Array E208e-p SR Gen10 (8 External Lanes/No Cache) 12G SAS PCIe Plug-in Controller",
+      "detail": "external SAS, no cache",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "HPE NS204i-u v2 480GB NVMe Hot Plug Boot Optimized Storage Device",
+      "detail": "2x 480 GB M.2 NVMe, hardware RAID1",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "HPE NS204i-u v2 960GB NVMe Hot Plug Boot Optimized Storage Device",
+      "detail": "2x 960 GB M.2 NVMe, hardware RAID1",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "HPE NS204i-u v2 960GB NVMe SED Hot Plug Boot Optimized Storage Device",
+      "detail": "2x 960 GB M.2 NVMe SED, hardware RAID1",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "AMD Solarflare X4522-PLUS 10/25GbE 2-port SFP56 Adapter for HPE",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom BCM5719 Ethernet 1Gb 4-port BASE-T Adapter for HPE",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom BCM57416 Ethernet 10Gb 2-port BASE-T Adapter for HPE",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom BCM57412 Ethernet 10Gb 2-port SFP+ Adapter for HPE",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom BCM57414 Ethernet 10/25Gb 2-port SFP28 Adapter for HPE",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom BCM57504 Ethernet 10/25Gb 4-port SFP28 Adapter for HPE",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E810-XXVDA2 Ethernet 10/25Gb 2-port SFP28 Adapter for HPE",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Mellanox MCX631102AS-ADAT Ethernet 10/25Gb 2-port SFP28 Adapter for HPE",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E810-XXVDA4 Ethernet 10/25Gb 4-port SFP28 Adapter for HPE",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "NVIDIA Ethernet 10/25Gb 2-port SFP28 NVMe-oF Crypto Adapter for HPE",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Mellanox MCX623106AS-CDAT Ethernet 100Gb 2-port QSFP56 Adapter for HPE",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E810-CQDA2 Ethernet 100Gb 2-port QSFP28 Adapter for HPE",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "NVIDIA Ethernet 100Gb 2-port NVMe-oF Offload Adapter for HPE",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom BCM57608 Ethernet 100Gb 2-port QSFP112 Adapter for HPE",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom BCM5719 Ethernet 1Gb 4-port BASE-T OCP3 Adapter for HPE",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom BCM57412 Ethernet 10Gb 2-port SFP+ OCP3 Adapter for HPE",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom BCM57416 Ethernet 10Gb 2-port BASE-T OCP3 Adapter for HPE",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom BCM57414 Ethernet 10/25Gb 2-port SFP28 OCP3 Adapter for HPE",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom BCM57504 Ethernet 10/25Gb 4-port SFP28 OCP3 Adapter for HPE",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E810-XXVDA2 Ethernet 10/25Gb 2-port SFP28 OCP3 Adapter for HPE",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E810-XXVDA4 Ethernet 10/25Gb 4-port SFP28 OCP3 Adapter for HPE",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Mellanox MCX631432AS-ADAI Ethernet 10/25Gb 2-port SFP28 OCP3 Adapter for HPE",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E810-CQDA2 Ethernet 100Gb 2-port QSFP28 OCP3 Adapter for HPE",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom BCM57608 Ethernet 100Gb 2-port QSFP112 OCP3 Adapter for HPE",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "HPE InfiniBand NDR200/Ethernet 200GbE 2-port QSFP112 PCIe5 x16 MCX755106AC-HEAT Adapter",
+      "detail": "2x 200G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 200000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "HPE InfiniBand NDR/Ethernet 400Gb 1-port OSFP PCIe5 x16 MCX75310AAS-NEAT Generic Adapter",
+      "detail": "1x 400G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 1,
+        "speed": 400000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "HPE InfiniBand NDR200/Ethernet 200Gb 1-port OSFP PCIe5 x16 MCX75310AAS-HEAT Generic Adapter",
+      "detail": "1x 200G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 1,
+        "speed": 200000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "HPE InfiniBand XDR400/Ethernet 400GbE 2-port QSFP112 PCIe6 x16 HHHL CX8 Crypto Adapter",
+      "detail": "2x 400G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 400000
+       }
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA L4 24GB PCIe Accelerator for HPE",
+      "detail": "single-width HHHL, PCIe Gen4 x16",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "psu",
+      "model": "HPE 800W M-CRPS Platinum Hot Plug Power Supply Kit",
+      "detail": ""
+     },
+     {
+      "kind": "psu",
+      "model": "HPE 1000W M-CRPS Titanium Hot Plug Power Supply Kit",
+      "detail": "96% efficiency"
+     },
+     {
+      "kind": "psu",
+      "model": "HPE 1500W M-CRPS Titanium Hot Plug Power Supply Kit",
+      "detail": "96% efficiency"
+     },
+     {
+      "kind": "psu",
+      "model": "HPE 2400W M-CRPS Titanium Hot Plug Power Supply Kit",
+      "detail": "96% efficiency"
+     },
+     {
+      "kind": "psu",
+      "model": "HPE 1300W M-CRPS -48VDC Hot Plug Power Supply Kit",
+      "detail": "-48 V DC"
+     },
+     {
+      "kind": "psu",
+      "model": "HPE 2200W M-CRPS -48VDC Hot Plug Power Supply Kit",
+      "detail": "-48 V DC"
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "ProLiant Compute DL325 Gen12 (8 SFF)",
+     "summary": "1U 1S EPYC 9005, 24 DIMMs (6 TB), 8x SFF SAS/SATA/NVMe, 2x PCIe 5.0 + 2x OCP 3.0, iLO 7",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 24,
+      "psu": 2,
+      "max_cpu_tdp_w": 500,
+      "dimm_mts_1dpc": 5200,
+      "dimm_mts_2dpc": 4000,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP A",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP B",
+        "kind": "ocp"
+       },
+       {
+        "id": "NS204i-u",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 8
+       }
+      ]
+     }
+    },
+    {
+     "model": "ProLiant Compute DL325 Gen12 (8+2 SFF)",
+     "summary": "1U 1S EPYC 9005, 24 DIMMs (6 TB), 8+2x SFF SAS/SATA/NVMe, 2x PCIe 5.0 + 2x OCP 3.0, iLO 7",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 24,
+      "psu": 2,
+      "max_cpu_tdp_w": 500,
+      "dimm_mts_1dpc": 5200,
+      "dimm_mts_2dpc": 4000,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP A",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP B",
+        "kind": "ocp"
+       },
+       {
+        "id": "NS204i-u",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 10
+       }
+      ]
+     }
+    },
+    {
+     "model": "ProLiant Compute DL325 Gen12 (4 LFF)",
+     "summary": "1U 1S EPYC 9005, 24 DIMMs (6 TB), 4x LFF SAS/SATA, 2x PCIe 5.0 + 2x OCP 3.0, iLO 7",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 24,
+      "psu": 2,
+      "max_cpu_tdp_w": 500,
+      "dimm_mts_1dpc": 5200,
+      "dimm_mts_2dpc": 4000,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP A",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP B",
+        "kind": "ocp"
+       },
+       {
+        "id": "NS204i-u",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 4
+       }
+      ]
+     }
+    },
+    {
+     "model": "ProLiant Compute DL325 Gen12 (10 SFF)",
+     "summary": "1U 1S EPYC 9005, 24 DIMMs (6 TB), 10x SFF SAS/SATA/NVMe (SFF/EDSFF chassis), 2x PCIe 5.0 + 2x OCP 3.0, iLO 7",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 24,
+      "psu": 2,
+      "max_cpu_tdp_w": 500,
+      "dimm_mts_1dpc": 5200,
+      "dimm_mts_2dpc": 4000,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP A",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP B",
+        "kind": "ocp"
+       },
+       {
+        "id": "NS204i-u",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 10
+       }
+      ]
+     }
+    },
+    {
+     "model": "ProLiant Compute DL325 Gen12 (20 EDSFF)",
+     "summary": "1U 1S EPYC 9005, 24 DIMMs (6 TB), 20x E3.S 1T NVMe, 2x PCIe 5.0 + 2x OCP 3.0, iLO 7",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 24,
+      "psu": 2,
+      "max_cpu_tdp_w": 500,
+      "dimm_mts_1dpc": 5200,
+      "dimm_mts_2dpc": 4000,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP A",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP B",
+        "kind": "ocp"
+       },
+       {
+        "id": "NS204i-u",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "E3.S 1T",
+        "count": 20
+       }
+      ]
+     }
+    },
+    {
+     "model": "ProLiant Compute DL325 Gen12 (GPU, 4 SFF)",
+     "summary": "1U 1S EPYC 9005, 24 DIMMs (6 TB), 4x SFF, GPU cage (4 SW / 2 DW GPUs), 6x PCIe 5.0 + 2x OCP 3.0, iLO 7",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 24,
+      "psu": 2,
+      "max_cpu_tdp_w": 500,
+      "dimm_mts_1dpc": 5200,
+      "dimm_mts_2dpc": 4000,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP A",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP B",
+        "kind": "ocp"
+       },
+       {
+        "id": "NS204i-u",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 4
+       }
+      ]
+     }
+    },
+    {
+     "model": "ProLiant Compute DL325 Gen12 (GPU, 8 EDSFF)",
+     "summary": "1U 1S EPYC 9005, 24 DIMMs (6 TB), 8x E3.S 1T NVMe, GPU cage (4 SW / 2 DW GPUs), 6x PCIe 5.0 + 2x OCP 3.0, iLO 7",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 24,
+      "psu": 2,
+      "max_cpu_tdp_w": 500,
+      "dimm_mts_1dpc": 5200,
+      "dimm_mts_2dpc": 4000,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP A",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP B",
+        "kind": "ocp"
+       },
+       {
+        "id": "NS204i-u",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "E3.S 1T",
+        "count": 8
+       }
+      ]
+     }
+    }
+   ]
   }
  ]
 }

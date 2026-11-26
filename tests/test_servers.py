@@ -50,12 +50,19 @@ def test_servers_declare_their_chassis_and_resolve_their_options():
         assert any(p.role == "management" for p in t.ports), "no BMC port"
         hw = t.hardware
         assert hw.cpu and hw.dimm and hw.bays
-        kinds = {s.kind for s in hw.slots}
         for part in t.options.parts:
-            if part.slot_kinds:
-                assert set(part.slot_kinds) & kinds, (t.model, part.model)
             if part.kind == "drive":
                 assert part.form and part.capacity_gb
+    # A family's layouts differ (a direct-attach NVMe chassis has no RAID
+    # slot; the Hardware tab only offers a part where a slot is free), but
+    # every positional part must fit some model of its family.
+    families: dict[str, set[str]] = {}
+    for t in servers:
+        families.setdefault(t.family, set()).update(s.kind for s in t.hardware.slots)
+    for t in servers:
+        for part in t.options.parts:
+            if part.slot_kinds:
+                assert set(part.slot_kinds) & families[t.family], (t.family, part.model)
 
 
 def test_part_pools_have_well_formed_cpus_and_dimms():
@@ -317,11 +324,24 @@ def test_dimm_population_rules():
 
 
 def test_catalog_cpus_carry_tdp_and_channels():
-    for name in ("xeon6-6500p-6700p-6700e", "xeon-scalable-4-5gen"):
+    for name, channels in (("xeon6-6500p-6700p-6700e", 8), ("xeon-scalable-4-5gen", 8),
+                           ("epyc-9005", 12)):
         for row in part_pools()[name]:
             part = Part.parse(row)
             assert part.tdp_w and part.detail.endswith(f"{part.tdp_w} W")
-            assert part.memory_channels == 8
+            assert part.memory_channels == channels
+    single = {r["model"] for rows in part_pools().values() for r in rows if r.get("single_socket")}
+    assert {"Xeon Gold 5433N", "EPYC 9655P"} <= single
+
+
+def test_a_single_socket_cpu_in_two_sockets_is_flagged():
+    hw = ServerHardware(cpu=2, dimm=24)
+    one_s = Part(kind="cpu", model="EPYC 9655P", tdp_w=400, single_socket=True)
+    opts = ServerOptions((one_s,))
+    assert compatibility_warnings(hw, opts, _fitted((one_s, 2))) == [
+        "EPYC 9655P is a 1-socket-only processor; fit just one"
+    ]
+    assert compatibility_warnings(hw, opts, _fitted((one_s, 1))) == []
 
 
 def test_validate_reports_server_hardware_advice():
