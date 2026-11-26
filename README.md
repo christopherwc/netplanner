@@ -8,6 +8,10 @@ A network planning tool for Linux with a PyQt6 GUI, SQLite persistence,
 and PDF/PNG export. Design network diagrams Packet Tracer-style: place
 equipment, cable it up port-by-port, and export the result.
 
+Where the project is headed (foundation, a comprehensive vendor catalog,
+virtualization, and an agentic AI assistant) is laid out in
+[ROADMAP.md](ROADMAP.md).
+
 ## Features
 
 - **Equipment palette** — routers, switches, firewalls, servers, access
