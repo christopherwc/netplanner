@@ -71,6 +71,10 @@ COL_MAC = 5
 COL_VLAN_MODE = 6
 COL_VLANS = 7
 
+# The name cell carries the interface id (UserRole) and, one role up,
+# whether the row is a field-wiring terminal (see Interface.terminal).
+_TERMINAL_ROLE = Qt.ItemDataRole.UserRole.value + 1
+
 _COLUMN_LABELS = [
     "Name",
     "Maximum Interface Speed",
@@ -355,7 +359,7 @@ class _InterfacesTab(QWidget):
             self._append_row(
                 iface.name, iface.max_speed_mbps, iface.ip_address or "",
                 iface.mac_address, iface.vlan_mode, _vlans_to_text(iface),
-                iface.id,
+                iface.id, terminal=iface.terminal,
             )
 
         buttons_row = QHBoxLayout()
@@ -385,18 +389,25 @@ class _InterfacesTab(QWidget):
         vlan_mode: VlanMode,
         vlans_text: str,
         iface_id: str | None,
+        *,
+        terminal: bool = False,
     ) -> None:
         """Add one editable row; iface_id is stashed in UserRole for reuse.
 
         New rows start at one gigabit, with an all-zeros placeholder MAC
         (see domain.entities.blank_mac) and access-mode VLAN 1; the user
         fills in real values, or leaves them as-is for a rough sketch.
+
+        A field-wiring terminal's row keeps only its name editable: it
+        has no rate, IP, MAC or VLAN, so those cells read "—" and are
+        locked rather than inviting values that would mean nothing.
         """
         row = self.table.rowCount()
         self.table.insertRow(row)
 
         name_item = QTableWidgetItem(name)
         name_item.setData(Qt.ItemDataRole.UserRole, iface_id)
+        name_item.setData(_TERMINAL_ROLE, terminal)
         self.table.setItem(row, COL_NAME, name_item)
 
         # A rate is shown in the unit it reads best in, so a 1000 Mbps
@@ -457,6 +468,22 @@ class _InterfacesTab(QWidget):
         self.table.setItem(row, COL_VLANS, vlans_item)
 
         self._refresh_negotiated(row)  # draw the figure the row starts with
+
+        if terminal:
+            self._lock_terminal_row(row, name_item)
+
+    def _lock_terminal_row(self, row: int, name_item: QTableWidgetItem) -> None:
+        """Blank and lock every network cell of a terminal's row."""
+        name_item.setToolTip(
+            "Field-wiring terminal (reader bus, dry contact, alarm zone): "
+            "it has no rate, IP address, MAC address or VLAN."
+        )
+        for col in (COL_MAX_SPEED, COL_UNIT, COL_VLAN_MODE):
+            required(self.table.cellWidget(row, col), "interface cell widget").setEnabled(False)
+        for col in (COL_IP, COL_MAC, COL_VLANS):
+            item = QTableWidgetItem("—")
+            item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable & ~Qt.ItemFlag.ItemIsEnabled)
+            self.table.setItem(row, col, item)
 
     def _row_of(self, widget: QWidget, column: int) -> int:
         """Which row holds `widget` in `column`, or -1 if it has gone.
@@ -567,6 +594,14 @@ class _InterfacesTab(QWidget):
             vlans_text = (vlans_item.text() if vlans_item else "").strip()
             access_vlan, trunk_vlans = _parse_vlans(vlan_mode, vlans_text)
             iface_id = name_item.data(Qt.ItemDataRole.UserRole)
+            if name_item.data(_TERMINAL_ROLE):
+                # The locked cells hold "—", not values: a terminal
+                # keeps the defaults and only its name is ever edited.
+                # It always came from a saved port, so it has an id.
+                result.append(
+                    Interface(name=name, max_speed_mbps=None, terminal=True, id=iface_id)
+                )
+                continue
 
             # Built directly rather than splatted from a dict: a dict
             # of mixed value types has no per-key type, so **kwargs
@@ -603,7 +638,7 @@ class _InterfacesTab(QWidget):
             self._append_row(
                 iface.name, iface.max_speed_mbps, iface.ip_address or "",
                 iface.mac_address, iface.vlan_mode, _vlans_to_text(iface),
-                iface.id,
+                iface.id, terminal=iface.terminal,
             )
         return len(parsed)
 

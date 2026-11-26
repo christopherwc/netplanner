@@ -70,6 +70,8 @@ def _light_palette() -> QPalette:
     palette.setColor(QPalette.ColorRole.Link, QColor(0, 0, 255))
     palette.setColor(QPalette.ColorRole.Highlight, QColor(48, 140, 198))
     palette.setColor(QPalette.ColorRole.HighlightedText, QColor(255, 255, 255))
+    # Muted text: palette section headings and line-edit placeholders.
+    palette.setColor(QPalette.ColorRole.PlaceholderText, QColor(102, 102, 102))
     return palette
 
 
@@ -88,6 +90,9 @@ def _dark_palette() -> QPalette:
     palette.setColor(QPalette.ColorRole.Link, QColor(90, 160, 255))
     palette.setColor(QPalette.ColorRole.Highlight, QColor(42, 130, 218))
     palette.setColor(QPalette.ColorRole.HighlightedText, QColor(0, 0, 0))
+    # Muted text: palette section headings and line-edit placeholders.
+    # Light enough to read on the dark window, dim enough to stay muted.
+    palette.setColor(QPalette.ColorRole.PlaceholderText, QColor(170, 170, 170))
     # Disabled controls get their own, dimmer set — without this, disabled
     # text stays full-brightness white on the same dark background as
     # enabled text and the two become indistinguishable.

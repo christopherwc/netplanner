@@ -109,3 +109,47 @@ def test_system_restores_the_captured_defaults(app):
     apply_theme(app, Theme.SYSTEM, defaults)
     assert app.style().objectName() == original_style
     assert app.palette().base().color() == original_base
+
+
+def _contrast(a, b) -> float:
+    """WCAG contrast ratio between two QColors."""
+    def lum(c):
+        def ch(v):
+            v /= 255
+            return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+        return 0.2126 * ch(c.red()) + 0.7152 * ch(c.green()) + 0.0722 * ch(c.blue())
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def test_muted_text_is_readable_in_both_themes(app):
+    """Regression: palette section headings were a hardcoded #666, which
+    is near-invisible on the dark theme's #353535 window."""
+    from PyQt6.QtGui import QPalette
+
+    from netplanner.gui.theme import _dark_palette, _light_palette
+
+    for palette in (_light_palette(), _dark_palette()):
+        muted = palette.color(QPalette.ColorRole.PlaceholderText)
+        window = palette.color(QPalette.ColorRole.Window)
+        assert _contrast(muted, window) >= 4.5
+
+
+def test_palette_headings_take_their_color_from_the_theme(app):
+    from PyQt6.QtGui import QPalette
+    from PyQt6.QtWidgets import QLabel
+
+    from netplanner.gui.palette import EquipmentPalette
+
+    dock = EquipmentPalette()
+    headings = [
+        label for label in dock.findChildren(QLabel)
+        if label.text() in {"Equipment", "Security & Life Safety", "Connections", "Annotations"}
+    ]
+    assert len(headings) == 4
+    for label in headings:
+        assert label.foregroundRole() == QPalette.ColorRole.PlaceholderText
+        assert label.styleSheet() == ""  # a stylesheet color would override the role
+        assert label.font().bold()
+    dock.close()
+    dock.deleteLater()

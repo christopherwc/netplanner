@@ -9,13 +9,14 @@ in PDF/PNG exports:
     |==============================|
     |         device type          |   type band (filled with type color)
     |==============================|
-    | Native VLAN: 1                |   device-wide native VLAN (always shown)
+    | Native VLAN: 1                |   native VLAN (omitted when only field-wired)
     | Loopback: 10.255.0.1/32      |   loopback section (optional)
     | 2 config files attached      |   config indicator (optional)
     |------------------------------|
     | eth0  10.0.1.1/24            |   one block per interface:
     |   00:00:00:00:00:00          |     MAC line
     |   VLAN 10                    |     VLAN line: "VLAN 10" or "Trunk: 10,20,30"
+    | in1                          |   a field-wiring terminal: name line only
     | ...                          |
     | +N more...                   |   overflow past MAX_IFACE_BLOCKS
     |------------------------------|
@@ -23,8 +24,10 @@ in PDF/PNG exports:
     +-----------------------------+
 
 Card sizing lives here so the canvas and the renderer always agree on
-node geometry. All sections beyond the header/type-band/native-VLAN are
-optional and only take up space when the underlying field is non-empty.
+node geometry. All sections beyond the header and type band are optional
+and only take up space when the underlying field is non-empty; the
+native-VLAN line is shown for every device on the network, and left off
+one wired only through field terminals (a card reader, a door contact).
 
 Every device also carries a DeviceStatus tag that changes how the whole
 card is painted, independent of its layout:
@@ -50,10 +53,11 @@ NODE_W = 190.0
 HEADER_H = 22.0
 MODEL_H = 14.0          # device-model line, shown under the name when set
 TYPE_BAND_H = 16.0
-NATIVE_VLAN_H = 16.0    # single line, always shown (defaults to VLAN 1)
+NATIVE_VLAN_H = 16.0    # single line, shown unless the device is only field-wired
 LOOPBACK_H = 16.0       # single line, shown when a loopback IP is set
 CONFIG_H = 14.0         # single line, shown when configs are attached
 IFACE_BLOCK_H = 34.0    # name+IP line, MAC line, VLAN line
+TERMINAL_BLOCK_H = 14.0  # field-wiring terminal: the name line alone
 FOOTER_H = 14.0         # "+N more..." row
 NOTES_LINE_H = 12.0
 NOTES_MAX_LINES = 3     # notes are capped and truncated with an ellipsis
@@ -79,13 +83,22 @@ STRIPE_ALPHA = 0.45                 # stripe opacity, so card text stays readabl
 
 @dataclass
 class IfaceBlock:
-    """One interface's three display lines, plus its VLAN coloring."""
+    """One interface's three display lines, plus its VLAN coloring.
+
+    A field-wiring terminal has only the first: its mac and vlan are
+    empty and renderers draw the name line alone, TERMINAL_BLOCK_H tall.
+    """
 
     top: str    # "eth0  10.0.1.1/24" (IP omitted when unset)
     mac: str    # "00:00:00:00:00:00"
     vlan: str   # "VLAN 10" or "Trunk: 10,20,30"
     vlan_colors: list[str] = field(default_factory=list)  # chip per VLAN carried
     matches_filter: bool = True  # False = dim; only meaningful with a filter on
+    terminal: bool = False
+
+    @property
+    def height(self) -> float:
+        return TERMINAL_BLOCK_H if self.terminal else IFACE_BLOCK_H
 
 
 @dataclass
@@ -113,7 +126,7 @@ class NodeCard:
         return bool(self.stripe_colors)
 
     device_model: str = ""
-    native_vlan_line: str = ""    # "Native VLAN: 1" — always set (default VLAN 1)
+    native_vlan_line: str = ""    # "Native VLAN: 1", or "" for a field-wired device
     loopback_line: str = ""       # "Loopback: 10.255.0.1/32", or "" if unset
     config_line: str = ""         # "2 config file(s)", or "" when none attached
     iface_blocks: list[IfaceBlock] = field(default_factory=list)
@@ -167,6 +180,15 @@ def build_card(device: Device, vlan_filter: set[int] | None = None) -> NodeCard:
 
     blocks = []
     for iface in device.interfaces[:MAX_IFACE_BLOCKS]:
+        if iface.terminal:
+            blocks.append(
+                IfaceBlock(
+                    top=iface.name, mac="", vlan="",
+                    matches_filter=interface_matches_filter(iface, vlan_filter),
+                    terminal=True,
+                )
+            )
+            continue
         ip = f"  {iface.ip_address}" if iface.ip_address else ""
         carried = sorted(interface_vlans(iface))
         blocks.append(
@@ -190,10 +212,12 @@ def build_card(device: Device, vlan_filter: set[int] | None = None) -> NodeCard:
         config_line = f"{count} config file{'s' if count != 1 else ''} attached"
     else:
         config_line = ""
-    native_vlan_line = f"Native VLAN: {device.native_vlan}"
+    native_vlan_line = f"Native VLAN: {device.native_vlan}" if device.on_network else ""
     notes_lines = _wrap_notes(device.notes)
 
-    height = HEADER_H + TYPE_BAND_H + NATIVE_VLAN_H + len(blocks) * IFACE_BLOCK_H + PAD
+    height = HEADER_H + TYPE_BAND_H + sum(b.height for b in blocks) + PAD
+    if native_vlan_line:
+        height += NATIVE_VLAN_H
     if device.device_model:
         height += MODEL_H
     if more:

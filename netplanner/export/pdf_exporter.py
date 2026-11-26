@@ -199,11 +199,12 @@ def _draw(c: pdf_canvas.Canvas, scene: Scene) -> None:
         )
         y -= TYPE_BAND_H
 
-        # Native VLAN: always shown (device-wide default is VLAN 1)
-        c.setFillColor(HexColor("#333333"))
-        c.setFont("Helvetica-Bold", 7)
-        c.drawString(n.x + 8, y - NATIVE_VLAN_H / 2 - 3, card.native_vlan_line)
-        y -= NATIVE_VLAN_H
+        # Native VLAN: shown for every device on the network (default VLAN 1)
+        if card.native_vlan_line:
+            c.setFillColor(HexColor("#333333"))
+            c.setFont("Helvetica-Bold", 7)
+            c.drawString(n.x + 8, y - NATIVE_VLAN_H / 2 - 3, card.native_vlan_line)
+            y -= NATIVE_VLAN_H
 
         # Loopback IP: single bold line, only when set
         if card.loopback_line:
@@ -224,6 +225,11 @@ def _draw(c: pdf_canvas.Canvas, scene: Scene) -> None:
         for block in card.iface_blocks:
             c.setFillColor(TEXT_COLOR)
             c.setFont("Helvetica", 8)
+            if block.terminal:
+                # Field wiring: the terminal's name is all there is to show.
+                c.drawString(n.x + 8, y - block.height / 2 - 3, block.top)
+                y -= block.height
+                continue
             c.drawString(n.x + 8, y - third * 1 + 2, block.top)
             c.setFillColor(MAC_COLOR)
             c.setFont("Helvetica", 6.5)
@@ -238,7 +244,7 @@ def _draw(c: pdf_canvas.Canvas, scene: Scene) -> None:
             c.setFillColor(HexColor(MUTED_TEXT if not block.matches_filter else "#1a56db"))
             c.setFont("Helvetica", 6.5)
             c.drawString(text_x, y - third * 3 + 2, block.vlan)
-            y -= IFACE_BLOCK_H
+            y -= block.height
 
         if card.more_count:
             c.setFillColor(MAC_COLOR)

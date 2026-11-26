@@ -96,15 +96,24 @@ class VlanUsage:
 
 
 def interface_vlans(interface) -> set[int]:
-    """Every VLAN an interface carries, regardless of its mode."""
+    """Every VLAN an interface carries, regardless of its mode.
+
+    A field-wiring terminal carries none: a dry contact is not on VLAN 1
+    just because the dataclass defaults say so.
+    """
+    if interface.terminal:
+        return set()
     if interface.vlan_mode is VlanMode.TRUNK:
         return set(interface.trunk_vlans)
     return {interface.access_vlan}
 
 
 def device_vlans(device) -> set[int]:
-    """Every VLAN a device touches, including its native VLAN."""
-    vlans = {device.native_vlan}
+    """Every VLAN a device touches, including its native VLAN.
+
+    A device wired only through field terminals touches none.
+    """
+    vlans = {device.native_vlan} if device.on_network else set()
     for interface in device.interfaces:
         vlans |= interface_vlans(interface)
     return vlans
@@ -126,12 +135,15 @@ def plan_vlan_usage(plan: NetworkPlan) -> list[VlanUsage]:
         return usage[vlan_id]
 
     for device in plan.devices:
-        native = entry(device.native_vlan)
-        native.native_on.append(device.name)
-        if device.name not in native.device_names:
-            native.device_names.append(device.name)
+        if device.on_network:
+            native = entry(device.native_vlan)
+            native.native_on.append(device.name)
+            if device.name not in native.device_names:
+                native.device_names.append(device.name)
 
         for interface in device.interfaces:
+            if interface.terminal:
+                continue
             if interface.vlan_mode is VlanMode.TRUNK:
                 for vlan_id in interface.trunk_vlans:
                     record = entry(vlan_id)
