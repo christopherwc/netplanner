@@ -335,6 +335,20 @@ def test_catalog_cpus_carry_tdp_and_channels():
     assert {"Xeon Gold 5433N", "EPYC 9655P"} <= single
 
 
+def test_mrdimms_run_at_one_dimm_per_channel_only():
+    hw = ServerHardware(cpu=2, dimm=32, dimm_mts_1dpc=6400, dimm_mts_2dpc=5200)
+    cpu = _cpu("A")
+    mr = Part(kind="memory", model="64 GB DDR5-8800 MRDIMM", capacity_gb=64, mrdimm=True)
+    opts = ServerOptions((cpu, mr))
+    assert compatibility_warnings(hw, opts, _fitted((cpu, 2), (mr, 16))) == []
+    assert compatibility_warnings(hw, opts, _fitted((cpu, 2), (mr, 32))) == [
+        "MRDIMMs run at one DIMM per channel only; fit at most 8 per CPU"
+    ]
+    assert part_pools()["mrdimm-8800"] and all(
+        Part.parse(r).mrdimm for r in part_pools()["mrdimm-8800"]
+    )
+
+
 def test_a_single_socket_cpu_in_two_sockets_is_flagged():
     hw = ServerHardware(cpu=2, dimm=24)
     one_s = Part(kind="cpu", model="EPYC 9655P", tdp_w=400, single_socket=True)
@@ -531,3 +545,20 @@ def test_the_kind_filter_lists_only_kinds_on_offer(app):
     assert [picker.kind.itemText(i) for i in range(picker.kind.count())] == [
         "All kinds", "Processor",
     ]
+
+
+def test_parts_a_layout_cannot_take_are_not_offered():
+    from netplanner.domain.catalog.hardware import HwSlot, fits_chassis
+
+    hw = ServerHardware(cpu=2, dimm=32, bays=(("E3.S 1T", 8),),
+                        slots=(HwSlot("Slot 1", "pcie"), HwSlot("OCP", "ocp")))
+    assert not fits_chassis(hw, Part(kind="controller", model="RAID", slot_kinds=("controller",)))
+    assert fits_chassis(hw, Part(kind="nic", model="NIC", slot_kinds=("ocp",)))
+    assert not fits_chassis(hw, Part(kind="drive", model="SSD", form="2.5in", capacity_gb=960))
+    assert fits_chassis(hw, Part(kind="drive", model="SSD", form="E3.S 1T", capacity_gb=960))
+    assert fits_chassis(hw, Part(kind="cpu", model="CPU"))
+    # Every catalog server still offers something of each capacity kind.
+    for t in load_catalog():
+        if t.hardware is not None:
+            offered = [p for p in t.options.parts if fits_chassis(t.hardware, p)]
+            assert {"cpu", "memory", "drive"} <= {p.kind for p in offered}, t.model

@@ -1967,6 +1967,7 @@
     "pools": [
      "xeon6-6500p-6700p",
      "ddr5-6400-rdimm",
+     "mrdimm-8800",
      "drives-2.5in",
      "drives-3.5in",
      "drives-e3s-1t"

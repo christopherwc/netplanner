@@ -396,7 +396,7 @@
    "models": [
     {
      "model": "PowerEdge R670 (8x 2.5in)",
-     "summary": "1U 2S Xeon 6, 32 DIMMs (8 TB), 8x 2.5in SAS/SATA/NVMe, 2x PCIe 5.0 + OCP 3.0, iDRAC10",
+     "summary": "1U 2S Xeon 6, 32 DIMMs (8 TB), 8x 2.5in SAS/SATA/NVMe, 2x PCIe 5.0 + OCP 3.0, iDRAC10, riser config 5 (2x FH x16 + 1 OCP; config 6 trades for 2x LP + 2 OCP)",
      "ports": [],
      "hardware": {
       "cpu": 2,
@@ -436,7 +436,7 @@
     },
     {
      "model": "PowerEdge R670 (10x 2.5in)",
-     "summary": "1U 2S Xeon 6, 32 DIMMs (8 TB), 10x 2.5in SAS/SATA, 2x PCIe 5.0 + OCP 3.0, iDRAC10",
+     "summary": "1U 2S Xeon 6, 32 DIMMs (8 TB), 10x 2.5in SAS/SATA, 2x PCIe 5.0 + OCP 3.0, iDRAC10, riser config 5 (2x FH x16 + 1 OCP; config 6 trades for 2x LP + 2 OCP)",
      "ports": [],
      "hardware": {
       "cpu": 2,
@@ -476,7 +476,7 @@
     },
     {
      "model": "PowerEdge R670 (8x E3.S)",
-     "summary": "1U 2S Xeon 6, 32 DIMMs (8 TB), 8x E3.S NVMe, 2x PCIe 5.0 + OCP 3.0, iDRAC10",
+     "summary": "1U 2S Xeon 6, 32 DIMMs (8 TB), 8x E3.S NVMe, 2x PCIe 5.0 + OCP 3.0, iDRAC10, riser config 5 (2x FH x16 + 1 OCP; config 6 trades for 2x LP + 2 OCP)",
      "ports": [],
      "hardware": {
       "cpu": 2,
@@ -516,7 +516,7 @@
     },
     {
      "model": "PowerEdge R670 (16x E3.S)",
-     "summary": "1U 2S Xeon 6, 32 DIMMs (8 TB), 16x E3.S NVMe, 2x PCIe 5.0 + OCP 3.0, iDRAC10",
+     "summary": "1U 2S Xeon 6, 32 DIMMs (8 TB), 16x E3.S NVMe, 2x PCIe 5.0 + OCP 3.0, iDRAC10, riser config 5 (2x FH x16 + 1 OCP; config 6 trades for 2x LP + 2 OCP)",
      "ports": [],
      "hardware": {
       "cpu": 2,
@@ -556,7 +556,7 @@
     },
     {
      "model": "PowerEdge R670 (20x E3.S + 2 rear)",
-     "summary": "1U 2S Xeon 6, 32 DIMMs (8 TB), 20x E3.S front + 2x E3.S rear NVMe, 2x PCIe 5.0 + OCP 3.0, iDRAC10",
+     "summary": "1U 2S Xeon 6, 32 DIMMs (8 TB), 20x E3.S front + 2x E3.S rear NVMe, 2x PCIe 5.0 + OCP 3.0, iDRAC10, riser config 5 (2x FH x16 + 1 OCP; config 6 trades for 2x LP + 2 OCP)",
      "ports": [],
      "hardware": {
       "cpu": 2,

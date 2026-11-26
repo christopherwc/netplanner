@@ -98,6 +98,7 @@ class Part:
     tdp_w: int | None = None  # CPUs: thermal design power
     memory_channels: int | None = None  # CPUs: DDR channels per socket
     single_socket: bool = False  # CPUs: a 1-socket-only SKU (no UPI/xGMI links)
+    mrdimm: bool = False  # memory: an MRDIMM, which runs at one DIMM per channel only
     form: str = ""  # drives: the bay form factor they need ("2.5in", "E3.S", "3.5in")
     slot_kinds: tuple[str, ...] = ()  # positional parts: slot kinds they fit
     ports: tuple[tuple[str, int, int | None], ...] = ()  # NIC: (name with {slot}/{n}, count, Mbps)
@@ -113,6 +114,7 @@ class Part:
             tdp_w=data.get("tdp_w"),
             memory_channels=data.get("memory_channels"),
             single_socket=data.get("single_socket", False),
+            mrdimm=data.get("mrdimm", False),
             form=data.get("form", ""),
             slot_kinds=tuple(data.get("slot_kinds", [])),
             ports=tuple(
@@ -190,6 +192,20 @@ def free_hw_slots(
     return [s.id for s in hw.slots if s.kind in kinds and s.id not in used]
 
 
+def fits_chassis(hw: ServerHardware, part: Part) -> bool:
+    """Whether this chassis has anywhere for `part` at all, used or not.
+
+    A family's layouts differ: a direct-attach NVMe model has no RAID
+    controller slot, an all-E3.S model no 2.5in bays. Parts that can never
+    go in are not offered rather than shown with "no free slot".
+    """
+    if part.slot_kinds:
+        return any(s.kind in part.slot_kinds for s in hw.slots)
+    if part.kind == "drive":
+        return any(form == part.form for form, _ in hw.bays)
+    return True
+
+
 def capacity_room(hw: ServerHardware, components: list[Component], part: Part) -> int:
     """How many more of a capacity part (CPU, DIMM, drive, PSU) fit."""
     left = capacity_left(hw, components)
@@ -239,7 +255,11 @@ def compatibility_warnings(
             warnings.append(
                 f"{dimms} DIMMs but only {usable} slots work with {sockets} CPU{plural} fitted"
             )
-        warnings += _population_warnings(hw, known, cpus, sockets, dimms)
+        mrdimm = any(
+            (p := known.get(("memory", c.model))) and p.mrdimm
+            for c in components if c.kind == "memory"
+        )
+        warnings += _population_warnings(hw, known, cpus, sockets, dimms, mrdimm=mrdimm)
     return warnings
 
 
@@ -249,6 +269,8 @@ def _population_warnings(
     cpus: list[Component],
     sockets: int,
     dimms: int,
+    *,
+    mrdimm: bool = False,
 ) -> list[str]:
     """Memory spread: even over sockets, every channel filled, 2DPC speed."""
     if dimms % sockets:
@@ -263,6 +285,8 @@ def _population_warnings(
             f"{per_cpu} DIMMs per CPU over {channels} memory channels is unbalanced; "
             f"fit {channels} or {2 * channels} per CPU for full bandwidth"
         ]
+    if per_cpu > channels and mrdimm:
+        return [f"MRDIMMs run at one DIMM per channel only; fit at most {channels} per CPU"]
     if per_cpu > channels:
         speeds = (
             f" ({hw.dimm_mts_2dpc} MT/s instead of {hw.dimm_mts_1dpc})"

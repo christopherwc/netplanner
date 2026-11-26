@@ -1,5 +1,5 @@
 {
- "note": "Shared server part pools. Xeon 6: Lenovo Press LP1971 and HPE DL360 Gen12 QuickSpecs processor tables. 4th/5th Gen Xeon Scalable: Lenovo Press LP1600 processor tables, checked row by row against Tables 13 and 14 (2026-11-26); Gold 5433N per LP1600 Table 14 and Intel ARK (Table 16's 24C/1.9 GHz row is a copy error). Memory sizes per LP1971; DDR5-5600 sizes and all drives are generic types at the usual capacity tiers; exact part numbers differ per vendor. Checked 2026-11-26. CPU tdp_w is the TDP from each SKU's table row; memory_channels is 8 DDR5 channels per socket for every SKU in both Xeon pools. AMD EPYC 9005: Lenovo Press LP1609 Table 16 (25 SKUs) plus 9755 and 9965 from HPE DL325 Gen12 QuickSpecs a50009232enw; 12 DDR5 channels per socket for every SKU (both sources); P-suffix SKUs are 1-socket only. Checked 2026-11-26. Xeon 6 P-core only (xeon6-6500p-6700p): Lenovo Press LP2127 (SR650 V4) Tables 13/14, 27 SKUs; 6511P, 6521P, 6731P, 6741P, 6761P and 6781P are 1-socket only (LP2127), flagged in both Xeon 6 pools.",
+ "note": "Shared server part pools. Xeon 6: Lenovo Press LP1971 and HPE DL360 Gen12 QuickSpecs processor tables. 4th/5th Gen Xeon Scalable: Lenovo Press LP1600 processor tables, checked row by row against Tables 13 and 14 (2026-11-26); Gold 5433N per LP1600 Table 14 and Intel ARK (Table 16's 24C/1.9 GHz row is a copy error). Memory sizes per LP1971; DDR5-5600 sizes and all drives are generic types at the usual capacity tiers; exact part numbers differ per vendor. Checked 2026-11-26. CPU tdp_w is the TDP from each SKU's table row; memory_channels is 8 DDR5 channels per socket for every Xeon SKU (LP1600 and LP1971: \"Each processor has 8 memory channels\"). AMD EPYC 9005: Lenovo Press LP1609 Table 16 (25 SKUs) plus 9755 and 9965 from HPE DL325 Gen12 QuickSpecs a50009232enw; 12 DDR5 channels per socket for every SKU (both sources); P-suffix SKUs are 1-socket only. Checked 2026-11-26. Xeon 6 P-core only (xeon6-6500p-6700p): Lenovo Press LP2127 (SR650 V4) Tables 13/14, 27 SKUs; 6511P, 6521P, 6731P, 6741P, 6761P and 6781P are 1-socket only (LP2127), flagged in both Xeon 6 pools. MRDIMMs (mrdimm-8800): LP2127, \"32GB TruDDR5 8800MHz (2Rx8) MRDIMM\" and 64GB (2Rx4), 8000 MHz at 1 DPC only, Xeon 6 P-core.",
  "pools": {
   "xeon6-6500p-6700p-6700e": [
    {
@@ -1930,6 +1930,22 @@
     "detail": "86 P-cores, 2.0 GHz, 350 W",
     "tdp_w": 350,
     "memory_channels": 8
+   }
+  ],
+  "mrdimm-8800": [
+   {
+    "kind": "memory",
+    "model": "32 GB DDR5-8800 MRDIMM",
+    "detail": "2Rx8, runs at 8000 MT/s, 1DPC only",
+    "capacity_gb": 32,
+    "mrdimm": true
+   },
+   {
+    "kind": "memory",
+    "model": "64 GB DDR5-8800 MRDIMM",
+    "detail": "2Rx4, runs at 8000 MT/s, 1DPC only",
+    "capacity_gb": 64,
+    "mrdimm": true
    }
   ]
  }
