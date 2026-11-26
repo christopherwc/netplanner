@@ -409,7 +409,9 @@ def test_every_module_fits_real_hosts_and_expands_cleanly():
             assert host is not None, (module.model, host_model)
             assert host.module_slots, (module.model, host_model)
         for port in module.ports:
-            assert "{slot}" in port.name and port.speed in SPEEDS
+            assert "{slot}" in port.name
+            # Only a cellular PIM's port has no rate.
+            assert port.speed in SPEEDS or (module.kind == "pim" and port.speed is None)
         names = [i.name for i in module.build_interfaces("1/1")]
         assert len(names) == len(set(names)) and all("{slot}" not in n for n in names)
         # In a host whose slot starts empty, a module's ports never
@@ -503,8 +505,9 @@ def test_module_picker_lists_modules_and_slots(app):
     from netplanner.domain.catalog import modules_for
     from netplanner.gui.template_picker import ModulePickerDialog
 
-    picker = ModulePickerDialog(modules_for("Cisco", "C9300-48P"), ["1/1"])
+    picker = ModulePickerDialog(modules_for("Cisco", "C9300-48P"), {"module": ["1/1"]})
     assert picker.selection() is None and not picker._ok_button().isEnabled()
+    assert picker.slot.count() == 0  # slots follow the module picked
     assert picker.modules.count() == 4
     picker.modules.setCurrentRow(1)
     assert picker._ok_button().isEnabled()
@@ -512,3 +515,93 @@ def test_module_picker_lists_modules_and_slots(app):
     assert (module.model, slot) == (picker.modules.item(1).data(0x0100).model, "1/1")
     picker.modules.itemDoubleClicked.emit(picker.modules.item(1))
     assert picker.result() == 1
+
+
+# ------------------------------------------------------- slot kinds
+def test_slot_kinds_parse_with_module_as_the_default():
+    from netplanner.domain.catalog import Slot
+
+    assert Slot.parse("3/0:supervisor") == Slot("3/0", "supervisor")
+    assert Slot.parse("1/1") == Slot("1/1", "module")
+
+
+def test_a_chassis_takes_supervisors_and_line_cards_in_their_own_slots():
+    from netplanner.domain.catalog import free_slots
+
+    chassis = find_template("Cisco/C9407R")
+    ports = chassis.build_interfaces()
+    assert [p.name for p in ports] == [
+        "GigabitEthernet0/0", "Console (RJ-45)", "Console (USB mini-B)",
+    ]
+    assert free_slots(chassis, ports, "supervisor") == ["3/0", "4/0"]
+    assert free_slots(chassis, ports, "linecard") == ["1/0", "2/0", "5/0", "6/0", "7/0"]
+
+    sup = _module("C9400X-SUP-2").build_interfaces("3/0")
+    assert [p.name for p in sup][3:5] == ["TwentyFiveGigE3/0/4", "HundredGigE3/0/5"]
+    lc = _module("C9400-LC-48UX").build_interfaces("1/0")
+    assert (lc[23].name, lc[23].max_speed_mbps) == ("GigabitEthernet1/0/24", 1000)
+    assert (lc[24].name, lc[24].max_speed_mbps) == ("TenGigabitEthernet1/0/25", 10000)
+    fitted = ports + sup + lc
+    assert free_slots(chassis, fitted, "supervisor") == ["4/0"]
+    assert free_slots(chassis, fitted, "linecard") == ["2/0", "5/0", "6/0", "7/0"]
+    # The 1XL-Y's two 25G-capable uplinks keep their own type name.
+    xly = [p.name for p in _module("C9400-SUP-1XL-Y").build_interfaces("5/0")]
+    assert xly[0] == "TwentyFiveGigE5/0/1" and xly[1] == "TenGigabitEthernet5/0/2"
+
+
+def test_firewall_modules_fill_nm2_then_nm3():
+    from netplanner.domain.catalog import free_slots
+
+    fw = find_template("Cisco/FPR4215")
+    nm = _module("FPR4K-XNM-8X25G").build_interfaces("2")
+    assert [p.name for p in nm][:2] == ["Ethernet2/1", "Ethernet2/2"]
+    assert free_slots(fw, fw.build_interfaces() + nm) == ["3"]
+    # 25G modules aren't recognized on the smaller 3100s.
+    from netplanner.domain.catalog import modules_for
+
+    assert "FPR3K-XNM-8X25G" not in {m.model for m in modules_for("Cisco", "FPR3105")}
+
+
+def test_router_nims_and_pims_use_their_subslots():
+    from netplanner.domain.catalog import free_slots, modules_for
+
+    edge = find_template("Cisco/C8300-1N1S-6T")
+    nim = _module("C-NIM-8T").build_interfaces("0/1")
+    assert nim[0].name == "GigabitEthernet0/1/0"
+    pim = _module("P-5GS6-GL").build_interfaces("0/2")
+    assert [(p.name, p.max_speed_mbps) for p in pim] == [("Cellular0/2/0", None)]
+    assert free_slots(edge, edge.build_interfaces() + nim, "nim") == []
+    assert free_slots(edge, edge.build_interfaces() + nim, "pim") == ["0/2"]
+    assert "C-NIM-4X" not in {m.model for m in modules_for("Cisco", "C8200-1N-4T")}
+
+
+def test_module_picker_offers_only_slots_of_the_picked_kind(app):
+    from netplanner.gui.template_picker import ModulePickerDialog
+
+    modules = [_module("C9400X-SUP-2"), _module("C9400-LC-48P")]
+    picker = ModulePickerDialog(modules, {"supervisor": ["3/0", "4/0"], "linecard": ["1/0", "2/0"]})
+    picker.modules.setCurrentRow(1)
+    assert [picker.slot.itemText(i) for i in range(picker.slot.count())] == ["1/0", "2/0"]
+    picker.modules.setCurrentRow(0)
+    assert [picker.slot.itemText(i) for i in range(picker.slot.count())] == ["3/0", "4/0"]
+    picker.modules.setCurrentRow(-1)
+    assert picker.slot.count() == 0
+
+
+def test_add_module_into_a_chassis(app, controller):
+    from netplanner.gui.template_picker import ModulePickerDialog
+
+    dialog = _props(controller, DeviceType.SWITCH)
+    dialog.apply_template(find_template("Cisco/C9404R"))
+    offered = {}
+
+    def capture(self):
+        offered.update({self.modules.item(i).data(0x0100).model: None
+                        for i in range(self.modules.count())})
+        offered["slots"] = self._slots
+        return 0
+
+    with patch.object(ModulePickerDialog, "exec", capture):
+        dialog._interfaces.add_module_btn.click()
+    assert offered["slots"] == {"supervisor": ["2/0", "3/0"], "linecard": ["1/0", "4/0"]}
+    assert "C9400-LC-48P" in offered and "C9600-LC-48S" not in offered
