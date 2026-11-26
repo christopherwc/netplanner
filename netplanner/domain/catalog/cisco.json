@@ -108,6 +108,9 @@
       }
      ]
     }
+   ],
+   "module_slots": [
+    "1/1"
    ]
   },
   {
@@ -509,6 +512,9 @@
       }
      ]
     }
+   ],
+   "module_slots": [
+    "1/1"
    ]
   },
   {
@@ -1001,6 +1007,9 @@
       }
      ]
     }
+   ],
+   "module_slots": [
+    "1/1"
    ]
   },
   {
@@ -1230,6 +1239,9 @@
       }
      ]
     }
+   ],
+   "module_slots": [
+    "1/1"
    ]
   },
   {
@@ -1390,6 +1402,9 @@
        "speed": null,
        "role": "console"
       }
+     ],
+     "module_slots": [
+      "1/1"
      ]
     },
     {
@@ -1423,6 +1438,9 @@
        "speed": null,
        "role": "console"
       }
+     ],
+     "module_slots": [
+      "1/1"
      ]
     }
    ]
@@ -4470,6 +4488,391 @@
        "role": "console"
       }
      ]
+    }
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "model": "C9300-NM-4G",
+   "summary": "4x 1G network module",
+   "fits": [
+    "C9300-24T",
+    "C9300-48T",
+    "C9300-24P",
+    "C9300-48P",
+    "C9300-24U",
+    "C9300-48U",
+    "C9300-24UX",
+    "C9300-48UXM",
+    "C9300-48UN",
+    "C9300-24UB",
+    "C9300-24UXB",
+    "C9300-48UB",
+    "C9300-24H",
+    "C9300-48H",
+    "C9300-24S",
+    "C9300-48S"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "GigabitEthernet{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 1000
+    }
+   ]
+  },
+  {
+   "model": "C9300-NM-8X",
+   "summary": "8x 10G/1G network module",
+   "fits": [
+    "C9300-24T",
+    "C9300-48T",
+    "C9300-24P",
+    "C9300-48P",
+    "C9300-24U",
+    "C9300-48U",
+    "C9300-24UX",
+    "C9300-48UXM",
+    "C9300-48UN",
+    "C9300-24UB",
+    "C9300-24UXB",
+    "C9300-48UB",
+    "C9300-24H",
+    "C9300-48H",
+    "C9300-24S",
+    "C9300-48S"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 10000
+    }
+   ]
+  },
+  {
+   "model": "C9300-NM-2Q",
+   "summary": "2x 40G network module",
+   "fits": [
+    "C9300-24T",
+    "C9300-48T",
+    "C9300-24P",
+    "C9300-48P",
+    "C9300-24U",
+    "C9300-48U",
+    "C9300-24UX",
+    "C9300-48UXM",
+    "C9300-48UN",
+    "C9300-24UB",
+    "C9300-24UXB",
+    "C9300-48UB",
+    "C9300-24H",
+    "C9300-48H",
+    "C9300-24S",
+    "C9300-48S"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "FortyGigabitEthernet{slot}/{n}",
+     "count": 2,
+     "start": 1,
+     "speed": 40000
+    }
+   ]
+  },
+  {
+   "model": "C9300-NM-2Y",
+   "summary": "2x 25G/10G/1G network module",
+   "fits": [
+    "C9300-24T",
+    "C9300-48T",
+    "C9300-24P",
+    "C9300-48P",
+    "C9300-24U",
+    "C9300-48U",
+    "C9300-24UX",
+    "C9300-48UXM",
+    "C9300-48UN",
+    "C9300-24UB",
+    "C9300-24UXB",
+    "C9300-48UB",
+    "C9300-24H",
+    "C9300-48H",
+    "C9300-24S",
+    "C9300-48S"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TwentyFiveGigE{slot}/{n}",
+     "count": 2,
+     "start": 1,
+     "speed": 25000
+    }
+   ]
+  },
+  {
+   "model": "C9300X-NM-8M",
+   "summary": "8x 10G mGig network module (fewer usable ports on C9300X-48HXN)",
+   "fits": [
+    "C9300X-48HX",
+    "C9300X-48TX",
+    "C9300X-48HXN",
+    "C9300X-24HX",
+    "C9300X-12Y",
+    "C9300X-24Y"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 10000
+    }
+   ]
+  },
+  {
+   "model": "C9300X-NM-8Y",
+   "summary": "8x 25G/10G/1G network module (fewer usable ports on C9300X-48HXN)",
+   "fits": [
+    "C9300X-48HX",
+    "C9300X-48TX",
+    "C9300X-48HXN",
+    "C9300X-24HX",
+    "C9300X-12Y",
+    "C9300X-24Y"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TwentyFiveGigE{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 25000
+    }
+   ]
+  },
+  {
+   "model": "C9300X-NM-2C",
+   "summary": "2x 100G/40G network module (fewer usable ports on C9300X-48HXN)",
+   "fits": [
+    "C9300X-48HX",
+    "C9300X-48TX",
+    "C9300X-48HXN",
+    "C9300X-24HX",
+    "C9300X-12Y",
+    "C9300X-24Y"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "HundredGigE{slot}/{n}",
+     "count": 2,
+     "start": 1,
+     "speed": 100000
+    }
+   ]
+  },
+  {
+   "model": "C9300X-NM-4C",
+   "summary": "4x 100G/40G network module",
+   "fits": [
+    "C9300X-48HX",
+    "C9300X-48TX",
+    "C9300X-24Y"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "HundredGigE{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 100000
+    }
+   ]
+  },
+  {
+   "model": "C9350-NM-2C",
+   "summary": "2x 100G/40G QSFP network module",
+   "fits": [
+    "C9350-48HX",
+    "C9350-48HXN",
+    "C9350-48HXG",
+    "C9350-48HM",
+    "C9350-48U",
+    "C9350-48P",
+    "C9350-24HX"
+   ],
+   "source": "https://www.cisco.com/site/us/en/products/collateral/networking/switches/c9350-series-smart-switches/c9350-series-smart-switches-ds.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "HundredGigE{slot}/{n}",
+     "count": 2,
+     "start": 1,
+     "speed": 100000
+    }
+   ]
+  },
+  {
+   "model": "C9350-NM-4C",
+   "summary": "4x 100G/40G QSFP network module",
+   "fits": [
+    "C9350-24Y",
+    "C9350-48HX",
+    "C9350-48TX"
+   ],
+   "source": "https://www.cisco.com/site/us/en/products/collateral/networking/switches/c9350-series-smart-switches/c9350-series-smart-switches-ds.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "HundredGigE{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 100000
+    }
+   ]
+  },
+  {
+   "model": "C9350-NM-8Y",
+   "summary": "8x 25G/10G/1G (or 4x 50G) network module",
+   "fits": [
+    "C9350-48HX",
+    "C9350-48HXN",
+    "C9350-48HXG",
+    "C9350-48HM",
+    "C9350-48U",
+    "C9350-48P",
+    "C9350-24HX"
+   ],
+   "source": "https://www.cisco.com/site/us/en/products/collateral/networking/switches/c9350-series-smart-switches/c9350-series-smart-switches-ds.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TwentyFiveGigE{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 25000
+    }
+   ]
+  },
+  {
+   "model": "C9350-NM-8M",
+   "summary": "8x 10G mGig RJ-45 network module",
+   "fits": [
+    "C9350-48HX",
+    "C9350-48HXN",
+    "C9350-48HXG",
+    "C9350-48HM",
+    "C9350-48U",
+    "C9350-48P",
+    "C9350-24HX"
+   ],
+   "source": "https://www.cisco.com/site/us/en/products/collateral/networking/switches/c9350-series-smart-switches/c9350-series-smart-switches-ds.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 10000
+    }
+   ]
+  },
+  {
+   "model": "C9200-NM-4G",
+   "summary": "4x 1G network module (not for PXG models)",
+   "fits": [
+    "C9200-24T",
+    "C9200-24P",
+    "C9200-24PB",
+    "C9200-48T",
+    "C9200-48P",
+    "C9200-48PL",
+    "C9200-48PB"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9200-series-switches/nb-06-cat9200-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "GigabitEthernet{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 1000
+    }
+   ]
+  },
+  {
+   "model": "C9200-NM-4X",
+   "summary": "4x 1G/10G network module",
+   "fits": [
+    "C9200-24T",
+    "C9200-24P",
+    "C9200-24PB",
+    "C9200-48T",
+    "C9200-48P",
+    "C9200-48PL",
+    "C9200-48PB"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9200-series-switches/nb-06-cat9200-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 10000
+    }
+   ]
+  },
+  {
+   "model": "C9500-NM-8X",
+   "summary": "8x 1/10G SFP/SFP+ network module",
+   "fits": [
+    "C9500-16X",
+    "C9500-16X-2Q"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 10000
+    }
+   ]
+  },
+  {
+   "model": "C9500-NM-2Q",
+   "summary": "2x 40G QSFP+ network module",
+   "fits": [
+    "C9500-16X",
+    "C9500-16X-2Q"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "FortyGigabitEthernet{slot}/{n}",
+     "count": 2,
+     "start": 1,
+     "speed": 40000
     }
    ]
   }
