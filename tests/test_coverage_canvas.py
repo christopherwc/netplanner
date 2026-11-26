@@ -1017,3 +1017,22 @@ def test_cards_with_field_terminals_paint(controller, scene):
     assert not rdr.on_network and acp.on_network
     scene.rebuild()
     render_scene(scene)
+
+
+def test_port_picker_shows_no_rate_for_terminals(controller, scene):
+    """A terminal has no rate to offer; "(rate unknown)" would suggest
+    one nobody has measured yet."""
+    from PyQt6.QtWidgets import QMenu
+
+    acp = controller.add_device("acp1", DeviceType.ACCESS_CONTROL_PANEL, 0, 0)
+    scene.rebuild()
+    offered: list[str] = []
+
+    def fake_exec(menu, *_args):
+        offered.extend(action.text() for action in menu.actions())
+        return None  # the user dismisses the menu
+
+    with patch.object(QMenu, "exec", fake_exec):  # a plain function binds as a method
+        assert scene._pick_interface(scene._device_items[acp.id]) is _CANCELLED
+    assert offered[0] == "eth0  (1 Gbps)"
+    assert offered[1:] == ["rdr1", "rdr2", "in1", "in2", "in3", "in4"]

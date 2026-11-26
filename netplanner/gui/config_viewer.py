@@ -33,6 +33,7 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.domain.entities import ConfigFile, ConfigFormat
+from netplanner.gui.qtutil import mute
 
 # Colors chosen to match the card/link palette used elsewhere.
 COMMENT_COLOR = "#6a737d"
@@ -238,7 +239,7 @@ class ConfigViewerDialog(QDialog):
         layout.addWidget(self.view)
 
         self.status = QLabel("")
-        self.status.setStyleSheet("color: #666; font-size: 11px;")
+        mute(self.status)
         layout.addWidget(self.status)
 
         box = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)

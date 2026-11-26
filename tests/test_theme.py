@@ -153,3 +153,34 @@ def test_palette_headings_take_their_color_from_the_theme(app):
         assert label.font().bold()
     dock.close()
     dock.deleteLater()
+
+
+def test_no_gui_text_hardcodes_a_gray():
+    """Follow-up to #52: every muted label goes through qtutil.mute(), so
+    none is left at a gray that disappears on the dark theme."""
+    import re
+    from pathlib import Path
+
+    import netplanner.gui as gui
+
+    offenders = [
+        f"{path.name}:{n}"
+        for path in Path(gui.__file__).parent.glob("*.py")
+        if path.name != "qtutil.py"  # its docstring quotes the old style
+        for n, line in enumerate(path.read_text().splitlines(), 1)
+        if re.search(r"setStyleSheet\(.*color:\s*#[0-9a-fA-F]", line)
+    ]
+    assert offenders == []
+
+
+def test_mute_follows_the_theme_and_sets_size_by_font(app):
+    from PyQt6.QtGui import QPalette
+    from PyQt6.QtWidgets import QLabel
+
+    from netplanner.gui.qtutil import mute
+
+    label = mute(QLabel("hint"), pixel_size=10)
+    assert label.foregroundRole() == QPalette.ColorRole.PlaceholderText
+    assert label.font().pixelSize() == 10
+    assert label.styleSheet() == ""
+    assert mute(QLabel("default")).font().pixelSize() == 11

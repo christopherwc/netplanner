@@ -570,3 +570,60 @@ def test_terminal_rows_are_locked_and_keep_their_flag(app):
     tab.apply_parsed_interfaces([ParsedInterface(name="eth0", ip_address="10.0.0.5/24")])
     assert table.item(1, COL_IP).text() == "—"
     assert [i.terminal for i in tab.result_interfaces()] == [i.terminal for i in panel.interfaces]
+
+
+def test_terminal_checkbox_locks_and_reopens_a_row(app, device):
+    from PyQt6.QtCore import Qt
+
+    from netplanner.gui.dialogs import (
+        COL_MAC,
+        COL_MAX_SPEED,
+        COL_NEGOTIATED,
+        COL_TERMINAL,
+        COL_VLANS,
+    )
+
+    dialog = DevicePropertiesDialog(device)  # keep a reference: it owns the table
+    tab = dialog._interfaces
+    table = tab.table
+    box = table.item(0, COL_TERMINAL)  # Gig0/0, a network port with an IP
+    assert box.checkState() == Qt.CheckState.Unchecked
+
+    # Editing any other cell is not a terminal toggle.
+    table.item(0, COL_NAME).setText("Gig0/0 (uplink)")
+    assert table.item(0, COL_IP).text() == "10.0.0.1/24"
+
+    box.setCheckState(Qt.CheckState.Checked)
+    assert not table.cellWidget(0, COL_MAX_SPEED).isEnabled()
+    assert table.item(0, COL_IP).text() == "—"
+    assert table.item(0, COL_NEGOTIATED).text() == "—"
+    as_terminal = tab.result_interfaces()[0]
+    assert as_terminal.terminal and as_terminal.ip_address is None
+    assert as_terminal.id == device.interfaces[0].id
+
+    # Unticking reopens the row with a new row's defaults.
+    box.setCheckState(Qt.CheckState.Unchecked)
+    assert table.cellWidget(0, COL_MAX_SPEED).isEnabled()
+    assert table.item(0, COL_IP).flags() & Qt.ItemFlag.ItemIsEditable
+    assert (table.item(0, COL_IP).text(), table.item(0, COL_VLANS).text()) == ("", "1")
+    assert table.item(0, COL_MAC).text() == "00:00:00:00:00:00"
+    assert not tab.result_interfaces()[0].terminal
+
+
+def test_a_hand_added_port_can_be_made_a_terminal(app, device):
+    """Follow-up to #52: ports added with Add interface used to be
+    network ports with no way to say otherwise."""
+    from PyQt6.QtCore import Qt
+
+    from netplanner.gui.dialogs import COL_TERMINAL
+
+    dialog = DevicePropertiesDialog(device)
+    tab = dialog._interfaces
+    tab._append_row("", 1_000, "", "00:00:00:00:00:00", VlanMode.ACCESS, "1", None)
+    row = tab.table.rowCount() - 1
+    tab.table.item(row, COL_NAME).setText("in5")
+    tab.table.item(row, COL_TERMINAL).setCheckState(Qt.CheckState.Checked)
+
+    added = tab.result_interfaces()[-1]
+    assert (added.name, added.terminal, added.max_speed_mbps) == ("in5", True, None)
+    assert added.id not in {i.id for i in device.interfaces}  # a fresh port, fresh id

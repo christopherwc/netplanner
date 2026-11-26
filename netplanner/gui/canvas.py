@@ -1411,8 +1411,11 @@ class PlanScene(QGraphicsScene):
         menu = QMenu()
         actions = {
             # The rate is what distinguishes one free port from another
-            # here, so the picker shows it beside the name.
-            menu.addAction(f"{i.name}  ({i.speed_label})"): i.id for i in free
+            # here, so the picker shows it beside the name. A terminal
+            # has no rate to show, and "rate unknown" would suggest it
+            # has one nobody has measured.
+            menu.addAction(i.name if i.terminal else f"{i.name}  ({i.speed_label})"): i.id
+            for i in free
         }
         chosen = menu.exec(QCursor.pos())
         if chosen is None:
