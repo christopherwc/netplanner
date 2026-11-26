@@ -1,0 +1,18 @@
+# Smoke flow: palette placement, a catalog template, cabling through the
+# real port-picker popups, a menu action with a modal, validation, export.
+place router 0 0
+place switch 0 260
+template Cisco/C9300-48P 420 260
+place 'card reader' -380 260
+place 'access control panel' -380 0
+link rtr1 Gig0/1 sw1 Gig0/1
+link sw1 Ten0/1 sw2 GigabitEthernet1/0/48 fiber
+link rdr1 rdr0 acp1 rdr1 serial
+devices
+validate
+answer OK
+menu Plan/Validate
+export png demo-export.png
+export netplan demo.netplan
+fit
+ss demo
