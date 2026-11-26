@@ -40,6 +40,14 @@ To keep the roadmap honest, here is the baseline it starts from:
   keypad, REX sensor, door contact, camera, intrusion panel, fire alarm
   panel). The types are a hardcoded `DeviceType` enum with built-in
   default interface sets.
+- **Equipment templates** (`netplanner/domain/catalog/`): 390 current
+  models (Cisco 205, Meraki 52, MikroTik 133). Each has its real port
+  layout transcribed from the vendor datasheet, with the source and the
+  date it was checked. End-of-sale models are excluded. Work in
+  progress on branches: uplink network modules, modular chassis with
+  slot kinds (Catalyst 9400/9600, firewall and router modules), and
+  server hardware components (CPUs, memory, drives, NICs, PSUs; seeded
+  with the Lenovo SR630 V4).
 - **Interfaces**: each has a name, an IPv4 address in CIDR notation, a
   MAC, VLANs in access or trunk mode, a stated maximum rate, the rate it
   negotiates with the far end, and a terminal/port distinction.
@@ -56,7 +64,7 @@ To keep the roadmap honest, here is the baseline it starts from:
 - **Persistence and export**: SQLite (created with `create_all`, with
   no migration path), portable `.netplan` JSON (`FORMAT_VERSION = 1`),
   and PDF and PNG exports that match the canvas.
-- **Engineering**: 644 tests, ruff, blocking mypy, CI on Python
+- **Engineering**: 1,000+ tests, ruff, blocking mypy, CI on Python
   3.12–3.15, CodeQL, pinned and hashed dependencies, and a Docker image.
 
 ---
@@ -189,7 +197,7 @@ separately:
 | Layer | What it is | Today |
 |---|---|---|
 | **A. Device categories** | *Kinds* of equipment: router, PDU, smoke detector… | 17 types, hardcoded enum |
-| **B. Model library** | Specific make + model with its real port template, form factor, power draw, and so on | Free-text "device model" field only |
+| **B. Model library** | Specific make + model with its real port template, modules, form factor, power draw, and so on | 390 Cisco, Meraki and MikroTik templates with datasheet-sourced ports; modules, chassis and server components in progress |
 | **C. Config support** | Detecting, viewing, syntax-highlighting and parsing a vendor's config files | Cisco IOS, MikroTik, Ubiquiti/VyOS |
 
 ### 2.1 Catalog architecture
@@ -199,13 +207,21 @@ separately:
       and validated against a schema). Each category defines its glyph,
       color, name prefix, default interfaces/terminals, and palette
       group.
-- [ ] **Model library**: a catalog entry per make and model, giving its
-      port and terminal template (names, counts, media, rates, PoE
-      budget), rack units, power, and datasheet link. Templates are
-      **sourced from vendor datasheets and cited in the entry**, never
-      guessed.
-- [ ] Choosing a model when placing a device creates its exact
-      interfaces. Changing a device's model offers to remap interfaces.
+- [x] **Model library foundation**: per-vendor JSON templates
+      (`netplanner/domain/catalog/`) with port groups, roles
+      (data/management/console), and the source and check date of each
+      family. 390 models from Cisco, Meraki and MikroTik (#54).
+- [ ] Land the in-progress template work: uplink network modules,
+      modular chassis and slot kinds, and server hardware components.
+- [ ] Extend template fields to terminals (OSDP, SLC, NAC, dry
+      contacts), PoE budget, rack units, power draw and weight, so
+      non-network categories and the §2.4 checks can use them.
+- [ ] Keep the sourcing rule for every new vendor: **transcribed from
+      the vendor's datasheet, cited and dated in the entry**, never
+      guessed. Add a periodic re-check for models that reach end of
+      sale.
+- [ ] Changing a device's model offers to remap its interfaces, keeping
+      IPs, VLANs and links on ports that still exist.
 - [ ] A palette with search, favorites, and collapsible groups per
       category. A 2,000-model catalog can't be a flat button list.
 - [ ] User and organization catalogs: local additions and overrides,
@@ -219,7 +235,9 @@ separately:
 ### 2.2 Device categories & target vendors
 
 Vendors are listed as **targets**. Each one is checked off once it has
-model-library entries, and config support where that applies.
+model-library entries, and config support where that applies. Cisco,
+Meraki and MikroTik already have templates. Cisco and MikroTik also
+have config sync.
 
 #### Networking — routing, switching, security
 - **Categories:** router, L2/L3 switch, firewall/NGFW, load balancer,
