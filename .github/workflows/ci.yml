@@ -248,6 +248,10 @@ jobs:
           for module in ('app.controller', 'gui.main_window', 'export.pdf_exporter',
                          'persistence.repository'):
               importlib.import_module(f'netplanner.{module}')
+          # The template catalog is package data, not code: a wheel
+          # missing the JSON imports fine and fails only when it loads.
+          from netplanner.domain.catalog import load_catalog
+          assert load_catalog(), 'equipment template catalog is empty'
           print('import check ok')
           "
           test -x /tmp/verify/bin/netplanner

@@ -184,9 +184,10 @@ class EditDevicePropertiesCommand(Command):
         native_vlan: int,
         status: DeviceStatus,
         new_interfaces: list[Interface],
+        *,
+        manufacturer: str | None = None,
     ):
         self.plan, self.device_id = plan, device_id
-        self.new = (device_model, loopback_ip, notes, native_vlan, status, list(new_interfaces))
         device = plan.get_device(device_id)
         self.old = (
             (
@@ -196,17 +197,25 @@ class EditDevicePropertiesCommand(Command):
                 device.native_vlan,
                 device.status,
                 list(device.interfaces),
+                device.manufacturer,
             )
             if device
-            else ("", None, "", 1, DeviceStatus.ACTIVE, [])
+            else ("", None, "", 1, DeviceStatus.ACTIVE, [], "")
+        )
+        # None keeps whatever manufacturer the device already has.
+        new_manufacturer = self.old[6] if manufacturer is None else manufacturer
+        self.new = (
+            device_model, loopback_ip, notes, native_vlan, status, list(new_interfaces),
+            new_manufacturer,
         )
         self.description = "Edit device properties"
 
     def _apply(self, values) -> None:
-        model, loopback_ip, notes, native_vlan, status, interfaces = values
+        model, loopback_ip, notes, native_vlan, status, interfaces, manufacturer = values
         d = self.plan.get_device(self.device_id)
         if d:
             d.device_model = model
+            d.manufacturer = manufacturer
             d.loopback_ip = loopback_ip
             d.notes = notes
             d.native_vlan = native_vlan

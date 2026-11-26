@@ -1,0 +1,2887 @@
+{
+ "manufacturer": "MikroTik",
+ "families": [
+  {
+   "family": "hEX / home & branch routers",
+   "device_type": "router",
+   "source": "https://mikrotik.com/products/group/ethernet-routers",
+   "checked": "2026-11-26",
+   "models": [
+    {
+     "model": "hEX lite (RB750r2)",
+     "summary": "5x 10/100 Ethernet",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "speed": 100
+      }
+     ]
+    },
+    {
+     "model": "hEX PoE lite (RB750UPr2)",
+     "summary": "5x 10/100 Ethernet, PoE-out on ether2-ether5",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "speed": 100
+      }
+     ]
+    },
+    {
+     "model": "hEX (RB750Gr3)",
+     "summary": "5x 1G Ethernet",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "hEX refresh (E50UG)",
+     "summary": "5x 1G Ethernet",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "hEX S (RB760iGS)",
+     "summary": "5x 1G Ethernet, 1x 1G SFP, PoE-out on ether5",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "speed": 1000
+      },
+      {
+       "name": "sfp1",
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "hEX S 2025 (E60iUGS)",
+     "summary": "5x 1G Ethernet, 1x 2.5G SFP, PoE-out on ether5",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "speed": 1000
+      },
+      {
+       "name": "sfp1",
+       "speed": 2500
+      }
+     ]
+    },
+    {
+     "model": "hEX PoE (RB960PGS)",
+     "summary": "5x 1G Ethernet, 1x 1G SFP, PoE-out on ether2-ether5",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "speed": 1000
+      },
+      {
+       "name": "sfp1",
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "PowerBox Pro (RB960PGS-PB)",
+     "summary": "5x 1G Ethernet, 1x 1G SFP, PoE-out on ether2-ether5, outdoor",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "speed": 1000
+      },
+      {
+       "name": "sfp1",
+       "speed": 1000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "RB5009 / L009 / RB4011 / RB1100",
+   "device_type": "router",
+   "source": "https://mikrotik.com/products/group/ethernet-routers",
+   "checked": "2026-11-26",
+   "models": [
+    {
+     "model": "RB5009UG+S+IN",
+     "summary": "1x 2.5G + 7x 1G Ethernet, 1x 10G SFP+",
+     "ports": [
+      {
+       "name": "ether1",
+       "speed": 2500
+      },
+      {
+       "name": "ether{n}",
+       "count": 7,
+       "start": 2,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus1",
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "RB5009UPr+S+IN",
+     "summary": "1x 2.5G + 7x 1G Ethernet (PoE-out on all 8), 1x 10G SFP+",
+     "ports": [
+      {
+       "name": "ether1",
+       "speed": 2500
+      },
+      {
+       "name": "ether{n}",
+       "count": 7,
+       "start": 2,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus1",
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "RB5009UPr+S+OUT",
+     "summary": "1x 2.5G + 7x 1G Ethernet (PoE-out on all 8), 1x 10G SFP+, outdoor",
+     "ports": [
+      {
+       "name": "ether1",
+       "speed": 2500
+      },
+      {
+       "name": "ether{n}",
+       "count": 7,
+       "start": 2,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus1",
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "L009UiGS-RM",
+     "summary": "8x 1G Ethernet, 1x 2.5G SFP, RJ45 serial console",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 8,
+       "speed": 1000
+      },
+      {
+       "name": "sfp1",
+       "speed": 2500
+      },
+      {
+       "name": "serial0",
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "RB4011iGS+RM",
+     "summary": "10x 1G Ethernet, 1x 10G SFP+, RJ45 serial console",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 10,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus1",
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "RB1100AHx4",
+     "summary": "13x 1G Ethernet, RS232 serial console",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 13,
+       "speed": 1000
+      },
+      {
+       "name": "serial0",
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "RB1100AHx4 Dude Edition",
+     "summary": "13x 1G Ethernet, RS232 serial console",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 13,
+       "speed": 1000
+      },
+      {
+       "name": "serial0",
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Cloud Core Router (CCR2000)",
+   "device_type": "router",
+   "source": "https://mikrotik.com/products/group/ethernet-routers",
+   "checked": "2026-11-26",
+   "models": [
+    {
+     "model": "CCR2004-16G-2S+",
+     "summary": "16x 1G Ethernet, 2x 10G SFP+, RJ45 serial console",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 16,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 2,
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CCR2004-16G-2S+PC",
+     "summary": "16x 1G Ethernet, 2x 10G SFP+, passive cooling, RJ45 serial console",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 16,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 2,
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CCR2004-1G-12S+2XS",
+     "summary": "1x 1G Ethernet, 12x 10G SFP+, 2x 25G SFP28, RJ45 serial console",
+     "ports": [
+      {
+       "name": "ether1",
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 12,
+       "speed": 10000
+      },
+      {
+       "name": "sfp28-{n}",
+       "count": 2,
+       "speed": 25000
+      },
+      {
+       "name": "serial0",
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CCR2004-1G-2XS-PCIe",
+     "summary": "PCIe card router: 1x 1G management Ethernet, 2x 25G SFP28",
+     "ports": [
+      {
+       "name": "ether1",
+       "speed": 1000,
+       "role": "management"
+      },
+      {
+       "name": "sfp28-{n}",
+       "count": 2,
+       "speed": 25000
+      }
+     ]
+    },
+    {
+     "model": "CCR2116-12G-4S+",
+     "summary": "13x 1G Ethernet, 4x 10G SFP+, RJ45 serial console",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 13,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 4,
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CCR2216-1G-12XS-2XQ",
+     "summary": "1x 1G Ethernet, 12x 25G SFP28, 2x 100G QSFP28, RJ45 serial console",
+     "ports": [
+      {
+       "name": "ether1",
+       "speed": 1000
+      },
+      {
+       "name": "sfp28-{n}",
+       "count": 12,
+       "speed": 25000
+      },
+      {
+       "name": "qsfp28-{n}-1",
+       "count": 2,
+       "speed": 100000
+      },
+      {
+       "name": "serial0",
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "ROSE Data Server",
+   "device_type": "server",
+   "source": "https://mikrotik.com/product/rds2216",
+   "checked": "2026-11-26",
+   "models": [
+    {
+     "model": "RDS2216-2XG-4S+4XS-2XQ",
+     "summary": "1x 1G + 2x 10G Ethernet, 4x 10G SFP+, 4x 25G SFP28, 2x 100G QSFP28, RJ45 serial console",
+     "ports": [
+      {
+       "name": "ether1",
+       "speed": 1000
+      },
+      {
+       "name": "ether{n}",
+       "count": 2,
+       "start": 2,
+       "speed": 10000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 4,
+       "speed": 10000
+      },
+      {
+       "name": "sfp28-{n}",
+       "count": 4,
+       "speed": 25000
+      },
+      {
+       "name": "qsfp28-{n}-1",
+       "count": 2,
+       "speed": 100000
+      },
+      {
+       "name": "serial0",
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Cloud Router Switch (CRS1xx-4xx)",
+   "device_type": "switch",
+   "source": "https://mikrotik.com/products/group/switches",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "CRS304-4XG-IN",
+     "summary": "1x 1G + 4x 10G copper, PoE-in",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "ether{n}",
+       "count": 4,
+       "start": 2,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "CRS305-1G-4S+IN",
+     "summary": "1x 1G (PoE-in), 4x 10G SFP+",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "CRS312-4C+8XG-RM",
+     "summary": "1x 100M mgmt + 8x 10G copper, 4x 10G combo",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "ether{n}",
+       "count": 8,
+       "start": 2,
+       "speed": 10000
+      },
+      {
+       "name": "combo{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS320-8P-8B-4S+RM",
+     "summary": "17x 1G (16 PoE-out: 8 af/at + 8 bt), 4x 10G SFP+",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 17,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS317-1G-16S+RM",
+     "summary": "1x 1G, 16x 10G SFP+",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 16,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS309-1G-8S+IN",
+     "summary": "1x 1G (PoE-in), 8x 10G SFP+, RS232 console",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS310-1G-5S-4S+IN",
+     "summary": "1x 1G (PoE-in), 5x 1G SFP, 4x 10G SFP+",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS310-8G+2S+IN",
+     "summary": "8x 2.5G, 2x 10G SFP+",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 2500
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "CRS326-24G-2S+IN",
+     "summary": "24x 1G, 2x 10G SFP+",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS326-24G-2S+RM",
+     "summary": "24x 1G, 2x 10G SFP+, 1U",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS326-24S+2Q+RM",
+     "summary": "1x 100M mgmt, 24x 10G SFP+, 2x 40G QSFP+",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "qsfpplus{n}-1",
+       "count": 2,
+       "start": 1,
+       "speed": 40000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS326-4C+20G+2Q+RM",
+     "summary": "1x 100M mgmt, 20x 2.5G, 4x 10G combo, 2x 40G QSFP+",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "ether{n}",
+       "count": 20,
+       "start": 2,
+       "speed": 2500
+      },
+      {
+       "name": "combo{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "qsfpplus{n}-1",
+       "count": 2,
+       "start": 1,
+       "speed": 40000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS328-24P-4S+RM",
+     "summary": "24x 1G PoE-out (af/at, 500W PSU), 4x 10G SFP+",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS328-4C-20S-4S+RM",
+     "summary": "4x 1G combo, 20x 1G SFP, 4x 10G SFP+",
+     "ports": [
+      {
+       "name": "combo{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp{n}",
+       "count": 20,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS354-48G-4S+2Q+RM",
+     "summary": "1x 100M mgmt + 48x 1G, 4x 10G SFP+, 2x 40G QSFP+",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "ether{n}",
+       "count": 48,
+       "start": 2,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "qsfpplus{n}-1",
+       "count": 2,
+       "start": 1,
+       "speed": 40000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS354-48P-4S+2Q+RM",
+     "summary": "1x 100M mgmt + 48x 1G PoE-out (700W), 4x 10G SFP+, 2x 40G QSFP+",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "ether{n}",
+       "count": 48,
+       "start": 2,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "qsfpplus{n}-1",
+       "count": 2,
+       "start": 1,
+       "speed": 40000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS112-8P-4S-IN",
+     "summary": "8x 1G PoE-out (af/at), 4x 1G SFP",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS106-1C-5S",
+     "summary": "1x 1G combo, 5x 1G SFP",
+     "ports": [
+      {
+       "name": "combo{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS418-8P-8G-2S+RM",
+     "summary": "17x 1G (8 PoE-out, 150W), 2x 10G SFP+",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 17,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS418-8P-8G-2S+5axQ2axQ-RM",
+     "summary": "17x 1G (8 PoE-out, 150W), 2x 10G SFP+, dual-band Wi-Fi 6",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 17,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Cloud Router Switch (CRS5xx/8xx)",
+   "device_type": "switch",
+   "source": "https://mikrotik.com/products/group/switches",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "CRS504-4XQ-IN",
+     "summary": "1x 100M mgmt, 4x 100G QSFP28, PoE-in 802.3bt",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "qsfp28-{n}-1",
+       "count": 4,
+       "start": 1,
+       "speed": 100000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS504-4XQ-OUT",
+     "summary": "1x 100M mgmt, 4x 100G QSFP28, outdoor IP66",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "qsfp28-{n}-1",
+       "count": 4,
+       "start": 1,
+       "speed": 100000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS510-8XS-2XQ-IN",
+     "summary": "1x 100M mgmt, 8x 25G SFP28, 2x 100G QSFP28",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "sfp28-{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 25000
+      },
+      {
+       "name": "qsfp28-{n}-1",
+       "count": 2,
+       "start": 1,
+       "speed": 100000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS518-16XS-2XQ-RM",
+     "summary": "1x 100M mgmt, 16x 25G SFP28, 2x 100G QSFP28",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "sfp28-{n}",
+       "count": 16,
+       "start": 1,
+       "speed": 25000
+      },
+      {
+       "name": "qsfp28-{n}-1",
+       "count": 2,
+       "start": 1,
+       "speed": 100000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS520-4XS-16XQ-RM",
+     "summary": "2x 10G copper, 4x 25G SFP28, 16x 100G QSFP28",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "sfp28-{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 25000
+      },
+      {
+       "name": "qsfp28-{n}-1",
+       "count": 16,
+       "start": 1,
+       "speed": 100000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS812-8DS-2DQ-2DDQ-RM",
+     "summary": "CRS812 DDQ: 2x 10G copper, 8x 50G SFP56, 2x 200G QSFP56, 2x 400G QSFP56-DD",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "sfp56-{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 50000
+      },
+      {
+       "name": "qsfp56-{n}-1",
+       "count": 2,
+       "start": 1,
+       "speed": 200000
+      },
+      {
+       "name": "qsfp56-dd-{n}-1",
+       "count": 2,
+       "start": 1,
+       "speed": 400000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CRS804-4DDQ-hRM",
+     "summary": "CRS804 DDQ: 2x 10G copper, 4x 400G QSFP56-DD",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "qsfp56-dd-{n}-1",
+       "count": 4,
+       "start": 1,
+       "speed": 400000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Cloud Smart Switch (CSS, SwOS)",
+   "device_type": "switch",
+   "source": "https://mikrotik.com/products/group/switches",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "CSS318-16G-2S+IN",
+     "summary": "SwOS: 16x 1G, 2x 10G SFP+",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 16,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP+ {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "CSS326-24G-2S+RM",
+     "summary": "SwOS: 24x 1G, 2x 10G SFP+",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP+ {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "CSS106-5G-1S (RB260GS)",
+     "summary": "SwOS: 5x 1G, 1x 1G SFP",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 5,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP 1",
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "CSS106-1G-4P-1S (RB260GSP)",
+     "summary": "SwOS: 5x 1G (PoE-out on 2-5), 1x 1G SFP",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 5,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP 1",
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "CSS610-8G-2S+IN",
+     "summary": "SwOS Lite: 8x 1G, 2x 10G SFP+",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP+ {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "CSS610-8P-2S+IN",
+     "summary": "SwOS Lite: 8x 1G PoE-out (140W), 2x 10G SFP+",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP+ {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "netPower / netFiber (outdoor)",
+   "device_type": "switch",
+   "source": "https://mikrotik.com/products/group/switches",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "netPower 16P (CRS318-16P-2S+OUT)",
+     "summary": "IP54: 16x 1G PoE-out, 2x 10G SFP+",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 16,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "netPower 15FR (CRS318-1Fi-15Fr-2S-OUT)",
+     "summary": "IP54: 16x 100M (reverse PoE), 2x 1G SFP",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 16,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "sfp{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "netFiber 9 (CRS310-1G-5S-4S+OUT)",
+     "summary": "IP54: 1x 1G (PoE-in), 5x 1G SFP, 4x 10G SFP+",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "FiberBox Plus (CRS305-1G-4S+OUT)",
+     "summary": "IP66: 1x 1G (PoE-in), 4x 10G SFP+",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "netPower Lite 7R (CSS610-1Gi-7R-2S+OUT)",
+     "summary": "IP54 SwOS Lite: 8x 1G (7 reverse PoE-in), 2x 10G SFP+",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP+ {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "netPower Lite 8P (CSS610-8P-2S+OUT)",
+     "summary": "IP54 SwOS Lite: 8x 1G PoE-out (120W), 2x 10G SFP+",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP+ {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "GPERx6 (CSS606-1G-2Gi-3S+OUT)",
+     "summary": "IP66 SwOS: 3x 1G (PoE-in/out), 3x 10G SFP+",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 3,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP+ {n}",
+       "count": 3,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Home & office wireless",
+   "device_type": "router",
+   "source": "https://mikrotik.com/products/group/wireless-for-home-and-office",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "hAP be lite (A42G-HbeP)",
+     "summary": "Wi-Fi 7 dual-band, 3x 1G + 1x 2.5G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 3,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 4,
+       "speed": 2500
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "hAP ax S (E62iUGS-2axD5axT)",
+     "summary": "Wi-Fi 6 dual-band, 5x 1G, 1x 2.5G SFP",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp1",
+       "speed": 2500
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "hAP ax2 (C52iG-5HaxD2HaxD-TC)",
+     "summary": "Wi-Fi 6 dual-band, 5x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "hAP ax3 (C53UiG+5HPaxD2HPaxD)",
+     "summary": "Wi-Fi 6 dual-band, 4x 1G + 1x 2.5G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 5,
+       "speed": 2500
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "L009UiGS-2HaxD-IN",
+     "summary": "Wi-Fi 6 2.4 GHz, 8x 1G, 1x 2.5G SFP, RJ45 console",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp1",
+       "speed": 2500
+      },
+      {
+       "name": "wifi{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "RB4011iGS+5HacQ2HnD-IN",
+     "summary": "Wi-Fi 5 + Wi-Fi 4 dual-band, 10x 1G, 1x 10G SFP+, RJ45 console",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 10,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp-sfpplus1",
+       "speed": 10000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "wAP ax (wAPG-5HaxD2HaxD)",
+     "summary": "Wi-Fi 6 dual-band weatherproof AP, 2x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ],
+     "device_type": "access_point"
+    },
+    {
+     "model": "hAP ax lite (L41G-2axD)",
+     "summary": "Wi-Fi 6 2.4 GHz, 4x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wifi{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "hAP lite (RB941-2nD)",
+     "summary": "Wi-Fi 4 2.4 GHz, 4x 100M",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "hAP lite TC (RB941-2nD-TC)",
+     "summary": "Wi-Fi 4 2.4 GHz, 4x 100M, tower case",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "cAP lite (RBcAPL-2nD)",
+     "summary": "Wi-Fi 4 2.4 GHz ceiling AP, 1x 100M, PoE-in",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ],
+     "device_type": "access_point"
+    },
+    {
+     "model": "mAP lite (RBmAPL-2nD)",
+     "summary": "Wi-Fi 4 2.4 GHz micro AP, 1x 100M, PoE-in",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ],
+     "device_type": "access_point"
+    },
+    {
+     "model": "mAP (RBmAP2nD)",
+     "summary": "Wi-Fi 4 2.4 GHz micro AP, 2x 100M (PoE-out on ether2)",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ],
+     "device_type": "access_point"
+    },
+    {
+     "model": "hAP (RB951Ui-2nD)",
+     "summary": "Wi-Fi 4 2.4 GHz, 5x 100M (PoE-out on ether5)",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "cAP (RBcAP2nD)",
+     "summary": "Wi-Fi 4 2.4 GHz ceiling AP, 1x 100M",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ],
+     "device_type": "access_point"
+    },
+    {
+     "model": "RB951Ui-2HnD",
+     "summary": "Wi-Fi 4 2.4 GHz, 5x 100M (PoE-out on ether5)",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "hAP ac lite (RB952Ui-5ac2nD)",
+     "summary": "Wi-Fi 4/5 dual-band, 5x 100M",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "hAP ac lite TC (RB952Ui-5ac2nD-TC)",
+     "summary": "Wi-Fi 4/5 dual-band, 5x 100M, tower case",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "hAP ac2 (RBD52G-5HacD2HnD-TC)",
+     "summary": "Wi-Fi 4/5 dual-band, 5x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "cAP ac (RBcAPGi-5acD2nD)",
+     "summary": "Wi-Fi 4/5 dual-band ceiling AP, 2x 1G (PoE-out on ether2)",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ],
+     "device_type": "access_point"
+    },
+    {
+     "model": "cAP XL ac (RBcAPGi-5acD2nD-XL)",
+     "summary": "Wi-Fi 4/5 dual-band ceiling AP, 2x 1G (PoE-out on ether2)",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ],
+     "device_type": "access_point"
+    },
+    {
+     "model": "hAP ac3 (RBD53iG-5HacD2HnD)",
+     "summary": "Wi-Fi 4/5 dual-band, 5x 1G (PoE-out on ether5)",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "hAP ac (RB962UiGS-5HacT2HnT)",
+     "summary": "Wi-Fi 4/5 dual-band, 5x 1G, 1x SFP",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp1",
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "cAP ax (cAPGi-5HaxD2HaxD)",
+     "summary": "Wi-Fi 6 dual-band ceiling AP, 2x 1G (PoE-out on ether2)",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ],
+     "device_type": "access_point"
+    },
+    {
+     "model": "Chateau PRO ax (H53UiG-5HaxQ2HaxQ)",
+     "summary": "Wi-Fi 6 dual-band 4x4, 5x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "wAP R (RBwAPR-2nD)",
+     "summary": "Wi-Fi 4 2.4 GHz weatherproof AP, 1x 100M, miniPCIe for LTE",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ],
+     "device_type": "access_point"
+    }
+   ]
+  },
+  {
+   "family": "Wireless access points (outdoor)",
+   "device_type": "access_point",
+   "source": "https://mikrotik.com/products/group/wireless-systems",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "NetBox 5 ax",
+     "summary": "Wi-Fi 6 5 GHz outdoor AP/CPE, 1x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wifi{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "GrooveA 52",
+     "summary": "Wi-Fi 4 2.4/5 GHz outdoor AP/CPE, 1x 100M",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "GrooveA 52 ac",
+     "summary": "Wi-Fi 5 2.4/5 GHz outdoor AP/CPE, 1x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "BaseBox 5 (RB912UAG-5HPnD-OUT)",
+     "summary": "Wi-Fi 4 5 GHz outdoor AP/CPE, 1x 1G, miniPCIe",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "OmniTIK 5 PoE ac (RBOmniTikPG-5HacD)",
+     "summary": "Wi-Fi 5 5 GHz outdoor AP, 5x 1G (PoE-out on ether2-5)",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "Metal 52 ac (RBMetalG-52SHPacn)",
+     "summary": "Wi-Fi 5 2.4/5 GHz outdoor AP/CPE, 1x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "NetMetal ax (L23UGSR-5HaxD2HaxD-NM)",
+     "summary": "Wi-Fi 6 dual-band outdoor AP, 1x 1G, 1x 2.5G SFP",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp1",
+       "speed": 2500
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "NetMetal 5 (RB922UAGS-5HPacD-NM)",
+     "summary": "Wi-Fi 5 5 GHz outdoor AP/CPE, 1x 1G, 1x SFP",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp1",
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Point-to-point links",
+   "device_type": "dish_radio",
+   "source": "https://mikrotik.com/products/group/wireless-systems",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "SXTsq 5 ax (SXTsq-5axD)",
+     "summary": "Wi-Fi 6 5 GHz 16 dBi CPE, 1x 1G, PoE-in",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wifi{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LHG XL 5 ax",
+     "summary": "Wi-Fi 6 5 GHz 27 dBi CPE, 1x 1G, PoE-in",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wifi{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LHG 5 ax",
+     "summary": "Wi-Fi 6 5 GHz 24.5 dBi CPE, 1x 1G, PoE-in",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wifi{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "SXTsq Lite2 (RBSXTsq2nD)",
+     "summary": "Wi-Fi 4 2.4 GHz 10 dBi CPE, 1x 100M",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "SXTsq Lite5 (RBSXTsq5nD)",
+     "summary": "Wi-Fi 4 5 GHz 16 dBi CPE, 1x 100M",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LDF 5 (RBLDF-5nD)",
+     "summary": "Wi-Fi 4 5 GHz dish feed, 1x 100M",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LHG 5 (RBLHG-5nD)",
+     "summary": "Wi-Fi 4 5 GHz 24.5 dBi CPE/PtP, 1x 100M",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LHG XL HP5 (RBLHG-5HPnD-XL)",
+     "summary": "Wi-Fi 4 5 GHz 27 dBi CPE/PtP, 1x 100M",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "QRT 5 (RB911G-5HPnD-QRT)",
+     "summary": "Wi-Fi 4 5 GHz 24 dBi flat panel, 1x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Sector base stations",
+   "device_type": "ap_radio",
+   "source": "https://mikrotik.com/products/group/wireless-systems",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "mANTBox 2 12s (RB911G-2HPnD-12S)",
+     "summary": "Wi-Fi 4 2.4 GHz 120° 12 dBi sector, 1x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "SXT SA5 ac (RBSXTG-5HPacD-SAr2)",
+     "summary": "Wi-Fi 5 5 GHz 90° sector, 1x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "mANTBox ax 15s (L22UGS-5HaxD2HaxD-15S)",
+     "summary": "Wi-Fi 6 dual-band sector, 1x 1G, 1x 2.5G SFP",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "sfp1",
+       "speed": 2500
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "LTE/5G",
+   "device_type": "router",
+   "source": "https://mikrotik.com/products/group/lte-5g-products",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "LtAP LTE12 ax (LtAP-5HaxT2HaxD&EG120K-EA)",
+     "summary": "LTE Cat12 + Wi-Fi 6, 3x 1G, dual SIM + eSIM, IP66",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 3,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ],
+     "device_type": "access_point"
+    },
+    {
+     "model": "LAMP 5G R16 (LAMPGM&RG520F-EU)",
+     "summary": "5G/LTE Cat20 outdoor omni, 1x 1G PoE-in",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "ATL 5G R16 (ATLGM&RG520F-EU)",
+     "summary": "5G/LTE Cat20 directional outdoor CPE, 1x 1G PoE-in",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ],
+     "device_type": "dish_radio"
+    },
+    {
+     "model": "ATL LTE18 kit (ATLGM&EG18-EA)",
+     "summary": "LTE Cat18 directional outdoor CPE, 1x 1G PoE-in",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ],
+     "device_type": "dish_radio"
+    },
+    {
+     "model": "Chateau LTE18 ax (S53UG+5HaxD2HaxD-TC&EG18-EA)",
+     "summary": "LTE Cat18 + Wi-Fi 6, 4x 1G + 1x 2.5G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 5,
+       "speed": 2500
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LHG LTE18 kit (LHGGM&EG18-EA)",
+     "summary": "LTE Cat18 17 dBi grid CPE, 1x 1G PoE-in",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ],
+     "device_type": "dish_radio"
+    },
+    {
+     "model": "KNOT Embedded LTE4 (EC25-EU&KNe)",
+     "summary": "LTE Cat4 IoT gateway, 1x 1G PoE-in, GPIO, BLE",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "CME Gateway (CME22-2n-BG77)",
+     "summary": "CAT-M/NB gateway, Wi-Fi 4, 2x 100M (PoE-out on ether2)",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "KNOT Embedded LTE4 Global (EG25-G&KNe)",
+     "summary": "LTE Cat4 global IoT gateway, 1x 1G PoE-in",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "SXTsq Embedded LTE4 (EC25-EU&SXTsq)",
+     "summary": "LTE Cat4 directional CPE, 1x 1G PoE-in",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ],
+     "device_type": "dish_radio"
+    },
+    {
+     "model": "SXTsq Embedded LTE4 Global (EG25-G&SXTsq)",
+     "summary": "LTE Cat4 global directional CPE, 1x 1G PoE-in",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ],
+     "device_type": "dish_radio"
+    },
+    {
+     "model": "LtAP mini (RB912R-2nD-LTm)",
+     "summary": "Wi-Fi 4 outdoor, 1x 100M, 2 SIM, miniPCIe LTE (not included), RS232",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ],
+     "device_type": "access_point"
+    },
+    {
+     "model": "KNOT (RB924i-2nD-BT5&BG77)",
+     "summary": "CAT-M/NB IoT gateway, Wi-Fi 4, 2x 100M, BLE, RS485",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "wAP LTE kit (wAPR-2nD&EC200A-EU)",
+     "summary": "LTE Cat4 + Wi-Fi 4 outdoor AP, 1x 100M",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ],
+     "device_type": "access_point"
+    },
+    {
+     "model": "LtAP mini LTE kit (RB912R-2nD-LTm&EC200A-EU)",
+     "summary": "LTE Cat4 + Wi-Fi 4, 1x 100M, 2 SIM, RS232",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ],
+     "device_type": "access_point"
+    },
+    {
+     "model": "SXT LTE7 kit (SXTR&R11e-LTE7)",
+     "summary": "LTE Cat7 outdoor CPE, 2x 100M (PoE-out on ether2)",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 100
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ],
+     "device_type": "dish_radio"
+    },
+    {
+     "model": "Chateau LTE7 (D53G-5HacD2HnD-TC&R11e-LTE7)",
+     "summary": "LTE Cat7 + Wi-Fi 4/5, 5x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LtAP LTE7 kit (LtAP-2HnD&R11e-LTE7)",
+     "summary": "LTE Cat7 + Wi-Fi 4, 1x 1G, 3 SIM, RS232",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      },
+      {
+       "name": "serial0",
+       "speed": null,
+       "role": "console"
+      }
+     ],
+     "device_type": "access_point"
+    },
+    {
+     "model": "Chateau LTE7 ax (S53UG+5HaxD2HaxD-TC&R11e-LTE7)",
+     "summary": "LTE Cat7 + Wi-Fi 6, 4x 1G + 1x 2.5G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 5,
+       "speed": 2500
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "wAP ax LTE7 kit (wAPGR-5HaxD2HaxD&R11e-LTE7)",
+     "summary": "LTE Cat7 + Wi-Fi 6 outdoor AP, 2x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ],
+     "device_type": "access_point"
+    },
+    {
+     "model": "LHGG LTE7 kit (LHGGR&R11e-LTE7)",
+     "summary": "LTE Cat7 17 dBi grid CPE, 1x 1G PoE-in",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ],
+     "device_type": "dish_radio"
+    },
+    {
+     "model": "Chateau LTE12 2025 (D53G-5HacD2HnD-TC&EG120K-EA)",
+     "summary": "LTE Cat12 + Wi-Fi 4/5, 5x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "Chateau LTE6-US (D53G-5HacD2HnD-TC&EG06-A)",
+     "summary": "LTE Cat6 + Wi-Fi 4/5, 5x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 5,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "cAP LTE12 ax (cAPGi-5HaxD2HaxD&EG12-EA)",
+     "summary": "LTE Cat12 + Wi-Fi 6 ceiling AP, 2x 1G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ],
+     "device_type": "access_point"
+    },
+    {
+     "model": "Chateau 5G R17 ax (S53UG+5HaxD2HaxD-TC&RG650E-EU)",
+     "summary": "5G R17/LTE Cat20 + Wi-Fi 6, 4x 1G + 1x 2.5G",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 5,
+       "speed": 2500
+      },
+      {
+       "name": "wifi{n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "lte1",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

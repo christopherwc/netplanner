@@ -31,6 +31,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from netplanner.domain.catalog import DeviceTemplate, load_catalog, merge_template_interfaces
 from netplanner.domain.config_interfaces import ParsedInterface, mirror_interfaces, parse_interfaces
 from netplanner.domain.entities import (
     DEFAULT_MAX_SPEED_MBPS,
@@ -210,8 +211,14 @@ class DevicePropertiesDialog(QDialog):
         device: Device,
         peer_speeds: dict[str, int | None] | None = None,
         parent=None,
+        *,
+        linked_ports: set[str] | None = None,
     ):
         super().__init__(parent)
+        self._device_type = device.device_type
+        # Ports with a cable in them: applying a template that drops one
+        # asks first, since the cable would be left without a port.
+        self._linked_ports = linked_ports or set()
         self.setWindowTitle(f"Properties — {device.name}")
         self.resize(680, 440)
 
@@ -221,6 +228,14 @@ class DevicePropertiesDialog(QDialog):
 
         self._general = _GeneralTab(device)
         tabs.addTab(self._general, "General")
+        self._general.apply_template_btn.clicked.connect(self._choose_template)
+        # A workstation or a card reader has no vendor templates; an
+        # empty picker would be a dead end, so say so up front instead.
+        if not any(t.device_type is device.device_type for t in load_catalog()):
+            self._general.apply_template_btn.setEnabled(False)
+            self._general.apply_template_btn.setToolTip(
+                f"No templates for {device.device_type.label} devices yet."
+            )
 
         self._interfaces = _InterfacesTab(device, peer_speeds)
         tabs.addTab(self._interfaces, "Interfaces")
@@ -237,6 +252,9 @@ class DevicePropertiesDialog(QDialog):
         layout.addWidget(box)
 
     # ----------------------------------------------------------------- result
+    def result_manufacturer(self) -> str:
+        return self._general.manufacturer_edit.text().strip()
+
     def result_device_model(self) -> str:
         return self._general.model_edit.text().strip()
 
@@ -257,6 +275,46 @@ class DevicePropertiesDialog(QDialog):
 
     def result_configs(self) -> list[ConfigFile]:
         return self._configs.result_configs()
+
+    # ------------------------------------------------------------ templates
+    def _choose_template(self) -> None:
+        from netplanner.gui.template_picker import TemplatePickerDialog
+
+        picker = TemplatePickerDialog(self._device_type, parent=self)
+        template = picker.selected_template() if picker.exec() else None
+        if template is not None:
+            self.apply_template(template)
+
+    def apply_template(self, template: DeviceTemplate) -> bool:
+        """Give the device `template`'s ports, model and manufacturer.
+
+        Applied to the dialog's working copy, like a config sync, so it
+        is part of the one undo step OK makes and Cancel discards it.
+        Returns False when the user declines to drop cabled ports.
+        """
+        current = self._interfaces.result_interfaces()
+        merged = merge_template_interfaces(current, template)
+        kept = {i.id for i in merged}
+        dropped = sum(1 for i in current if i.id in self._linked_ports and i.id not in kept)
+        if dropped:
+            plural = "s" if dropped != 1 else ""
+            answer = QMessageBox.question(
+                self,
+                "Apply template",
+                f"{template.label} has no port matching {dropped} port{plural} that "
+                f"ha{'ve' if dropped != 1 else 's'} a cable plugged in. Applying it removes "
+                f"{'those ports' if dropped != 1 else 'that port'}, and the cable{plural} "
+                f"will be left without a port.\n\nApply {template.label} anyway?",
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return False
+        self._interfaces.load_interfaces(merged)
+        self._general.manufacturer_edit.setText(template.manufacturer)
+        self._general.model_edit.setText(template.model)
+        # Never overwrite notes someone wrote; fill them only when empty.
+        if not self._general.notes_edit.toPlainText().strip():
+            self._general.notes_edit.setPlainText(template.summary)
+        return True
 
     # -------------------------------------------------------------- syncing
     def _sync_interfaces_from_config(self, config: ConfigFile) -> None:
@@ -298,9 +356,21 @@ class _GeneralTab(QWidget):
         super().__init__(parent)
         form = QFormLayout(self)
 
+        self.manufacturer_edit = QLineEdit(device.manufacturer)
+        self.manufacturer_edit.setPlaceholderText("e.g. Cisco, Meraki, MikroTik")
+        form.addRow("Manufacturer:", self.manufacturer_edit)
+
         self.model_edit = QLineEdit(device.device_model)
-        self.model_edit.setPlaceholderText("e.g. Cisco ISR 4331, Mikrotik hAP ac2")
+        self.model_edit.setPlaceholderText("e.g. C9300-48P, MX68, RB5009UG+S+IN")
         form.addRow("Device model:", self.model_edit)
+
+        self.apply_template_btn = QPushButton("Apply template…")
+        self.apply_template_btn.setToolTip(
+            "Replace this device's ports with a catalog model's: its real "
+            "interfaces, console and management ports. Ports with the same "
+            "name keep their cables and settings."
+        )
+        form.addRow("", self.apply_template_btn)
 
         self.loopback_edit = QLineEdit(device.loopback_ip or "")
         self.loopback_edit.setPlaceholderText("e.g. 10.255.0.1/32")
@@ -439,8 +509,9 @@ class _InterfacesTab(QWidget):
             Qt.CheckState.Checked if terminal else Qt.CheckState.Unchecked
         )
         terminal_item.setToolTip(
-            "Tick for a field-wiring terminal (reader bus, dry contact, alarm "
-            "zone): it has no rate, IP address, MAC address or VLAN."
+            "Tick for a terminal rather than a network port: field wiring "
+            "(reader bus, dry contact, alarm zone) or a serial console. It "
+            "has no rate, IP address, MAC address or VLAN."
         )
         self.table.setItem(row, COL_TERMINAL, terminal_item)
 
@@ -686,15 +757,18 @@ class _InterfacesTab(QWidget):
         from config_interfaces directly. Returns how many parsed
         interfaces were applied (matched or added).
         """
-        mirrored = mirror_interfaces(self.result_interfaces(), parsed)
+        self.load_interfaces(mirror_interfaces(self.result_interfaces(), parsed))
+        return len(parsed)
+
+    def load_interfaces(self, interfaces: list[Interface]) -> None:
+        """Replace every row with `interfaces` (config sync, templates)."""
         self.table.setRowCount(0)
-        for iface in mirrored:
+        for iface in interfaces:
             self._append_row(
                 iface.name, iface.max_speed_mbps, iface.ip_address or "",
                 iface.mac_address, iface.vlan_mode, _vlans_to_text(iface),
                 iface.id, terminal=iface.terminal,
             )
-        return len(parsed)
 
 
 def _vlans_to_text(iface: Interface) -> str:

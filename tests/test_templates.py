@@ -1,0 +1,369 @@
+"""Vendor equipment templates: the catalog's data, placing a model, and
+applying one to a device that already exists."""
+
+from __future__ import annotations
+
+import os
+import re
+from datetime import date
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from netplanner.app.controller import AppController
+from netplanner.domain.catalog import (
+    ROLES,
+    DeviceTemplate,
+    _expand,
+    find_template,
+    load_catalog,
+    merge_template_interfaces,
+)
+from netplanner.domain.config_interfaces import interface_match_key
+from netplanner.domain.entities import (
+    DeviceType,
+    Interface,
+    LinkType,
+)
+
+MANUFACTURERS = {"Cisco", "Meraki", "MikroTik"}
+SPEEDS = {100, 1000, 2500, 5000, 10000, 25000, 40000, 50000, 100000, 200000, 400000}
+
+
+# ------------------------------------------------------------- the data
+@pytest.mark.parametrize("template", load_catalog(), ids=lambda t: t.key)
+def test_every_template_is_well_formed(template: DeviceTemplate):
+    """Also the guard against transcription slips in the JSON."""
+    assert template.manufacturer in MANUFACTURERS
+    assert isinstance(template.device_type, DeviceType)
+    assert template.summary
+    assert template.source.startswith("https://")
+    date.fromisoformat(template.checked)
+
+    names = [p.name for p in template.ports]
+    assert len(names) == len(set(names)), "duplicate port names"
+    assert any(p.role != "console" for p in template.ports), "no network port"
+    for port in template.ports:
+        assert port.role in ROLES
+        if port.role == "console":
+            assert port.speed is None
+        else:
+            assert port.speed is None or port.speed in SPEEDS, port
+
+
+def test_models_are_unique_within_a_vendor_and_every_vendor_ships():
+    keys = [t.key for t in load_catalog()]
+    assert len(keys) == len(set(keys))
+    assert {t.manufacturer for t in load_catalog()} == MANUFACTURERS
+
+
+def test_a_counted_port_group_must_number_its_ports():
+    assert [p.name for p in _expand({"name": "ether{n}", "count": 3, "start": 2})] == [
+        "ether2", "ether3", "ether4",
+    ]
+    with pytest.raises(ValueError, match=r"no \{n\}"):
+        _expand({"name": "LAN", "count": 2})
+
+
+def test_consoles_become_terminals_and_network_ports_keep_their_rate():
+    template = find_template("Cisco/C9200L-48P-4X")
+    assert template is not None and template.label == "Cisco C9200L-48P-4X"
+    ports = {i.name: i for i in template.build_interfaces()}
+    assert len(ports) == 48 + 4 + 1 + 2
+    assert ports["GigabitEthernet1/0/48"].max_speed_mbps == 1000
+    assert ports["TenGigabitEthernet1/1/4"].max_speed_mbps == 10000
+    assert not ports["GigabitEthernet0/0"].terminal  # management: a network port
+    console = ports["Console (RJ-45)"]
+    assert console.terminal and console.max_speed_mbps is None
+    assert find_template("Nobody/none") is None
+
+
+def test_template_port_names_match_how_a_running_config_names_them():
+    """Configs -> Sync matches by this key, so a template's ports pick up
+    a real config's addressing without being renamed."""
+    for template_name, config_name in [
+        ("GigabitEthernet1/0/1", "Gi1/0/1"),
+        ("TenGigabitEthernet1/1/1", "Te1/1/1"),
+        ("TwoGigabitEthernet1/0/1", "Tw1/0/1"),
+        ("FiveGigabitEthernet1/0/1", "Fi1/0/1"),
+        ("TwentyFiveGigE1/1/1", "Twe1/1/1"),
+        ("HundredGigE1/1/1", "Hu1/1/1"),
+        ("sfp-sfpplus1", "SFP-SFPPLUS1"),
+    ]:
+        assert interface_match_key(template_name) == interface_match_key(config_name)
+    assert interface_match_key("Tw1/0/1") != interface_match_key("Twe1/0/1")
+
+
+def test_merging_keeps_same_named_ports_and_their_cables():
+    template = find_template("Cisco/C9200L-24T-4G")
+    assert template is not None
+    uplink = Interface(name="Gig1/0/1", ip_address="10.0.0.2/24", access_vlan=20)
+    stray = Interface(name="Gig0/9")
+    console_as_port = Interface(name="Console (RJ-45)")  # same name, but not a terminal
+    merged = merge_template_interfaces([uplink, stray, console_as_port], template)
+
+    by_name = {i.name: i for i in merged}
+    kept = by_name["GigabitEthernet1/0/1"]
+    assert kept.id == uplink.id
+    assert (kept.ip_address, kept.access_vlan) == ("10.0.0.2/24", 20)
+    assert stray.id not in {i.id for i in merged}
+    assert by_name["Console (RJ-45)"].id != console_as_port.id
+    assert len(merged) == len(template.ports)
+
+    # Re-applying keeps a console's id too (and its serial cable).
+    console = by_name["Console (RJ-45)"]
+    again = {i.name: i for i in merge_template_interfaces(merged, template)}
+    assert again["Console (RJ-45)"].id == console.id and again["Console (RJ-45)"].terminal
+
+
+# ------------------------------------------------------------ the model
+@pytest.fixture()
+def controller():
+    return AppController(repository=MagicMock())
+
+
+def test_placing_a_template_fills_the_device_and_undoes(controller):
+    template = find_template("MikroTik/RB5009UG+S+IN")
+    assert template is not None
+    device = controller.add_device_from_template(template, 10, 20)
+    assert (device.name, device.device_type) == ("rtr1", DeviceType.ROUTER)
+    assert (device.manufacturer, device.device_model) == ("MikroTik", "RB5009UG+S+IN")
+    assert device.notes == template.summary
+    assert [i.name for i in device.interfaces][:2] == ["ether1", "ether2"]
+    assert device.interfaces[0].max_speed_mbps == 2500
+
+    from netplanner.export.nodecard import build_card
+
+    assert build_card(device).device_model == "MikroTik RB5009UG+S+IN"
+    controller.undo()
+    assert controller.plan.devices == []
+
+
+def test_manufacturer_is_an_undoable_property_edit(controller):
+    device = controller.add_device("sw1", DeviceType.SWITCH, 0, 0)
+    args = (device.id, "C9200L-24T-4G", None, "", 1, device.status, device.interfaces)
+    controller.edit_device_properties(*args, manufacturer="Cisco")
+    assert device.manufacturer == "Cisco"
+    controller.edit_device_properties(*args)  # not given: unchanged
+    assert device.manufacturer == "Cisco"
+    controller.undo()
+    controller.undo()
+    assert device.manufacturer == ""
+
+
+def test_linked_interface_ids_lists_only_cabled_ports(controller):
+    a = controller.add_device("sw1", DeviceType.SWITCH, 0, 0)
+    b = controller.add_device("rtr1", DeviceType.ROUTER, 300, 0)
+    controller.add_link(a.id, b.id, LinkType.ETHERNET,
+                        a_interface_id=a.interfaces[2].id, b_interface_id=b.interfaces[0].id)
+    assert controller.plan.linked_interface_ids(a) == {a.interfaces[2].id}
+
+
+# ---------------------------------------------------------------- the GUI
+@pytest.fixture(scope="module")
+def app():
+    from PyQt6.QtWidgets import QApplication
+
+    existing = QApplication.instance()
+    yield existing or QApplication([])
+
+
+def _model_item(dialog, model: str):
+    from PyQt6.QtWidgets import QTreeWidgetItemIterator
+
+    it = QTreeWidgetItemIterator(dialog.tree)
+    while it.value() is not None:
+        if it.value().text(0) == model:
+            return it.value()
+        it += 1
+    raise LookupError(model)
+
+
+def _visible_models(dialog) -> list[str]:
+    from PyQt6.QtWidgets import QTreeWidgetItemIterator
+
+    names = []
+    it = QTreeWidgetItemIterator(dialog.tree)
+    while it.value() is not None:
+        item = it.value()
+        if item.childCount() == 0 and not item.isHidden():
+            names.append(item.text(0))
+        it += 1
+    return names
+
+
+def test_picker_lists_filters_and_selects(app):
+    from netplanner.gui.template_picker import TemplatePickerDialog
+
+    dialog = TemplatePickerDialog()
+    assert len(_visible_models(dialog)) == len(load_catalog())
+    assert dialog.selected_template() is None
+    assert not dialog._ok_button().isEnabled()
+
+    dialog.search.setText("48pl")
+    assert sorted(_visible_models(dialog)) == ["C9200L-48PL-4G", "C9200L-48PL-4X"]
+    dialog.search.setText("")
+    dialog.manufacturer.setCurrentText("Meraki")
+    assert all(find_template(f"Meraki/{m}") for m in _visible_models(dialog))
+
+    family = _model_item(dialog, "MX Security & SD-WAN Appliances")
+    dialog.tree.setCurrentItem(family)  # a family is not a choice
+    assert not dialog._ok_button().isEnabled() and dialog.source.text() == ""
+    dialog._on_double_clicked(family, 0)
+    assert dialog.result() == 0
+
+    item = _model_item(dialog, "MX68")
+    dialog.tree.setCurrentItem(item)
+    assert dialog._ok_button().isEnabled()
+    assert "checked 2026-11-26" in dialog.source.text()
+    dialog._on_double_clicked(item, 0)
+    assert dialog.result() == 1
+    assert dialog.selected_template().key == "Meraki/MX68"
+
+
+def test_picker_for_an_existing_device_offers_only_its_type(app):
+    from netplanner.gui.template_picker import TemplatePickerDialog
+
+    dialog = TemplatePickerDialog(DeviceType.FIREWALL)
+    shown = set(_visible_models(dialog))
+    assert shown
+    assert {t.device_type for t in load_catalog() if t.model in shown} == {DeviceType.FIREWALL}
+
+
+def test_palette_arms_the_chosen_template_or_returns_to_select(app):
+    from netplanner.gui.palette import TEMPLATE_BUTTON_TEXT, EquipmentPalette
+    from netplanner.gui.template_picker import TemplatePickerDialog
+
+    palette = EquipmentPalette()
+    emitted = []
+    palette.tool_changed.connect(emitted.append)
+    template = find_template("MikroTik/hEX (RB750Gr3)")
+    with patch.object(TemplatePickerDialog, "exec", return_value=1), patch.object(
+        TemplatePickerDialog, "selected_template", return_value=template
+    ):
+        palette._template_btn.click()
+    assert emitted[-1] is template
+    assert palette._template_btn.text().endswith("MikroTik hEX (RB750Gr3)")
+
+    with patch.object(TemplatePickerDialog, "exec", return_value=0):
+        palette._template_btn.click()
+    assert emitted[-1] is None
+    assert palette._template_btn.text() == TEMPLATE_BUTTON_TEXT
+    palette.close()
+    palette.deleteLater()
+
+
+def test_clicking_the_canvas_places_the_armed_template(app, controller):
+    from PyQt6.QtCore import QPointF, Qt
+    from PyQt6.QtTest import QTest
+
+    from netplanner.gui.canvas import NetworkCanvas
+
+    canvas = NetworkCanvas(controller)
+    canvas.resize(800, 600)
+    canvas.show()
+    canvas.set_tool(find_template("Meraki/MX75"))
+    target = canvas.mapFromScene(QPointF(0, 0))
+    QTest.mouseClick(canvas.viewport(), Qt.MouseButton.LeftButton, pos=target)
+    (device,) = controller.plan.devices
+    assert (device.name, device.device_model) == ("fw1", "MX75")
+    canvas.close()
+    canvas.deleteLater()
+
+
+def _dialog_for(controller, device):
+    from netplanner.gui.dialogs import DevicePropertiesDialog
+
+    return DevicePropertiesDialog(
+        device,
+        controller.plan.peer_speeds_for(device),
+        linked_ports=controller.plan.linked_interface_ids(device),
+    )
+
+
+def test_applying_a_template_in_properties(app, controller):
+    from netplanner.gui.template_picker import TemplatePickerDialog
+
+    switch = controller.add_device("sw1", DeviceType.SWITCH, 0, 0)
+    dialog = _dialog_for(controller, switch)
+    template = find_template("Cisco/C9200L-24T-4X")
+    with patch.object(TemplatePickerDialog, "exec", return_value=1), patch.object(
+        TemplatePickerDialog, "selected_template", return_value=template
+    ):
+        dialog._general.apply_template_btn.click()  # nothing cabled: no prompt
+    assert dialog.result_manufacturer() == "Cisco"
+    assert dialog.result_device_model() == "C9200L-24T-4X"
+    assert dialog.result_notes() == template.summary
+    assert len(dialog.result_interfaces()) == len(template.ports)
+
+    controller.edit_device_properties(
+        switch.id, dialog.result_device_model(), None, dialog.result_notes(), 1,
+        switch.status, dialog.result_interfaces(), manufacturer=dialog.result_manufacturer(),
+    )
+    assert switch.manufacturer == "Cisco"
+
+    with patch.object(TemplatePickerDialog, "exec", return_value=0):
+        dialog._general.apply_template_btn.click()  # cancelled: nothing changes
+    assert dialog.result_device_model() == "C9200L-24T-4X"
+
+
+def test_dropping_a_cabled_port_asks_first_and_keeps_written_notes(app, controller):
+    from PyQt6.QtWidgets import QMessageBox
+
+    switch = controller.add_device("sw1", DeviceType.SWITCH, 0, 0)
+    router = controller.add_device("rtr1", DeviceType.ROUTER, 300, 0)
+    # Gig0/1 (default naming) is gi0/1, which no C9200L port matches.
+    controller.add_link(switch.id, router.id, LinkType.ETHERNET,
+                        a_interface_id=switch.interfaces[0].id,
+                        b_interface_id=router.interfaces[0].id)
+    switch.notes = "IDF 2, rack 4"
+    dialog = _dialog_for(controller, switch)
+    template = find_template("Cisco/C9200L-48T-4G")
+    before = [i.name for i in dialog.result_interfaces()]
+
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No) as ask:
+        assert dialog.apply_template(template) is False
+    assert "1 port that has a cable" in ask.call_args.args[2]
+    assert [i.name for i in dialog.result_interfaces()] == before
+
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
+        assert dialog.apply_template(template) is True
+    assert dialog.result_device_model() == "C9200L-48T-4G"
+    assert dialog.result_notes() == "IDF 2, rack 4"
+
+
+def test_summary_text_reads_naturally_for_several_dropped_ports(app, controller):
+    from PyQt6.QtWidgets import QMessageBox
+
+    switch = controller.add_device("sw1", DeviceType.SWITCH, 0, 0)
+    router = controller.add_device("rtr1", DeviceType.ROUTER, 300, 0)
+    for n in range(2):
+        controller.add_link(switch.id, router.id, LinkType.ETHERNET,
+                            a_interface_id=switch.interfaces[n].id,
+                            b_interface_id=router.interfaces[n].id)
+    dialog = _dialog_for(controller, switch)
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No) as ask:
+        dialog.apply_template(find_template("Cisco/C9200L-48T-4G"))
+    assert re.search(r"2 ports that have a cable", ask.call_args.args[2])
+
+
+def test_apply_template_is_off_for_types_without_templates(app, controller):
+    reader = controller.add_device("rdr1", DeviceType.CARD_READER, 0, 0)
+    reader_dialog = _dialog_for(controller, reader)  # keep: it owns the button
+    button = reader_dialog._general.apply_template_btn
+    assert not button.isEnabled()
+    assert "No templates for Card Reader" in button.toolTip()
+    switch = controller.add_device("sw1", DeviceType.SWITCH, 0, 0)
+    switch_dialog = _dialog_for(controller, switch)
+    assert switch_dialog._general.apply_template_btn.isEnabled()
+
+
+def test_catalyst_9500_consoles_match_each_model():
+    """The C9500 and C9500X state different second consoles."""
+    def consoles(key):
+        return {p.name for p in find_template(key).ports if p.role == "console"}
+
+    assert consoles("Cisco/C9500X-28C8D") == {"Console (RJ-45)", "Console (USB-C)"}
+    assert consoles("Cisco/C9500-32C") == {"Console (RJ-45)", "Console (USB mini-B)"}
