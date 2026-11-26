@@ -13,3 +13,6 @@ build/
 coverage.xml
 htmlcov/
 junit-*.xml
+
+# Claude Code session worktrees (the skills under .claude/skills are tracked)
+.claude/worktrees/
