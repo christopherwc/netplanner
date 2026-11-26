@@ -44,8 +44,9 @@ To keep the roadmap honest, here is the baseline it starts from:
   models (Cisco 205, Meraki 52, MikroTik 133). Each has its real port
   layout transcribed from the vendor datasheet, with the source and the
   date it was checked. End-of-sale models are excluded. Work in
-  progress on branches: uplink network modules, modular chassis with
-  slot kinds (Catalyst 9400/9600, firewall and router modules), and
+  progress: model gaps (#55), uplink network modules (#56), modular
+  chassis with slot kinds (#57: Catalyst 9400/9600, firewall and router
+  modules), and
   server hardware components (CPUs, memory, drives, NICs, PSUs; seeded
   with the Lenovo SR630 V4).
 - **Interfaces**: each has a name, an IPv4 address in CIDR notation, a
@@ -211,8 +212,9 @@ separately:
       (`netplanner/domain/catalog/`) with port groups, roles
       (data/management/console), and the source and check date of each
       family. 390 models from Cisco, Meraki and MikroTik (#54).
-- [ ] Land the in-progress template work: uplink network modules,
-      modular chassis and slot kinds, and server hardware components.
+- [ ] Land the in-progress template work: end-of-sale cleanup and gaps
+      (#55), uplink network modules (#56), modular chassis and slot kinds
+      (#57), and server hardware components.
 - [ ] Extend template fields to terminals (OSDP, SLC, NAC, dry
       contacts), PoE budget, rack units, power draw and weight, so
       non-network categories and the §2.4 checks can use them.
@@ -222,8 +224,10 @@ separately:
       sale.
 - [ ] Changing a device's model offers to remap its interfaces, keeping
       IPs, VLANs and links on ports that still exist.
-- [ ] A palette with search, favorites, and collapsible groups per
-      category. A 2,000-model catalog can't be a flat button list.
+- [x] Template picker with model/family/spec search and a manufacturer
+      filter.
+- [ ] Scale the palette and picker for a 2,000+ model catalog: filter
+      by category, favorites and recently used, and collapsible groups.
 - [ ] User and organization catalogs: local additions and overrides,
       importable and shareable, so nobody waits on a release for a
       missing model.
