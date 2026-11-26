@@ -21,7 +21,7 @@ classifiers = [
 dependencies = [
     "PyQt6==6.11.0",
     "networkx==3.7",
-    "numpy==2.5.4",       # required by networkx layout algorithms (spring/circular)
+    "numpy==2.5.5",       # required by networkx layout algorithms (spring/circular)
     "scipy==1.18.1",      # required by networkx kamada_kawai layout
     "SQLAlchemy==2.0.52",
     "reportlab==5.1.0",
@@ -30,11 +30,11 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "pytest==9.1.1",
+    "pytest==9.2.0",
     "pytest-cov==7.1.0",
-    "coverage[toml]==7.17.0",   # --format=markdown for CI job summaries
-    "ruff==0.17.2",
-    "mypy==2.4.0",
+    "coverage[toml]==7.17.5",   # --format=markdown for CI job summaries
+    "ruff==0.17.6",
+    "mypy==2.4.1",
     "build==1.6.1",
     "twine==7.0.0",
     "pip-audit==2.10.1",
