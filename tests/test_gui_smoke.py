@@ -735,6 +735,30 @@ def test_equipment_palette_has_no_reference_cycle_back_to_itself(app):
     assert ref() is None, "EquipmentPalette survived teardown by refcounting alone"
 
 
+def test_palette_offers_every_device_type_once(app):
+    """The security types live in their own section; between the two
+    sections every DeviceType must be placeable, and only once."""
+    from PyQt6.QtWidgets import QPushButton
+
+    from netplanner.gui.palette import (
+        PALETTE_DEVICE_TYPES,
+        PALETTE_SECURITY_TYPES,
+        EquipmentPalette,
+    )
+
+    placed = PALETTE_DEVICE_TYPES + PALETTE_SECURITY_TYPES
+    assert len(placed) == len(set(placed))
+    assert set(placed) == set(DeviceType)
+
+    palette = EquipmentPalette()
+    texts = [b.text() for b in palette.findChildren(QPushButton)]
+    assert any(t.endswith("REX Sensor") for t in texts)
+    assert any(t.endswith("Access Control Panel") for t in texts)
+
+    palette.close()
+    palette.deleteLater()
+    app.processEvents()
+
 def test_vlan_panel_has_no_reference_cycle_back_to_itself(app, populated):
     """Regression: the Select all / Clear buttons and each row's
     checkbox all closed over or bound directly to self, and are all Qt

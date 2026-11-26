@@ -13,8 +13,10 @@ from .entities import DeviceType, Interface
 # uplinks in addition to their 1G access ports; radios get a port with
 # no rate, because a link's throughput there depends on modulation,
 # distance and channel width. Inventing a figure for one would be worse
-# than leaving it for whoever ran the site survey to fill in.
-_GIG, _TEN_GIG, _UNMEASURED = 1_000, 10_000, None
+# than leaving it for whoever ran the site survey to fill in. The same
+# goes for security field wiring: an OSDP bus runs at whatever baud the
+# installer set, and a dry contact or alarm loop has no data rate at all.
+_FAST, _GIG, _TEN_GIG, _UNMEASURED = 100, 1_000, 10_000, None
 
 # A port as the templates describe it, before an Interface exists.
 _PortTemplate = tuple[str, int | None]
@@ -65,6 +67,31 @@ _TEMPLATES: dict[DeviceType, list[_PortTemplate]] = {
         ("wlan0", _UNMEASURED),
     ],
     DeviceType.OTHER: [("eth0", _GIG)],
+    # Two-door controller: network uplink, a reader port per door, and
+    # supervised inputs for each door's REX and door position switch.
+    DeviceType.ACCESS_CONTROL_PANEL: [
+        ("eth0", _GIG),
+        *_numbered("rdr", _UNMEASURED, 2, start=1),
+        *_numbered("in", _UNMEASURED, 4, start=1),
+    ],
+    # Most IP cameras negotiate 10/100 on their PoE port.
+    DeviceType.SECURITY_CAMERA: [("eth0 (PoE)", _FAST)],
+    DeviceType.CARD_READER: [("rdr0 (OSDP/Wiegand)", _UNMEASURED)],
+    DeviceType.KEYPAD: [("rdr0 (OSDP/Wiegand)", _UNMEASURED)],
+    DeviceType.REX_SENSOR: [("in0 (dry contact)", _UNMEASURED)],
+    DeviceType.DOOR_CONTACT: [("in0 (dry contact)", _UNMEASURED)],
+    # Network communicator, the addressable signaling line circuit, and
+    # notification appliance circuits for horns and strobes.
+    DeviceType.FIRE_ALARM_PANEL: [
+        ("eth0", _GIG),
+        ("slc1", _UNMEASURED),
+        *_numbered("nac", _UNMEASURED, 2, start=1),
+    ],
+    DeviceType.INTRUSION_ALARM_PANEL: [
+        ("eth0", _GIG),
+        ("kp-bus", _UNMEASURED),
+        *_numbered("zone", _UNMEASURED, 4, start=1),
+    ],
 }
 
 
