@@ -27,6 +27,7 @@ from .geometry import label_anchor, lift_above_line
 from .nodecard import (
     CONFIG_H,
     FOOTER_H,
+    HARDWARE_H,
     HEADER_H,
     IFACE_BLOCK_H,
     LOOPBACK_H,
@@ -188,6 +189,13 @@ def _draw(c: pdf_canvas.Canvas, scene: Scene) -> None:
             c.setFont("Helvetica-Oblique", 7)
             c.drawString(n.x + 8, y - MODEL_H / 2 - 3, card.device_model)
             y -= MODEL_H
+
+        # Server hardware: what is fitted, under the model
+        if card.hardware_line:
+            c.setFillColor(HexColor("#555555"))
+            c.setFont("Helvetica", 6.5)
+            c.drawString(n.x + 8, y - HARDWARE_H / 2 - 3, card.hardware_line)
+            y -= HARDWARE_H
 
         # Type band
         c.setFillColor(HexColor(card.stroke))

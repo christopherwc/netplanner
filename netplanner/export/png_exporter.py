@@ -21,6 +21,7 @@ from .geometry import label_anchor, lift_above_line
 from .nodecard import (
     CONFIG_H,
     FOOTER_H,
+    HARDWARE_H,
     HEADER_H,
     IFACE_BLOCK_H,
     LOOPBACK_H,
@@ -194,6 +195,16 @@ def _export_png_impl(scene, path: Path) -> None:
                 anchor="lm",
             )
             y += MODEL_H * SCALE
+
+        # Server hardware: what is fitted, under the model
+        if card.hardware_line:
+            draw.text(
+                (left + 8 * SCALE, y + HARDWARE_H * SCALE / 2),
+                card.hardware_line,
+                fill="#555555",
+                anchor="lm",
+            )
+            y += HARDWARE_H * SCALE
 
         # Type band
         draw.rectangle(

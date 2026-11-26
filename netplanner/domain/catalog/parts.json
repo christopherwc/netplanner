@@ -1,0 +1,1225 @@
+{
+ "note": "Shared server part pools. Xeon 6: Lenovo Press LP1971 and HPE DL360 Gen12 QuickSpecs processor tables. 4th/5th Gen Xeon Scalable: Lenovo Press LP1600 processor tables (transcribed from a page summary; check before relying on a single SKU). Memory sizes per LP1971; DDR5-5600 sizes and all drives are generic types at the usual capacity tiers; exact part numbers differ per vendor. Checked 2026-11-26.",
+ "pools": {
+  "xeon6-6500p-6700p-6700e": [
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6503P",
+    "cores": 8,
+    "detail": "8 P-cores, 2.8 GHz, 135 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6505P",
+    "cores": 12,
+    "detail": "12 P-cores, 2.2 GHz, 150 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6507P",
+    "cores": 8,
+    "detail": "8 P-cores, 3.5 GHz, 150 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6511P",
+    "cores": 16,
+    "detail": "16 P-cores, 2.3 GHz, 150 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6515P",
+    "cores": 16,
+    "detail": "16 P-cores, 2.3 GHz, 150 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6517P",
+    "cores": 16,
+    "detail": "16 P-cores, 3.2 GHz, 190 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6520P",
+    "cores": 24,
+    "detail": "24 P-cores, 2.4 GHz, 210 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6521P",
+    "cores": 24,
+    "detail": "24 P-cores, 2.6 GHz, 225 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6527P",
+    "cores": 24,
+    "detail": "24 P-cores, 3.0 GHz, 255 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6530P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.3 GHz, 225 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6714P",
+    "cores": 8,
+    "detail": "8 P-cores, 4.0 GHz, 165 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6724P",
+    "cores": 16,
+    "detail": "16 P-cores, 3.6 GHz, 210 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6725P",
+    "cores": 16,
+    "detail": "16 P-cores, 3.7 GHz, 235 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6730P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.5 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6731P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.5 GHz, 245 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6732P",
+    "cores": 32,
+    "detail": "32 P-cores, 3.8 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6736P",
+    "cores": 36,
+    "detail": "36 P-cores, 2.0 GHz, 205 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6737P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.9 GHz, 270 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6740P",
+    "cores": 48,
+    "detail": "48 P-cores, 2.1 GHz, 270 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6741P",
+    "cores": 48,
+    "detail": "48 P-cores, 2.5 GHz, 300 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6745P",
+    "cores": 32,
+    "detail": "32 P-cores, 3.1 GHz, 300 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6747P",
+    "cores": 48,
+    "detail": "48 P-cores, 2.7 GHz, 330 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6760P",
+    "cores": 64,
+    "detail": "64 P-cores, 2.2 GHz, 330 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6761P",
+    "cores": 64,
+    "detail": "64 P-cores, 2.5 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6767P",
+    "cores": 64,
+    "detail": "64 P-cores, 2.4 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6781P",
+    "cores": 80,
+    "detail": "80 P-cores, 2.0 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6787P",
+    "cores": 86,
+    "detail": "86 P-cores, 2.0 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6710E",
+    "cores": 64,
+    "detail": "64 E-cores, 2.4 GHz, 205 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6731E",
+    "cores": 96,
+    "detail": "96 E-cores, 2.2 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6740E",
+    "cores": 96,
+    "detail": "96 E-cores, 2.4 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6746E",
+    "cores": 112,
+    "detail": "112 E-cores, 2.0 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6756E",
+    "cores": 128,
+    "detail": "128 E-cores, 1.8 GHz, 225 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6766E",
+    "cores": 144,
+    "detail": "144 E-cores, 1.9 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6780E",
+    "cores": 144,
+    "detail": "144 E-cores, 2.2 GHz, 330 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6728P",
+    "cores": 24,
+    "detail": "24 P-cores, 2.7 GHz, 210 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6738P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.9 GHz, 270 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6748P",
+    "cores": 48,
+    "detail": "48 P-cores, 2.5 GHz, 300 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6762P",
+    "cores": 64,
+    "detail": "64 P-cores, 2.9 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6768P",
+    "cores": 64,
+    "detail": "64 P-cores, 2.4 GHz, 330 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6788P",
+    "cores": 86,
+    "detail": "86 P-cores, 2.0 GHz, 350 W"
+   }
+  ],
+  "ddr5-6400-rdimm": [
+   {
+    "kind": "memory",
+    "model": "16 GB DDR5-6400 RDIMM",
+    "capacity_gb": 16,
+    "detail": "DDR5 6400 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "32 GB DDR5-6400 RDIMM",
+    "capacity_gb": 32,
+    "detail": "DDR5 6400 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "48 GB DDR5-6400 RDIMM",
+    "capacity_gb": 48,
+    "detail": "DDR5 6400 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "64 GB DDR5-6400 RDIMM",
+    "capacity_gb": 64,
+    "detail": "DDR5 6400 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "96 GB DDR5-6400 RDIMM",
+    "capacity_gb": 96,
+    "detail": "DDR5 6400 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "128 GB DDR5-6400 RDIMM",
+    "capacity_gb": 128,
+    "detail": "DDR5 6400 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "256 GB DDR5-6400 3DS RDIMM",
+    "capacity_gb": 256,
+    "detail": "DDR5 6400 MT/s registered DIMM"
+   }
+  ],
+  "drives-2.5in": [
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 61440,
+    "form": "2.5in",
+    "detail": "2.5in NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS SSD",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in SAS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS SSD",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in SAS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS SSD",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in SAS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS SSD",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in SAS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS SSD",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in SAS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS SSD",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in SAS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SATA SSD",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in SATA SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SATA SSD",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in SATA SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SATA SSD",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in SATA SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SATA SSD",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in SATA SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS HDD 10K",
+    "capacity_gb": 1200,
+    "form": "2.5in",
+    "detail": "2.5in SAS HDD 10K"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS HDD 10K",
+    "capacity_gb": 2400,
+    "form": "2.5in",
+    "detail": "2.5in SAS HDD 10K"
+   }
+  ],
+  "drives-e3s-1t": [
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 960,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 1920,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 3840,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 7680,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 15360,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 30720,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 61440,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T NVMe SSD"
+   }
+  ],
+  "drives-e3s-2t": [
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 960,
+    "form": "E3.S 2T",
+    "detail": "E3.S 2T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 1920,
+    "form": "E3.S 2T",
+    "detail": "E3.S 2T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 3840,
+    "form": "E3.S 2T",
+    "detail": "E3.S 2T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 7680,
+    "form": "E3.S 2T",
+    "detail": "E3.S 2T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 15360,
+    "form": "E3.S 2T",
+    "detail": "E3.S 2T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 30720,
+    "form": "E3.S 2T",
+    "detail": "E3.S 2T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 61440,
+    "form": "E3.S 2T",
+    "detail": "E3.S 2T NVMe SSD"
+   }
+  ],
+  "xeon-scalable-4-5gen": [
+   {
+    "kind": "cpu",
+    "model": "Xeon Bronze 3508U",
+    "cores": 8,
+    "detail": "8 P-cores, 2.1 GHz, 125 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Silver 4509Y",
+    "cores": 8,
+    "detail": "8 P-cores, 2.6 GHz, 125 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Silver 4510",
+    "cores": 12,
+    "detail": "12 P-cores, 2.4 GHz, 150 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Silver 4510T",
+    "cores": 12,
+    "detail": "12 P-cores, 2.0 GHz, 115 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Silver 4514Y",
+    "cores": 16,
+    "detail": "16 P-cores, 2.0 GHz, 150 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Silver 4516Y+",
+    "cores": 24,
+    "detail": "24 P-cores, 2.2 GHz, 185 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 5512U",
+    "cores": 28,
+    "detail": "28 P-cores, 2.1 GHz, 185 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 5515+",
+    "cores": 8,
+    "detail": "8 P-cores, 3.2 GHz, 165 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 5520+",
+    "cores": 28,
+    "detail": "28 P-cores, 2.2 GHz, 205 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6526Y",
+    "cores": 16,
+    "detail": "16 P-cores, 2.8 GHz, 195 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6530",
+    "cores": 32,
+    "detail": "32 P-cores, 2.1 GHz, 270 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6534",
+    "cores": 8,
+    "detail": "8 P-cores, 3.9 GHz, 195 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6538N",
+    "cores": 32,
+    "detail": "32 P-cores, 2.1 GHz, 205 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6538Y+",
+    "cores": 32,
+    "detail": "32 P-cores, 2.2 GHz, 225 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6542Y",
+    "cores": 24,
+    "detail": "24 P-cores, 2.9 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6544Y",
+    "cores": 16,
+    "detail": "16 P-cores, 3.6 GHz, 270 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6548N",
+    "cores": 32,
+    "detail": "32 P-cores, 2.8 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6548Y+",
+    "cores": 32,
+    "detail": "32 P-cores, 2.5 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6554S",
+    "cores": 36,
+    "detail": "36 P-cores, 2.2 GHz, 270 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6558Q",
+    "cores": 32,
+    "detail": "32 P-cores, 3.2 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8558",
+    "cores": 48,
+    "detail": "48 P-cores, 2.1 GHz, 330 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8558P",
+    "cores": 48,
+    "detail": "48 P-cores, 2.7 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8558U",
+    "cores": 48,
+    "detail": "48 P-cores, 2.0 GHz, 300 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8562Y+",
+    "cores": 32,
+    "detail": "32 P-cores, 2.8 GHz, 300 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8568Y+",
+    "cores": 48,
+    "detail": "48 P-cores, 2.3 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8570",
+    "cores": 56,
+    "detail": "56 P-cores, 2.1 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8571N",
+    "cores": 52,
+    "detail": "52 P-cores, 2.4 GHz, 300 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8580",
+    "cores": 60,
+    "detail": "60 P-cores, 2.0 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8581V",
+    "cores": 60,
+    "detail": "60 P-cores, 2.0 GHz, 270 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8592+",
+    "cores": 64,
+    "detail": "64 P-cores, 1.9 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8592V",
+    "cores": 64,
+    "detail": "64 P-cores, 2.0 GHz, 330 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8593Q",
+    "cores": 64,
+    "detail": "64 P-cores, 2.2 GHz, 385 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Bronze 3408U",
+    "cores": 8,
+    "detail": "8 P-cores, 1.8 GHz, 125 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Silver 4410T",
+    "cores": 10,
+    "detail": "10 P-cores, 2.7 GHz, 150 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Silver 4410Y",
+    "cores": 12,
+    "detail": "12 P-cores, 2.0 GHz, 150 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Silver 4416+",
+    "cores": 20,
+    "detail": "20 P-cores, 2.0 GHz, 165 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 5411N",
+    "cores": 24,
+    "detail": "24 P-cores, 1.9 GHz, 165 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 5412U",
+    "cores": 24,
+    "detail": "24 P-cores, 2.1 GHz, 185 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 5415+",
+    "cores": 8,
+    "detail": "8 P-cores, 2.9 GHz, 150 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 5416S",
+    "cores": 16,
+    "detail": "16 P-cores, 2.0 GHz, 150 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 5418N",
+    "cores": 24,
+    "detail": "24 P-cores, 1.8 GHz, 165 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 5418Y",
+    "cores": 24,
+    "detail": "24 P-cores, 2.0 GHz, 185 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 5420+",
+    "cores": 28,
+    "detail": "28 P-cores, 2.0 GHz, 205 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 5423N",
+    "cores": 20,
+    "detail": "20 P-cores, 2.1 GHz, 145 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6403N",
+    "cores": 24,
+    "detail": "24 P-cores, 1.9 GHz, 185 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6414U",
+    "cores": 32,
+    "detail": "32 P-cores, 2.0 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6416H",
+    "cores": 18,
+    "detail": "18 P-cores, 2.2 GHz, 165 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6418H",
+    "cores": 24,
+    "detail": "24 P-cores, 2.1 GHz, 185 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6421N",
+    "cores": 32,
+    "detail": "32 P-cores, 1.8 GHz, 185 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6423N",
+    "cores": 28,
+    "detail": "28 P-cores, 2.0 GHz, 195 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6426Y",
+    "cores": 16,
+    "detail": "16 P-cores, 2.5 GHz, 185 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6428N",
+    "cores": 32,
+    "detail": "32 P-cores, 1.8 GHz, 185 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6430",
+    "cores": 32,
+    "detail": "32 P-cores, 2.1 GHz, 270 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6433N",
+    "cores": 32,
+    "detail": "32 P-cores, 2.0 GHz, 205 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6434",
+    "cores": 8,
+    "detail": "8 P-cores, 3.7 GHz, 195 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6434H",
+    "cores": 8,
+    "detail": "8 P-cores, 3.7 GHz, 195 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6438M",
+    "cores": 32,
+    "detail": "32 P-cores, 2.2 GHz, 205 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6438N",
+    "cores": 32,
+    "detail": "32 P-cores, 2.0 GHz, 205 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6438Y+",
+    "cores": 32,
+    "detail": "32 P-cores, 2.0 GHz, 205 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6442Y",
+    "cores": 24,
+    "detail": "24 P-cores, 2.6 GHz, 225 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6443N",
+    "cores": 32,
+    "detail": "32 P-cores, 1.6 GHz, 195 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6444Y",
+    "cores": 16,
+    "detail": "16 P-cores, 3.6 GHz, 270 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6448H",
+    "cores": 32,
+    "detail": "32 P-cores, 2.4 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6448Y",
+    "cores": 32,
+    "detail": "32 P-cores, 2.1 GHz, 225 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6454S",
+    "cores": 32,
+    "detail": "32 P-cores, 2.2 GHz, 270 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 6458Q",
+    "cores": 32,
+    "detail": "32 P-cores, 3.1 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8444H",
+    "cores": 16,
+    "detail": "16 P-cores, 2.9 GHz, 270 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8450H",
+    "cores": 28,
+    "detail": "28 P-cores, 2.0 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8452Y",
+    "cores": 36,
+    "detail": "36 P-cores, 2.0 GHz, 300 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8454H",
+    "cores": 32,
+    "detail": "32 P-cores, 2.1 GHz, 270 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8458P",
+    "cores": 44,
+    "detail": "44 P-cores, 2.7 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8460H",
+    "cores": 40,
+    "detail": "40 P-cores, 2.2 GHz, 330 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8460Y+",
+    "cores": 40,
+    "detail": "40 P-cores, 2.0 GHz, 300 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8461V",
+    "cores": 48,
+    "detail": "48 P-cores, 2.2 GHz, 300 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8462Y+",
+    "cores": 32,
+    "detail": "32 P-cores, 2.8 GHz, 300 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8468",
+    "cores": 48,
+    "detail": "48 P-cores, 2.1 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8468H",
+    "cores": 48,
+    "detail": "48 P-cores, 2.1 GHz, 330 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8468V",
+    "cores": 48,
+    "detail": "48 P-cores, 2.4 GHz, 330 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8470",
+    "cores": 52,
+    "detail": "52 P-cores, 2.0 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8470N",
+    "cores": 52,
+    "detail": "52 P-cores, 1.7 GHz, 300 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8470Q",
+    "cores": 52,
+    "detail": "52 P-cores, 2.1 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8471N",
+    "cores": 52,
+    "detail": "52 P-cores, 1.8 GHz, 300 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8480+",
+    "cores": 56,
+    "detail": "56 P-cores, 2.0 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8480CL",
+    "cores": 56,
+    "detail": "56 P-cores, 2.0 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Platinum 8490H",
+    "cores": 60,
+    "detail": "60 P-cores, 1.9 GHz, 350 W"
+   }
+  ],
+  "ddr5-5600-rdimm": [
+   {
+    "kind": "memory",
+    "model": "16 GB DDR5-5600 RDIMM",
+    "capacity_gb": 16,
+    "detail": "DDR5 5600 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "32 GB DDR5-5600 RDIMM",
+    "capacity_gb": 32,
+    "detail": "DDR5 5600 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "64 GB DDR5-5600 RDIMM",
+    "capacity_gb": 64,
+    "detail": "DDR5 5600 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "96 GB DDR5-5600 RDIMM",
+    "capacity_gb": 96,
+    "detail": "DDR5 5600 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "128 GB DDR5-5600 RDIMM",
+    "capacity_gb": 128,
+    "detail": "DDR5 5600 MT/s registered DIMM"
+   }
+  ],
+  "drives-3.5in": [
+   {
+    "kind": "drive",
+    "model": "SAS HDD 7.2K",
+    "capacity_gb": 4000,
+    "form": "3.5in",
+    "detail": "3.5in SAS HDD 7.2K"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS HDD 7.2K",
+    "capacity_gb": 8000,
+    "form": "3.5in",
+    "detail": "3.5in SAS HDD 7.2K"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS HDD 7.2K",
+    "capacity_gb": 12000,
+    "form": "3.5in",
+    "detail": "3.5in SAS HDD 7.2K"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS HDD 7.2K",
+    "capacity_gb": 16000,
+    "form": "3.5in",
+    "detail": "3.5in SAS HDD 7.2K"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS HDD 7.2K",
+    "capacity_gb": 20000,
+    "form": "3.5in",
+    "detail": "3.5in SAS HDD 7.2K"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS HDD 7.2K",
+    "capacity_gb": 24000,
+    "form": "3.5in",
+    "detail": "3.5in SAS HDD 7.2K"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS HDD 7.2K",
+    "capacity_gb": 26000,
+    "form": "3.5in",
+    "detail": "3.5in SAS HDD 7.2K"
+   },
+   {
+    "kind": "drive",
+    "model": "SATA HDD 7.2K",
+    "capacity_gb": 4000,
+    "form": "3.5in",
+    "detail": "3.5in SATA HDD 7.2K"
+   },
+   {
+    "kind": "drive",
+    "model": "SATA HDD 7.2K",
+    "capacity_gb": 8000,
+    "form": "3.5in",
+    "detail": "3.5in SATA HDD 7.2K"
+   },
+   {
+    "kind": "drive",
+    "model": "SATA HDD 7.2K",
+    "capacity_gb": 12000,
+    "form": "3.5in",
+    "detail": "3.5in SATA HDD 7.2K"
+   },
+   {
+    "kind": "drive",
+    "model": "SATA HDD 7.2K",
+    "capacity_gb": 16000,
+    "form": "3.5in",
+    "detail": "3.5in SATA HDD 7.2K"
+   },
+   {
+    "kind": "drive",
+    "model": "SATA HDD 7.2K",
+    "capacity_gb": 20000,
+    "form": "3.5in",
+    "detail": "3.5in SATA HDD 7.2K"
+   },
+   {
+    "kind": "drive",
+    "model": "SATA HDD 7.2K",
+    "capacity_gb": 24000,
+    "form": "3.5in",
+    "detail": "3.5in SATA HDD 7.2K"
+   },
+   {
+    "kind": "drive",
+    "model": "SATA HDD 7.2K",
+    "capacity_gb": 26000,
+    "form": "3.5in",
+    "detail": "3.5in SATA HDD 7.2K"
+   }
+  ],
+  "drives-e1s": [
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 1920,
+    "form": "E1.S",
+    "detail": "E1.S NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 3840,
+    "form": "E1.S",
+    "detail": "E1.S NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 7680,
+    "form": "E1.S",
+    "detail": "E1.S NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 15360,
+    "form": "E1.S",
+    "detail": "E1.S NVMe SSD"
+   }
+  ],
+  "drives-m2": [
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 480,
+    "form": "M.2",
+    "detail": "M.2 NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 960,
+    "form": "M.2",
+    "detail": "M.2 NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 1920,
+    "form": "M.2",
+    "detail": "M.2 NVMe SSD"
+   }
+  ]
+ }
+}
