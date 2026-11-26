@@ -43,8 +43,12 @@ equipment, cable it up port-by-port, and export the result.
   removing a port that has a cable in it. The catalog lives in
   `netplanner/domain/catalog/*.json`, one file per vendor, each family
   recording the datasheet it came from and the date it was checked.
-  Modular uplinks, network modules and modular chassis aren't included;
-  add those ports by hand.
+  Switches with modular uplinks (Catalyst 9200, 9300, 9300X, 9350, and
+  the 9500-16X) take a network module: *Edit properties → Interfaces →
+  Add module…* lists the free slots and the modules that fit that model
+  (e.g. C9300-NM-8X), and adds its ports (`TenGigabitEthernet1/1/1`…).
+  A module's ports are ordinary interfaces afterwards; remove them like
+  any others. Modular chassis (Catalyst 9400/9600) aren't included yet.
 - **Interfaces** — every device is created with a realistic set of ports
   (e.g. routers get 4x 1 Gbps, switches get 8x 1 Gbps + 2x 10 Gbps
   uplinks, radios get a port with no rate yet). Right-click a device →

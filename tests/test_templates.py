@@ -387,3 +387,128 @@ def test_catalyst_9500_consoles_match_each_model():
 
     assert consoles("Cisco/C9500X-28C8D") == {"Console (RJ-45)", "Console (USB-C)"}
     assert consoles("Cisco/C9500-32C") == {"Console (RJ-45)", "Console (USB mini-B)"}
+
+
+# ------------------------------------------------------------ modules
+def _module(model):
+    from netplanner.domain.catalog import load_modules
+
+    return next(m for m in load_modules() if m.model == model)
+
+
+def test_every_module_fits_real_hosts_and_expands_cleanly():
+    from netplanner.domain.catalog import load_modules
+
+    modules = load_modules()
+    assert modules
+    for module in modules:
+        assert module.fits, module.model
+        assert module.source.startswith("https://")
+        for host_model in module.fits:
+            host = find_template(f"{module.manufacturer}/{host_model}")
+            assert host is not None, (module.model, host_model)
+            assert host.module_slots, (module.model, host_model)
+        for port in module.ports:
+            assert "{slot}" in port.name and port.speed in SPEEDS
+        names = [i.name for i in module.build_interfaces("1/1")]
+        assert len(names) == len(set(names)) and all("{slot}" not in n for n in names)
+        # In a host whose slot starts empty, a module's ports never
+        # collide with the fixed ports (a bundle like C9500-16X-2Q ships
+        # with its slot already filled, so it is not "empty").
+        from netplanner.domain.catalog import free_slots
+
+        for host_model in module.fits:
+            host = find_template(f"Cisco/{host_model}")
+            if free_slots(host, host.build_interfaces()):
+                fixed = {p.name for p in host.ports}
+                assert not fixed & set(names), (module.model, host_model)
+
+
+def test_module_ports_and_compatibility():
+    from netplanner.domain.catalog import modules_for
+
+    nm = _module("C9300-NM-8X")
+    assert nm.label == "Cisco C9300-NM-8X"
+    ports = nm.build_interfaces("1/1")
+    assert [p.name for p in ports][:2] == ["TenGigabitEthernet1/1/1", "TenGigabitEthernet1/1/2"]
+    assert {p.max_speed_mbps for p in ports} == {10000}
+    on_9300x = {m.model for m in modules_for("Cisco", "C9300X-48HXN")}
+    assert "C9300X-NM-4C" not in on_9300x and "C9300X-NM-8Y" in on_9300x
+    assert "C9300-NM-8X" not in on_9300x
+    assert modules_for("Cisco", "C9500-32C") == []
+
+
+def test_a_slot_with_ports_in_it_is_taken():
+    from netplanner.domain.catalog import free_slots
+
+    host = find_template("Cisco/C9300-48P")
+    fresh = host.build_interfaces()
+    assert free_slots(host, fresh) == ["1/1"]  # console and mgmt names don't count
+    fitted = fresh + _module("C9300-NM-2Q").build_interfaces("1/1")
+    assert free_slots(host, fitted) == []
+    # The C9500-16X-2Q ships with its 2x40G module already in the slot.
+    bundled = find_template("Cisco/C9500-16X-2Q")
+    assert free_slots(bundled, bundled.build_interfaces()) == []
+
+
+def _props(controller, device_type, manufacturer="", model=""):
+    from netplanner.gui.dialogs import DevicePropertiesDialog
+
+    device = controller.add_device("dev", device_type, 0, 0)
+    device.manufacturer, device.device_model = manufacturer, model
+    return DevicePropertiesDialog(device)
+
+
+@pytest.mark.parametrize(
+    ("dtype", "manufacturer", "model", "expect"),
+    [
+        (DeviceType.SWITCH, "", "", "isn't a catalog model"),
+        (DeviceType.SWITCH, "Cisco", "C9300L-24T-4G", "No network modules are listed"),
+        (DeviceType.SWITCH, "Cisco", "C9500-16X-2Q", "is in use"),
+    ],
+)
+def test_add_module_explains_why_not(app, controller, dtype, manufacturer, model, expect):
+    from PyQt6.QtWidgets import QMessageBox
+
+    dialog = _props(controller, dtype, manufacturer, model)
+    if model == "C9500-16X-2Q":
+        dialog._interfaces.load_interfaces(find_template("Cisco/C9500-16X-2Q").build_interfaces())
+    with patch.object(QMessageBox, "information") as info:
+        dialog._interfaces.add_module_btn.click()
+    assert expect in info.call_args.args[2]
+
+
+def test_add_module_appends_the_modules_ports(app, controller):
+    from netplanner.gui.template_picker import ModulePickerDialog
+
+    dialog = _props(controller, DeviceType.SWITCH)
+    dialog.apply_template(find_template("Cisco/C9300-48P"))  # model set in the same dialog
+    before = len(dialog.result_interfaces())
+
+    with patch.object(ModulePickerDialog, "exec", return_value=0):
+        dialog._interfaces.add_module_btn.click()  # cancelled
+    assert len(dialog.result_interfaces()) == before
+
+    nm = _module("C9300-NM-8X")
+    with patch.object(ModulePickerDialog, "exec", return_value=1), patch.object(
+        ModulePickerDialog, "selection", return_value=(nm, "1/1")
+    ):
+        dialog._interfaces.add_module_btn.click()
+    added = dialog.result_interfaces()[before:]
+    assert [i.name for i in added] == [f"TenGigabitEthernet1/1/{n}" for n in range(1, 9)]
+    assert all(i.max_speed_mbps == 10000 and not i.terminal for i in added)
+
+
+def test_module_picker_lists_modules_and_slots(app):
+    from netplanner.domain.catalog import modules_for
+    from netplanner.gui.template_picker import ModulePickerDialog
+
+    picker = ModulePickerDialog(modules_for("Cisco", "C9300-48P"), ["1/1"])
+    assert picker.selection() is None and not picker._ok_button().isEnabled()
+    assert picker.modules.count() == 4
+    picker.modules.setCurrentRow(1)
+    assert picker._ok_button().isEnabled()
+    module, slot = picker.selection()
+    assert (module.model, slot) == (picker.modules.item(1).data(0x0100).model, "1/1")
+    picker.modules.itemDoubleClicked.emit(picker.modules.item(1))
+    assert picker.result() == 1

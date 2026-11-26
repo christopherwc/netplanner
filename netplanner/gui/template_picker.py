@@ -14,15 +14,18 @@ from PyQt6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QFormLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
 )
 
-from netplanner.domain.catalog import DeviceTemplate, find_template, load_catalog
+from netplanner.domain.catalog import DeviceTemplate, ModuleTemplate, find_template, load_catalog
 from netplanner.domain.entities import DeviceType
 from netplanner.gui.qtutil import mute, required
 
@@ -158,3 +161,47 @@ class TemplatePickerDialog(QDialog):
 
     def selected_template(self) -> DeviceTemplate | None:
         return self._template_of(self.tree.currentItem())
+
+
+class ModulePickerDialog(QDialog):
+    """Pick a network module and the free slot to put it in."""
+
+    def __init__(self, modules: list[ModuleTemplate], slots: list[str], parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Add a network module")
+        self.resize(520, 360)
+        layout = QVBoxLayout(self)
+        form = QFormLayout()
+        self.slot = QComboBox()
+        self.slot.addItems(slots)
+        form.addRow("Slot:", self.slot)
+        layout.addLayout(form)
+
+        self.modules = QListWidget()
+        for module in modules:
+            item = QListWidgetItem(f"{module.model}  —  {module.summary}")
+            item.setData(_KEY_ROLE, module)
+            self.modules.addItem(item)
+        self.modules.currentItemChanged.connect(self._on_current_changed)
+        self.modules.itemDoubleClicked.connect(lambda _item: self.accept())
+        layout.addWidget(self.modules, 1)
+
+        self.buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        self.buttons.accepted.connect(self.accept)
+        self.buttons.rejected.connect(self.reject)
+        self._ok_button().setEnabled(False)
+        layout.addWidget(self.buttons)
+
+    def _ok_button(self):
+        return required(self.buttons.button(QDialogButtonBox.StandardButton.Ok), "OK button")
+
+    def _on_current_changed(self, current, _previous) -> None:
+        self._ok_button().setEnabled(current is not None)
+
+    def selection(self) -> tuple[ModuleTemplate, str] | None:
+        item = self.modules.currentItem()
+        if item is None:
+            return None
+        return item.data(_KEY_ROLE), self.slot.currentText()
