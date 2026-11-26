@@ -227,9 +227,9 @@ def test_picker_for_an_existing_device_offers_only_its_type(app):
     from netplanner.gui.template_picker import TemplatePickerDialog
 
     dialog = TemplatePickerDialog(DeviceType.FIREWALL)
-    assert {find_template(f"Meraki/{m}").device_type for m in _visible_models(dialog)} == {
-        DeviceType.FIREWALL
-    }
+    shown = set(_visible_models(dialog))
+    assert shown
+    assert {t.device_type for t in load_catalog() if t.model in shown} == {DeviceType.FIREWALL}
 
 
 def test_palette_arms_the_chosen_template_or_returns_to_select(app):

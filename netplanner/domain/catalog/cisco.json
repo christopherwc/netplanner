@@ -1,48 +1,3986 @@
 {
-  "manufacturer": "Cisco",
-  "families": [
+ "manufacturer": "Cisco",
+ "families": [
+  {
+   "family": "Catalyst 9200L",
+   "device_type": "switch",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9200-series-switches/nb-06-cat9200-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "common_ports": [
     {
-      "family": "Catalyst 9200L",
-      "device_type": "switch",
-      "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9200-series-switches/nb-06-cat9200-ser-data-sheet-cte-en.html",
-      "checked": "2026-11-26",
-      "common_ports": [
-        {"name": "GigabitEthernet0/0", "speed": 1000, "role": "management"},
-        {"name": "Console (RJ-45)", "role": "console"},
-        {"name": "Console (USB mini-B)", "role": "console"}
-      ],
-      "models": [
-        {"model": "C9200L-24T-4G", "summary": "24x 1G data, 4x 1G fixed SFP uplinks",
-         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 24, "speed": 1000},
-                   {"name": "GigabitEthernet1/1/{n}", "count": 4, "speed": 1000}]},
-        {"model": "C9200L-24P-4G", "summary": "24x 1G full PoE+, 4x 1G fixed SFP uplinks",
-         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 24, "speed": 1000},
-                   {"name": "GigabitEthernet1/1/{n}", "count": 4, "speed": 1000}]},
-        {"model": "C9200L-48T-4G", "summary": "48x 1G data, 4x 1G fixed SFP uplinks",
-         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000},
-                   {"name": "GigabitEthernet1/1/{n}", "count": 4, "speed": 1000}]},
-        {"model": "C9200L-48P-4G", "summary": "48x 1G full PoE+, 4x 1G fixed SFP uplinks",
-         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000},
-                   {"name": "GigabitEthernet1/1/{n}", "count": 4, "speed": 1000}]},
-        {"model": "C9200L-48PL-4G", "summary": "48x 1G partial PoE+, 4x 1G fixed SFP uplinks",
-         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000},
-                   {"name": "GigabitEthernet1/1/{n}", "count": 4, "speed": 1000}]},
-        {"model": "C9200L-24T-4X", "summary": "24x 1G data, 4x 1/10G fixed SFP+ uplinks",
-         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 24, "speed": 1000},
-                   {"name": "TenGigabitEthernet1/1/{n}", "count": 4, "speed": 10000}]},
-        {"model": "C9200L-24P-4X", "summary": "24x 1G full PoE+, 4x 1/10G fixed SFP+ uplinks",
-         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 24, "speed": 1000},
-                   {"name": "TenGigabitEthernet1/1/{n}", "count": 4, "speed": 10000}]},
-        {"model": "C9200L-48T-4X", "summary": "48x 1G data, 4x 1/10G fixed SFP+ uplinks",
-         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000},
-                   {"name": "TenGigabitEthernet1/1/{n}", "count": 4, "speed": 10000}]},
-        {"model": "C9200L-48P-4X", "summary": "48x 1G full PoE+, 4x 1/10G fixed SFP+ uplinks",
-         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000},
-                   {"name": "TenGigabitEthernet1/1/{n}", "count": 4, "speed": 10000}]},
-        {"model": "C9200L-48PL-4X", "summary": "48x 1G partial PoE+, 4x 1/10G fixed SFP+ uplinks",
-         "ports": [{"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000},
-                   {"name": "TenGigabitEthernet1/1/{n}", "count": 4, "speed": 10000}]}
-      ]
+     "name": "GigabitEthernet0/0",
+     "speed": 1000,
+     "role": "management"
+    },
+    {
+     "name": "Console (RJ-45)",
+     "role": "console"
+    },
+    {
+     "name": "Console (USB mini-B)",
+     "role": "console"
     }
-  ]
+   ],
+   "models": [
+    {
+     "model": "C9200L-24T-4G",
+     "summary": "24x 1G data, 4x 1G fixed SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet1/1/{n}",
+       "count": 4,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200L-24P-4G",
+     "summary": "24x 1G full PoE+, 4x 1G fixed SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet1/1/{n}",
+       "count": 4,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200L-48T-4G",
+     "summary": "48x 1G data, 4x 1G fixed SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet1/1/{n}",
+       "count": 4,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200L-48P-4G",
+     "summary": "48x 1G full PoE+, 4x 1G fixed SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet1/1/{n}",
+       "count": 4,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200L-48PL-4G",
+     "summary": "48x 1G partial PoE+, 4x 1G fixed SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet1/1/{n}",
+       "count": 4,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200L-24T-4X",
+     "summary": "24x 1G data, 4x 1/10G fixed SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/1/{n}",
+       "count": 4,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9200L-24P-4X",
+     "summary": "24x 1G full PoE+, 4x 1/10G fixed SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/1/{n}",
+       "count": 4,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9200L-48T-4X",
+     "summary": "48x 1G data, 4x 1/10G fixed SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/1/{n}",
+       "count": 4,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9200L-48P-4X",
+     "summary": "48x 1G full PoE+, 4x 1/10G fixed SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/1/{n}",
+       "count": 4,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9200L-48PL-4X",
+     "summary": "48x 1G partial PoE+, 4x 1/10G fixed SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/1/{n}",
+       "count": 4,
+       "speed": 10000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Catalyst 9300",
+   "device_type": "switch",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "GigabitEthernet0/0",
+     "speed": 1000,
+     "role": "management"
+    },
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "C9300-24T",
+     "summary": "24x 1G data, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300-48T",
+     "summary": "48x 1G data, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300-24P",
+     "summary": "24x 1G PoE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300-48P",
+     "summary": "48x 1G PoE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300-24U",
+     "summary": "24x 1G UPOE, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300-48U",
+     "summary": "48x 1G UPOE, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300-24UX",
+     "summary": "24x 10G mGig UPOE, modular uplinks",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9300-48UXM",
+     "summary": "36x 2.5G mGig + 12x 10G mGig UPOE, modular uplinks",
+     "ports": [
+      {
+       "name": "TwoGigabitEthernet1/0/{n}",
+       "count": 36,
+       "start": 1,
+       "speed": 2500
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 12,
+       "start": 37,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9300-48UN",
+     "summary": "48x 5G mGig UPOE, modular uplinks",
+     "ports": [
+      {
+       "name": "FiveGigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 5000
+      }
+     ]
+    },
+    {
+     "model": "C9300-24UB",
+     "summary": "24x 1G UPOE, deep buffers, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300-24UXB",
+     "summary": "24x 10G mGig UPOE, deep buffers, modular uplinks",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9300-48UB",
+     "summary": "48x 1G UPOE, deep buffers, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300-24H",
+     "summary": "24x 1G UPOE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300-48H",
+     "summary": "48x 1G UPOE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300-24S",
+     "summary": "24x 1G SFP, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300-48S",
+     "summary": "48x 1G SFP, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Catalyst 9300L",
+   "device_type": "switch",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "GigabitEthernet0/0",
+     "speed": 1000,
+     "role": "management"
+    },
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "C9300L-24T-4G",
+     "summary": "24x 1G data, 4x 1G fixed uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300L-24T-4X",
+     "summary": "24x 1G data, 4x 10G fixed uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9300L-48T-4G",
+     "summary": "48x 1G data, 4x 1G fixed uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300L-48T-4X",
+     "summary": "48x 1G data, 4x 10G fixed uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9300L-24P-4G",
+     "summary": "24x 1G PoE+, 4x 1G fixed uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300L-24P-4X",
+     "summary": "24x 1G PoE+, 4x 10G fixed uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9300L-48P-4G",
+     "summary": "48x 1G PoE+, 4x 1G fixed uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300L-48P-4X",
+     "summary": "48x 1G PoE+, 4x 10G fixed uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9300L-48PF-4G",
+     "summary": "48x 1G full PoE+, 4x 1G fixed uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9300L-48PF-4X",
+     "summary": "48x 1G full PoE+, 4x 10G fixed uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9300L-24UXG-4X",
+     "summary": "8x 10G mGig + 16x 1G UPOE, 4x 10G fixed uplinks",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 16,
+       "start": 9,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9300L-24UXG-2Q",
+     "summary": "8x 10G mGig + 16x 1G UPOE, 2x 40G fixed uplinks",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 16,
+       "start": 9,
+       "speed": 1000
+      },
+      {
+       "name": "FortyGigabitEthernet1/1/{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 40000
+      }
+     ]
+    },
+    {
+     "model": "C9300L-48UXG-4X",
+     "summary": "12x 10G mGig + 36x 1G UPOE, 4x 10G fixed uplinks",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 12,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 36,
+       "start": 13,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9300L-48UXG-2Q",
+     "summary": "12x 10G mGig + 36x 1G UPOE, 2x 40G fixed uplinks",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 12,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 36,
+       "start": 13,
+       "speed": 1000
+      },
+      {
+       "name": "FortyGigabitEthernet1/1/{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 40000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Catalyst 9300LM",
+   "device_type": "switch",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "GigabitEthernet0/0",
+     "speed": 1000,
+     "role": "management"
+    },
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "C9300LM-48UX-4Y",
+     "summary": "8x 10G mGig + 40x 1G UPOE, 4x 25G fixed uplinks",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 40,
+       "start": 9,
+       "speed": 1000
+      },
+      {
+       "name": "TwentyFiveGigE1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 25000
+      }
+     ]
+    },
+    {
+     "model": "C9300LM-48U-4Y",
+     "summary": "48x 1G UPOE, 4x 25G fixed uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TwentyFiveGigE1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 25000
+      }
+     ]
+    },
+    {
+     "model": "C9300LM-24U-4Y",
+     "summary": "24x 1G UPOE, 4x 25G fixed uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TwentyFiveGigE1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 25000
+      }
+     ]
+    },
+    {
+     "model": "C9300LM-48T-4Y",
+     "summary": "48x 1G data, 4x 25G fixed uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TwentyFiveGigE1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 25000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Catalyst 9300X",
+   "device_type": "switch",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "GigabitEthernet0/0",
+     "speed": 1000,
+     "role": "management"
+    },
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "C9300X-48HX",
+     "summary": "48x 10G mGig UPOE+, modular uplinks",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9300X-48TX",
+     "summary": "48x 10G mGig data, modular uplinks",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9300X-48HXN",
+     "summary": "8x 10G mGig + 40x 5G mGig UPOE+, modular uplinks",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "FiveGigabitEthernet1/0/{n}",
+       "count": 40,
+       "start": 9,
+       "speed": 5000
+      }
+     ]
+    },
+    {
+     "model": "C9300X-24HX",
+     "summary": "24x 10G mGig UPOE+, modular uplinks",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9300X-12Y",
+     "summary": "12x 25G SFP28, modular uplinks",
+     "ports": [
+      {
+       "name": "TwentyFiveGigE1/0/{n}",
+       "count": 12,
+       "start": 1,
+       "speed": 25000
+      }
+     ]
+    },
+    {
+     "model": "C9300X-24Y",
+     "summary": "24x 25G SFP28, modular uplinks",
+     "ports": [
+      {
+       "name": "TwentyFiveGigE1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 25000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Catalyst 9350 Smart Switches",
+   "device_type": "switch",
+   "source": "https://www.cisco.com/site/us/en/products/collateral/networking/switches/c9350-series-smart-switches/c9350-series-smart-switches-ds.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "GigabitEthernet0/0",
+     "speed": 1000,
+     "role": "management"
+    },
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    },
+    {
+     "name": "Console (USB-C)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "C9350-24HX",
+     "summary": "24x 10G mGig, 90W UPOE+, modular uplinks",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9350-48HX",
+     "summary": "48x 10G mGig, 90W UPOE+, modular uplinks",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9350-48HXN",
+     "summary": "36x 5G + 12x 10G mGig, 90W UPOE+, modular uplinks",
+     "ports": [
+      {
+       "name": "FiveGigabitEthernet1/0/{n}",
+       "count": 36,
+       "start": 1,
+       "speed": 5000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 12,
+       "start": 37,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9350-48HXG",
+     "summary": "24x 1G + 24x 10G mGig, 90W UPOE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 25,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9350-48HM",
+     "summary": "48x 2.5G mGig, 90W UPOE+, modular uplinks",
+     "ports": [
+      {
+       "name": "TwoGigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 2500
+      }
+     ]
+    },
+    {
+     "model": "C9350-48TX",
+     "summary": "48x 10G mGig data, modular uplinks",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9350-24U",
+     "summary": "24x 1G, 60W UPOE, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9350-48U",
+     "summary": "48x 1G, 60W UPOE, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9350-24P",
+     "summary": "24x 1G PoE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9350-48P",
+     "summary": "48x 1G PoE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9350-24T",
+     "summary": "24x 1G data, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9350-48T",
+     "summary": "48x 1G data, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9350-24S",
+     "summary": "24x 1G SFP, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9350-48S",
+     "summary": "48x 1G SFP, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9350-12Y",
+     "summary": "12x 25G SFP28, modular uplinks",
+     "ports": [
+      {
+       "name": "TwentyFiveGigE1/0/{n}",
+       "count": 12,
+       "start": 1,
+       "speed": 25000
+      }
+     ]
+    },
+    {
+     "model": "C9350-24Y",
+     "summary": "24x 25G SFP28, modular uplinks",
+     "ports": [
+      {
+       "name": "TwentyFiveGigE1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 25000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Catalyst 9500",
+   "device_type": "switch",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "C9500X-28C8D",
+     "summary": "28x 100G QSFP28, 8x 400G QSFP-DD",
+     "ports": [
+      {
+       "name": "HundredGigE1/0/{n}",
+       "count": 28,
+       "start": 1,
+       "speed": 100000
+      },
+      {
+       "name": "FourHundredGigE1/0/{n}",
+       "count": 8,
+       "start": 29,
+       "speed": 400000
+      }
+     ]
+    },
+    {
+     "model": "C9500-32C",
+     "summary": "32x 40/100G QSFP28",
+     "ports": [
+      {
+       "name": "HundredGigE1/0/{n}",
+       "count": 32,
+       "start": 1,
+       "speed": 100000
+      }
+     ]
+    },
+    {
+     "model": "C9500-48Y4C",
+     "summary": "48x 25G SFP28, 4x 40/100G uplinks",
+     "ports": [
+      {
+       "name": "TwentyFiveGigE1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 25000
+      },
+      {
+       "name": "HundredGigE1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 100000
+      }
+     ]
+    },
+    {
+     "model": "C9500-24Y4C",
+     "summary": "24x 25G SFP28, 4x 40/100G uplinks",
+     "ports": [
+      {
+       "name": "TwentyFiveGigE1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 25000
+      },
+      {
+       "name": "HundredGigE1/1/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 100000
+      }
+     ]
+    },
+    {
+     "model": "C9500-16X",
+     "summary": "16x 10G SFP+, network module slot",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 16,
+       "start": 1,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C9500-16X-2Q",
+     "summary": "16x 10G SFP+, 2x 40G (included C9500-NM-2Q)",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 16,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "FortyGigabitEthernet1/1/{n}",
+       "count": 2,
+       "start": 1,
+       "speed": 40000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Catalyst 1200",
+   "device_type": "switch",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-1200-series-switches/nb-06-cat1200-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "C1200-8T-D",
+     "summary": "8x 1G, desktop, no console",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C1200-8T-E-2G",
+     "summary": "8x 1G, 2x 1G combo (RJ-45/SFP)",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 10,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1200-8P-E-2G",
+     "summary": "8x 1G PoE+ (67W), 2x 1G combo",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 10,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1200-8FP-2G",
+     "summary": "8x 1G PoE+ (120W), 2x 1G combo",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 10,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1200-16T-2G",
+     "summary": "16x 1G, 2x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 18,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1200-16P-2G",
+     "summary": "16x 1G PoE+ (120W), 2x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 18,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1200-24T-4G",
+     "summary": "24x 1G, 4x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 28,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1200-24P-4G",
+     "summary": "24x 1G PoE+ (195W), 4x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 28,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1200-24FP-4G",
+     "summary": "24x 1G PoE+ (375W), 4x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 28,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1200-48T-4G",
+     "summary": "48x 1G, 4x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 52,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1200-48P-4G",
+     "summary": "48x 1G PoE+ (375W), 4x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 52,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1200-24T-4X",
+     "summary": "24x 1G, 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 25,
+       "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1200-24P-4X",
+     "summary": "24x 1G PoE+ (195W), 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 25,
+       "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1200-24FP-4X",
+     "summary": "24x 1G PoE+ (375W), 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 25,
+       "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1200-48T-4X",
+     "summary": "48x 1G, 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 49,
+       "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1200-48P-4X",
+     "summary": "48x 1G PoE+ (375W), 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 49,
+       "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Catalyst 1300",
+   "device_type": "switch",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-1300-series-switches/nb-06-cat1300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "C1300-8T-E-2G",
+     "summary": "8x 1G, 2x 1G combo (RJ-45/SFP)",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 10,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C1300-8P-E-2G",
+     "summary": "8x 1G PoE+ (67W), 2x 1G combo",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 10,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C1300-8FP-2G",
+     "summary": "8x 1G PoE+ (120W), 2x 1G combo",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 10,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C1300-16T-2G",
+     "summary": "16x 1G, 2x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 18,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C1300-16P-2G",
+     "summary": "16x 1G PoE+ (120W), 2x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 18,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C1300-16FP-2G",
+     "summary": "16x 1G PoE+ (240W), 2x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 18,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C1300-24T-4G",
+     "summary": "24x 1G, 4x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 28,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C1300-24P-4G",
+     "summary": "24x 1G PoE+ (195W), 4x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 28,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C1300-24FP-4G",
+     "summary": "24x 1G PoE+ (375W), 4x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 28,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C1300-48T-4G",
+     "summary": "48x 1G, 4x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 52,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C1300-48P-4G",
+     "summary": "48x 1G PoE+ (375W), 4x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 52,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C1300-48FP-4G",
+     "summary": "48x 1G PoE+ (740W), 4x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 52,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C1300-16P-4X",
+     "summary": "16x 1G PoE+ (120W), 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 16,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 17,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300-24T-4X",
+     "summary": "24x 1G, 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 25,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300-24P-4X",
+     "summary": "24x 1G PoE+ (195W), 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 25,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300-24FP-4X",
+     "summary": "24x 1G PoE+ (375W), 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 25,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300-48T-4X",
+     "summary": "48x 1G, 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 49,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300-48P-4X",
+     "summary": "48x 1G PoE+ (375W), 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 49,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300-48FP-4X",
+     "summary": "48x 1G PoE+ (740W), 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 49,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300-8MGP-2X",
+     "summary": "4x 1G + 4x 2.5G PoE+ (120W), 2x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TwoGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 5,
+       "speed": 2500
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 2,
+       "start": 9,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300-24MGP-4X",
+     "summary": "16x 1G + 8x 2.5G PoE+ (375W), 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 16,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TwoGigabitEthernet1/0/{n}",
+       "count": 8,
+       "start": 17,
+       "speed": 2500
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 25,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300-48MGP-4X",
+     "summary": "32x 1G + 16x 2.5G PoE+ (740W), 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 32,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TwoGigabitEthernet1/0/{n}",
+       "count": 16,
+       "start": 33,
+       "speed": 2500
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 49,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300-12XT-2X",
+     "summary": "12x 10G copper, 2x 10G SFP+ uplinks, 1G OOB management",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 14,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "Management",
+       "speed": 1000,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "C1300-12XS",
+     "summary": "10x 10G SFP+, 2x 10G copper/SFP+ combo, 1G OOB management",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 12,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "Management",
+       "speed": 1000,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "C1300-16XTS",
+     "summary": "8x 10G copper, 8x 10G SFP+, 1G OOB management",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 16,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "Management",
+       "speed": 1000,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "C1300-24XS",
+     "summary": "20x 10G SFP+, 4x 10G copper/SFP+ combo, 1G OOB management",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "Management",
+       "speed": 1000,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "C1300-24XT",
+     "summary": "20x 10G copper, 4x 10G copper/SFP+ combo, 1G OOB management",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "Management",
+       "speed": 1000,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "C1300-24XTS",
+     "summary": "12x 10G copper, 12x 10G SFP+, 1G OOB management",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "Management",
+       "speed": 1000,
+       "role": "management"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Catalyst 1300X",
+   "device_type": "switch",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-1300-series-switches/nb-06-cat1300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "C1300X-24T-4X",
+     "summary": "24x 1G, 4x 10G SFP28 uplinks (25G stacking)",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 25,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300X-48T-4X",
+     "summary": "48x 1G, 4x 10G SFP28 uplinks (25G stacking)",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 49,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300X-24P-4X",
+     "summary": "24x 1G PoE+ (385W), 4x 10G SFP28 uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 25,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300X-48P-4X",
+     "summary": "48x 1G PoE+ (740W), 4x 10G SFP28 uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 49,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300X-24MU-4X",
+     "summary": "24x 2.5G (8x 60W PoE++), 740W, 4x 10G SFP28 uplinks",
+     "ports": [
+      {
+       "name": "TwoGigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 2500
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 25,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300X-10NU-2X",
+     "summary": "10x 5G 60W PoE++ (385W), 2x 10G SFP28 uplinks",
+     "ports": [
+      {
+       "name": "FiveGigabitEthernet1/0/{n}",
+       "count": 10,
+       "start": 1,
+       "speed": 5000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 2,
+       "start": 11,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300X-24NGU-4X",
+     "summary": "16x 1G PoE+ + 8x 5G PoE++ (740W), 4x 10G SFP28 uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 16,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "FiveGigabitEthernet1/0/{n}",
+       "count": 8,
+       "start": 17,
+       "speed": 5000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 25,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "C1300X-48NGU-4X",
+     "summary": "40x 1G PoE+ + 8x 5G PoE++ (740W), 4x 10G SFP28 uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 40,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "FiveGigabitEthernet1/0/{n}",
+       "count": 8,
+       "start": 41,
+       "speed": 5000
+      },
+      {
+       "name": "TenGigabitEthernet1/0/{n}",
+       "count": 4,
+       "start": 49,
+       "speed": 10000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Catalyst 8200 Edge",
+   "device_type": "router",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8200-series-edge-platforms/nb-06-cat8200-series-edge-plat-ds-cte-en.html",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "C8200-1N-4T",
+     "summary": "4x 1G WAN (2x RJ-45, 2x SFP), 1 NIM + 1 PIM slot",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8200L-1N-4T",
+     "summary": "4x 1G WAN (2x RJ-45, 2x SFP), 1 NIM + 1 PIM slot, 4-core",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Catalyst 8300 Edge",
+   "device_type": "router",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "C8300-2N2S-4T2X",
+     "summary": "2x 10G + 4x 1G, 2 SM + 2 NIM + 1 PIM slots, 2RU",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 2,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8300-2N2S-6T",
+     "summary": "6x 1G, 2 SM + 2 NIM + 1 PIM slots, 2RU",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 6,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8300-1N1S-4T2X",
+     "summary": "2x 10G + 4x 1G, 1 SM + 1 NIM + 1 PIM slot, 1RU",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 2,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8300-1N1S-6T",
+     "summary": "6x 1G, 1 SM + 1 NIM + 1 PIM slot, 1RU",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 6,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "8100 Series Secure Routers",
+   "device_type": "router",
+   "source": "https://www.cisco.com/site/us/en/products/collateral/networking/sdwan-routers/8000-secure-routers/8100-series-secure-routers-ds.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "C8130-G2",
+     "summary": "2x 1G WAN (1 combo), 2x 1G flex, 2x 1G LAN",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8131-G2",
+     "summary": "2x 1G WAN (1 combo), 2x 1G flex, 2x 1G LAN",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8130H-G2",
+     "summary": "1G combo + 10GBASE-T WAN, 2x 1G flex, 2x 1G LAN",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 2,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8130-VAI-G2",
+     "summary": "1G combo + XGS-PON/10GBASE-T WAN, DSL, 2x 1G flex, 2x 1G LAN",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 2,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8130-VAP-G2",
+     "summary": "1G combo + XGS-PON/10GBASE-T WAN, DSL, 2x 1G flex, 2x 1G LAN",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 2,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8140-G2",
+     "summary": "2x 1G combo WAN, 2x 1G flex, 6x 1G LAN",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 6,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8151-G2",
+     "summary": "2x 1G combo WAN, 2x 1G flex, 6x 1G LAN, 1 PIM slot",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 6,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8161-G2",
+     "summary": "2x 1G combo WAN, 2x 1G flex, 6x 1G PoE LAN, 1 PIM slot",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 6,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8151-CVAI-G2",
+     "summary": "1G combo + XGS-PON/10GBASE-T WAN, DSL, 2x 1G flex, 6x 1G LAN, 5G RedCap",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 2,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 6,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Cellular0/2/0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "C8151-CVAP-G2",
+     "summary": "1G combo + XGS-PON/10GBASE-T WAN, DSL, 2x 1G flex, 6x 1G LAN, 5G RedCap",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 2,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 6,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Cellular0/2/0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "C8151H-C-G2",
+     "summary": "1G combo + 10GBASE-T WAN, 2x 1G flex, 6x 1G LAN, 5G RedCap",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 2,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 6,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Cellular0/2/0",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "8200 Series Secure Routers",
+   "device_type": "router",
+   "source": "https://www.cisco.com/site/us/en/products/collateral/networking/sdwan-routers/8000-secure-routers/8200-series-secure-routers-ds.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "C8235-E-G2",
+     "summary": "2x 10G SFP+ + 2x 2.5G mGig WAN, 1 NIM + 1 PIM slot",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 10000
+      },
+      {
+       "name": "TwoGigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 2,
+       "speed": 2500
+      },
+      {
+       "name": "GigabitEthernet0",
+       "speed": 1000,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "C8231-E-G2",
+     "summary": "2x 10G SFP+ + 2x 2.5G mGig WAN, 1 NIM + 1 PIM slot",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 10000
+      },
+      {
+       "name": "TwoGigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 2,
+       "speed": 2500
+      },
+      {
+       "name": "GigabitEthernet0",
+       "speed": 1000,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "C8235-G2",
+     "summary": "2x 10G SFP+ + 2x 2.5G WAN, 2x 2.5G flex, 4x 2.5G LAN, 1 PIM slot",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 10000
+      },
+      {
+       "name": "TwoGigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 2,
+       "speed": 2500
+      },
+      {
+       "name": "TwoGigabitEthernet0/1/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 2500
+      },
+      {
+       "name": "GigabitEthernet0",
+       "speed": 1000,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "C8231-G2",
+     "summary": "2x 10G SFP+ + 2x 2.5G WAN, 2x 2.5G flex, 4x 1G LAN",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 10000
+      },
+      {
+       "name": "TwoGigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 2,
+       "speed": 2500
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0",
+       "speed": 1000,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "C8225-G2",
+     "summary": "2x 10G SFP+ + 2x 1G WAN, 2x 1G flex, 4x 1G LAN",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 2,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0",
+       "speed": 1000,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "C8221-G2",
+     "summary": "2x 10G SFP+ + 2x 1G WAN, 2x 1G flex, 4x 1G LAN",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 2,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0",
+       "speed": 1000,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "C8221L-G2",
+     "summary": "2x 10G RJ-45 + 2x 1G WAN, 2x 1G flex, 4x 1G LAN",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 10000
+      },
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 2,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0",
+       "speed": 1000,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "C8211-G2",
+     "summary": "2x 1G combo WAN, 2x 1G flex, 2x 1G LAN",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8255-G2-UCSXE",
+     "summary": "UCS XE node: 2x 10G SFP+ + 2x 2.5G flex, 2x 2.5G + 14x 1G PoE+ LAN",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 10000
+      },
+      {
+       "name": "TwoGigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 2,
+       "speed": 2500
+      },
+      {
+       "name": "TwoGigabitEthernet0/1/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 2500
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 14,
+       "start": 2,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0",
+       "speed": 1000,
+       "role": "management"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "8300 Series Secure Routers",
+   "device_type": "router",
+   "source": "https://www.cisco.com/site/us/en/products/collateral/networking/sdwan-routers/8000-secure-routers/8300-series-secure-routers-ds.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "C8375-E-G2",
+     "summary": "2x 10G SFP+ + 4x 2.5G mGig WAN (2x UPOE+), 1 NIM + 1 SM + 1 PIM slot",
+     "ports": [
+      {
+       "name": "TenGigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 10000
+      },
+      {
+       "name": "TwoGigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 2,
+       "speed": 2500
+      },
+      {
+       "name": "GigabitEthernet0",
+       "speed": 1000,
+       "role": "management"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "ISR 1000",
+   "device_type": "router",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/1000-series-integrated-services-routers-isr/datasheet-c78-739512.html",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "C1101-4P",
+     "summary": "1x 1G WAN, 4x 1G LAN",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1101-4PLTEP",
+     "summary": "1x 1G WAN, 4x 1G LAN, 1 PIM slot",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1109-2PLTEGB",
+     "summary": "1x 1G WAN, 2x 1G LAN, embedded LTE",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Cellular0/2/0",
+       "speed": null
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1109-4PLTE2P",
+     "summary": "1x 1G WAN, 4x 1G LAN, 2 PIM slots",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 1,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1111X-8P",
+     "summary": "1x 1G + 1x 1G/SFP WAN, 8x 1G LAN, 8 GB",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1161-8P",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1161X-8P",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, 8 GB",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1161-8PLTEP",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1161X-8PLTEP",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE, 8 GB",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1131-8PW",
+     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, Wi-Fi 6 AP",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Wi-Fi 6 AP (embedded)",
+       "speed": null
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1131X-8PW",
+     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, Wi-Fi 6 AP, 8 GB",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Wi-Fi 6 AP (embedded)",
+       "speed": null
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1131-8PLTEPW",
+     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE, Wi-Fi 6 AP",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Wi-Fi 6 AP (embedded)",
+       "speed": null
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1131X-8PLTEPW",
+     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE, Wi-Fi 6 AP, 8 GB",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Wi-Fi 6 AP (embedded)",
+       "speed": null
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "ISR 1100",
+   "device_type": "router",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/1000-series-integrated-services-routers-isr/datasheet-c78-742893.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "ISR1100-4G",
+     "summary": "4x 1G WAN/LAN",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "ISR1100-6G",
+     "summary": "4x 1G + 2x 1G SFP/RJ-45",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 6,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "ISR1100-4GLTENA",
+     "summary": "4x 1G WAN/LAN, embedded LTE (North America)",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Cellular0/2/0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "ISR1100-4GLTEGB",
+     "summary": "4x 1G WAN/LAN, embedded LTE (Europe)",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Cellular0/2/0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "ISR1100X-4G",
+     "summary": "4x 1G WAN/LAN, 8 GB",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "ISR1100X-6G",
+     "summary": "4x 1G + 2x 1G SFP/RJ-45, 8 GB",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 6,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Secure Firewall 1200",
+   "device_type": "firewall",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/security/firewalls/secure-firewall-1200-series-ds.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "Management1/1",
+     "speed": 1000,
+     "role": "management"
+    },
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    },
+    {
+     "name": "Console (USB-C)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "CSF1210CE",
+     "summary": "8x 1G RJ-45, desktop",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "CSF1210CP",
+     "summary": "8x 1G RJ-45 (4x PoE, 120W), desktop",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "CSF1220CX",
+     "summary": "8x 1G RJ-45, 2x 10G SFP+, desktop",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet1/{n}",
+       "count": 2,
+       "start": 9,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "CSF1230",
+     "summary": "8x 1G RJ-45, 4x 10G SFP+, 1U",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet1/{n}",
+       "count": 4,
+       "start": 9,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "CSF1240",
+     "summary": "8x 1G RJ-45, 4x 10G SFP+, 1U",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet1/{n}",
+       "count": 4,
+       "start": 9,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "CSF1250",
+     "summary": "8x 2.5G RJ-45, 4x 10G SFP+, 1U",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 2500
+      },
+      {
+       "name": "Ethernet1/{n}",
+       "count": 4,
+       "start": 9,
+       "speed": 10000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Secure Firewall 3100",
+   "device_type": "firewall",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/security/firewalls/secure-firewall-3100-series-ds.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "Management1/1",
+     "speed": 10000,
+     "role": "management"
+    },
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "FPR3105",
+     "summary": "8x 1G RJ-45, 8x 10G SFP+, 1 network module slot",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 9,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "FPR3110",
+     "summary": "8x 1G RJ-45, 8x 10G SFP+, 1 network module slot",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 9,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "FPR3120",
+     "summary": "8x 1G RJ-45, 8x 10G SFP+, 1 network module slot",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 9,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "FPR3130",
+     "summary": "8x 1G RJ-45, 8x 25G SFP28, 1 network module slot",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 9,
+       "speed": 25000
+      }
+     ]
+    },
+    {
+     "model": "FPR3140",
+     "summary": "8x 1G RJ-45, 8x 25G SFP28, 1 network module slot",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 9,
+       "speed": 25000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Secure Firewall 4200",
+   "device_type": "firewall",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/security/firewalls/secure-firewall-4200-ds.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "Management1/1",
+     "speed": 25000,
+     "role": "management"
+    },
+    {
+     "name": "Management1/2",
+     "speed": 25000,
+     "role": "management"
+    },
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "FPR4215",
+     "summary": "8x 25G SFP28, 2 interface module bays",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 25000
+      }
+     ]
+    },
+    {
+     "model": "FPR4225",
+     "summary": "8x 25G SFP28, 2 interface module bays",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 25000
+      }
+     ]
+    },
+    {
+     "model": "FPR4245",
+     "summary": "8x 25G SFP28, 2 interface module bays",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 8,
+       "start": 1,
+       "speed": 25000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Secure Firewall 6100",
+   "device_type": "firewall",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/security/firewalls/secure-firewall-6100-series/secure-firewall-6100-series-ds.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "Management1/1",
+     "speed": 25000,
+     "role": "management"
+    },
+    {
+     "name": "Management1/2",
+     "speed": 25000,
+     "role": "management"
+    },
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "CSF6120",
+     "summary": "12x 50G SFP56, 4x 200G QSFP56, 2 network module slots (ASA)",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 12,
+       "start": 1,
+       "speed": 50000
+      },
+      {
+       "name": "Ethernet1/{n}",
+       "count": 4,
+       "start": 13,
+       "speed": 200000
+      }
+     ]
+    },
+    {
+     "model": "CSF6130",
+     "summary": "12x 50G SFP56, 4x 200G QSFP56, 2 network module slots (ASA)",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 12,
+       "start": 1,
+       "speed": 50000
+      },
+      {
+       "name": "Ethernet1/{n}",
+       "count": 4,
+       "start": 13,
+       "speed": 200000
+      }
+     ]
+    },
+    {
+     "model": "CSF6160",
+     "summary": "12x 50G SFP56, 4x 200G QSFP56, 2 network module slots",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 12,
+       "start": 1,
+       "speed": 50000
+      },
+      {
+       "name": "Ethernet1/{n}",
+       "count": 4,
+       "start": 13,
+       "speed": 200000
+      }
+     ]
+    },
+    {
+     "model": "CSF6170",
+     "summary": "12x 50G SFP56, 4x 200G QSFP56, 2 network module slots",
+     "ports": [
+      {
+       "name": "Ethernet1/{n}",
+       "count": 12,
+       "start": 1,
+       "speed": 50000
+      },
+      {
+       "name": "Ethernet1/{n}",
+       "count": 4,
+       "start": 13,
+       "speed": 200000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Cisco Wireless Wi-Fi 7",
+   "device_type": "access_point",
+   "source": "https://www.cisco.com/c/en/us/products/wireless/access-points/index.html",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "CW9179F",
+     "summary": "Wi-Fi 7 indoor/outdoor convertible, 4x4 tri-band, PoE 802.3bt",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 10000
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9178I",
+     "summary": "Wi-Fi 7 high-density, 4x4 tri-band, dual 10G, PoE 802.3bt",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 10000
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9177I",
+     "summary": "Wi-Fi 7 outdoor IP67 tri-band, omni; Ethernet1 is 10G SFP+",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 10000
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9177D",
+     "summary": "Wi-Fi 7 outdoor IP67 tri-band, directional; Ethernet1 is 10G SFP+",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 10000
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9177E",
+     "summary": "Wi-Fi 7 outdoor IP67 tri-band, external antennas; Ethernet1 is 10G SFP+",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 10000
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9176I",
+     "summary": "Wi-Fi 7 4x4 tri-band, omni, 10G mGig PoE 802.3bt",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9176D1",
+     "summary": "Wi-Fi 7 4x4 tri-band, directional, 10G mGig PoE 802.3bt",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9176ISEC",
+     "summary": "Wi-Fi 7 4x4 tri-band, quantum-safe secure boot, 10G mGig",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9174I",
+     "summary": "Wi-Fi 7 tri-band, omni, 5G mGig PoE 802.3bt",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 5000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9174E",
+     "summary": "Wi-Fi 7 tri-band, external antennas, 5G mGig PoE 802.3bt",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 5000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9172I",
+     "summary": "Wi-Fi 7 2x2 tri-band, 2.5G mGig PoE",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9172H",
+     "summary": "Wi-Fi 7 2x2 wall-plate, 2.5G uplink + 3x 1G LAN (1 PoE-out)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet2",
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet3",
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9171I",
+     "summary": "Wi-Fi 7 compact dual-radio tri-band, 2.5G mGig PoE",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Cisco Catalyst Wi-Fi 6E (CW916x)",
+   "device_type": "access_point",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9166-series-access-points/catalyst-9166-series-access-points-ds.html",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "CW9166I",
+     "summary": "Wi-Fi 6E 4x4 tri-band, omni, 5G mGig (also sold as -MR for Meraki)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 5000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9166D1",
+     "summary": "Wi-Fi 6E 4x4 tri-band, directional, 5G mGig (also -MR)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 5000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9164I",
+     "summary": "Wi-Fi 6E tri-band, 2.5G mGig (also -MR)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CW9162I",
+     "summary": "Wi-Fi 6E 2x2 tri-band, 2.5G mGig (also -MR)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  }
+ ]
 }

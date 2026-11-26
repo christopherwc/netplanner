@@ -1,96 +1,1146 @@
 {
-  "manufacturer": "Meraki",
-  "families": [
+ "manufacturer": "Meraki",
+ "families": [
+  {
+   "family": "MX Security & SD-WAN Appliances",
+   "device_type": "firewall",
+   "source": "https://www.cisco.com/c/dam/en/us/products/collateral/about/mx-family-datasheet.pdf",
+   "checked": "2026-11-26",
+   "models": [
     {
-      "family": "MX Security & SD-WAN Appliances",
-      "device_type": "firewall",
-      "source": "https://www.cisco.com/c/dam/en/us/products/collateral/about/mx-family-datasheet.pdf",
-      "checked": "2026-11-26",
-      "models": [
-        {"model": "MX67", "summary": "1x 1G WAN, 4x 1G LAN",
-         "ports": [{"name": "Internet 1", "speed": 1000},
-                   {"name": "LAN {n}", "count": 4, "speed": 1000}]},
-        {"model": "MX67W", "summary": "1x 1G WAN, 4x 1G LAN, Wi-Fi 5 (802.11ac) 2.4/5 GHz",
-         "ports": [{"name": "Internet 1", "speed": 1000},
-                   {"name": "LAN {n}", "count": 4, "speed": 1000}]},
-        {"model": "MX68", "summary": "2x 1G WAN, 10x 1G LAN (2x PoE+)",
-         "ports": [{"name": "Internet {n}", "count": 2, "speed": 1000},
-                   {"name": "LAN {n}", "count": 10, "speed": 1000}]},
-        {"model": "MX68W", "summary": "2x 1G WAN, 10x 1G LAN (2x PoE+), Wi-Fi 5 (802.11ac) 2.4/5 GHz",
-         "ports": [{"name": "Internet {n}", "count": 2, "speed": 1000},
-                   {"name": "LAN {n}", "count": 10, "speed": 1000}]},
-        {"model": "MX75", "summary": "2x 1G + 1x 1G SFP WAN, 10x 1G LAN (2x PoE+)",
-         "ports": [{"name": "Internet {n}", "count": 2, "speed": 1000},
-                   {"name": "Internet 3 (SFP)", "speed": 1000},
-                   {"name": "LAN {n}", "count": 10, "speed": 1000}]},
-        {"model": "MX95", "summary": "2x 2.5G + 2x 10G SFP+ WAN, 4x 1G + 2x 10G SFP+ LAN",
-         "ports": [{"name": "Internet {n}", "count": 2, "speed": 2500},
-                   {"name": "Internet {n} (SFP+)", "count": 2, "start": 3, "speed": 10000},
-                   {"name": "LAN {n}", "count": 4, "speed": 1000},
-                   {"name": "LAN {n} (SFP+)", "count": 2, "start": 5, "speed": 10000}]},
-        {"model": "MX105", "summary": "2x 2.5G + 2x 10G SFP+ WAN, 4x 1G + 2x 10G SFP+ LAN",
-         "ports": [{"name": "Internet {n}", "count": 2, "speed": 2500},
-                   {"name": "Internet {n} (SFP+)", "count": 2, "start": 3, "speed": 10000},
-                   {"name": "LAN {n}", "count": 4, "speed": 1000},
-                   {"name": "LAN {n} (SFP+)", "count": 2, "start": 5, "speed": 10000}]},
-        {"model": "MX250", "summary": "2x 10G SFP+ WAN, 8x 1G + 8x 1G SFP + 8x 10G SFP+ LAN",
-         "ports": [{"name": "Internet {n} (SFP+)", "count": 2, "speed": 10000},
-                   {"name": "LAN {n}", "count": 8, "speed": 1000},
-                   {"name": "LAN {n} (SFP)", "count": 8, "start": 9, "speed": 1000},
-                   {"name": "LAN {n} (SFP+)", "count": 8, "start": 17, "speed": 10000}]},
-        {"model": "MX450", "summary": "2x 10G SFP+ WAN, 8x 1G + 8x 1G SFP + 8x 10G SFP+ LAN",
-         "ports": [{"name": "Internet {n} (SFP+)", "count": 2, "speed": 10000},
-                   {"name": "LAN {n}", "count": 8, "speed": 1000},
-                   {"name": "LAN {n} (SFP)", "count": 8, "start": 9, "speed": 1000},
-                   {"name": "LAN {n} (SFP+)", "count": 8, "start": 17, "speed": 10000}]}
-      ]
+     "model": "MX67",
+     "summary": "1x 1G WAN, 4x 1G LAN",
+     "ports": [
+      {
+       "name": "Internet 1",
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 4,
+       "speed": 1000
+      }
+     ]
     },
     {
-      "family": "8000 Series Secure Routers (MX-managed)",
-      "device_type": "router",
-      "source": "https://www.cisco.com/c/dam/en/us/products/collateral/about/mx-family-datasheet.pdf",
-      "checked": "2026-11-26",
-      "models": [
-        {"model": "C8110L-G2-MX", "summary": "1x 1G WAN + 1x 1G LAN/WAN, 4x 1G LAN",
-         "ports": [{"name": "Internet 1", "speed": 1000},
-                   {"name": "LAN/WAN 1", "speed": 1000},
-                   {"name": "LAN {n}", "count": 4, "speed": 1000}]},
-        {"model": "C8111-G2-MX", "summary": "2x 2.5G WAN (1x PoE+) + 1x 1G LAN/WAN, 4x 1G LAN (1x PoE)",
-         "ports": [{"name": "Internet {n}", "count": 2, "speed": 2500},
-                   {"name": "LAN/WAN 1", "speed": 1000},
-                   {"name": "LAN {n}", "count": 4, "speed": 1000}]},
-        {"model": "C8111-C-G2-MX", "summary": "2x 2.5G WAN + 1x 1G LAN/WAN, 4x 1G LAN, integrated 5G/LTE",
-         "ports": [{"name": "Internet {n}", "count": 2, "speed": 2500},
-                   {"name": "LAN/WAN 1", "speed": 1000},
-                   {"name": "LAN {n}", "count": 4, "speed": 1000},
-                   {"name": "Cellular (5G/LTE)", "speed": null}]},
-        {"model": "C8121-G2-MX", "summary": "2x 2.5G WAN + 1x 1G LAN/WAN, 10x 1G LAN (3x PoE)",
-         "ports": [{"name": "Internet {n}", "count": 2, "speed": 2500},
-                   {"name": "LAN/WAN 1", "speed": 1000},
-                   {"name": "LAN {n}", "count": 10, "speed": 1000}]},
-        {"model": "C8121-W-G2-MX", "summary": "2x 2.5G WAN + 1x 1G LAN/WAN, 10x 1G LAN (3x PoE), Wi-Fi 6",
-         "ports": [{"name": "Internet {n}", "count": 2, "speed": 2500},
-                   {"name": "LAN/WAN 1", "speed": 1000},
-                   {"name": "LAN {n}", "count": 10, "speed": 1000}]},
-        {"model": "C8121-CW-G2-MX", "summary": "2x 2.5G WAN + 1x 1G LAN/WAN, 10x 1G LAN (3x PoE), Wi-Fi 6, integrated 5G/LTE",
-         "ports": [{"name": "Internet {n}", "count": 2, "speed": 2500},
-                   {"name": "LAN/WAN 1", "speed": 1000},
-                   {"name": "LAN {n}", "count": 10, "speed": 1000},
-                   {"name": "Cellular (5G/LTE)", "speed": null}]},
-        {"model": "C8235-G2-MX", "summary": "2x 10G SFP+ WAN + 2x 2.5G LAN/WAN, 6x 2.5G mGig LAN (PoE, 120W)",
-         "ports": [{"name": "Internet {n} (SFP+)", "count": 2, "speed": 10000},
-                   {"name": "LAN/WAN {n}", "count": 2, "speed": 2500},
-                   {"name": "LAN {n}", "count": 6, "speed": 2500}]},
-        {"model": "C8355-G2-MX", "summary": "2x 10G SFP+ WAN + 2x 10G LAN/WAN, 4x 5G mGig + 2x 1G LAN (PoE, 120W)",
-         "ports": [{"name": "Internet {n} (SFP+)", "count": 2, "speed": 10000},
-                   {"name": "LAN/WAN {n}", "count": 2, "speed": 10000},
-                   {"name": "LAN {n}", "count": 4, "speed": 5000},
-                   {"name": "LAN {n}", "count": 2, "start": 5, "speed": 1000}]},
-        {"model": "C8455-G2-MX", "summary": "2x 25G SFP28 WAN + 3x 10G LAN/WAN, 8x 1G SFP LAN",
-         "ports": [{"name": "Internet {n} (SFP28)", "count": 2, "speed": 25000},
-                   {"name": "LAN/WAN {n}", "count": 3, "speed": 10000},
-                   {"name": "LAN {n} (SFP)", "count": 8, "speed": 1000}]}
-      ]
+     "model": "MX67W",
+     "summary": "1x 1G WAN, 4x 1G LAN, Wi-Fi 5 (802.11ac) 2.4/5 GHz",
+     "ports": [
+      {
+       "name": "Internet 1",
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 4,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "MX68",
+     "summary": "2x 1G WAN, 10x 1G LAN (2x PoE+)",
+     "ports": [
+      {
+       "name": "Internet {n}",
+       "count": 2,
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 10,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "MX68W",
+     "summary": "2x 1G WAN, 10x 1G LAN (2x PoE+), Wi-Fi 5 (802.11ac) 2.4/5 GHz",
+     "ports": [
+      {
+       "name": "Internet {n}",
+       "count": 2,
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 10,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "MX75",
+     "summary": "2x 1G + 1x 1G SFP WAN, 10x 1G LAN (2x PoE+)",
+     "ports": [
+      {
+       "name": "Internet {n}",
+       "count": 2,
+       "speed": 1000
+      },
+      {
+       "name": "Internet 3 (SFP)",
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 10,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "MX95",
+     "summary": "2x 2.5G + 2x 10G SFP+ WAN, 4x 1G + 2x 10G SFP+ LAN",
+     "ports": [
+      {
+       "name": "Internet {n}",
+       "count": 2,
+       "speed": 2500
+      },
+      {
+       "name": "Internet {n} (SFP+)",
+       "count": 2,
+       "start": 3,
+       "speed": 10000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 4,
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n} (SFP+)",
+       "count": 2,
+       "start": 5,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "MX105",
+     "summary": "2x 2.5G + 2x 10G SFP+ WAN, 4x 1G + 2x 10G SFP+ LAN",
+     "ports": [
+      {
+       "name": "Internet {n}",
+       "count": 2,
+       "speed": 2500
+      },
+      {
+       "name": "Internet {n} (SFP+)",
+       "count": 2,
+       "start": 3,
+       "speed": 10000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 4,
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n} (SFP+)",
+       "count": 2,
+       "start": 5,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "MX250",
+     "summary": "2x 10G SFP+ WAN, 8x 1G + 8x 1G SFP + 8x 10G SFP+ LAN",
+     "ports": [
+      {
+       "name": "Internet {n} (SFP+)",
+       "count": 2,
+       "speed": 10000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 8,
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n} (SFP)",
+       "count": 8,
+       "start": 9,
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n} (SFP+)",
+       "count": 8,
+       "start": 17,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "MX450",
+     "summary": "2x 10G SFP+ WAN, 8x 1G + 8x 1G SFP + 8x 10G SFP+ LAN",
+     "ports": [
+      {
+       "name": "Internet {n} (SFP+)",
+       "count": 2,
+       "speed": 10000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 8,
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n} (SFP)",
+       "count": 8,
+       "start": 9,
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n} (SFP+)",
+       "count": 8,
+       "start": 17,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "MX85",
+     "summary": "2x 1G SFP + 2x 1G WAN (1x PoE+), 8x 1G + 2x 1G SFP LAN",
+     "ports": [
+      {
+       "name": "Internet 1 (SFP)",
+       "speed": 1000
+      },
+      {
+       "name": "Internet 2 (SFP)",
+       "speed": 1000
+      },
+      {
+       "name": "Internet 3",
+       "speed": 1000
+      },
+      {
+       "name": "Internet 4",
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 8,
+       "speed": 1000
+      },
+      {
+       "name": "LAN 9 (SFP)",
+       "speed": 1000
+      },
+      {
+       "name": "LAN 10 (SFP)",
+       "speed": 1000
+      }
+     ]
     }
-  ]
+   ]
+  },
+  {
+   "family": "8000 Series Secure Routers (MX-managed)",
+   "device_type": "router",
+   "source": "https://www.cisco.com/c/dam/en/us/products/collateral/about/mx-family-datasheet.pdf",
+   "checked": "2026-11-26",
+   "models": [
+    {
+     "model": "C8110L-G2-MX",
+     "summary": "1x 1G WAN + 1x 1G LAN/WAN, 4x 1G LAN",
+     "ports": [
+      {
+       "name": "Internet 1",
+       "speed": 1000
+      },
+      {
+       "name": "LAN/WAN 1",
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 4,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8111-G2-MX",
+     "summary": "2x 2.5G WAN (1x PoE+) + 1x 1G LAN/WAN, 4x 1G LAN (1x PoE)",
+     "ports": [
+      {
+       "name": "Internet {n}",
+       "count": 2,
+       "speed": 2500
+      },
+      {
+       "name": "LAN/WAN 1",
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 4,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8111-C-G2-MX",
+     "summary": "2x 2.5G WAN + 1x 1G LAN/WAN, 4x 1G LAN, integrated 5G/LTE",
+     "ports": [
+      {
+       "name": "Internet {n}",
+       "count": 2,
+       "speed": 2500
+      },
+      {
+       "name": "LAN/WAN 1",
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 4,
+       "speed": 1000
+      },
+      {
+       "name": "Cellular (5G/LTE)",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "C8121-G2-MX",
+     "summary": "2x 2.5G WAN + 1x 1G LAN/WAN, 10x 1G LAN (3x PoE)",
+     "ports": [
+      {
+       "name": "Internet {n}",
+       "count": 2,
+       "speed": 2500
+      },
+      {
+       "name": "LAN/WAN 1",
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 10,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8121-W-G2-MX",
+     "summary": "2x 2.5G WAN + 1x 1G LAN/WAN, 10x 1G LAN (3x PoE), Wi-Fi 6",
+     "ports": [
+      {
+       "name": "Internet {n}",
+       "count": 2,
+       "speed": 2500
+      },
+      {
+       "name": "LAN/WAN 1",
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 10,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8121-CW-G2-MX",
+     "summary": "2x 2.5G WAN + 1x 1G LAN/WAN, 10x 1G LAN (3x PoE), Wi-Fi 6, integrated 5G/LTE",
+     "ports": [
+      {
+       "name": "Internet {n}",
+       "count": 2,
+       "speed": 2500
+      },
+      {
+       "name": "LAN/WAN 1",
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 10,
+       "speed": 1000
+      },
+      {
+       "name": "Cellular (5G/LTE)",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "C8235-G2-MX",
+     "summary": "2x 10G SFP+ WAN + 2x 2.5G LAN/WAN, 6x 2.5G mGig LAN (PoE, 120W)",
+     "ports": [
+      {
+       "name": "Internet {n} (SFP+)",
+       "count": 2,
+       "speed": 10000
+      },
+      {
+       "name": "LAN/WAN {n}",
+       "count": 2,
+       "speed": 2500
+      },
+      {
+       "name": "LAN {n}",
+       "count": 6,
+       "speed": 2500
+      }
+     ]
+    },
+    {
+     "model": "C8355-G2-MX",
+     "summary": "2x 10G SFP+ WAN + 2x 10G LAN/WAN, 4x 5G mGig + 2x 1G LAN (PoE, 120W)",
+     "ports": [
+      {
+       "name": "Internet {n} (SFP+)",
+       "count": 2,
+       "speed": 10000
+      },
+      {
+       "name": "LAN/WAN {n}",
+       "count": 2,
+       "speed": 10000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 4,
+       "speed": 5000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 2,
+       "start": 5,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C8455-G2-MX",
+     "summary": "2x 25G SFP28 WAN + 3x 10G LAN/WAN, 8x 1G SFP LAN",
+     "ports": [
+      {
+       "name": "Internet {n} (SFP28)",
+       "count": 2,
+       "speed": 25000
+      },
+      {
+       "name": "LAN/WAN {n}",
+       "count": 3,
+       "speed": 10000
+      },
+      {
+       "name": "LAN {n} (SFP)",
+       "count": 8,
+       "speed": 1000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "MS150",
+   "device_type": "switch",
+   "source": "https://documentation.meraki.com/Switching/MS_-_Switches/Product_Information/Overviews_and_Datasheets/MS150_Datasheet",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "MS150-24T-4G",
+     "summary": "24x 1G, 4x 1G SFP uplinks, stacking",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP)",
+       "count": 4,
+       "start": 25,
+       "speed": 1000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS150-24P-4G",
+     "summary": "24x 1G PoE (370W), 4x 1G SFP uplinks, stacking",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP)",
+       "count": 4,
+       "start": 25,
+       "speed": 1000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS150-24T-4X",
+     "summary": "24x 1G, 4x 10G SFP+ uplinks, stacking",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP+)",
+       "count": 4,
+       "start": 25,
+       "speed": 10000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS150-24P-4X",
+     "summary": "24x 1G PoE (370W), 4x 10G SFP+ uplinks, stacking",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP+)",
+       "count": 4,
+       "start": 25,
+       "speed": 10000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS150-24MP-4X",
+     "summary": "16x 1G + 8x 5G mGig (60W) PoE (370W), 4x 10G SFP+, stacking",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 16,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n}",
+       "count": 8,
+       "start": 17,
+       "speed": 5000
+      },
+      {
+       "name": "Port {n} (SFP+)",
+       "count": 4,
+       "start": 25,
+       "speed": 10000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS150-48T-4G",
+     "summary": "48x 1G, 4x 1G SFP uplinks, stacking",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP)",
+       "count": 4,
+       "start": 49,
+       "speed": 1000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS150-48LP-4G",
+     "summary": "48x 1G PoE (370W), 4x 1G SFP uplinks, stacking",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP)",
+       "count": 4,
+       "start": 49,
+       "speed": 1000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS150-48FP-4G",
+     "summary": "48x 1G PoE (740W), 4x 1G SFP uplinks, stacking",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP)",
+       "count": 4,
+       "start": 49,
+       "speed": 1000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS150-48T-4X",
+     "summary": "48x 1G, 4x 10G SFP+ uplinks, stacking",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP+)",
+       "count": 4,
+       "start": 49,
+       "speed": 10000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS150-48LP-4X",
+     "summary": "48x 1G PoE (370W), 4x 10G SFP+ uplinks, stacking",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP+)",
+       "count": 4,
+       "start": 49,
+       "speed": 10000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS150-48FP-4X",
+     "summary": "48x 1G PoE (740W), 4x 10G SFP+ uplinks, stacking",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP+)",
+       "count": 4,
+       "start": 49,
+       "speed": 10000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS150-48MP-4X",
+     "summary": "32x 1G + 16x 5G mGig (60W) PoE (740W), 4x 10G SFP+, stacking",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 32,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n}",
+       "count": 16,
+       "start": 33,
+       "speed": 5000
+      },
+      {
+       "name": "Port {n} (SFP+)",
+       "count": 4,
+       "start": 49,
+       "speed": 10000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "MS130",
+   "device_type": "switch",
+   "source": "https://documentation.meraki.com/Switching/MS_-_Switches/Product_Information/Overviews_and_Datasheets/MS130_Datasheet",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "MS130-8",
+     "summary": "8x 1G, 2x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP)",
+       "count": 2,
+       "start": 9,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "MS130-8P",
+     "summary": "8x 1G PoE+ (120W), 2x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP)",
+       "count": 2,
+       "start": 9,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "MS130-8P-I",
+     "summary": "8x 1G PoE+ (120W), 2x 1G SFP uplinks, internal PSU",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP)",
+       "count": 2,
+       "start": 9,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "MS130-8X",
+     "summary": "6x 1G + 2x 2.5G mGig PoE+ (120W), 2x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 6,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n}",
+       "count": 2,
+       "start": 7,
+       "speed": 2500
+      },
+      {
+       "name": "Port {n} (SFP+)",
+       "count": 2,
+       "start": 9,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "MS130-12X",
+     "summary": "8x 1G + 4x 2.5G mGig PoE+ (240W), 2x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n}",
+       "count": 4,
+       "start": 9,
+       "speed": 2500
+      },
+      {
+       "name": "Port {n} (SFP+)",
+       "count": 2,
+       "start": 13,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "MS130-24",
+     "summary": "24x 1G, 4x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP)",
+       "count": 4,
+       "start": 25,
+       "speed": 1000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS130-24P",
+     "summary": "24x 1G PoE+ (370W), 4x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP)",
+       "count": 4,
+       "start": 25,
+       "speed": 1000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS130-24X",
+     "summary": "18x 1G + 6x 2.5G mGig PoE+ (370W), 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 18,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n}",
+       "count": 6,
+       "start": 19,
+       "speed": 2500
+      },
+      {
+       "name": "Port {n} (SFP+)",
+       "count": 4,
+       "start": 25,
+       "speed": 10000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS130-48",
+     "summary": "48x 1G, 4x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP)",
+       "count": 4,
+       "start": 49,
+       "speed": 1000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS130-48P",
+     "summary": "48x 1G PoE+ (740W), 4x 1G SFP uplinks",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP)",
+       "count": 4,
+       "start": 49,
+       "speed": 1000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "MS130-48X",
+     "summary": "40x 1G + 8x 2.5G mGig PoE+ (740W), 4x 10G SFP+ uplinks",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 40,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n}",
+       "count": 8,
+       "start": 41,
+       "speed": 2500
+      },
+      {
+       "name": "Port {n} (SFP+)",
+       "count": 4,
+       "start": 49,
+       "speed": 10000
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "MS130R",
+   "device_type": "switch",
+   "source": "https://documentation.meraki.com/Switching/MS_-_Switches/Product_Information/Overviews_and_Datasheets/MS130R_Datasheet",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "MS130R-8P",
+     "summary": "8x 1G PoE (240W), 2x 1G SFP uplinks, ruggedized IP30",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Port {n} (SFP)",
+       "count": 2,
+       "start": 9,
+       "speed": 1000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "MR Access Points",
+   "device_type": "access_point",
+   "source": "https://documentation.meraki.com/Wireless/Product_Information/Overviews_and_Datasheets",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "MR28",
+     "summary": "Wi-Fi 6 2x2 dual-band, entry-level",
+     "ports": [
+      {
+       "name": "Ethernet 0",
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "MR36",
+     "summary": "Wi-Fi 6 2x2 dual-band (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet 0",
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "MR36H",
+     "summary": "Wi-Fi 6 2x2 wall-plate, uplink + PoE-out + 2 LAN (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet 0",
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet 1",
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet 2",
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet 3",
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "MR44",
+     "summary": "Wi-Fi 6 dual-band, 2.5G mGig (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet 0",
+       "speed": 2500
+      }
+     ]
+    },
+    {
+     "model": "MR46",
+     "summary": "Wi-Fi 6 4x4 dual-band, 2.5G mGig (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet 0",
+       "speed": 2500
+      }
+     ]
+    },
+    {
+     "model": "MR46E",
+     "summary": "Wi-Fi 6 4x4 dual-band, external antennas, 2.5G mGig (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet 0",
+       "speed": 2500
+      }
+     ]
+    },
+    {
+     "model": "MR57",
+     "summary": "Wi-Fi 6E tri-band + scanning radio, 2x 5G mGig",
+     "ports": [
+      {
+       "name": "Ethernet 0",
+       "speed": 5000
+      },
+      {
+       "name": "Ethernet 1",
+       "speed": 5000
+      }
+     ]
+    },
+    {
+     "model": "MR78",
+     "summary": "Wi-Fi 6 2x2 outdoor IP67",
+     "ports": [
+      {
+       "name": "Ethernet 0",
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "MR86",
+     "summary": "Wi-Fi 6 4x4 outdoor IP67, 2.5G mGig",
+     "ports": [
+      {
+       "name": "Ethernet 0",
+       "speed": 2500
+      }
+     ]
+    }
+   ]
+  }
+ ]
 }

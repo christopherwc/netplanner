@@ -29,6 +29,22 @@ equipment, cable it up port-by-port, and export the result.
   REX sensor or door contact has no native VLAN line either. The editor's
   **Terminal** checkbox switches any port between the two, so a port
   added by hand with *Add interface* can be made a terminal too.
+- **Equipment templates** — about 390 current Cisco, Meraki and MikroTik
+  models with their real ports. Click **From template…** in the palette,
+  search or browse Manufacturer › Family › Model, then click the canvas:
+  the device arrives named, typed, with its manufacturer, model, a
+  one-line spec in its notes, and every interface at its rated speed,
+  including console ports (as terminals) and management ports. Port
+  names follow the vendor's own (`GigabitEthernet1/0/1`, `ether1`,
+  `sfp-sfpplus1`), so *Configs → Sync* matches a real running config
+  onto them. An existing device can take a template too: *Edit
+  properties → General → Apply template…* offers models of the same
+  type, keeps cables and settings on same-named ports, and asks before
+  removing a port that has a cable in it. The catalog lives in
+  `netplanner/domain/catalog/*.json`, one file per vendor, each family
+  recording the datasheet it came from and the date it was checked.
+  Modular uplinks, network modules and modular chassis aren't included;
+  add those ports by hand.
 - **Interfaces** — every device is created with a realistic set of ports
   (e.g. routers get 4x 1 Gbps, switches get 8x 1 Gbps + 2x 10 Gbps
   uplinks, radios get a port with no rate yet). Right-click a device →
