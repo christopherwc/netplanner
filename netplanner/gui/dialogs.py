@@ -338,17 +338,22 @@ class DevicePropertiesDialog(QDialog):
             )
         elif not modules_for(host.manufacturer, host.model):
             reason = f"No network modules are listed for the {host.label}."
-        elif not free_slots(host, self._interfaces.result_interfaces()):
-            reason = (
-                f"Every module slot on the {host.label} is in use. Remove a "
-                "module's ports first to fit a different one."
-            )
         else:
-            picker = ModulePickerDialog(
-                modules_for(host.manufacturer, host.model),
-                free_slots(host, self._interfaces.result_interfaces()),
-                parent=self,
-            )
+            current = self._interfaces.result_interfaces()
+            slots = {
+                m.kind: free_slots(host, current, m.kind)
+                for m in modules_for(host.manufacturer, host.model)
+            }
+            usable = [m for m in modules_for(host.manufacturer, host.model) if slots[m.kind]]
+            if not usable:
+                QMessageBox.information(
+                    self,
+                    "Add module",
+                    f"Every module slot on the {host.label} is in use. Remove a "
+                    "module's ports first to fit a different one.",
+                )
+                return
+            picker = ModulePickerDialog(usable, slots, parent=self)
             choice = picker.selection() if picker.exec() else None
             if choice is not None:
                 self.add_module(*choice)

@@ -164,16 +164,23 @@ class TemplatePickerDialog(QDialog):
 
 
 class ModulePickerDialog(QDialog):
-    """Pick a network module and the free slot to put it in."""
+    """Pick a module and a free slot of the kind it goes in.
 
-    def __init__(self, modules: list[ModuleTemplate], slots: list[str], parent=None):
+    `slots` maps a slot kind ("module", "supervisor", "linecard", ...) to
+    the host's free slots of that kind; the slot list follows the module
+    picked, so a line card is never offered a supervisor slot.
+    """
+
+    def __init__(
+        self, modules: list[ModuleTemplate], slots: dict[str, list[str]], parent=None
+    ):
         super().__init__(parent)
-        self.setWindowTitle("Add a network module")
-        self.resize(520, 360)
+        self.setWindowTitle("Add a module")
+        self.resize(560, 380)
+        self._slots = slots
         layout = QVBoxLayout(self)
         form = QFormLayout()
         self.slot = QComboBox()
-        self.slot.addItems(slots)
         form.addRow("Slot:", self.slot)
         layout.addLayout(form)
 
@@ -199,6 +206,9 @@ class ModulePickerDialog(QDialog):
 
     def _on_current_changed(self, current, _previous) -> None:
         self._ok_button().setEnabled(current is not None)
+        self.slot.clear()
+        if current is not None:
+            self.slot.addItems(self._slots.get(current.data(_KEY_ROLE).kind, []))
 
     def selection(self) -> tuple[ModuleTemplate, str] | None:
         item = self.modules.currentItem()

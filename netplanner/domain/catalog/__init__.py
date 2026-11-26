@@ -26,6 +26,10 @@ list. A module names the host models it "fits"; a host declares the slots
 it has in "module_slots" (on its family, or on one model). Module port
 names carry a {slot} placeholder, filled with the slot when the module is
 added: "TenGigabitEthernet{slot}/{n}" in slot "1/1" is TenGigabitEthernet1/1/1.
+
+Slots have a kind, written after a colon ("3/0:supervisor", "0/2:pim");
+a module of that "kind" only goes in a slot of the same kind. Plain
+uplink slots ("1/1") and modules without a kind are both "module".
 """
 
 from __future__ import annotations
@@ -53,6 +57,19 @@ class PortSpec:
 
 
 @dataclass(frozen=True)
+class Slot:
+    """A place a module goes: its numbering prefix and what it takes."""
+
+    id: str  # "1/1", "3/0", "2", "0/1"
+    kind: str = "module"  # "module", "supervisor", "linecard", "nim", "pim"
+
+    @classmethod
+    def parse(cls, text: str) -> Slot:
+        slot_id, _, kind = text.partition(":")
+        return cls(slot_id, kind or "module")
+
+
+@dataclass(frozen=True)
 class DeviceTemplate:
     """One vendor model and the ports it ships with."""
 
@@ -64,7 +81,7 @@ class DeviceTemplate:
     ports: tuple[PortSpec, ...]
     source: str
     checked: str
-    module_slots: tuple[str, ...] = ()
+    module_slots: tuple[Slot, ...] = ()
 
     @property
     def key(self) -> str:
@@ -98,6 +115,7 @@ class ModuleTemplate:
     ports: tuple[PortSpec, ...]  # names hold a {slot} placeholder
     source: str
     checked: str
+    kind: str = "module"  # the kind of slot it goes in
 
     @property
     def label(self) -> str:
@@ -142,7 +160,7 @@ def _parse_vendor(doc: dict) -> list[DeviceTemplate]:
                     ports=tuple(own + common),
                     source=family["source"],
                     checked=family["checked"],
-                    module_slots=tuple(slots),
+                    module_slots=tuple(Slot.parse(s) for s in slots),
                 )
             )
     return templates
@@ -158,6 +176,7 @@ def _parse_modules(doc: dict) -> list[ModuleTemplate]:
             ports=tuple(p for g in m["ports"] for p in _expand(g)),
             source=m["source"],
             checked=m["checked"],
+            kind=m.get("kind", "module"),
         )
         for m in doc.get("modules", [])
     ]
@@ -194,8 +213,10 @@ def modules_for(manufacturer: str, model: str) -> list[ModuleTemplate]:
 _SLOT_PORT_RE = re.compile(r"(\d+(?:/\d+)+)$")
 
 
-def free_slots(host: DeviceTemplate, interfaces: list[Interface]) -> list[str]:
-    """The host's module slots that no existing port already occupies.
+def free_slots(
+    host: DeviceTemplate, interfaces: list[Interface], kind: str | None = None
+) -> list[str]:
+    """Ids of the host's slots (of `kind`, if given) no port occupies.
 
     A slot is taken when some port is numbered inside it: a device with
     TenGigabitEthernet1/1/1 already has a module in slot "1/1". That is
@@ -207,8 +228,11 @@ def free_slots(host: DeviceTemplate, interfaces: list[Interface]) -> list[str]:
         match = _SLOT_PORT_RE.search(iface.name)
         if match:
             numbers = match.group(1)
-            taken.update(s for s in host.module_slots if numbers.startswith(s + "/"))
-    return [s for s in host.module_slots if s not in taken]
+            taken.update(s.id for s in host.module_slots if numbers.startswith(s.id + "/"))
+    return [
+        s.id for s in host.module_slots
+        if s.id not in taken and (kind is None or s.kind == kind)
+    ]
 
 
 def find_template(key: str) -> DeviceTemplate | None:
