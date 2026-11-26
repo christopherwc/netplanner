@@ -28,7 +28,9 @@ from netplanner.domain.entities import (
     LinkType,
 )
 
-MANUFACTURERS = {"Cisco", "Meraki", "MikroTik"}
+NETWORK_VENDORS = {"Cisco", "Meraki", "MikroTik"}
+SERVER_VENDORS = {"Dell", "HPE", "Lenovo", "Supermicro", "IEIT Systems"}
+MANUFACTURERS = NETWORK_VENDORS | SERVER_VENDORS
 SPEEDS = {100, 1000, 2500, 5000, 10000, 25000, 40000, 50000, 100000, 200000, 400000}
 
 

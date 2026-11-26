@@ -40,10 +40,16 @@ from dataclasses import dataclass
 from functools import cache
 from importlib.resources import files
 
+from netplanner.domain.catalog.hardware import ServerHardware, ServerOptions
 from netplanner.domain.config_interfaces import interface_match_key
 from netplanner.domain.entities import DeviceType, Interface
 
-VENDOR_FILES = ("cisco.json", "meraki.json", "mikrotik.json")
+VENDOR_FILES = (
+    "cisco.json", "meraki.json", "mikrotik.json",
+    # Servers (see hardware.py): CPU, memory and drive pools are shared, in parts.json.
+    "dell.json", "hpe.json", "lenovo.json", "supermicro.json", "ieit.json",
+)
+PARTS_FILE = "parts.json"
 ROLES = ("data", "management", "console")
 
 
@@ -82,6 +88,10 @@ class DeviceTemplate:
     source: str
     checked: str
     module_slots: tuple[Slot, ...] = ()
+    # Servers only: what the chassis holds, the parts it takes, its height.
+    hardware: ServerHardware | None = None
+    options: ServerOptions | None = None
+    rack_units: int | None = None
 
     @property
     def key(self) -> str:
@@ -142,14 +152,18 @@ def _expand(group: dict) -> list[PortSpec]:
     ]
 
 
-def _parse_vendor(doc: dict) -> list[DeviceTemplate]:
+def _parse_vendor(doc: dict, pools: dict[str, list[dict]]) -> list[DeviceTemplate]:
     manufacturer = doc["manufacturer"]
     templates = []
     for family in doc["families"]:
         common = [p for g in family.get("common_ports", []) for p in _expand(g)]
+        family_options = (
+            ServerOptions.parse(family["options"], pools) if "options" in family else None
+        )
         for model in family["models"]:
             own = [p for g in model["ports"] for p in _expand(g)]
             slots = model.get("module_slots", family.get("module_slots", []))
+            hardware = model.get("hardware", family.get("hardware"))
             templates.append(
                 DeviceTemplate(
                     manufacturer=manufacturer,
@@ -161,6 +175,9 @@ def _parse_vendor(doc: dict) -> list[DeviceTemplate]:
                     source=family["source"],
                     checked=family["checked"],
                     module_slots=tuple(Slot.parse(s) for s in slots),
+                    hardware=ServerHardware.parse(hardware) if hardware else None,
+                    options=family_options,
+                    rack_units=model.get("rack_units", family.get("rack_units")),
                 )
             )
     return templates
@@ -182,6 +199,10 @@ def _parse_modules(doc: dict) -> list[ModuleTemplate]:
     ]
 
 
+def _read(name: str) -> dict:
+    return json.loads(files(__name__).joinpath(name).read_text("utf-8"))
+
+
 @cache
 def _vendor_docs() -> tuple[dict, ...]:
     """The vendor files, parsed once.
@@ -189,14 +210,19 @@ def _vendor_docs() -> tuple[dict, ...]:
     Read through importlib.resources so it works from a wheel as well as
     from a source checkout. Cached: the files never change at runtime.
     """
-    package = files(__name__)
-    return tuple(json.loads(package.joinpath(name).read_text("utf-8")) for name in VENDOR_FILES)
+    return tuple(_read(name) for name in VENDOR_FILES)
+
+
+@cache
+def part_pools() -> dict[str, list[dict]]:
+    """Shared server part pools (CPUs, DIMMs, drives) by name."""
+    return _read(PARTS_FILE)["pools"]
 
 
 @cache
 def load_catalog() -> tuple[DeviceTemplate, ...]:
     """Every template shipped with NetPlanner, vendor by vendor."""
-    return tuple(t for doc in _vendor_docs() for t in _parse_vendor(doc))
+    return tuple(t for doc in _vendor_docs() for t in _parse_vendor(doc, part_pools()))
 
 
 @cache

@@ -456,6 +456,64 @@ class Interface:
         return f"VLAN {self.access_vlan}"
 
 
+# What a Component is, which also says which kind of slot it takes.
+COMPONENT_KINDS = ("cpu", "memory", "drive", "controller", "boot", "nic", "gpu", "psu")
+
+
+@dataclass
+class Component:
+    """A part fitted inside a device: CPUs, DIMMs, drives, a RAID
+    controller, a NIC card, power supplies.
+
+    One row per kind of part: sixteen identical DIMMs are one Component
+    with quantity 16. `slot` names where a positional part sits ("Slot 3",
+    "OCP", "Front RAID"); capacity parts (CPUs, DIMMs, drives, PSUs) leave
+    it empty and are counted against the chassis' sockets, DIMM slots and
+    bays. A NIC card lists the interfaces it added in `interface_ids`, so
+    removing the card can take its ports with it.
+    """
+
+    kind: str  # one of COMPONENT_KINDS
+    model: str
+    quantity: int = 1
+    slot: str = ""
+    detail: str = ""  # "32 cores, 2.1 GHz, 270 W" / "64 GB DDR5-6400 RDIMM"
+    capacity_gb: float | None = None  # per unit, for totals: RAM or drive size
+    cores: int | None = None  # per CPU, for totals
+    form: str = ""  # drives: the bay form factor they occupy ("2.5in", "E3.S")
+    interface_ids: list[str] = field(default_factory=list)
+    id: str = field(default_factory=new_id)
+
+
+def _size(gb: float, *, binary: bool) -> str:
+    """A capacity the way it is sold: memory in binary units (1536 GB ->
+    "1.5 TB"), drives in decimal ones (3840 GB -> "3.84 TB")."""
+    unit = 1024 if binary else 1000
+    if gb >= unit:
+        return f"{round(gb / unit, 2):g} TB"
+    return f"{gb:g} GB"
+
+
+def hardware_summary(components: list[Component]) -> str:
+    """One line for a card: "2x Xeon 6737P · 512 GB RAM · 8x 3.84 TB NVMe SSD".
+
+    CPUs and drives by model and count, memory as a total; controllers,
+    NICs and power supplies are left to the Hardware tab.
+    """
+    parts = []
+    for c in components:
+        if c.kind == "cpu":
+            parts.append(f"{c.quantity}x {c.model}")
+    ram = sum((c.capacity_gb or 0) * c.quantity for c in components if c.kind == "memory")
+    if ram:
+        parts.append(f"{_size(ram, binary=True)} RAM")
+    for c in components:
+        if c.kind == "drive":
+            size = f" {_size(c.capacity_gb, binary=False)}" if c.capacity_gb else ""
+            parts.append(f"{c.quantity}x{size} {c.model}")
+    return " · ".join(parts)
+
+
 @dataclass
 class Device:
     """A piece of equipment on the canvas.
@@ -479,6 +537,7 @@ class Device:
     native_vlan: int = 1  # device-wide native/management VLAN, shown on the card
     status: DeviceStatus = DeviceStatus.ACTIVE  # deployment tag, shown on the card
     configs: list[ConfigFile] = field(default_factory=list)  # attached config files
+    components: list[Component] = field(default_factory=list)  # CPUs, RAM, drives...
     id: str = field(default_factory=new_id)
 
     def interface_by_name(self, name: str) -> Interface | None:

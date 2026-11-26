@@ -11,6 +11,7 @@ import logging
 from abc import ABC, abstractmethod
 
 from netplanner.domain.entities import (
+    Component,
     ConfigFile,
     Device,
     DeviceStatus,
@@ -186,6 +187,7 @@ class EditDevicePropertiesCommand(Command):
         new_interfaces: list[Interface],
         *,
         manufacturer: str | None = None,
+        components: list[Component] | None = None,
     ):
         self.plan, self.device_id = plan, device_id
         device = plan.get_device(device_id)
@@ -198,24 +200,28 @@ class EditDevicePropertiesCommand(Command):
                 device.status,
                 list(device.interfaces),
                 device.manufacturer,
+                list(device.components),
             )
             if device
-            else ("", None, "", 1, DeviceStatus.ACTIVE, [], "")
+            else ("", None, "", 1, DeviceStatus.ACTIVE, [], "", [])
         )
-        # None keeps whatever manufacturer the device already has.
+        # None keeps whatever manufacturer/components the device already has.
         new_manufacturer = self.old[6] if manufacturer is None else manufacturer
+        new_components = self.old[7] if components is None else list(components)
         self.new = (
             device_model, loopback_ip, notes, native_vlan, status, list(new_interfaces),
-            new_manufacturer,
+            new_manufacturer, new_components,
         )
         self.description = "Edit device properties"
 
     def _apply(self, values) -> None:
-        model, loopback_ip, notes, native_vlan, status, interfaces, manufacturer = values
+        (model, loopback_ip, notes, native_vlan, status, interfaces,
+         manufacturer, components) = values
         d = self.plan.get_device(self.device_id)
         if d:
             d.device_model = model
             d.manufacturer = manufacturer
+            d.components = list(components)
             d.loopback_ip = loopback_ip
             d.notes = notes
             d.native_vlan = native_vlan
