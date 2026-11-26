@@ -237,17 +237,18 @@ class DeviceItem(QGraphicsItem):
             y += nodecard.MODEL_H
 
         # Server hardware: what is fitted, under the model
-        if card.hardware_line:
+        if card.hardware_lines:
             hardware_font = QFont()
             hardware_font.setPointSize(7)
             painter.setFont(hardware_font)
             painter.setPen(QPen(QColor("#555555")))
-            painter.drawText(
-                QRectF(left + 8, y, card.width - 16, nodecard.HARDWARE_H),
-                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                card.hardware_line,
-            )
-            y += nodecard.HARDWARE_H
+            for line in card.hardware_lines:
+                painter.drawText(
+                    QRectF(left + 8, y, card.width - 16, nodecard.HARDWARE_H),
+                    Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                    line,
+                )
+                y += nodecard.HARDWARE_H
 
         # Device-type band: filled strip in the type's color
         band_rect = QRectF(left, y, card.width, nodecard.TYPE_BAND_H)

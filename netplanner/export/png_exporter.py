@@ -197,10 +197,10 @@ def _export_png_impl(scene, path: Path) -> None:
             y += MODEL_H * SCALE
 
         # Server hardware: what is fitted, under the model
-        if card.hardware_line:
+        for line in card.hardware_lines:
             draw.text(
                 (left + 8 * SCALE, y + HARDWARE_H * SCALE / 2),
-                card.hardware_line,
+                line,
                 fill="#555555",
                 anchor="lm",
             )
