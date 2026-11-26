@@ -31,7 +31,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from netplanner.domain.catalog import DeviceTemplate, merge_template_interfaces
+from netplanner.domain.catalog import DeviceTemplate, load_catalog, merge_template_interfaces
 from netplanner.domain.config_interfaces import ParsedInterface, mirror_interfaces, parse_interfaces
 from netplanner.domain.entities import (
     DEFAULT_MAX_SPEED_MBPS,
@@ -229,6 +229,13 @@ class DevicePropertiesDialog(QDialog):
         self._general = _GeneralTab(device)
         tabs.addTab(self._general, "General")
         self._general.apply_template_btn.clicked.connect(self._choose_template)
+        # A workstation or a card reader has no vendor templates; an
+        # empty picker would be a dead end, so say so up front instead.
+        if not any(t.device_type is device.device_type for t in load_catalog()):
+            self._general.apply_template_btn.setEnabled(False)
+            self._general.apply_template_btn.setToolTip(
+                f"No templates for {device.device_type.label} devices yet."
+            )
 
         self._interfaces = _InterfacesTab(device, peer_speeds)
         tabs.addTab(self._interfaces, "Interfaces")

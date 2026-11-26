@@ -1145,6 +1145,16 @@
        "count": 8,
        "start": 29,
        "speed": 400000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      },
+      {
+       "name": "Console (USB-C)",
+       "speed": null,
+       "role": "console"
       }
      ]
     },
@@ -1157,6 +1167,16 @@
        "count": 32,
        "start": 1,
        "speed": 100000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      },
+      {
+       "name": "Console (USB mini-B)",
+       "speed": null,
+       "role": "console"
       }
      ]
     },
@@ -1175,6 +1195,16 @@
        "count": 4,
        "start": 1,
        "speed": 100000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      },
+      {
+       "name": "Console (USB mini-B)",
+       "speed": null,
+       "role": "console"
       }
      ]
     },
@@ -1193,6 +1223,16 @@
        "count": 4,
        "start": 1,
        "speed": 100000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      },
+      {
+       "name": "Console (USB mini-B)",
+       "speed": null,
+       "role": "console"
       }
      ]
     },
@@ -1205,6 +1245,16 @@
        "count": 16,
        "start": 1,
        "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      },
+      {
+       "name": "Console (USB mini-B)",
+       "speed": null,
+       "role": "console"
       }
      ]
     },
@@ -1223,6 +1273,16 @@
        "count": 2,
        "start": 1,
        "speed": 40000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      },
+      {
+       "name": "Console (USB mini-B)",
+       "speed": null,
+       "role": "console"
       }
      ]
     }

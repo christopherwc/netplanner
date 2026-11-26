@@ -347,3 +347,23 @@ def test_summary_text_reads_naturally_for_several_dropped_ports(app, controller)
     with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No) as ask:
         dialog.apply_template(find_template("Cisco/C9200L-48T-4G"))
     assert re.search(r"2 ports that have a cable", ask.call_args.args[2])
+
+
+def test_apply_template_is_off_for_types_without_templates(app, controller):
+    reader = controller.add_device("rdr1", DeviceType.CARD_READER, 0, 0)
+    reader_dialog = _dialog_for(controller, reader)  # keep: it owns the button
+    button = reader_dialog._general.apply_template_btn
+    assert not button.isEnabled()
+    assert "No templates for Card Reader" in button.toolTip()
+    switch = controller.add_device("sw1", DeviceType.SWITCH, 0, 0)
+    switch_dialog = _dialog_for(controller, switch)
+    assert switch_dialog._general.apply_template_btn.isEnabled()
+
+
+def test_catalyst_9500_consoles_match_each_model():
+    """The C9500 and C9500X state different second consoles."""
+    def consoles(key):
+        return {p.name for p in find_template(key).ports if p.role == "console"}
+
+    assert consoles("Cisco/C9500X-28C8D") == {"Console (RJ-45)", "Console (USB-C)"}
+    assert consoles("Cisco/C9500-32C") == {"Console (RJ-45)", "Console (USB mini-B)"}
