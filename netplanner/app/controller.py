@@ -42,6 +42,7 @@ from netplanner.app.commands import (
 from netplanner.app.validation import Issue, validate
 from netplanner.domain.catalog import DeviceTemplate
 from netplanner.domain.entities import (
+    Component,
     ConfigFile,
     Device,
     DeviceStatus,
@@ -198,6 +199,7 @@ class AppController:
         new_interfaces: list[Interface],
         *,
         manufacturer: str | None = None,
+        components: list[Component] | None = None,
     ) -> None:
         """Update model, loopback IP, notes, native VLAN, status, and
         interfaces as one undo step. `manufacturer` is left unchanged
@@ -206,6 +208,7 @@ class AppController:
             EditDevicePropertiesCommand(
                 self.plan, device_id, device_model, loopback_ip, notes,
                 native_vlan, status, new_interfaces, manufacturer=manufacturer,
+                components=components,
             )
         )
 

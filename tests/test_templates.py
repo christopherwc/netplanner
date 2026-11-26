@@ -28,7 +28,9 @@ from netplanner.domain.entities import (
     LinkType,
 )
 
-MANUFACTURERS = {"Cisco", "Meraki", "MikroTik"}
+NETWORK_VENDORS = {"Cisco", "Meraki", "MikroTik"}
+SERVER_VENDORS = {"Dell", "HPE", "Lenovo", "Supermicro", "IEIT Systems"}
+MANUFACTURERS = NETWORK_VENDORS | SERVER_VENDORS
 SPEEDS = {100, 1000, 2500, 5000, 10000, 25000, 40000, 50000, 100000, 200000, 400000}
 
 
@@ -56,7 +58,9 @@ def test_every_template_is_well_formed(template: DeviceTemplate):
 def test_models_are_unique_within_a_vendor_and_every_vendor_ships():
     keys = [t.key for t in load_catalog()]
     assert len(keys) == len(set(keys))
-    assert {t.manufacturer for t in load_catalog()} == MANUFACTURERS
+    shipped = {t.manufacturer for t in load_catalog()}
+    assert NETWORK_VENDORS <= shipped <= MANUFACTURERS
+    assert "Lenovo" in shipped  # first server vendor seeded
 
 
 def test_a_counted_port_group_must_number_its_ports():

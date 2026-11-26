@@ -1,0 +1,364 @@
+"""Enterprise server templates: chassis capacity, parts, the Hardware tab."""
+
+from __future__ import annotations
+
+import os
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from netplanner.app.controller import AppController
+from netplanner.domain.catalog import find_template, load_catalog, part_pools
+from netplanner.domain.catalog.hardware import (
+    Part,
+    ServerHardware,
+    ServerOptions,
+    capacity_left,
+    capacity_room,
+    free_hw_slots,
+)
+from netplanner.domain.entities import (
+    Component,
+    Device,
+    DeviceType,
+    hardware_summary,
+)
+from netplanner.domain.model import NetworkPlan
+
+SR630 = "Lenovo/ThinkSystem SR630 V4 (10x 2.5in)"
+
+
+def _part(model_prefix: str, kind: str | None = None) -> Part:
+    host = find_template(SR630)
+    return next(
+        p for p in host.options.parts
+        if p.model.startswith(model_prefix) and (kind is None or p.kind == kind)
+    )
+
+
+# ------------------------------------------------------------------ data
+def test_servers_declare_their_chassis_and_resolve_their_options():
+    servers = [t for t in load_catalog() if t.hardware is not None]
+    assert servers
+    for t in servers:
+        assert t.device_type is DeviceType.SERVER
+        assert t.options is not None and t.options.parts
+        assert t.rack_units
+        assert any(p.role == "management" for p in t.ports), "no BMC port"
+        hw = t.hardware
+        assert hw.cpu and hw.dimm and hw.bays
+        kinds = {s.kind for s in hw.slots}
+        for part in t.options.parts:
+            if part.slot_kinds:
+                assert set(part.slot_kinds) & kinds, (t.model, part.model)
+            if part.kind == "drive":
+                assert part.form and part.capacity_gb
+
+
+def test_part_pools_have_well_formed_cpus_and_dimms():
+    pools = part_pools()
+    cpus = pools["xeon6-6500p-6700p-6700e"]
+    assert {c["model"] for c in cpus} >= {"Xeon 6 6737P", "Xeon 6 6787P", "Xeon 6 6766E"}
+    assert all(c["cores"] > 0 for c in cpus)
+    assert [m["capacity_gb"] for m in pools["ddr5-6400-rdimm"]] == [16, 32, 48, 64, 96, 128, 256]
+
+
+def test_hardware_parsing_and_summary():
+    hw = ServerHardware.parse({
+        "cpu": 1, "dimm": 8, "bays": [{"form": "3.5in", "count": 4}],
+        "slots": [{"id": "Slot 1", "kind": "pcie"}],
+    })
+    assert hw.summary() == "1 socket, 8 DIMM slots, 4x 3.5in bays, 1 PCIe"
+    assert ServerHardware.parse({}).summary() == ""
+    assert find_template(SR630).hardware.summary() == (
+        "2 sockets, 32 DIMM slots, 10x 2.5in bays, 3 PCIe, OCP 3.0"
+    )
+
+
+def test_parts_become_components_and_nics_bring_ports():
+    nic = _part("Broadcom 57504 10/25GbE SFP28 4-Port OCP")
+    assert nic.label.startswith("Broadcom 57504") and "4x 25G" in nic.label
+    component, ports = nic.to_component(slot="OCP 1")
+    assert [p.name for p in ports] == [f"OCP 1 Port {n}" for n in range(1, 5)]
+    assert {p.max_speed_mbps for p in ports} == {25000}
+    assert component.interface_ids == [p.id for p in ports]
+    assert (component.kind, component.slot) == ("nic", "OCP 1")
+
+    cpu = _part("Xeon 6 6737P")
+    component, ports = cpu.to_component(quantity=2)
+    assert ports == [] and (component.cores, component.quantity) == (32, 2)
+    assert Part.parse({"kind": "psu", "model": "PSU"}).label == "PSU"
+    assert ServerOptions.parse({"pools": [], "parts": []}, {}).parts == ()
+
+
+def test_capacity_and_slots_are_counted():
+    hw = find_template(SR630).hardware
+    fitted = [
+        _part("Xeon 6 6737P").to_component(2)[0],
+        _part("64 GB DDR5").to_component(16)[0],
+        _part("NVMe SSD", "drive").to_component(6)[0],
+        _part("ThinkSystem 800W").to_component(2)[0],
+        Component(kind="drive", model="stray", form="E1.S"),  # not a bay this chassis has
+        _part("ThinkSystem RAID 940-8i").to_component(slot="Internal RAID")[0],
+    ]
+    left = capacity_left(hw, fitted)
+    assert left == {"cpu": 0, "dimm": 16, "psu": 0, "bay:2.5in": 4}
+    assert capacity_room(hw, fitted, _part("Xeon 6 6737P")) == 0
+    assert capacity_room(hw, fitted, _part("SATA SSD", "drive")) == 4
+    raid = _part("ThinkSystem RAID 940-8i")
+    assert free_hw_slots(hw, fitted, raid.slot_kinds) == ["Slot 1", "Slot 2", "Slot 3"]
+
+
+def test_the_card_line_sums_memory_and_lists_cpus_and_drives():
+    components = [
+        Component(kind="cpu", model="Xeon 6 6737P", quantity=2),
+        Component(kind="memory", model="64 GB", quantity=24, capacity_gb=64),
+        Component(kind="drive", model="NVMe SSD", quantity=8, capacity_gb=3840, form="2.5in"),
+        Component(kind="drive", model="Boot SSD", quantity=1),
+        Component(kind="memory", model="16 GB", quantity=2, capacity_gb=16),
+        Component(kind="nic", model="NIC"),
+    ]
+    assert hardware_summary(components) == (
+        "2x Xeon 6 6737P · 1.53 TB RAM · 8x 3.84 TB NVMe SSD · 1x Boot SSD"
+    )
+    assert hardware_summary([Component(kind="memory", model="m", quantity=4, capacity_gb=128)]) == (
+        "512 GB RAM"
+    )
+    assert hardware_summary([]) == ""
+
+
+# ------------------------------------------------------- model and files
+def _server_with_parts() -> Device:
+    host = find_template(SR630)
+    device = Device(name="srv1", device_type=DeviceType.SERVER,
+                    manufacturer="Lenovo", device_model=host.model,
+                    interfaces=host.build_interfaces())
+    device.components = [_part("Xeon 6 6737P").to_component(2)[0],
+                         _part("64 GB DDR5").to_component(16)[0]]
+    nic, ports = _part("Broadcom 57414 10/25GbE SFP28 2-Port OCP").to_component(slot="OCP 1")
+    device.components.append(nic)
+    device.interfaces += ports
+    return device
+
+
+def test_components_survive_the_database_and_a_project_file(tmp_path):
+    from netplanner.persistence.project_file import load_project, save_project
+    from netplanner.persistence.repository import PlanRepository, _device_from_dict
+
+    plan = NetworkPlan("servers")
+    plan.add_device(_server_with_parts())
+    repo = PlanRepository(db_path=tmp_path / "s.db")
+    repo.save(plan)
+    save_project(plan, tmp_path / "s.json")
+    for restored in (repo.load(plan.id), load_project(tmp_path / "s.json")):
+        (device,) = restored.devices
+        assert [(c.kind, c.model, c.quantity) for c in device.components] == [
+            (c.kind, c.model, c.quantity) for c in plan.devices[0].components
+        ]
+        assert device.components[2].interface_ids == plan.devices[0].components[2].interface_ids
+    legacy = _device_from_dict({"name": "old", "device_type": "server"})
+    assert legacy.components == []
+
+
+def test_components_are_one_undoable_edit():
+    controller = AppController(repository=MagicMock())
+    device = controller.add_device("srv1", DeviceType.SERVER, 0, 0)
+    fitted = [Component(kind="cpu", model="Xeon 6 6737P", quantity=2)]
+    args = (device.id, "", None, "", 1, device.status, device.interfaces)
+    controller.edit_device_properties(*args, components=fitted)
+    assert device.components == fitted
+    controller.edit_device_properties(*args)  # components not given: unchanged
+    assert device.components == fitted
+    controller.undo()
+    controller.undo()
+    assert device.components == []
+
+
+def test_cards_and_exports_show_the_hardware_line(tmp_path):
+    from netplanner.export import nodecard
+    from netplanner.export.pdf_exporter import export_pdf
+    from netplanner.export.png_exporter import export_png
+
+    device = _server_with_parts()
+    card = nodecard.build_card(device)
+    assert card.hardware_line == "2x Xeon 6 6737P · 1 TB RAM"
+    bare = nodecard.build_card(Device(name="b", device_type=DeviceType.SERVER,
+                                      manufacturer=device.manufacturer,
+                                      device_model=device.device_model,
+                                      interfaces=device.interfaces))
+    assert card.height - bare.height == nodecard.HARDWARE_H
+    plan = NetworkPlan("p")
+    plan.add_device(device)
+    export_png(plan, tmp_path / "p.png")
+    export_pdf(plan, tmp_path / "p.pdf")
+    assert (tmp_path / "p.pdf").read_bytes().startswith(b"%PDF")
+
+
+# ------------------------------------------------------------------ GUI
+@pytest.fixture(scope="module")
+def app():
+    from PyQt6.QtWidgets import QApplication
+
+    existing = QApplication.instance()
+    yield existing or QApplication([])
+
+
+def test_the_canvas_paints_a_server_card(app):
+    from PyQt6.QtGui import QImage, QPainter
+
+    from netplanner.gui.canvas import NetworkCanvas
+
+    controller = AppController(repository=MagicMock())
+    controller.plan.add_device(_server_with_parts())
+    canvas = NetworkCanvas(controller)
+    canvas.refresh()
+    image = QImage(800, 600, QImage.Format.Format_ARGB32)
+    painter = QPainter(image)
+    canvas.scene().render(painter)
+    painter.end()
+    canvas.deleteLater()
+
+
+def _dialog(device):
+    from netplanner.gui.dialogs import DevicePropertiesDialog
+
+    return DevicePropertiesDialog(device)
+
+
+def test_only_servers_get_a_hardware_tab(app):
+    from PyQt6.QtWidgets import QTabWidget
+
+    switch = Device(name="sw", device_type=DeviceType.SWITCH,
+                    components=[Component(kind="psu", model="kept")])
+    dialog = _dialog(switch)
+    tabs = dialog.findChild(QTabWidget)
+    assert "Hardware" not in [tabs.tabText(i) for i in range(tabs.count())]
+    assert [c.model for c in dialog.result_components()] == ["kept"]
+
+
+def test_components_need_a_catalog_server(app):
+    from PyQt6.QtWidgets import QMessageBox
+
+    dialog = _dialog(Device(name="srv", device_type=DeviceType.SERVER))
+    assert "Nothing fitted yet." in dialog._hardware.totals.text()
+    with patch.object(QMessageBox, "information") as info:
+        dialog._hardware.add_btn.click()
+    assert "isn't a catalog server" in info.call_args.args[2]
+
+
+def test_adding_and_removing_parts_in_the_dialog(app):
+    from PyQt6.QtWidgets import QMessageBox
+
+    from netplanner.gui.hardware_tab import ComponentPickerDialog
+
+    dialog = _dialog(Device(name="srv", device_type=DeviceType.SERVER))
+    dialog.apply_template(find_template(SR630))
+    assert "sockets 0/2" in dialog._hardware.totals.text()
+
+    with patch.object(ComponentPickerDialog, "exec", return_value=0):
+        dialog._hardware.add_btn.click()  # cancelled
+    assert dialog.result_components() == []
+
+    cpu = _part("Xeon 6 6737P")
+    with patch.object(ComponentPickerDialog, "exec", return_value=1), patch.object(
+        ComponentPickerDialog, "selection", return_value=(cpu, 2, "")
+    ):
+        dialog._hardware.add_btn.click()
+    nic = _part("Broadcom 57414 10/25GbE SFP28 2-Port OCP")
+    before = len(dialog.result_interfaces())
+    dialog.add_component(nic, 1, "OCP 2")
+    assert [i.name for i in dialog.result_interfaces()[before:]] == ["OCP 2 Port 1", "OCP 2 Port 2"]
+    assert "sockets 2/2" in dialog._hardware.totals.text()
+
+    table = dialog._hardware.table
+    table.selectRow(1)  # the NIC: keep its ports
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
+        dialog._hardware.remove_btn.click()
+    assert len(dialog.result_interfaces()) == before + 2
+
+    dialog.add_component(nic, 1, "OCP 2")
+    table.selectRow(1)  # and this time take its ports with it
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
+        dialog._hardware.remove_btn.click()
+    assert len(dialog.result_interfaces()) == before + 2  # only the first card's ports remain
+
+    table.selectRow(0)  # a CPU has no ports: no question asked
+    with patch.object(QMessageBox, "question") as ask:
+        dialog._hardware.remove_btn.click()
+    ask.assert_not_called()
+    assert dialog.result_components() == []
+
+
+def test_the_part_picker_follows_capacity_and_slots(app):
+    from netplanner.gui.hardware_tab import ComponentPickerDialog
+
+    host = find_template(SR630)
+    fitted = [_part("Xeon 6 6737P").to_component(1)[0]]
+    picker = ComponentPickerDialog(list(host.options.parts), host.hardware, fitted)
+    assert picker.selection() is None and not picker._ok_button().isEnabled()
+
+    def select(prefix):
+        for i in range(picker.parts.count()):
+            if picker.parts.item(i).data(0x0100).model.startswith(prefix):
+                picker.parts.setCurrentRow(i)
+                return
+
+    select("Xeon 6 6787P")
+    assert picker.quantity.value() == 1 and picker.room.text() == "1 free"  # one socket left
+    assert picker.selection()[1:] == (1, "")
+    select("ThinkSystem RAID 940-8i")
+    assert [picker.slot.itemText(i) for i in range(picker.slot.count())] == [
+        "Slot 1", "Slot 2", "Slot 3", "Internal RAID",
+    ]
+    assert picker.selection()[2] == "Slot 1"
+    select("NVMe SSD")
+    assert picker.quantity.maximum() == 10
+
+    picker.kind.setCurrentIndex(picker.kind.findData("gpu"))
+    shown = [picker.parts.item(i) for i in range(picker.parts.count())
+             if not picker.parts.item(i).isHidden()]
+    assert {i.data(0x0100).kind for i in shown} == {"gpu"}
+    picker.parts.setCurrentRow(-1)
+    assert picker.room.text() == "" and not picker._ok_button().isEnabled()
+
+
+def test_a_full_chassis_offers_nothing(app):
+    from netplanner.gui.hardware_tab import ComponentPickerDialog
+
+    host = find_template(SR630)
+    fitted = [_part("Xeon 6 6737P").to_component(2)[0],
+              *[_part(m).to_component(slot=s)[0] for m, s in [
+                  ("ThinkSystem RAID 940-8i", "Slot 1"), ("ThinkSystem RAID 940-8i", "Slot 2"),
+                  ("ThinkSystem RAID 940-8i", "Slot 3"),
+                  ("ThinkSystem RAID 940-8i", "Internal RAID"),
+              ]]]
+    picker = ComponentPickerDialog(list(host.options.parts), host.hardware, fitted)
+    for i in range(picker.parts.count()):
+        part = picker.parts.item(i).data(0x0100)
+        if part.model == "Xeon 6 6787P":
+            picker.parts.setCurrentRow(i)
+            assert picker.room.text() == "No room left for this part."
+        if part.model.startswith("ThinkSystem RAID 5350"):
+            picker.parts.setCurrentRow(i)
+            assert picker.room.text() == "No free slot for this part."
+    assert not picker._ok_button().isEnabled()
+
+
+def test_totals_skip_psus_on_a_chassis_without_them(app):
+    from netplanner.gui.hardware_tab import HardwareTab
+
+    tab = HardwareTab([])
+    tab.set_hardware(ServerHardware.parse({"cpu": 1, "dimm": 4}))
+    assert "PSUs" not in tab.totals.text() and "sockets 0/1" in tab.totals.text()
+
+
+def test_the_kind_filter_lists_only_kinds_on_offer(app):
+    from netplanner.gui.hardware_tab import ComponentPickerDialog
+
+    host = find_template(SR630)
+    picker = ComponentPickerDialog([_part("Xeon 6 6737P")], host.hardware, [])
+    assert [picker.kind.itemText(i) for i in range(picker.kind.count())] == [
+        "All kinds", "Processor",
+    ]

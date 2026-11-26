@@ -11,6 +11,7 @@ from sqlalchemy.orm import sessionmaker
 
 from netplanner.domain.entities import (
     DEFAULT_MAX_SPEED_MBPS,
+    Component,
     ConfigFile,
     ConfigFormat,
     Device,
@@ -243,6 +244,8 @@ def _device_from_dict(data: dict) -> Device:
     data["interfaces"] = [_interface_from_dict(i) for i in data.get("interfaces", [])]
     # Plans saved before config attachments existed simply have none.
     data["configs"] = [_config_from_dict(c) for c in data.get("configs", [])]
+    # Likewise components (CPUs, RAM, drives...): absent before servers had them.
+    data["components"] = [Component(**c) for c in data.get("components", [])]
     return Device(**data)
 
 

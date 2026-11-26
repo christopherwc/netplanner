@@ -1,0 +1,492 @@
+{
+ "note": "Shared server part pools. CPU pool: Lenovo Press LP1971 processor table, checked 2026-11-26. Memory sizes as LP1971 lists them. Drives are generic types at the usual capacity tiers; exact part numbers differ per vendor.",
+ "pools": {
+  "xeon6-6500p-6700p-6700e": [
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6503P",
+    "cores": 8,
+    "detail": "8 P-cores, 2.8 GHz, 135 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6505P",
+    "cores": 12,
+    "detail": "12 P-cores, 2.2 GHz, 150 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6507P",
+    "cores": 8,
+    "detail": "8 P-cores, 3.5 GHz, 150 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6511P",
+    "cores": 16,
+    "detail": "16 P-cores, 2.3 GHz, 150 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6515P",
+    "cores": 16,
+    "detail": "16 P-cores, 2.3 GHz, 150 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6517P",
+    "cores": 16,
+    "detail": "16 P-cores, 3.2 GHz, 190 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6520P",
+    "cores": 24,
+    "detail": "24 P-cores, 2.4 GHz, 210 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6521P",
+    "cores": 24,
+    "detail": "24 P-cores, 2.6 GHz, 225 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6527P",
+    "cores": 24,
+    "detail": "24 P-cores, 3.0 GHz, 255 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6530P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.3 GHz, 225 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6714P",
+    "cores": 8,
+    "detail": "8 P-cores, 4.0 GHz, 165 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6724P",
+    "cores": 16,
+    "detail": "16 P-cores, 3.6 GHz, 210 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6725P",
+    "cores": 16,
+    "detail": "16 P-cores, 3.7 GHz, 235 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6730P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.5 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6731P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.5 GHz, 245 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6732P",
+    "cores": 32,
+    "detail": "32 P-cores, 3.8 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6736P",
+    "cores": 36,
+    "detail": "36 P-cores, 2.0 GHz, 205 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6737P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.9 GHz, 270 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6740P",
+    "cores": 48,
+    "detail": "48 P-cores, 2.1 GHz, 270 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6741P",
+    "cores": 48,
+    "detail": "48 P-cores, 2.5 GHz, 300 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6745P",
+    "cores": 32,
+    "detail": "32 P-cores, 3.1 GHz, 300 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6747P",
+    "cores": 48,
+    "detail": "48 P-cores, 2.7 GHz, 330 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6760P",
+    "cores": 64,
+    "detail": "64 P-cores, 2.2 GHz, 330 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6761P",
+    "cores": 64,
+    "detail": "64 P-cores, 2.5 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6767P",
+    "cores": 64,
+    "detail": "64 P-cores, 2.4 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6781P",
+    "cores": 80,
+    "detail": "80 P-cores, 2.0 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6787P",
+    "cores": 86,
+    "detail": "86 P-cores, 2.0 GHz, 350 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6710E",
+    "cores": 64,
+    "detail": "64 E-cores, 2.4 GHz, 205 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6731E",
+    "cores": 96,
+    "detail": "96 E-cores, 2.2 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6740E",
+    "cores": 96,
+    "detail": "96 E-cores, 2.4 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6746E",
+    "cores": 112,
+    "detail": "112 E-cores, 2.0 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6756E",
+    "cores": 128,
+    "detail": "128 E-cores, 1.8 GHz, 225 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6766E",
+    "cores": 144,
+    "detail": "144 E-cores, 1.9 GHz, 250 W"
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6780E",
+    "cores": 144,
+    "detail": "144 E-cores, 2.2 GHz, 330 W"
+   }
+  ],
+  "ddr5-6400-rdimm": [
+   {
+    "kind": "memory",
+    "model": "16 GB DDR5-6400 RDIMM",
+    "capacity_gb": 16,
+    "detail": "DDR5 6400 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "32 GB DDR5-6400 RDIMM",
+    "capacity_gb": 32,
+    "detail": "DDR5 6400 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "48 GB DDR5-6400 RDIMM",
+    "capacity_gb": 48,
+    "detail": "DDR5 6400 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "64 GB DDR5-6400 RDIMM",
+    "capacity_gb": 64,
+    "detail": "DDR5 6400 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "96 GB DDR5-6400 RDIMM",
+    "capacity_gb": 96,
+    "detail": "DDR5 6400 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "128 GB DDR5-6400 RDIMM",
+    "capacity_gb": 128,
+    "detail": "DDR5 6400 MT/s registered DIMM"
+   },
+   {
+    "kind": "memory",
+    "model": "256 GB DDR5-6400 3DS RDIMM",
+    "capacity_gb": 256,
+    "detail": "DDR5 6400 MT/s registered DIMM"
+   }
+  ],
+  "drives-2.5in": [
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 61440,
+    "form": "2.5in",
+    "detail": "2.5in NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS SSD",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in SAS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS SSD",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in SAS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS SSD",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in SAS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS SSD",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in SAS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS SSD",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in SAS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS SSD",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in SAS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SATA SSD",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in SATA SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SATA SSD",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in SATA SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SATA SSD",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in SATA SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SATA SSD",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in SATA SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS HDD 10K",
+    "capacity_gb": 1200,
+    "form": "2.5in",
+    "detail": "2.5in SAS HDD 10K"
+   },
+   {
+    "kind": "drive",
+    "model": "SAS HDD 10K",
+    "capacity_gb": 2400,
+    "form": "2.5in",
+    "detail": "2.5in SAS HDD 10K"
+   }
+  ],
+  "drives-e3s-1t": [
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 960,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 1920,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 3840,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 7680,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 15360,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 30720,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 61440,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T NVMe SSD"
+   }
+  ],
+  "drives-e3s-2t": [
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 960,
+    "form": "E3.S 2T",
+    "detail": "E3.S 2T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 1920,
+    "form": "E3.S 2T",
+    "detail": "E3.S 2T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 3840,
+    "form": "E3.S 2T",
+    "detail": "E3.S 2T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 7680,
+    "form": "E3.S 2T",
+    "detail": "E3.S 2T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 15360,
+    "form": "E3.S 2T",
+    "detail": "E3.S 2T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 30720,
+    "form": "E3.S 2T",
+    "detail": "E3.S 2T NVMe SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "NVMe SSD",
+    "capacity_gb": 61440,
+    "form": "E3.S 2T",
+    "detail": "E3.S 2T NVMe SSD"
+   }
+  ]
+ }
+}
