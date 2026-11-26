@@ -324,7 +324,8 @@ def test_dimm_population_rules():
 
 
 def test_catalog_cpus_carry_tdp_and_channels():
-    for name, channels in (("xeon6-6500p-6700p-6700e", 8), ("xeon-scalable-4-5gen", 8),
+    for name, channels in (("xeon6-6500p-6700p-6700e", 8), ("xeon6-6500p-6700p", 8),
+                           ("xeon-scalable-4-5gen", 8),
                            ("epyc-9005", 12)):
         for row in part_pools()[name]:
             part = Part.parse(row)

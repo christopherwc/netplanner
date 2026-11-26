@@ -1949,6 +1949,1372 @@
      }
     }
    ]
+  },
+  {
+   "family": "ThinkSystem SR650 V4",
+   "device_type": "server",
+   "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
+   "checked": "2026-11-26",
+   "rack_units": 2,
+   "common_ports": [
+    {
+     "name": "XCC (dedicated)",
+     "speed": 1000,
+     "role": "management"
+    }
+   ],
+   "options": {
+    "pools": [
+     "xeon6-6500p-6700p",
+     "ddr5-6400-rdimm",
+     "drives-2.5in",
+     "drives-3.5in",
+     "drives-e3s-1t"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 5350-8i PCIe 12Gb Adapter",
+      "detail": "SAS/SATA RAID, PCIe 3.0",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 9350-8i 2GB Flash PCIe 12Gb Adapter",
+      "detail": "SAS/SATA RAID, 2 GB flash",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 9350-16i 4GB Flash PCIe 12Gb Adapter",
+      "detail": "SAS/SATA RAID, 4 GB flash",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 545-8i PCIe Gen4 12Gb Adapter",
+      "detail": "SAS/SATA RAID, PCIe 4.0",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 940-8i 4GB Flash PCIe Gen4 12Gb Adapter",
+      "detail": "Tri-Mode RAID, 4 GB flash",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 940-16i 4GB Flash PCIe Gen4 12Gb Adapter",
+      "detail": "Tri-Mode RAID, 4 GB flash",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 940-16i 8GB Flash PCIe Gen4 12Gb Adapter",
+      "detail": "Tri-Mode RAID, 8 GB flash",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 960W-32i NVMe PCIe Gen5 Adapter (16 drives max)",
+      "detail": "NVMe RAID, PCIe 5.0, slots 3-8",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem 4350-16i SAS/SATA 12Gb HBA",
+      "detail": "HBA, PCIe 3.0",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem 440-16i SAS/SATA PCIe Gen4 12Gb HBA",
+      "detail": "HBA, PCIe 4.0",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem 440-16i SAS/SATA PCIe Gen4 12Gb Internal HBA",
+      "detail": "HBA, CFF internal",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 940-16i 8GB Flash PCIe Gen4 12Gb Internal Adapter",
+      "detail": "Tri-Mode RAID, 8 GB flash, CFF internal",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "ThinkSystem M.2 RAID B550i-2i SATA/NVMe Enablement Kit",
+      "detail": "internal, 2x M.2 NVMe, integrated RAID",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "ThinkSystem M.2 RAID B545i-2i SATA/NVMe Adapter",
+      "detail": "internal, 2x M.2 SATA/NVMe, integrated RAID",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "ThinkSystem M.2 B350i-2i NVMe Enablement Kit",
+      "detail": "internal, 2x M.2 NVMe, VROC",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "ThinkSystem M.2 B340i-2i NVMe Enablement Adapter",
+      "detail": "internal, 2x M.2 NVMe, VROC",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "ThinkSystem SR650/a V4 Rear M.2 RAID B550p-2HS SATA/NVMe Enablement Kit",
+      "detail": "rear hot-swap (slot 8 or 5), 2x M.2 NVMe, integrated RAID",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "ThinkSystem SR650/a V4 M.2 RAID B540p-2HS SATA/NVMe Enablement Kit",
+      "detail": "rear hot-swap (slot 8 or 5), 2x M.2 SATA/NVMe, integrated RAID",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "ThinkSystem SR650/a V4 Front M.2 RAID B550d-2HS SATA/NVMe Enablement Kit",
+      "detail": "front hot-swap, 2x M.2 NVMe, integrated RAID",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "ThinkSystem SR650/a V4 M.2 RAID B540d-2HS SATA/NVMe Enablement Kit",
+      "detail": "front hot-swap, 2x M.2 SATA/NVMe, integrated RAID",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 5719 1GbE RJ45 4-port OCP",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E610-T4 1GBase-T 4-Port OCP",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57412 10GBase-T 4-Port OCP",
+      "detail": "4x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57416 10GBASE-T 2-port OCP",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E610-T2 10GBase-T 2-Port OCP",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E610-T4 10GBase-T 4-Port OCP",
+      "detail": "4x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57414 10/25GbE SFP28 2-Port OCP",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57504 10/25GbE SFP28 4-Port OCP",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E810-DA2 10/25GbE SFP28 2-Port OCP",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Mellanox ConnectX-6 Lx 10/25GbE SFP28 2-port OCP",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57508 100GbE QSFP56 2-Port OCP",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Nvidia ConnectX-6 Dx 100GbE QSFP56 2-port OCP",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57608 2x200/1x400GbE QSFP112 OCP",
+      "detail": "2x 200G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 200000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 5719 1GbE RJ45 4-Port PCIe",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57412 10GBase-T 4-Port PCIe",
+      "detail": "4x 10G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57416 10GBASE-T 2-Port PCIe",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E610-T4 10GBase-T 4-Port PCIe",
+      "detail": "4x 10G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "AMD X4522-PLUS 10/25GbE SFP28 2-port PCIe Low-Latency",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57414 10/25GbE SFP28 2-port PCIe",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57504 10/25GbE SFP28 4-port PCIe",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E810-DA2 10/25GbE SFP28 2-Port PCIe",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Mellanox ConnectX-6 Lx 10/25GbE SFP28 2-port PCIe",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Nvidia ConnectX-7 10/25GbE SFP28 4-Port PCIe",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57508 100GbE QSFP56 2-Port PCIe",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Mellanox ConnectX-6 Dx 100GbE QSFP56 2-port PCIe",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Nvidia ConnectX-7 NDR200/200GbE QSFP112 2-port PCIe Gen5",
+      "detail": "2x 200G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 200000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "NVIDIA BlueField-3 B3220 VPI QSFP112 2P 200G PCIe Gen5 x16",
+      "detail": "2x 200G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 200000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57608 2x200/1x400GbE QSFP112 PCIe",
+      "detail": "2x 200G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 200000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Nvidia ConnectX-7 NDR400 OSFP 1-port PCIe Gen5",
+      "detail": "1x 400G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 1,
+        "speed": 400000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Nvidia ConnectX-8 8240 400GbE QSFP112 2-port",
+      "detail": "2x 400G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 400000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Nvidia ConnectX-8 C8180 XDR / 2x400GbE OSFP 1-Port",
+      "detail": "1x OSFP (XDR / 2x 400GbE)",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 1,
+        "speed": 800000
+       }
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA L4 24GB PCIe Gen4 Passive GPU",
+      "detail": "single-wide, LP",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA RTX 4000 Ada 20GB PCIe Active GPU",
+      "detail": "single-wide, FHFL, slots 3,4,6,7",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA H100 NVL 94GB PCIe Gen5 Passive GPU",
+      "detail": "double-wide, FHFL, slots 4,7",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA L40S 48GB PCIe Gen4 Passive GPU",
+      "detail": "double-wide, FHFL, slots 4,7",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition 96GB PCIe Gen5 Active GPU",
+      "detail": "double-wide, FHFL, slots 4,7",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA RTX 4500 Ada 24GB PCIe Active GPU",
+      "detail": "double-wide, FHFL, slots 4,7",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA RTX 6000 Ada 48GB PCIe Active GPU",
+      "detail": "double-wide, FHFL, slots 4,7",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 800W 230V/115V Titanium CRPS Premium Hot-Swap Power Supply",
+      "detail": "AC, hot-swap"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 1300W 230V/115V Titanium CRPS Premium Hot-Swap Power Supply",
+      "detail": "AC, hot-swap, 1000W at 115V"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 2000W 230V Titanium CRPS Premium Hot-Swap Power Supply",
+      "detail": "AC 230V only, hot-swap"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 2700W 230V Titanium CRPS Premium Hot-Swap Power Supply",
+      "detail": "AC 230V only, hot-swap, C20"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 3200W 230V Titanium CRPS Premium Hot-Swap Power Supply",
+      "detail": "AC 230V only, hot-swap, C20"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 800W 230V/115V Titanium CRPS Hot-Swap Power Supply v1.4",
+      "detail": "AC, hot-swap"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 1300W 230V/115V Titanium CRPS Hot-Swap Power Supply v2.4",
+      "detail": "AC, hot-swap, 1000W at 115V"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 800W 230V/115V Platinum CRPS Hot-Swap Power Supply v1.5",
+      "detail": "AC, hot-swap"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 1300W 230V/115V Platinum CRPS Hot-Swap Power Supply v1.5",
+      "detail": "AC, hot-swap, 1000W at 115V"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 1300W 230V/115V Platinum CRPS Hot-Swap Power Supply v2.4",
+      "detail": "AC, hot-swap, 1000W at 115V"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 2700W 230V Platinum CRPS Hot-Swap Power Supply v2.3",
+      "detail": "AC 230V only, hot-swap, C20"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 2700W 230V Platinum CRPS Hot-Swap Power Supply v2.4",
+      "detail": "AC 230V only, hot-swap, C20"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 1300W HVAC/HVDC Platinum CRPS Premium Hot-Swap Power Supply",
+      "detail": "200-277V AC / 240-380V DC, hot-swap"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 1300W -48V DC CRPS Premium Hot-Swap Power Supply",
+      "detail": "-48 V DC, hot-swap"
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "ThinkSystem SR650 V4 (8x 3.5in)",
+     "summary": "2U 2S Xeon 6, 32 DIMMs (8 TB), 8x 3.5in SAS/SATA (12-bay backplane C4DB, GPU configurations only), 10x PCIe 5.0 + 2x OCP 3.0, XCC3",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 5200,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 7",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 8",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 9",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 10",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "M.2",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 8
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem SR650 V4 (12x 3.5in)",
+     "summary": "2U 2S Xeon 6, 32 DIMMs (8 TB), 12x 3.5in SAS/SATA (up to 4 AnyBay/NVMe), 10x PCIe 5.0 + 2x OCP 3.0, XCC3",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 5200,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 7",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 8",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 9",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 10",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "M.2",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 12
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem SR650 V4 (8x 2.5in)",
+     "summary": "2U 2S Xeon 6, 32 DIMMs (8 TB), 8x 2.5in SAS/SATA/AnyBay/NVMe, 10x PCIe 5.0 + 2x OCP 3.0, CFF RAID, XCC3",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 5200,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 7",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 8",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 9",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 10",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "Internal RAID",
+        "kind": "controller"
+       },
+       {
+        "id": "M.2",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 8
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem SR650 V4 (16x 2.5in)",
+     "summary": "2U 2S Xeon 6, 32 DIMMs (8 TB), 16x 2.5in SAS/SATA/AnyBay/NVMe, 10x PCIe 5.0 + 2x OCP 3.0 (6 slots with 16 onboard NVMe), CFF RAID, XCC3",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 5200,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 7",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 8",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 9",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 10",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "Internal RAID",
+        "kind": "controller"
+       },
+       {
+        "id": "M.2",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 16
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem SR650 V4 (24x 2.5in)",
+     "summary": "2U 2S Xeon 6, 32 DIMMs (8 TB), 24x 2.5in SAS/SATA/AnyBay/NVMe, 10x PCIe 5.0 + 2x OCP 3.0 (4 slots with 24 onboard NVMe), CFF RAID, XCC3",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 5200,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 7",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 8",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 9",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 10",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "Internal RAID",
+        "kind": "controller"
+       },
+       {
+        "id": "M.2",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 24
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem SR650 V4 (8x E3.S 1T)",
+     "summary": "2U 2S Xeon 6, 32 DIMMs (8 TB), 8x E3.S 1T NVMe, 10x PCIe 5.0 + 2x OCP 3.0, XCC3",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 5200,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 7",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 8",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 9",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 10",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "M.2",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "E3.S 1T",
+        "count": 8
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem SR650 V4 (16x E3.S 1T)",
+     "summary": "2U 2S Xeon 6, 32 DIMMs (8 TB), 16x E3.S 1T NVMe, 6x PCIe 5.0 + 2x OCP 3.0, XCC3",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 5200,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 7",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 8",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "M.2",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "E3.S 1T",
+        "count": 16
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem SR650 V4 (24x E3.S 1T)",
+     "summary": "2U 2S Xeon 6, 32 DIMMs (8 TB), 24x E3.S 1T NVMe, 4x PCIe 5.0 + 2x OCP 3.0, XCC3",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 5200,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 8",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "M.2",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "E3.S 1T",
+        "count": 24
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem SR650 V4 (32x E3.S 1T)",
+     "summary": "2U 2S Xeon 6, 32 DIMMs (8 TB), 32x E3.S 1T NVMe, 2x PCIe 5.0 + 2x OCP 3.0, rear/internal M.2 only, XCC3",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 5200,
+      "psu": 2,
+      "slots": [
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "OCP 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "M.2",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "E3.S 1T",
+        "count": 32
+       }
+      ]
+     }
+    }
+   ]
   }
  ]
 }

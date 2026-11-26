@@ -1,5 +1,5 @@
 {
- "note": "Shared server part pools. Xeon 6: Lenovo Press LP1971 and HPE DL360 Gen12 QuickSpecs processor tables. 4th/5th Gen Xeon Scalable: Lenovo Press LP1600 processor tables, checked row by row against Tables 13 and 14 (2026-11-26); Gold 5433N per LP1600 Table 14 and Intel ARK (Table 16's 24C/1.9 GHz row is a copy error). Memory sizes per LP1971; DDR5-5600 sizes and all drives are generic types at the usual capacity tiers; exact part numbers differ per vendor. Checked 2026-11-26. CPU tdp_w is the TDP from each SKU's table row; memory_channels is 8 DDR5 channels per socket for every SKU in both Xeon pools. AMD EPYC 9005: Lenovo Press LP1609 Table 16 (25 SKUs) plus 9755 and 9965 from HPE DL325 Gen12 QuickSpecs a50009232enw; 12 DDR5 channels per socket for every SKU (both sources); P-suffix SKUs are 1-socket only. Checked 2026-11-26.",
+ "note": "Shared server part pools. Xeon 6: Lenovo Press LP1971 and HPE DL360 Gen12 QuickSpecs processor tables. 4th/5th Gen Xeon Scalable: Lenovo Press LP1600 processor tables, checked row by row against Tables 13 and 14 (2026-11-26); Gold 5433N per LP1600 Table 14 and Intel ARK (Table 16's 24C/1.9 GHz row is a copy error). Memory sizes per LP1971; DDR5-5600 sizes and all drives are generic types at the usual capacity tiers; exact part numbers differ per vendor. Checked 2026-11-26. CPU tdp_w is the TDP from each SKU's table row; memory_channels is 8 DDR5 channels per socket for every SKU in both Xeon pools. AMD EPYC 9005: Lenovo Press LP1609 Table 16 (25 SKUs) plus 9755 and 9965 from HPE DL325 Gen12 QuickSpecs a50009232enw; 12 DDR5 channels per socket for every SKU (both sources); P-suffix SKUs are 1-socket only. Checked 2026-11-26. Xeon 6 P-core only (xeon6-6500p-6700p): Lenovo Press LP2127 (SR650 V4) Tables 13/14, 27 SKUs; 6511P, 6521P, 6731P, 6741P, 6761P and 6781P are 1-socket only (LP2127), flagged in both Xeon 6 pools.",
  "pools": {
   "xeon6-6500p-6700p-6700e": [
    {
@@ -32,7 +32,8 @@
     "cores": 16,
     "detail": "16 P-cores, 2.3 GHz, 150 W",
     "tdp_w": 150,
-    "memory_channels": 8
+    "memory_channels": 8,
+    "single_socket": true
    },
    {
     "kind": "cpu",
@@ -64,7 +65,8 @@
     "cores": 24,
     "detail": "24 P-cores, 2.6 GHz, 225 W",
     "tdp_w": 225,
-    "memory_channels": 8
+    "memory_channels": 8,
+    "single_socket": true
    },
    {
     "kind": "cpu",
@@ -120,7 +122,8 @@
     "cores": 32,
     "detail": "32 P-cores, 2.5 GHz, 245 W",
     "tdp_w": 245,
-    "memory_channels": 8
+    "memory_channels": 8,
+    "single_socket": true
    },
    {
     "kind": "cpu",
@@ -160,7 +163,8 @@
     "cores": 48,
     "detail": "48 P-cores, 2.5 GHz, 300 W",
     "tdp_w": 300,
-    "memory_channels": 8
+    "memory_channels": 8,
+    "single_socket": true
    },
    {
     "kind": "cpu",
@@ -192,7 +196,8 @@
     "cores": 64,
     "detail": "64 P-cores, 2.5 GHz, 350 W",
     "tdp_w": 350,
-    "memory_channels": 8
+    "memory_channels": 8,
+    "single_socket": true
    },
    {
     "kind": "cpu",
@@ -208,7 +213,8 @@
     "cores": 80,
     "detail": "80 P-cores, 2.0 GHz, 350 W",
     "tdp_w": 350,
-    "memory_channels": 8
+    "memory_channels": 8,
+    "single_socket": true
    },
    {
     "kind": "cpu",
@@ -1700,6 +1706,230 @@
     "detail": "192 cores, 2.25 GHz, 500 W",
     "tdp_w": 500,
     "memory_channels": 12
+   }
+  ],
+  "xeon6-6500p-6700p": [
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6503P",
+    "cores": 8,
+    "detail": "8 P-cores, 2.8 GHz, 135 W",
+    "tdp_w": 135,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6505P",
+    "cores": 12,
+    "detail": "12 P-cores, 2.2 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6507P",
+    "cores": 8,
+    "detail": "8 P-cores, 3.5 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6511P",
+    "cores": 16,
+    "detail": "16 P-cores, 2.3 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6515P",
+    "cores": 16,
+    "detail": "16 P-cores, 2.3 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6517P",
+    "cores": 16,
+    "detail": "16 P-cores, 3.2 GHz, 190 W",
+    "tdp_w": 190,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6520P",
+    "cores": 24,
+    "detail": "24 P-cores, 2.4 GHz, 210 W",
+    "tdp_w": 210,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6521P",
+    "cores": 24,
+    "detail": "24 P-cores, 2.6 GHz, 225 W",
+    "tdp_w": 225,
+    "memory_channels": 8,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6527P",
+    "cores": 24,
+    "detail": "24 P-cores, 3.0 GHz, 255 W",
+    "tdp_w": 255,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6530P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.3 GHz, 225 W",
+    "tdp_w": 225,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6714P",
+    "cores": 8,
+    "detail": "8 P-cores, 4.0 GHz, 165 W",
+    "tdp_w": 165,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6724P",
+    "cores": 16,
+    "detail": "16 P-cores, 3.6 GHz, 210 W",
+    "tdp_w": 210,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6725P",
+    "cores": 16,
+    "detail": "16 P-cores, 3.7 GHz, 235 W",
+    "tdp_w": 235,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6730P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.5 GHz, 250 W",
+    "tdp_w": 250,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6731P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.5 GHz, 245 W",
+    "tdp_w": 245,
+    "memory_channels": 8,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6732P",
+    "cores": 32,
+    "detail": "32 P-cores, 3.8 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6736P",
+    "cores": 36,
+    "detail": "36 P-cores, 2.0 GHz, 205 W",
+    "tdp_w": 205,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6737P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.9 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6740P",
+    "cores": 48,
+    "detail": "48 P-cores, 2.1 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6741P",
+    "cores": 48,
+    "detail": "48 P-cores, 2.5 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6745P",
+    "cores": 32,
+    "detail": "32 P-cores, 3.1 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6747P",
+    "cores": 48,
+    "detail": "48 P-cores, 2.7 GHz, 330 W",
+    "tdp_w": 330,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6760P",
+    "cores": 64,
+    "detail": "64 P-cores, 2.2 GHz, 330 W",
+    "tdp_w": 330,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6761P",
+    "cores": 64,
+    "detail": "64 P-cores, 2.5 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6767P",
+    "cores": 64,
+    "detail": "64 P-cores, 2.4 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6781P",
+    "cores": 80,
+    "detail": "80 P-cores, 2.0 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6787P",
+    "cores": 86,
+    "detail": "86 P-cores, 2.0 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    }
   ]
  }
