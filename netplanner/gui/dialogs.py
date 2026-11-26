@@ -31,7 +31,15 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from netplanner.domain.catalog import DeviceTemplate, load_catalog, merge_template_interfaces
+from netplanner.domain.catalog import (
+    DeviceTemplate,
+    ModuleTemplate,
+    find_template,
+    free_slots,
+    load_catalog,
+    merge_template_interfaces,
+    modules_for,
+)
 from netplanner.domain.config_interfaces import ParsedInterface, mirror_interfaces, parse_interfaces
 from netplanner.domain.entities import (
     DEFAULT_MAX_SPEED_MBPS,
@@ -238,6 +246,7 @@ class DevicePropertiesDialog(QDialog):
             )
 
         self._interfaces = _InterfacesTab(device, peer_speeds)
+        self._interfaces.add_module_btn.clicked.connect(self._choose_module)
         tabs.addTab(self._interfaces, "Interfaces")
 
         self._configs = _ConfigsTab(device)
@@ -315,6 +324,53 @@ class DevicePropertiesDialog(QDialog):
         if not self._general.notes_edit.toPlainText().strip():
             self._general.notes_edit.setPlainText(template.summary)
         return True
+
+    # -------------------------------------------------------------- modules
+    def _choose_module(self) -> None:
+        from netplanner.gui.template_picker import ModulePickerDialog
+
+        model = f"{self.result_manufacturer()} {self.result_device_model()}".strip()
+        host = find_template(f"{self.result_manufacturer()}/{self.result_device_model()}")
+        if host is None:
+            reason = (
+                f"Modules can be added to a device placed from a template; "
+                f"\"{model or 'this device'}\" isn't a catalog model."
+            )
+        elif not modules_for(host.manufacturer, host.model):
+            reason = f"No network modules are listed for the {host.label}."
+        else:
+            current = self._interfaces.result_interfaces()
+            slots = {
+                m.kind: free_slots(host, current, m.kind)
+                for m in modules_for(host.manufacturer, host.model)
+            }
+            usable = [m for m in modules_for(host.manufacturer, host.model) if slots[m.kind]]
+            if not usable:
+                QMessageBox.information(
+                    self,
+                    "Add module",
+                    f"Every module slot on the {host.label} is in use. Remove a "
+                    "module's ports first to fit a different one.",
+                )
+                return
+            picker = ModulePickerDialog(usable, slots, parent=self)
+            choice = picker.selection() if picker.exec() else None
+            if choice is not None:
+                self.add_module(*choice)
+            return
+        QMessageBox.information(self, "Add module", reason)
+
+    def add_module(self, module: ModuleTemplate, slot: str) -> None:
+        """Append `module`'s ports in `slot` as new rows.
+
+        They are ordinary new interfaces from here on, committed with OK
+        like any other edit and removed like any other port.
+        """
+        for iface in module.build_interfaces(slot):
+            self._interfaces._append_row(
+                iface.name, iface.max_speed_mbps, "", iface.mac_address,
+                iface.vlan_mode, "1", None,
+            )
 
     # -------------------------------------------------------------- syncing
     def _sync_interfaces_from_config(self, config: ConfigFile) -> None:
@@ -445,8 +501,16 @@ class _InterfacesTab(QWidget):
         )
         remove_btn = QPushButton("Remove selected")
         remove_btn.clicked.connect(self._remove_selected)
+        # Wired up by DevicePropertiesDialog, which knows the device's
+        # model as edited on the General tab.
+        self.add_module_btn = QPushButton("Add module…")
+        self.add_module_btn.setToolTip(
+            "Add an uplink network module's ports, for a device placed from a "
+            "template whose model takes modules."
+        )
         buttons_row.addWidget(add_btn)
         buttons_row.addWidget(remove_btn)
+        buttons_row.addWidget(self.add_module_btn)
         buttons_row.addStretch()
         layout.addLayout(buttons_row)
 

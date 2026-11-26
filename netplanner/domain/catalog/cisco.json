@@ -2,6 +2,118 @@
  "manufacturer": "Cisco",
  "families": [
   {
+   "family": "Catalyst 9200",
+   "device_type": "switch",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9200-series-switches/nb-06-cat9200-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "GigabitEthernet0/0",
+     "speed": 1000,
+     "role": "management"
+    },
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    },
+    {
+     "name": "Console (USB mini-B)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "C9200-24T",
+     "summary": "24x 1G data, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200-24P",
+     "summary": "24x 1G full PoE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200-24PB",
+     "summary": "24x 1G full PoE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200-48T",
+     "summary": "48x 1G data, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200-48P",
+     "summary": "48x 1G full PoE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200-48PL",
+     "summary": "48x 1G partial PoE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "C9200-48PB",
+     "summary": "48x 1G full PoE+, modular uplinks",
+     "ports": [
+      {
+       "name": "GigabitEthernet1/0/{n}",
+       "count": 48,
+       "start": 1,
+       "speed": 1000
+      }
+     ]
+    }
+   ],
+   "module_slots": [
+    "1/1"
+   ]
+  },
+  {
    "family": "Catalyst 9200L",
    "device_type": "switch",
    "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9200-series-switches/nb-06-cat9200-ser-data-sheet-cte-en.html",
@@ -400,6 +512,9 @@
       }
      ]
     }
+   ],
+   "module_slots": [
+    "1/1"
    ]
   },
   {
@@ -892,6 +1007,9 @@
       }
      ]
     }
+   ],
+   "module_slots": [
+    "1/1"
    ]
   },
   {
@@ -1121,6 +1239,9 @@
       }
      ]
     }
+   ],
+   "module_slots": [
+    "1/1"
    ]
   },
   {
@@ -1147,6 +1268,11 @@
        "speed": 400000
       },
       {
+       "name": "GigabitEthernet0/0",
+       "speed": 1000,
+       "role": "management"
+      },
+      {
        "name": "Console (RJ-45)",
        "speed": null,
        "role": "console"
@@ -1167,6 +1293,11 @@
        "count": 32,
        "start": 1,
        "speed": 100000
+      },
+      {
+       "name": "GigabitEthernet0/0",
+       "speed": 1000,
+       "role": "management"
       },
       {
        "name": "Console (RJ-45)",
@@ -1197,6 +1328,11 @@
        "speed": 100000
       },
       {
+       "name": "GigabitEthernet0/0",
+       "speed": 1000,
+       "role": "management"
+      },
+      {
        "name": "Console (RJ-45)",
        "speed": null,
        "role": "console"
@@ -1225,6 +1361,11 @@
        "speed": 100000
       },
       {
+       "name": "GigabitEthernet0/0",
+       "speed": 1000,
+       "role": "management"
+      },
+      {
        "name": "Console (RJ-45)",
        "speed": null,
        "role": "console"
@@ -1247,6 +1388,11 @@
        "speed": 10000
       },
       {
+       "name": "GigabitEthernet0/0",
+       "speed": 1000,
+       "role": "management"
+      },
+      {
        "name": "Console (RJ-45)",
        "speed": null,
        "role": "console"
@@ -1256,6 +1402,9 @@
        "speed": null,
        "role": "console"
       }
+     ],
+     "module_slots": [
+      "1/1"
      ]
     },
     {
@@ -1275,6 +1424,11 @@
        "speed": 40000
       },
       {
+       "name": "GigabitEthernet0/0",
+       "speed": 1000,
+       "role": "management"
+      },
+      {
        "name": "Console (RJ-45)",
        "speed": null,
        "role": "console"
@@ -1284,6 +1438,9 @@
        "speed": null,
        "role": "console"
       }
+     ],
+     "module_slots": [
+      "1/1"
      ]
     }
    ]
@@ -2229,7 +2386,13 @@
    "device_type": "router",
    "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8200-series-edge-platforms/nb-06-cat8200-series-edge-plat-ds-cte-en.html",
    "checked": "2026-11-26",
-   "common_ports": [],
+   "common_ports": [
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
    "models": [
     {
      "model": "C8200-1N-4T",
@@ -2255,6 +2418,10 @@
       }
      ]
     }
+   ],
+   "module_slots": [
+    "0/1:nim",
+    "0/2:pim"
    ]
   },
   {
@@ -2262,7 +2429,18 @@
    "device_type": "router",
    "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html",
    "checked": "2026-11-26",
-   "common_ports": [],
+   "common_ports": [
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    },
+    {
+     "name": "Console (micro-USB)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
    "models": [
     {
      "model": "C8300-2N2S-4T2X",
@@ -2324,6 +2502,10 @@
       }
      ]
     }
+   ],
+   "module_slots": [
+    "0/1:nim",
+    "0/2:pim"
    ]
   },
   {
@@ -2928,79 +3110,6 @@
    "common_ports": [],
    "models": [
     {
-     "model": "C1101-4P",
-     "summary": "1x 1G WAN, 4x 1G LAN",
-     "ports": [
-      {
-       "name": "GigabitEthernet0/0/{n}",
-       "count": 1,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "GigabitEthernet0/1/{n}",
-       "count": 4,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "Console (micro-USB)",
-       "speed": null,
-       "role": "console"
-      }
-     ]
-    },
-    {
-     "model": "C1101-4PLTEP",
-     "summary": "1x 1G WAN, 4x 1G LAN, 1 PIM slot",
-     "ports": [
-      {
-       "name": "GigabitEthernet0/0/{n}",
-       "count": 1,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "GigabitEthernet0/1/{n}",
-       "count": 4,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "Console (micro-USB)",
-       "speed": null,
-       "role": "console"
-      }
-     ]
-    },
-    {
-     "model": "C1109-2PLTEGB",
-     "summary": "1x 1G WAN, 2x 1G LAN, embedded LTE",
-     "ports": [
-      {
-       "name": "GigabitEthernet0/0/{n}",
-       "count": 1,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "GigabitEthernet0/1/{n}",
-       "count": 2,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "Cellular0/2/0",
-       "speed": null
-      },
-      {
-       "name": "Console (micro-USB)",
-       "speed": null,
-       "role": "console"
-      }
-     ]
-    },
-    {
      "model": "C1109-4PLTE2P",
      "summary": "1x 1G WAN, 4x 1G LAN, 2 PIM slots",
      "ports": [
@@ -3024,36 +3133,8 @@
      ]
     },
     {
-     "model": "C1111X-8P",
-     "summary": "1x 1G + 1x 1G/SFP WAN, 8x 1G LAN, 8 GB",
-     "ports": [
-      {
-       "name": "GigabitEthernet0/0/{n}",
-       "count": 2,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "GigabitEthernet0/1/{n}",
-       "count": 8,
-       "start": 0,
-       "speed": 1000
-      },
-      {
-       "name": "Console (RJ-45)",
-       "speed": null,
-       "role": "console"
-      },
-      {
-       "name": "Console (micro-USB)",
-       "speed": null,
-       "role": "console"
-      }
-     ]
-    },
-    {
      "model": "C1161-8P",
-     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3076,7 +3157,7 @@
     },
     {
      "model": "C1161X-8P",
-     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, 8 GB",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, 8 GB (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3099,7 +3180,7 @@
     },
     {
      "model": "C1161-8PLTEP",
-     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3122,7 +3203,7 @@
     },
     {
      "model": "C1161X-8PLTEP",
-     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE, 8 GB",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE, 8 GB (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3145,7 +3226,7 @@
     },
     {
      "model": "C1131-8PW",
-     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, Wi-Fi 6 AP",
+     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, Wi-Fi 6 AP (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3172,7 +3253,7 @@
     },
     {
      "model": "C1131X-8PW",
-     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, Wi-Fi 6 AP, 8 GB",
+     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, Wi-Fi 6 AP, 8 GB (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3199,7 +3280,7 @@
     },
     {
      "model": "C1131-8PLTEPW",
-     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE, Wi-Fi 6 AP",
+     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE, Wi-Fi 6 AP (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3226,7 +3307,7 @@
     },
     {
      "model": "C1131X-8PLTEPW",
-     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE, Wi-Fi 6 AP, 8 GB",
+     "summary": "2x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE, Wi-Fi 6 AP, 8 GB (orderable until 2027-01-31, EOL15945)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -3250,99 +3331,150 @@
        "role": "console"
       }
      ]
-    }
-   ]
-  },
-  {
-   "family": "ISR 1100",
-   "device_type": "router",
-   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/1000-series-integrated-services-routers-isr/datasheet-c78-742893.html",
-   "checked": "2026-11-26",
-   "common_ports": [
-    {
-     "name": "Console (RJ-45)",
-     "speed": null,
-     "role": "console"
-    }
-   ],
-   "models": [
-    {
-     "model": "ISR1100-4G",
-     "summary": "4x 1G WAN/LAN",
-     "ports": [
-      {
-       "name": "GigabitEthernet0/0/{n}",
-       "count": 4,
-       "start": 0,
-       "speed": 1000
-      }
-     ]
     },
     {
-     "model": "ISR1100-6G",
-     "summary": "4x 1G + 2x 1G SFP/RJ-45",
+     "model": "C1121-4P",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 4x 1G LAN (optional PoE)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
-       "count": 6,
+       "count": 2,
        "start": 0,
        "speed": 1000
-      }
-     ]
-    },
-    {
-     "model": "ISR1100-4GLTENA",
-     "summary": "4x 1G WAN/LAN, embedded LTE (North America)",
-     "ports": [
+      },
       {
-       "name": "GigabitEthernet0/0/{n}",
+       "name": "GigabitEthernet0/1/{n}",
        "count": 4,
        "start": 0,
        "speed": 1000
       },
       {
-       "name": "Cellular0/2/0",
-       "speed": null
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
       }
      ]
     },
     {
-     "model": "ISR1100-4GLTEGB",
-     "summary": "4x 1G WAN/LAN, embedded LTE (Europe)",
+     "model": "C1121-4PLTEP",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 4x 1G LAN, pluggable LTE/5G",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
        "count": 4,
        "start": 0,
        "speed": 1000
       },
       {
-       "name": "Cellular0/2/0",
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1121X-8P",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN (optional PoE), 8 GB",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1121X-8PLTEP",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE/5G, 8 GB",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C1121-8PLTEPW",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE/5G, 802.11ac AP",
+     "ports": [
+      {
+       "name": "GigabitEthernet0/0/{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Wi-Fi 5 AP (embedded)",
        "speed": null
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
       }
      ]
     },
     {
-     "model": "ISR1100X-4G",
-     "summary": "4x 1G WAN/LAN, 8 GB",
+     "model": "C1121X-8PLTEPW",
+     "summary": "1x 1G + 1x 1G/SFP combo WAN, 8x 1G LAN, pluggable LTE/5G, 802.11ac AP, 8 GB",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
-       "count": 4,
+       "count": 2,
        "start": 0,
        "speed": 1000
-      }
-     ]
-    },
-    {
-     "model": "ISR1100X-6G",
-     "summary": "4x 1G + 2x 1G SFP/RJ-45, 8 GB",
-     "ports": [
+      },
       {
-       "name": "GigabitEthernet0/0/{n}",
-       "count": 6,
+       "name": "GigabitEthernet0/1/{n}",
+       "count": 8,
        "start": 0,
        "speed": 1000
+      },
+      {
+       "name": "Wi-Fi 5 AP (embedded)",
+       "speed": null
+      },
+      {
+       "name": "Console (micro-USB)",
+       "speed": null,
+       "role": "console"
       }
      ]
     }
@@ -3503,6 +3635,9 @@
        "start": 9,
        "speed": 10000
       }
+     ],
+     "module_slots": [
+      "2"
      ]
     },
     {
@@ -3521,6 +3656,9 @@
        "start": 9,
        "speed": 10000
       }
+     ],
+     "module_slots": [
+      "2"
      ]
     },
     {
@@ -3539,6 +3677,9 @@
        "start": 9,
        "speed": 10000
       }
+     ],
+     "module_slots": [
+      "2"
      ]
     },
     {
@@ -3557,6 +3698,9 @@
        "start": 9,
        "speed": 25000
       }
+     ],
+     "module_slots": [
+      "2"
      ]
     },
     {
@@ -3575,6 +3719,9 @@
        "start": 9,
        "speed": 25000
       }
+     ],
+     "module_slots": [
+      "2"
      ]
     }
    ]
@@ -3612,6 +3759,10 @@
        "start": 1,
        "speed": 25000
       }
+     ],
+     "module_slots": [
+      "2",
+      "3"
      ]
     },
     {
@@ -3624,6 +3775,10 @@
        "start": 1,
        "speed": 25000
       }
+     ],
+     "module_slots": [
+      "2",
+      "3"
      ]
     },
     {
@@ -3636,6 +3791,10 @@
        "start": 1,
        "speed": 25000
       }
+     ],
+     "module_slots": [
+      "2",
+      "3"
      ]
     }
    ]
@@ -3715,6 +3874,10 @@
        "start": 13,
        "speed": 200000
       }
+     ],
+     "module_slots": [
+      "2",
+      "3"
      ]
     },
     {
@@ -3733,6 +3896,10 @@
        "start": 13,
        "speed": 200000
       }
+     ],
+     "module_slots": [
+      "2",
+      "3"
      ]
     }
    ]
@@ -4039,8 +4206,2322 @@
        "role": "console"
       }
      ]
+    },
+    {
+     "model": "CW9163E",
+     "summary": "Wi-Fi 6E outdoor, external antennas, 2.5G mGig",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
     }
    ]
+  },
+  {
+   "family": "Catalyst 9100 Wi-Fi 6/6E",
+   "device_type": "access_point",
+   "source": "https://www.cisco.com/c/en/us/products/wireless/access-points/index.html",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "C9105AXI",
+     "summary": "Wi-Fi 6 2x2 dual-band, 1G PoE (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9105AXW",
+     "summary": "Wi-Fi 6 2x2 wall-plate, 2.5G uplink + 3x 1G LAN (LAN1 PoE-out) (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet2",
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet3",
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9115AXI",
+     "summary": "Wi-Fi 6 4x4 dual-band, 2.5G mGig (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9115AXE",
+     "summary": "Wi-Fi 6 4x4 dual-band, external antennas, 2.5G mGig (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9120AXI",
+     "summary": "Wi-Fi 6 4x4 dual-band, 2.5G mGig (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9120AXE",
+     "summary": "Wi-Fi 6 4x4 dual-band, external antennas, 2.5G mGig (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9124AXI",
+     "summary": "Wi-Fi 6 outdoor, omni; 2.5G uplink, 1G SFP, 1G PoE-out downlink",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet2",
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9124AXD",
+     "summary": "Wi-Fi 6 outdoor, directional; 2.5G uplink, 1G SFP, 1G PoE-out downlink",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet2",
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9124AXE",
+     "summary": "Wi-Fi 6 outdoor, external antennas; 2.5G uplink, 1G SFP, 1G PoE-out downlink",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 1000
+      },
+      {
+       "name": "Ethernet2",
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9130AXI",
+     "summary": "Wi-Fi 6 8x8 5 GHz, 5G mGig (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 5000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9130AXE",
+     "summary": "Wi-Fi 6 8x8 5 GHz, external antennas, 5G mGig (end-of-sale 2026-12-31)",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 5000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9136I",
+     "summary": "Wi-Fi 6E tri-radio, dual 5G mGig uplinks",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 5000
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 5000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Industrial Wireless (IW916x)",
+   "device_type": "access_point",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/networking/industrial-wireless/catalyst-iw9165-series-ds.html",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "IW9165E",
+     "summary": "Rugged DIN-rail Wi-Fi 6E/URWB, 2.5G (PoE-in) + 1G",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "IW9165D",
+     "summary": "Heavy-duty IP67 Wi-Fi 6E/URWB, directional, 2.5G (PoE-in) + 1G",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 2500
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "IW9167E",
+     "summary": "Heavy-duty Wi-Fi 6E tri-radio, external antennas, 5G mGig + 10G SFP",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 5000
+      },
+      {
+       "name": "Ethernet1",
+       "speed": 10000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "IW9167I",
+     "summary": "Heavy-duty Wi-Fi 6E tri-radio, internal antennas, 5G mGig",
+     "ports": [
+      {
+       "name": "Ethernet0",
+       "speed": 5000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Catalyst 9400 (modular chassis)",
+   "device_type": "switch",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9400-series-switches/nb-06-cat9400-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "GigabitEthernet0/0",
+     "speed": 1000,
+     "role": "management"
+    },
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    },
+    {
+     "name": "Console (USB mini-B)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "C9404R",
+     "summary": "4-slot chassis: supervisors in slots 2-3, line cards in 1 and 4; add them with Add module…",
+     "ports": [],
+     "module_slots": [
+      "1/0:linecard",
+      "2/0:supervisor",
+      "3/0:supervisor",
+      "4/0:linecard"
+     ]
+    },
+    {
+     "model": "C9407R",
+     "summary": "7-slot chassis: supervisors in slots 3-4, line cards in 1-2 and 5-7; add them with Add module…",
+     "ports": [],
+     "module_slots": [
+      "1/0:linecard",
+      "2/0:linecard",
+      "3/0:supervisor",
+      "4/0:supervisor",
+      "5/0:linecard",
+      "6/0:linecard",
+      "7/0:linecard"
+     ]
+    },
+    {
+     "model": "C9410R",
+     "summary": "10-slot chassis: supervisors in slots 5-6, line cards in 1-4 and 7-10; add them with Add module…",
+     "ports": [],
+     "module_slots": [
+      "1/0:linecard",
+      "2/0:linecard",
+      "3/0:linecard",
+      "4/0:linecard",
+      "5/0:supervisor",
+      "6/0:supervisor",
+      "7/0:linecard",
+      "8/0:linecard",
+      "9/0:linecard",
+      "10/0:linecard"
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Catalyst 9600 (modular chassis)",
+   "device_type": "switch",
+   "source": "https://www.cisco.com/site/us/en/products/collateral/networking/switches/catalyst-9600-series-switches/nb-06-cat9600-series-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "GigabitEthernet0/0",
+     "speed": 1000,
+     "role": "management"
+    },
+    {
+     "name": "Console (RJ-45)",
+     "speed": null,
+     "role": "console"
+    },
+    {
+     "name": "Console (USB mini-B)",
+     "speed": null,
+     "role": "console"
+    }
+   ],
+   "models": [
+    {
+     "model": "C9606R",
+     "summary": "6-slot chassis: supervisors in slots 3-4 (C9600X-SUP-2 or C9600-SUP-1, no front-panel data ports), line cards in 1-2 and 5-6; add line cards with Add module…",
+     "ports": [],
+     "module_slots": [
+      "1/0:linecard",
+      "2/0:linecard",
+      "3/0:supervisor",
+      "4/0:supervisor",
+      "5/0:linecard",
+      "6/0:linecard"
+     ]
+    }
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "model": "C9300-NM-4G",
+   "summary": "4x 1G network module",
+   "fits": [
+    "C9300-24T",
+    "C9300-48T",
+    "C9300-24P",
+    "C9300-48P",
+    "C9300-24U",
+    "C9300-48U",
+    "C9300-24UX",
+    "C9300-48UXM",
+    "C9300-48UN",
+    "C9300-24UB",
+    "C9300-24UXB",
+    "C9300-48UB",
+    "C9300-24H",
+    "C9300-48H",
+    "C9300-24S",
+    "C9300-48S"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "GigabitEthernet{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 1000
+    }
+   ]
+  },
+  {
+   "model": "C9300-NM-8X",
+   "summary": "8x 10G/1G network module",
+   "fits": [
+    "C9300-24T",
+    "C9300-48T",
+    "C9300-24P",
+    "C9300-48P",
+    "C9300-24U",
+    "C9300-48U",
+    "C9300-24UX",
+    "C9300-48UXM",
+    "C9300-48UN",
+    "C9300-24UB",
+    "C9300-24UXB",
+    "C9300-48UB",
+    "C9300-24H",
+    "C9300-48H",
+    "C9300-24S",
+    "C9300-48S"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 10000
+    }
+   ]
+  },
+  {
+   "model": "C9300-NM-2Q",
+   "summary": "2x 40G network module",
+   "fits": [
+    "C9300-24T",
+    "C9300-48T",
+    "C9300-24P",
+    "C9300-48P",
+    "C9300-24U",
+    "C9300-48U",
+    "C9300-24UX",
+    "C9300-48UXM",
+    "C9300-48UN",
+    "C9300-24UB",
+    "C9300-24UXB",
+    "C9300-48UB",
+    "C9300-24H",
+    "C9300-48H",
+    "C9300-24S",
+    "C9300-48S"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "FortyGigabitEthernet{slot}/{n}",
+     "count": 2,
+     "start": 1,
+     "speed": 40000
+    }
+   ]
+  },
+  {
+   "model": "C9300-NM-2Y",
+   "summary": "2x 25G/10G/1G network module",
+   "fits": [
+    "C9300-24T",
+    "C9300-48T",
+    "C9300-24P",
+    "C9300-48P",
+    "C9300-24U",
+    "C9300-48U",
+    "C9300-24UX",
+    "C9300-48UXM",
+    "C9300-48UN",
+    "C9300-24UB",
+    "C9300-24UXB",
+    "C9300-48UB",
+    "C9300-24H",
+    "C9300-48H",
+    "C9300-24S",
+    "C9300-48S"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TwentyFiveGigE{slot}/{n}",
+     "count": 2,
+     "start": 1,
+     "speed": 25000
+    }
+   ]
+  },
+  {
+   "model": "C9300X-NM-8M",
+   "summary": "8x 10G mGig network module (fewer usable ports on C9300X-48HXN)",
+   "fits": [
+    "C9300X-48HX",
+    "C9300X-48TX",
+    "C9300X-48HXN",
+    "C9300X-24HX",
+    "C9300X-12Y",
+    "C9300X-24Y"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 10000
+    }
+   ]
+  },
+  {
+   "model": "C9300X-NM-8Y",
+   "summary": "8x 25G/10G/1G network module (fewer usable ports on C9300X-48HXN)",
+   "fits": [
+    "C9300X-48HX",
+    "C9300X-48TX",
+    "C9300X-48HXN",
+    "C9300X-24HX",
+    "C9300X-12Y",
+    "C9300X-24Y"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TwentyFiveGigE{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 25000
+    }
+   ]
+  },
+  {
+   "model": "C9300X-NM-2C",
+   "summary": "2x 100G/40G network module (fewer usable ports on C9300X-48HXN)",
+   "fits": [
+    "C9300X-48HX",
+    "C9300X-48TX",
+    "C9300X-48HXN",
+    "C9300X-24HX",
+    "C9300X-12Y",
+    "C9300X-24Y"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "HundredGigE{slot}/{n}",
+     "count": 2,
+     "start": 1,
+     "speed": 100000
+    }
+   ]
+  },
+  {
+   "model": "C9300X-NM-4C",
+   "summary": "4x 100G/40G network module",
+   "fits": [
+    "C9300X-48HX",
+    "C9300X-48TX",
+    "C9300X-24Y"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "HundredGigE{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 100000
+    }
+   ]
+  },
+  {
+   "model": "C9350-NM-2C",
+   "summary": "2x 100G/40G QSFP network module",
+   "fits": [
+    "C9350-48HX",
+    "C9350-48HXN",
+    "C9350-48HXG",
+    "C9350-48HM",
+    "C9350-48U",
+    "C9350-48P",
+    "C9350-24HX"
+   ],
+   "source": "https://www.cisco.com/site/us/en/products/collateral/networking/switches/c9350-series-smart-switches/c9350-series-smart-switches-ds.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "HundredGigE{slot}/{n}",
+     "count": 2,
+     "start": 1,
+     "speed": 100000
+    }
+   ]
+  },
+  {
+   "model": "C9350-NM-4C",
+   "summary": "4x 100G/40G QSFP network module",
+   "fits": [
+    "C9350-24Y",
+    "C9350-48HX",
+    "C9350-48TX"
+   ],
+   "source": "https://www.cisco.com/site/us/en/products/collateral/networking/switches/c9350-series-smart-switches/c9350-series-smart-switches-ds.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "HundredGigE{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 100000
+    }
+   ]
+  },
+  {
+   "model": "C9350-NM-8Y",
+   "summary": "8x 25G/10G/1G (or 4x 50G) network module",
+   "fits": [
+    "C9350-48HX",
+    "C9350-48HXN",
+    "C9350-48HXG",
+    "C9350-48HM",
+    "C9350-48U",
+    "C9350-48P",
+    "C9350-24HX"
+   ],
+   "source": "https://www.cisco.com/site/us/en/products/collateral/networking/switches/c9350-series-smart-switches/c9350-series-smart-switches-ds.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TwentyFiveGigE{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 25000
+    }
+   ]
+  },
+  {
+   "model": "C9350-NM-8M",
+   "summary": "8x 10G mGig RJ-45 network module",
+   "fits": [
+    "C9350-48HX",
+    "C9350-48HXN",
+    "C9350-48HXG",
+    "C9350-48HM",
+    "C9350-48U",
+    "C9350-48P",
+    "C9350-24HX"
+   ],
+   "source": "https://www.cisco.com/site/us/en/products/collateral/networking/switches/c9350-series-smart-switches/c9350-series-smart-switches-ds.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 10000
+    }
+   ]
+  },
+  {
+   "model": "C9200-NM-4G",
+   "summary": "4x 1G network module (not for PXG models)",
+   "fits": [
+    "C9200-24T",
+    "C9200-24P",
+    "C9200-24PB",
+    "C9200-48T",
+    "C9200-48P",
+    "C9200-48PL",
+    "C9200-48PB"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9200-series-switches/nb-06-cat9200-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "GigabitEthernet{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 1000
+    }
+   ]
+  },
+  {
+   "model": "C9200-NM-4X",
+   "summary": "4x 1G/10G network module",
+   "fits": [
+    "C9200-24T",
+    "C9200-24P",
+    "C9200-24PB",
+    "C9200-48T",
+    "C9200-48P",
+    "C9200-48PL",
+    "C9200-48PB"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9200-series-switches/nb-06-cat9200-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 10000
+    }
+   ]
+  },
+  {
+   "model": "C9500-NM-8X",
+   "summary": "8x 1/10G SFP/SFP+ network module",
+   "fits": [
+    "C9500-16X",
+    "C9500-16X-2Q"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 10000
+    }
+   ]
+  },
+  {
+   "model": "C9500-NM-2Q",
+   "summary": "2x 40G QSFP+ network module",
+   "fits": [
+    "C9500-16X",
+    "C9500-16X-2Q"
+   ],
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9500-series-switches/nb-06-cat9500-ser-data-sheet-cte-en.html",
+   "checked": "2026-11-26",
+   "ports": [
+    {
+     "name": "FortyGigabitEthernet{slot}/{n}",
+     "count": 2,
+     "start": 1,
+     "speed": 40000
+    }
+   ]
+  },
+  {
+   "model": "FPR3K-XNM-8X10G",
+   "summary": "8x 1/10G SFP+",
+   "fits": [
+    "FPR3105",
+    "FPR3110",
+    "FPR3120",
+    "FPR3130",
+    "FPR3140"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 10000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/3100/fw-3100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR3K-XNM-8X25G",
+   "summary": "8x 1/10/25G SFP28 (recognized on 3130/3140 only)",
+   "fits": [
+    "FPR3130",
+    "FPR3140"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 25000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/3100/fw-3100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR3K-XNM-4X40G",
+   "summary": "4x 40G QSFP+ (recognized on 3130/3140 only)",
+   "fits": [
+    "FPR3130",
+    "FPR3140"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 40000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/3100/fw-3100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR3K-XNM-2X100G",
+   "summary": "2x 40/100G QSFP28 (recognized on 3130/3140 only; Product ID table writes FPR3K-X-NM-2X100G)",
+   "fits": [
+    "FPR3130",
+    "FPR3140"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 2,
+     "start": 1,
+     "speed": 100000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/3100/fw-3100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR3K-XNM-8X1GF",
+   "summary": "8x 1G RJ-45 hardware bypass (pairs 1-2, 3-4, 5-6, 7-8)",
+   "fits": [
+    "FPR3105",
+    "FPR3110",
+    "FPR3120",
+    "FPR3130",
+    "FPR3140"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 1000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/3100/fw-3100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR3K-XNM-6X1SXF",
+   "summary": "6x 1G SX SFP hardware bypass (built-in optics)",
+   "fits": [
+    "FPR3105",
+    "FPR3110",
+    "FPR3120",
+    "FPR3130",
+    "FPR3140"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 6,
+     "start": 1,
+     "speed": 1000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/3100/fw-3100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR3K-XNM-6X10SRF",
+   "summary": "6x 10G SR SFP hardware bypass (built-in optics)",
+   "fits": [
+    "FPR3105",
+    "FPR3110",
+    "FPR3120",
+    "FPR3130",
+    "FPR3140"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 6,
+     "start": 1,
+     "speed": 10000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/3100/fw-3100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR3K-XNM-6X10LRF",
+   "summary": "6x 10G LR SFP hardware bypass (built-in optics)",
+   "fits": [
+    "FPR3105",
+    "FPR3110",
+    "FPR3120",
+    "FPR3130",
+    "FPR3140"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 6,
+     "start": 1,
+     "speed": 10000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/3100/fw-3100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR3K-XNM-6X25SRF",
+   "summary": "6x 25G SR SFP hardware bypass (built-in optics)",
+   "fits": [
+    "FPR3130",
+    "FPR3140"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 6,
+     "start": 1,
+     "speed": 25000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/3100/fw-3100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR3K-XNM-6X25LRF",
+   "summary": "6x 25G LR SFP hardware bypass (built-in optics)",
+   "fits": [
+    "FPR3130",
+    "FPR3140"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 6,
+     "start": 1,
+     "speed": 25000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/3100/fw-3100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR4K-XNM-8X10G",
+   "summary": "8x 1/10G SFP+",
+   "fits": [
+    "FPR4215",
+    "FPR4225",
+    "FPR4245"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 10000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/4200/fw-4200-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR4K-XNM-8X25G",
+   "summary": "8x 1/10/25G SFP28",
+   "fits": [
+    "FPR4215",
+    "FPR4225",
+    "FPR4245"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 25000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/4200/fw-4200-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR4K-XNM-4X40G",
+   "summary": "4x 40G QSFP+",
+   "fits": [
+    "FPR4215",
+    "FPR4225",
+    "FPR4245"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 40000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/4200/fw-4200-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR4K-XNM-2X100G",
+   "summary": "2x 40/100G QSFP28",
+   "fits": [
+    "FPR4215",
+    "FPR4225",
+    "FPR4245"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 2,
+     "start": 1,
+     "speed": 100000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/4200/fw-4200-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR4K-XNM-4X200G",
+   "summary": "4x 40/100/200G QSFP56",
+   "fits": [
+    "FPR4215",
+    "FPR4225",
+    "FPR4245"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 200000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/4200/fw-4200-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR4K-XNM-2X400G",
+   "summary": "2x 40-400G QSFP-DD (Product ID table writes FPR-X-NM-2X400G)",
+   "fits": [
+    "FPR4215",
+    "FPR4225",
+    "FPR4245"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 2,
+     "start": 1,
+     "speed": 400000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/4200/fw-4200-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR4K-XNM-8X1GF",
+   "summary": "8x 1G RJ-45 hardware bypass (pairs 1-2, 3-4, 5-6, 7-8)",
+   "fits": [
+    "FPR4215",
+    "FPR4225",
+    "FPR4245"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 1000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/4200/fw-4200-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR4K-XNM-6X1SXF",
+   "summary": "6x 1G SX SFP hardware bypass (built-in optics)",
+   "fits": [
+    "FPR4215",
+    "FPR4225",
+    "FPR4245"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 6,
+     "start": 1,
+     "speed": 1000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/4200/fw-4200-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR4K-XNM-6X10SRF",
+   "summary": "6x 10G SR SFP hardware bypass (built-in optics)",
+   "fits": [
+    "FPR4215",
+    "FPR4225",
+    "FPR4245"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 6,
+     "start": 1,
+     "speed": 10000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/4200/fw-4200-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR4K-XNM-6X10LRF",
+   "summary": "6x 10G LR SFP hardware bypass (built-in optics)",
+   "fits": [
+    "FPR4215",
+    "FPR4225",
+    "FPR4245"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 6,
+     "start": 1,
+     "speed": 10000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/4200/fw-4200-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR4K-XNM-6X25SRF",
+   "summary": "6x 25G SR SFP hardware bypass (built-in optics)",
+   "fits": [
+    "FPR4215",
+    "FPR4225",
+    "FPR4245"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 6,
+     "start": 1,
+     "speed": 25000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/4200/fw-4200-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "FPR4K-XNM-6X25LRF",
+   "summary": "6x 25G LR SFP hardware bypass (built-in optics)",
+   "fits": [
+    "FPR4215",
+    "FPR4225",
+    "FPR4245"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 6,
+     "start": 1,
+     "speed": 25000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/4200/fw-4200-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "CSF6K-XNM-8X10G",
+   "summary": "8x 1/10G SFP+",
+   "fits": [
+    "CSF6160",
+    "CSF6170"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 10000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/6100/fw-6100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "CSF6K-XNM-8X25G",
+   "summary": "8x 1/10/25G SFP28",
+   "fits": [
+    "CSF6160",
+    "CSF6170"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 25000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/6100/fw-6100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "CSF6K-XNM-4X40G",
+   "summary": "4x 40G QSFP+",
+   "fits": [
+    "CSF6160",
+    "CSF6170"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 40000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/6100/fw-6100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "CSF6K-XNM-2X100G",
+   "summary": "2x 40/100G QSFP28",
+   "fits": [
+    "CSF6160",
+    "CSF6170"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 2,
+     "start": 1,
+     "speed": 100000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/6100/fw-6100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "CSF6K-XNM-4X200G",
+   "summary": "4x 40/100/200G QSFP56",
+   "fits": [
+    "CSF6160",
+    "CSF6170"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 200000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/6100/fw-6100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "CSF6K-XNM-2X400G",
+   "summary": "2x 40-400G QSFP-DD",
+   "fits": [
+    "CSF6160",
+    "CSF6170"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 2,
+     "start": 1,
+     "speed": 400000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/6100/fw-6100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "CSF6K-XNM-8X1GF",
+   "summary": "8x 1G RJ-45 hardware bypass (pairs 1-2, 3-4, 5-6, 7-8)",
+   "fits": [
+    "CSF6160",
+    "CSF6170"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 1000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/6100/fw-6100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "CSF6K-XNM-6X1SXF",
+   "summary": "6x 1G SX SFP hardware bypass (built-in optics)",
+   "fits": [
+    "CSF6160",
+    "CSF6170"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 6,
+     "start": 1,
+     "speed": 1000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/6100/fw-6100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "CSF6K-XNM-6X10SRF",
+   "summary": "6x 10G SR SFP hardware bypass (built-in optics)",
+   "fits": [
+    "CSF6160",
+    "CSF6170"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 6,
+     "start": 1,
+     "speed": 10000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/6100/fw-6100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "CSF6K-XNM-6X10LRF",
+   "summary": "6x 10G LR SFP hardware bypass (built-in optics)",
+   "fits": [
+    "CSF6160",
+    "CSF6170"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 6,
+     "start": 1,
+     "speed": 10000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/6100/fw-6100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "CSF6K-XNM-6X25SRF",
+   "summary": "6x 25G SR SFP hardware bypass (built-in optics)",
+   "fits": [
+    "CSF6160",
+    "CSF6170"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 6,
+     "start": 1,
+     "speed": 25000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/6100/fw-6100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "CSF6K-XNM-6X25LRF",
+   "summary": "6x 25G LR SFP hardware bypass (built-in optics)",
+   "fits": [
+    "CSF6160",
+    "CSF6170"
+   ],
+   "ports": [
+    {
+     "name": "Ethernet{slot}/{n}",
+     "count": 6,
+     "start": 1,
+     "speed": 25000
+    }
+   ],
+   "kind": "module",
+   "source": "https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/hardware/6100/fw-6100-install/m-overview.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C-NIM-8T",
+   "summary": "8x 1G RJ-45 LAN/WAN switch NIM (two highest ports can be L3 WAN)",
+   "fits": [
+    "C8200-1N-4T",
+    "C8200L-1N-4T",
+    "C8300-2N2S-4T2X",
+    "C8300-2N2S-6T",
+    "C8300-1N1S-4T2X",
+    "C8300-1N1S-6T"
+   ],
+   "ports": [
+    {
+     "name": "GigabitEthernet{slot}/{n}",
+     "count": 8,
+     "start": 0,
+     "speed": 1000
+    }
+   ],
+   "kind": "nim",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/catalyst-8000-series-gigabit-ethernet-lan-wan-modules-ds.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C-NIM-8M",
+   "summary": "8x 2.5G mGig RJ-45 LAN/WAN switch NIM, UPOE+ on ports 4-7",
+   "fits": [
+    "C8200-1N-4T",
+    "C8200L-1N-4T",
+    "C8300-2N2S-4T2X",
+    "C8300-2N2S-6T",
+    "C8300-1N1S-4T2X",
+    "C8300-1N1S-6T"
+   ],
+   "ports": [
+    {
+     "name": "TwoGigabitEthernet{slot}/{n}",
+     "count": 8,
+     "start": 0,
+     "speed": 2500
+    }
+   ],
+   "kind": "nim",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/catalyst-8000-series-gigabit-ethernet-lan-wan-modules-ds.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C-NIM-4X",
+   "summary": "4x 1/10G SFP+ LAN/WAN switch NIM (not on Catalyst 8200)",
+   "fits": [
+    "C8300-2N2S-4T2X",
+    "C8300-2N2S-6T",
+    "C8300-1N1S-4T2X",
+    "C8300-1N1S-6T"
+   ],
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 4,
+     "start": 0,
+     "speed": 10000
+    }
+   ],
+   "kind": "nim",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/catalyst-8000-series-gigabit-ethernet-lan-wan-modules-ds.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C-NIM-1X",
+   "summary": "1x 1/10G SFP+ WAN NIM, MACsec (not on Catalyst 8200)",
+   "fits": [
+    "C8300-2N2S-4T2X",
+    "C8300-2N2S-6T",
+    "C8300-1N1S-4T2X",
+    "C8300-1N1S-6T"
+   ],
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 1,
+     "start": 0,
+     "speed": 10000
+    }
+   ],
+   "kind": "nim",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/catalyst-8000-gigabit-ethernet-wan-modules-ds.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C-NIM-2T",
+   "summary": "2x 1G WAN NIM, each RJ-45 or SFP, MACsec",
+   "fits": [
+    "C8200-1N-4T",
+    "C8200L-1N-4T",
+    "C8300-2N2S-4T2X",
+    "C8300-2N2S-6T",
+    "C8300-1N1S-4T2X",
+    "C8300-1N1S-6T"
+   ],
+   "ports": [
+    {
+     "name": "GigabitEthernet{slot}/{n}",
+     "count": 2,
+     "start": 0,
+     "speed": 1000
+    }
+   ],
+   "kind": "nim",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/catalyst-8000-gigabit-ethernet-wan-modules-ds.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C-NIM-1M",
+   "summary": "1x 2.5G mGig RJ-45 WAN NIM, UPOE+ 90W",
+   "fits": [
+    "C8200-1N-4T",
+    "C8200L-1N-4T",
+    "C8300-2N2S-4T2X",
+    "C8300-2N2S-6T",
+    "C8300-1N1S-4T2X",
+    "C8300-1N1S-6T"
+   ],
+   "ports": [
+    {
+     "name": "TwoGigabitEthernet{slot}/{n}",
+     "count": 1,
+     "start": 0,
+     "speed": 2500
+    }
+   ],
+   "kind": "nim",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/catalyst-8000-gigabit-ethernet-wan-modules-ds.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "P-LTEAP18-GL",
+   "summary": "Cat 18 LTE-A Pro PIM (Europe, ANZ)",
+   "fits": [
+    "C8200-1N-4T",
+    "C8200L-1N-4T",
+    "C8300-2N2S-4T2X",
+    "C8300-2N2S-6T",
+    "C8300-1N1S-4T2X",
+    "C8300-1N1S-6T"
+   ],
+   "ports": [
+    {
+     "name": "Cellular{slot}/0",
+     "speed": null
+    }
+   ],
+   "kind": "pim",
+   "source": "https://www.cisco.com/site/us/en/products/networking/sdwan-routers/catalyst-8200-series-platforms/interfaces-modules/index.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "P-5GS6-GL",
+   "summary": "5G Sub-6 GHz PIM (Americas, Europe, ANZ)",
+   "fits": [
+    "C8200-1N-4T",
+    "C8200L-1N-4T",
+    "C8300-2N2S-4T2X",
+    "C8300-2N2S-6T",
+    "C8300-1N1S-4T2X",
+    "C8300-1N1S-6T"
+   ],
+   "ports": [
+    {
+     "name": "Cellular{slot}/0",
+     "speed": null
+    }
+   ],
+   "kind": "pim",
+   "source": "https://www.cisco.com/site/us/en/products/networking/sdwan-routers/catalyst-8200-series-platforms/interfaces-modules/index.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "P-5GS6-R16SA-GL",
+   "summary": "5G Sub-6 GHz Release 16 SA PIM (global)",
+   "fits": [
+    "C8200-1N-4T",
+    "C8200L-1N-4T",
+    "C8300-2N2S-4T2X",
+    "C8300-2N2S-6T",
+    "C8300-1N1S-4T2X",
+    "C8300-1N1S-6T"
+   ],
+   "ports": [
+    {
+     "name": "Cellular{slot}/0",
+     "speed": null
+    }
+   ],
+   "kind": "pim",
+   "source": "https://www.cisco.com/site/us/en/products/networking/sdwan-routers/catalyst-8200-series-platforms/interfaces-modules/index.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "P-LTEA-EA",
+   "summary": "Cat 6 LTE-A PIM (North America, EMEA)",
+   "fits": [
+    "C8200-1N-4T",
+    "C8200L-1N-4T",
+    "C8300-2N2S-4T2X",
+    "C8300-2N2S-6T",
+    "C8300-1N1S-4T2X",
+    "C8300-1N1S-6T"
+   ],
+   "ports": [
+    {
+     "name": "Cellular{slot}/0",
+     "speed": null
+    }
+   ],
+   "kind": "pim",
+   "source": "https://www.cisco.com/site/us/en/products/networking/sdwan-routers/catalyst-8200-series-platforms/interfaces-modules/index.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "P-LTEA-LA",
+   "summary": "Cat 6 LTE-A PIM (APAC, ANZ, LATAM)",
+   "fits": [
+    "C8200-1N-4T",
+    "C8200L-1N-4T",
+    "C8300-2N2S-4T2X",
+    "C8300-2N2S-6T",
+    "C8300-1N1S-4T2X",
+    "C8300-1N1S-6T"
+   ],
+   "ports": [
+    {
+     "name": "Cellular{slot}/0",
+     "speed": null
+    }
+   ],
+   "kind": "pim",
+   "source": "https://www.cisco.com/site/us/en/products/networking/sdwan-routers/catalyst-8200-series-platforms/interfaces-modules/index.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "P-LTEA7-NA",
+   "summary": "Cat 7 LTE-A PIM (North America)",
+   "fits": [
+    "C8200-1N-4T",
+    "C8200L-1N-4T",
+    "C8300-2N2S-4T2X",
+    "C8300-2N2S-6T",
+    "C8300-1N1S-4T2X",
+    "C8300-1N1S-6T"
+   ],
+   "ports": [
+    {
+     "name": "Cellular{slot}/0",
+     "speed": null
+    }
+   ],
+   "kind": "pim",
+   "source": "https://www.cisco.com/site/us/en/products/networking/sdwan-routers/catalyst-8200-series-platforms/interfaces-modules/index.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "P-LTEA7-EAL",
+   "summary": "Cat 7 LTE-A PIM (EMEA, APAC, LATAM)",
+   "fits": [
+    "C8200-1N-4T",
+    "C8200L-1N-4T",
+    "C8300-2N2S-4T2X",
+    "C8300-2N2S-6T",
+    "C8300-1N1S-4T2X",
+    "C8300-1N1S-6T"
+   ],
+   "ports": [
+    {
+     "name": "Cellular{slot}/0",
+     "speed": null
+    }
+   ],
+   "kind": "pim",
+   "source": "https://www.cisco.com/site/us/en/products/networking/sdwan-routers/catalyst-8200-series-platforms/interfaces-modules/index.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "P-LTEA7-JP",
+   "summary": "Cat 7 LTE-A PIM (Japan)",
+   "fits": [
+    "C8200-1N-4T",
+    "C8200L-1N-4T",
+    "C8300-2N2S-4T2X",
+    "C8300-2N2S-6T",
+    "C8300-1N1S-4T2X",
+    "C8300-1N1S-6T"
+   ],
+   "ports": [
+    {
+     "name": "Cellular{slot}/0",
+     "speed": null
+    }
+   ],
+   "kind": "pim",
+   "source": "https://www.cisco.com/site/us/en/products/networking/sdwan-routers/catalyst-8200-series-platforms/interfaces-modules/index.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-SUP-1",
+   "summary": "Supervisor: 8x 10G SFP+ + 2x 40G QSFP uplinks (80 Gbps per slot)",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 10000
+    },
+    {
+     "name": "FortyGigabitEthernet{slot}/{n}",
+     "count": 2,
+     "start": 9,
+     "speed": 40000
+    }
+   ],
+   "kind": "supervisor",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sup_install/b-c9400-sup-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-SUP-1XL",
+   "summary": "Supervisor: 8x 10G SFP+ + 2x 40G QSFP uplinks",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 8,
+     "start": 1,
+     "speed": 10000
+    },
+    {
+     "name": "FortyGigabitEthernet{slot}/{n}",
+     "count": 2,
+     "start": 9,
+     "speed": 40000
+    }
+   ],
+   "kind": "supervisor",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sup_install/b-c9400-sup-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-SUP-1XL-Y",
+   "summary": "Supervisor: 8x 10G (ports 1 and 5 25G) + 2x 40G uplinks",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "TwentyFiveGigE{slot}/1",
+     "count": 1,
+     "start": 1,
+     "speed": 25000
+    },
+    {
+     "name": "TenGigabitEthernet{slot}/2",
+     "count": 1,
+     "start": 1,
+     "speed": 10000
+    },
+    {
+     "name": "TenGigabitEthernet{slot}/3",
+     "count": 1,
+     "start": 1,
+     "speed": 10000
+    },
+    {
+     "name": "TenGigabitEthernet{slot}/4",
+     "count": 1,
+     "start": 1,
+     "speed": 10000
+    },
+    {
+     "name": "TwentyFiveGigE{slot}/5",
+     "count": 1,
+     "start": 1,
+     "speed": 25000
+    },
+    {
+     "name": "TenGigabitEthernet{slot}/6",
+     "count": 1,
+     "start": 1,
+     "speed": 10000
+    },
+    {
+     "name": "TenGigabitEthernet{slot}/7",
+     "count": 1,
+     "start": 1,
+     "speed": 10000
+    },
+    {
+     "name": "TenGigabitEthernet{slot}/8",
+     "count": 1,
+     "start": 1,
+     "speed": 10000
+    },
+    {
+     "name": "FortyGigabitEthernet{slot}/9",
+     "count": 1,
+     "start": 1,
+     "speed": 40000
+    },
+    {
+     "name": "FortyGigabitEthernet{slot}/10",
+     "count": 1,
+     "start": 1,
+     "speed": 40000
+    }
+   ],
+   "kind": "supervisor",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sup_install/b-c9400-sup-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400X-SUP-2",
+   "summary": "Supervisor: 4x 25G SFP28 + 4x 100G QSFP28 uplinks",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "TwentyFiveGigE{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 25000
+    },
+    {
+     "name": "HundredGigE{slot}/{n}",
+     "count": 4,
+     "start": 5,
+     "speed": 100000
+    }
+   ],
+   "kind": "supervisor",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sup_install/b-c9400-sup-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400X-SUP-2XL",
+   "summary": "Supervisor: 4x 25G SFP28 + 4x 100G QSFP28 uplinks, up to 480 Gbps per slot",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "TwentyFiveGigE{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 25000
+    },
+    {
+     "name": "HundredGigE{slot}/{n}",
+     "count": 4,
+     "start": 5,
+     "speed": 100000
+    }
+   ],
+   "kind": "supervisor",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sup_install/b-c9400-sup-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-LC-48UX",
+   "summary": "24x 1G + 24x 10G mGig (ports 25-48), UPOE 60W",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "GigabitEthernet{slot}/{n}",
+     "count": 24,
+     "start": 1,
+     "speed": 1000
+    },
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 24,
+     "start": 25,
+     "speed": 10000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sw_mod_install/b-c9400-mod-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-LC-24XY",
+   "summary": "4x 10G SFP+ + 20x 25G SFP28 (needs SUP-2/2XL)",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 4,
+     "start": 1,
+     "speed": 10000
+    },
+    {
+     "name": "TwentyFiveGigE{slot}/{n}",
+     "count": 20,
+     "start": 5,
+     "speed": 25000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sw_mod_install/b-c9400-mod-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-LC-12QC",
+   "summary": "12x 40G QSFP+ (ports 9-12 can run 100G; needs SUP-2/2XL)",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "FortyGigabitEthernet{slot}/{n}",
+     "count": 12,
+     "start": 1,
+     "speed": 40000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sw_mod_install/b-c9400-mod-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-LC-48HX",
+   "summary": "48x 10G mGig, UPOE+ 90W (needs SUP-2/2XL)",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 48,
+     "start": 1,
+     "speed": 10000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sw_mod_install/b-c9400-mod-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-LC-48HN",
+   "summary": "48x 5G mGig, UPOE+ 90W",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "FiveGigabitEthernet{slot}/{n}",
+     "count": 48,
+     "start": 1,
+     "speed": 5000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sw_mod_install/b-c9400-mod-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-LC-48H",
+   "summary": "48x 1G, UPOE+ 90W",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "GigabitEthernet{slot}/{n}",
+     "count": 48,
+     "start": 1,
+     "speed": 1000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sw_mod_install/b-c9400-mod-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-LC-48U",
+   "summary": "48x 1G, UPOE 60W",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "GigabitEthernet{slot}/{n}",
+     "count": 48,
+     "start": 1,
+     "speed": 1000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sw_mod_install/b-c9400-mod-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-LC-48P",
+   "summary": "48x 1G, PoE+ 30W",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "GigabitEthernet{slot}/{n}",
+     "count": 48,
+     "start": 1,
+     "speed": 1000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sw_mod_install/b-c9400-mod-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-LC-48T",
+   "summary": "48x 1G data",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "GigabitEthernet{slot}/{n}",
+     "count": 48,
+     "start": 1,
+     "speed": 1000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sw_mod_install/b-c9400-mod-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-LC-48TX",
+   "summary": "48x 10G mGig data (needs SUP-2/2XL)",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 48,
+     "start": 1,
+     "speed": 10000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sw_mod_install/b-c9400-mod-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-LC-48XS",
+   "summary": "48x 10G SFP+ (needs SUP-2/2XL)",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 48,
+     "start": 1,
+     "speed": 10000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sw_mod_install/b-c9400-mod-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-LC-24XS",
+   "summary": "24x 10G SFP+",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 24,
+     "start": 1,
+     "speed": 10000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sw_mod_install/b-c9400-mod-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-LC-24S",
+   "summary": "24x 1G SFP",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "GigabitEthernet{slot}/{n}",
+     "count": 24,
+     "start": 1,
+     "speed": 1000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sw_mod_install/b-c9400-mod-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9400-LC-48S",
+   "summary": "48x 1G SFP",
+   "fits": [
+    "C9404R",
+    "C9407R",
+    "C9410R"
+   ],
+   "ports": [
+    {
+     "name": "GigabitEthernet{slot}/{n}",
+     "count": 48,
+     "start": 1,
+     "speed": 1000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/hardware/sw_mod_install/b-c9400-mod-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9600-LC-24C",
+   "summary": "24x 100G QSFP28 with C9600X-SUP-2 (24x 40G or 12x 100G with SUP-1)",
+   "fits": [
+    "C9606R"
+   ],
+   "ports": [
+    {
+     "name": "HundredGigE{slot}/{n}",
+     "count": 24,
+     "start": 1,
+     "speed": 100000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9600/hardware/install/b-c9600-lc-installation-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9600-LC-48TX",
+   "summary": "48x 10G mGig RJ-45",
+   "fits": [
+    "C9606R"
+   ],
+   "ports": [
+    {
+     "name": "TenGigabitEthernet{slot}/{n}",
+     "count": 48,
+     "start": 1,
+     "speed": 10000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9600/hardware/install/b-c9600-lc-installation-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9600-LC-48S",
+   "summary": "48x 1G SFP (C9600-SUP-1 only)",
+   "fits": [
+    "C9606R"
+   ],
+   "ports": [
+    {
+     "name": "GigabitEthernet{slot}/{n}",
+     "count": 48,
+     "start": 1,
+     "speed": 1000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9600/hardware/install/b-c9600-lc-installation-note.html",
+   "checked": "2026-11-26"
   }
  ]
 }

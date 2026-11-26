@@ -20,11 +20,22 @@ Roles:
 
 Every family records the source it was transcribed from and the date it
 was checked, because "currently in production" only holds as of a date.
+
+Modules (uplink network modules) live in each file's top-level "modules"
+list. A module names the host models it "fits"; a host declares the slots
+it has in "module_slots" (on its family, or on one model). Module port
+names carry a {slot} placeholder, filled with the slot when the module is
+added: "TenGigabitEthernet{slot}/{n}" in slot "1/1" is TenGigabitEthernet1/1/1.
+
+Slots have a kind, written after a colon ("3/0:supervisor", "0/2:pim");
+a module of that "kind" only goes in a slot of the same kind. Plain
+uplink slots ("1/1") and modules without a kind are both "module".
 """
 
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from functools import cache
 from importlib.resources import files
@@ -46,6 +57,19 @@ class PortSpec:
 
 
 @dataclass(frozen=True)
+class Slot:
+    """A place a module goes: its numbering prefix and what it takes."""
+
+    id: str  # "1/1", "3/0", "2", "0/1"
+    kind: str = "module"  # "module", "supervisor", "linecard", "nim", "pim"
+
+    @classmethod
+    def parse(cls, text: str) -> Slot:
+        slot_id, _, kind = text.partition(":")
+        return cls(slot_id, kind or "module")
+
+
+@dataclass(frozen=True)
 class DeviceTemplate:
     """One vendor model and the ports it ships with."""
 
@@ -57,6 +81,7 @@ class DeviceTemplate:
     ports: tuple[PortSpec, ...]
     source: str
     checked: str
+    module_slots: tuple[Slot, ...] = ()
 
     @property
     def key(self) -> str:
@@ -75,6 +100,31 @@ class DeviceTemplate:
                 max_speed_mbps=None if port.role == "console" else port.speed,
                 terminal=port.role == "console",
             )
+            for port in self.ports
+        ]
+
+
+@dataclass(frozen=True)
+class ModuleTemplate:
+    """An uplink network module and the ports it adds to its host."""
+
+    manufacturer: str
+    model: str
+    summary: str
+    fits: tuple[str, ...]  # host model numbers
+    ports: tuple[PortSpec, ...]  # names hold a {slot} placeholder
+    source: str
+    checked: str
+    kind: str = "module"  # the kind of slot it goes in
+
+    @property
+    def label(self) -> str:
+        return f"{self.manufacturer} {self.model}"
+
+    def build_interfaces(self, slot: str) -> list[Interface]:
+        """The module's ports as they appear when it sits in `slot`."""
+        return [
+            Interface(name=port.name.replace("{slot}", slot), max_speed_mbps=port.speed)
             for port in self.ports
         ]
 
@@ -99,6 +149,7 @@ def _parse_vendor(doc: dict) -> list[DeviceTemplate]:
         common = [p for g in family.get("common_ports", []) for p in _expand(g)]
         for model in family["models"]:
             own = [p for g in model["ports"] for p in _expand(g)]
+            slots = model.get("module_slots", family.get("module_slots", []))
             templates.append(
                 DeviceTemplate(
                     manufacturer=manufacturer,
@@ -109,23 +160,79 @@ def _parse_vendor(doc: dict) -> list[DeviceTemplate]:
                     ports=tuple(own + common),
                     source=family["source"],
                     checked=family["checked"],
+                    module_slots=tuple(Slot.parse(s) for s in slots),
                 )
             )
     return templates
 
 
+def _parse_modules(doc: dict) -> list[ModuleTemplate]:
+    return [
+        ModuleTemplate(
+            manufacturer=doc["manufacturer"],
+            model=m["model"],
+            summary=m["summary"],
+            fits=tuple(m["fits"]),
+            ports=tuple(p for g in m["ports"] for p in _expand(g)),
+            source=m["source"],
+            checked=m["checked"],
+            kind=m.get("kind", "module"),
+        )
+        for m in doc.get("modules", [])
+    ]
+
+
 @cache
-def load_catalog() -> tuple[DeviceTemplate, ...]:
-    """Every template shipped with NetPlanner, vendor by vendor.
+def _vendor_docs() -> tuple[dict, ...]:
+    """The vendor files, parsed once.
 
     Read through importlib.resources so it works from a wheel as well as
     from a source checkout. Cached: the files never change at runtime.
     """
     package = files(__name__)
-    templates: list[DeviceTemplate] = []
-    for name in VENDOR_FILES:
-        templates.extend(_parse_vendor(json.loads(package.joinpath(name).read_text("utf-8"))))
-    return tuple(templates)
+    return tuple(json.loads(package.joinpath(name).read_text("utf-8")) for name in VENDOR_FILES)
+
+
+@cache
+def load_catalog() -> tuple[DeviceTemplate, ...]:
+    """Every template shipped with NetPlanner, vendor by vendor."""
+    return tuple(t for doc in _vendor_docs() for t in _parse_vendor(doc))
+
+
+@cache
+def load_modules() -> tuple[ModuleTemplate, ...]:
+    """Every network module shipped with NetPlanner."""
+    return tuple(m for doc in _vendor_docs() for m in _parse_modules(doc))
+
+
+def modules_for(manufacturer: str, model: str) -> list[ModuleTemplate]:
+    """Modules that fit a host model."""
+    return [m for m in load_modules() if m.manufacturer == manufacturer and model in m.fits]
+
+
+_SLOT_PORT_RE = re.compile(r"(\d+(?:/\d+)+)$")
+
+
+def free_slots(
+    host: DeviceTemplate, interfaces: list[Interface], kind: str | None = None
+) -> list[str]:
+    """Ids of the host's slots (of `kind`, if given) no port occupies.
+
+    A slot is taken when some port is numbered inside it: a device with
+    TenGigabitEthernet1/1/1 already has a module in slot "1/1". That is
+    all the state there is: a module's ports are ordinary interfaces,
+    removed like any others.
+    """
+    taken: set[str] = set()
+    for iface in interfaces:
+        match = _SLOT_PORT_RE.search(iface.name)
+        if match:
+            numbers = match.group(1)
+            taken.update(s.id for s in host.module_slots if numbers.startswith(s.id + "/"))
+    return [
+        s.id for s in host.module_slots
+        if s.id not in taken and (kind is None or s.kind == kind)
+    ]
 
 
 def find_template(key: str) -> DeviceTemplate | None:

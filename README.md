@@ -47,8 +47,17 @@ virtualization, and an agentic AI assistant) is laid out in
   removing a port that has a cable in it. The catalog lives in
   `netplanner/domain/catalog/*.json`, one file per vendor, each family
   recording the datasheet it came from and the date it was checked.
-  Modular uplinks, network modules and modular chassis aren't included;
-  add those ports by hand.
+  Switches with modular uplinks (Catalyst 9200, 9300, 9300X, 9350, and
+  the 9500-16X) take a network module: *Edit properties → Interfaces →
+  Add module…* lists the free slots and the modules that fit that model
+  (e.g. C9300-NM-8X), and adds its ports (`TenGigabitEthernet1/1/1`…).
+  A module's ports are ordinary interfaces afterwards; remove them like
+  any others. The same button fits Secure Firewall network modules
+  (`Ethernet2/1`…, NM-2/NM-3), Catalyst 8200/8300 NIMs and cellular
+  PIMs (`GigabitEthernet0/1/0`, `Cellular0/2/0`), and builds out modular
+  chassis: place a Catalyst 9404R/9407R/9410R or 9606R, then add a
+  supervisor and line cards; each kind is only offered the slots that
+  take it (`HundredGigE3/0/5`, `GigabitEthernet1/0/1`…).
 - **Interfaces** — every device is created with a realistic set of ports
   (e.g. routers get 4x 1 Gbps, switches get 8x 1 Gbps + 2x 10 Gbps
   uplinks, radios get a port with no rate yet). Right-click a device →
