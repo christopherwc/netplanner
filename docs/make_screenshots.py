@@ -576,6 +576,14 @@ if want("node-picker") or want("enclosure"):
         trim(OUT / "enclosure.png")
     w4.close()
 
+if want("auto-layout"):
+    w5, c5, _ = make_window()
+    c5.run_auto_layout()
+    w5._refresh_all()
+    fit(w5)
+    save_canvas(w5, "auto-layout")
+    w5.close()
+
 if want("dark-theme"):
     w._set_theme(Theme.DARK)
     fit(w)
