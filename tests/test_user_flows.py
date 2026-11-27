@@ -687,3 +687,58 @@ def test_cancel_or_an_unchanged_ok_leaves_the_subnets_and_undo_stack_alone(windo
         trigger(window, "Plan/Subnets…")
     assert [s.cidr for s in window.controller.plan.subnets.values()] == ["10.0.0.0/24"]
     assert len(window.controller.commands._undo) == depth
+
+
+def test_the_subnets_editor_refuses_a_name_without_a_network_or_a_bare_address(app):
+    from netplanner.domain.entities import Subnet
+    from netplanner.gui.subnets_dialog import COL_CIDR, SubnetsDialog
+
+    dialog = SubnetsDialog([Subnet(cidr="10.0.1.0/24", name="Servers")])
+    dialog.table.item(0, COL_CIDR).setText("")  # cleared, meaning to retype
+    _type_row(dialog, "10.0.2.0", "Users")  # no prefix: would be a /32
+    assert dialog.problems() == [
+        "Row 1: a subnet needs a network, such as 10.0.1.0/24; fix the row or remove it",
+        "Row 2: '10.0.2.0' needs a prefix length, such as 10.0.2.0/24; fix the row or remove it",
+    ]
+    dialog.deleteLater()
+
+
+def test_the_subnets_editor_stores_a_canonical_prefix_and_leaves_untouched_rows(app):
+    from netplanner.domain.entities import Subnet
+    from netplanner.gui.subnets_dialog import SubnetsDialog
+
+    imported = Subnet(cidr="10.0.1.0/24 ", name="Users ")  # as a file might have it
+    dialog = SubnetsDialog([imported])
+    assert dialog.result_subnets() == [imported]  # untouched: kept exactly
+    _type_row(dialog, "10.0.2.0/255.255.255.0", "Mask form")
+    assert dialog.problems() == []
+    assert [s.cidr for s in dialog.result_subnets()] == ["10.0.1.0/24 ", "10.0.2.0/24"]
+    dialog.deleteLater()
+
+
+def test_add_subnet_starts_editing_the_new_row_and_enter_does_not_add_again(app):
+    from PyQt6.QtWidgets import QAbstractItemView
+
+    from netplanner.gui.subnets_dialog import SubnetsDialog
+
+    dialog = SubnetsDialog([])
+    dialog.show()
+    dialog.add_btn.click()
+    assert dialog.table.state() is QAbstractItemView.State.EditingState
+    assert not dialog.add_btn.autoDefault() and not dialog.remove_btn.autoDefault()
+    dialog.close()
+    dialog.deleteLater()
+
+
+def test_removing_a_subnet_clears_interfaces_pointing_at_it_until_undo(controller):
+    from netplanner.domain.entities import Subnet
+
+    sw = controller.add_device("sw", DeviceType.SWITCH, 0, 0)
+    subnet = Subnet(cidr="10.0.1.0/24")
+    controller.set_subnets([subnet])
+    sw.interfaces[0].subnet_id = subnet.id  # as an imported plan can set it
+    controller.set_subnets([])
+    assert sw.interfaces[0].subnet_id is None
+    controller.undo()
+    assert sw.interfaces[0].subnet_id == subnet.id
+    assert list(controller.plan.subnets) == [subnet.id]

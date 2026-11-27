@@ -749,10 +749,22 @@ class SetSubnetsCommand(Command):
         self.plan = plan
         self.new = {s.id: s for s in subnets}
         self.old = dict(plan.subnets)
+        # Interfaces still pointing at a subnet this edit removes (an
+        # imported plan can set them): cleared, and restored on undo.
+        self.orphaned = [
+            i for d in plan.devices for i in d.interfaces
+            if i.subnet_id is not None and i.subnet_id in self.old
+            and i.subnet_id not in self.new
+        ]
+        self.orphaned_ids = [i.subnet_id for i in self.orphaned]
         self.description = "Edit subnets"
 
     def execute(self) -> None:
         self.plan.subnets = dict(self.new)
+        for iface in self.orphaned:
+            iface.subnet_id = None
 
     def undo(self) -> None:
         self.plan.subnets = dict(self.old)
+        for iface, subnet_id in zip(self.orphaned, self.orphaned_ids, strict=True):
+            iface.subnet_id = subnet_id

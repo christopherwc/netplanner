@@ -56,6 +56,9 @@ class SubnetsDialog(QDialog):
         self.add_btn.clicked.connect(self._add_blank)
         self.remove_btn = QPushButton("Remove selected")
         self.remove_btn.clicked.connect(self._remove_selected)
+        # Enter while typing in a cell means OK, not "add another row".
+        for button in (self.add_btn, self.remove_btn):
+            button.setAutoDefault(False)
         buttons_row.addWidget(self.add_btn)
         buttons_row.addWidget(self.remove_btn)
         buttons_row.addStretch()
@@ -79,7 +82,10 @@ class SubnetsDialog(QDialog):
 
     def _add_blank(self) -> None:
         self._append_row("", "", None)
-        self.table.setCurrentCell(self.table.rowCount() - 1, COL_CIDR)
+        row = self.table.rowCount() - 1
+        self.table.setCurrentCell(row, COL_CIDR)
+        self.table.setFocus()
+        self.table.editItem(self.table.item(row, COL_CIDR))  # type straight away
 
     def _remove_selected(self) -> None:
         rows = sorted({i.row() for i in self.table.selectedIndexes()}, reverse=True)
@@ -96,20 +102,22 @@ class SubnetsDialog(QDialog):
         return rows
 
     def problems(self) -> list[str]:
-        """Rows OK would refuse: a CIDR that isn't a network address.
+        """Rows OK would refuse, each named by its row number.
 
-        A blank row is dropped rather than refused, so Add followed by OK
-        doesn't trap the user. Host bits must be clear ("10.0.1.0/24", not
-        "10.0.1.1/24"), as Validate parses them strictly.
+        A row with nothing in it is dropped rather than refused, so Add
+        followed by OK doesn't trap the user; a name without a network is
+        refused, so clearing a CIDR never deletes a subnet unseen. A
+        network needs an explicit prefix ("10.0.1.0/24": a bare address
+        would silently be a /32) and clear host bits ("10.0.1.1/24" is
+        refused), as Validate parses it strictly.
         """
         found = []
-        for number, (cidr, _name, _id) in enumerate(self._rows(), start=1):
-            if not cidr:
+        for number, (cidr, name, _id) in enumerate(self._rows(), start=1):
+            if not cidr and not name:
                 continue
-            try:
-                IPv4Network(cidr)
-            except ValueError as exc:
-                found.append(f"Row {number}: {cidr!r} is not a network address ({exc})")
+            problem = _cidr_problem(cidr)
+            if problem:
+                found.append(f"Row {number}: {problem}; fix the row or remove it")
         return found
 
     def accept(self) -> None:
@@ -120,15 +128,38 @@ class SubnetsDialog(QDialog):
         super().accept()
 
     def result_subnets(self) -> list[Subnet]:
-        """The table as subnets, keeping each original's id and VLAN."""
+        """The table as subnets, keeping each original's id and VLAN.
+
+        A network is stored in its canonical form ("10.0.1.0/24"); a row
+        left as it was opened keeps its subnet exactly, so OK with nothing
+        changed changes nothing.
+        """
         result = []
         for cidr, name, subnet_id in self._rows():
-            if not cidr:
+            if not cidr and not name:
                 continue
             original = self._originals.get(subnet_id) if subnet_id else None
+            if original is not None and (cidr, name) == (original.cidr.strip(),
+                                                         original.name.strip()):
+                result.append(original)
+                continue
+            canonical = str(IPv4Network(cidr))
             if original is not None:
-                result.append(Subnet(cidr=cidr, name=name, vlan_id=original.vlan_id,
+                result.append(Subnet(cidr=canonical, name=name, vlan_id=original.vlan_id,
                                      id=original.id))
             else:
-                result.append(Subnet(cidr=cidr, name=name))
+                result.append(Subnet(cidr=canonical, name=name))
         return result
+
+
+def _cidr_problem(cidr: str) -> str:
+    """Why `cidr` isn't a network the plan can hold, or "" if it is."""
+    if not cidr:
+        return "a subnet needs a network, such as 10.0.1.0/24"
+    if "/" not in cidr:
+        return f"{cidr!r} needs a prefix length, such as {cidr}/24"
+    try:
+        IPv4Network(cidr)
+    except ValueError as exc:
+        return f"{cidr!r} is not a network address ({exc})"
+    return ""
