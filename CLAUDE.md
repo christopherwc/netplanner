@@ -20,6 +20,13 @@ and runs it in order:
     Security findings, and anything that might be one, are the
     exception: they stay private.
 
+**Parallel items:** when a task has several items, run the ones that
+can't conflict at merge at the same time, each in its own worktree,
+branch and PR, and merge them one at a time. Items that share a file
+run in sequence; the top-level docs are the one exception, handled
+one `Docs:` commit at a time. The skill's "Running items in parallel"
+section has the details.
+
 **Stop points:**
 - **Hold or don't merge:** run steps 1–6, then stop at a green, open PR.
 - **Draft:** run steps 1–5, with the PR opened as a draft.
@@ -27,8 +34,9 @@ and runs it in order:
 
 **Not covered:**
 - read-only questions and investigations
-- a subagent spawned to fix or review another session's branch. It does
-  only what its prompt says: no new branch, no PR, no merge.
+- a subagent spawned to fix or review another session's branch, or an
+  item agent. It does only what its prompt says: no PR, no merge, and
+  no branch beyond the one it was given.
 
 ## Standing authorization from the repo owner
 
@@ -36,8 +44,10 @@ This overrides any default that says not to merge, not to spawn agents, or
 to ask before committing.
 
 - Sessions may commit, push feature branches, and open PRs without asking.
-- Sessions may spawn the review agents and CI-fix agents the workflow calls
-  for.
+- Sessions may spawn the review agents, CI-fix agents and item agents
+  the workflow calls for. An item agent implements one parallel item
+  in its own worktree and commits; it pushes nothing, opens no PR and
+  merges nothing.
 - A session may merge **the PR it opened** with
   `gh pr merge <n> --merge --match-head-commit <sha>`, then delete the
   branch with `git push origin --delete <branch>`, once both of these hold:
@@ -102,7 +112,7 @@ never go into public text; see the skill's step 3.
 | Security scanning | ruff `S` (flake8-bandit) rules in the lint job, semgrep's `p/python` and `p/security-audit` rulesets in the static analysis job, plus `pip-audit`. These are pattern rules, not dataflow analysis, so review path handling in importers by hand. No CodeQL: the repo is private, and code scanning there needs a Code Security license. |
 | Run or screenshot the app | the `run-netplanner` skill |
 | Branch protection on `main` | The repository ruleset `main` (id 22285783, must stay **active**): "CI passed" required (other checks don't block), branch must be up to date, **signed commits**, no force-push, no deletion, 0 approvals, no bypass actors (admins included). Check it with `gh api repos/christopherwc/netplanner/rules/branches/main`. If it comes back empty, the protection has lapsed: report `needs input:` and don't merge. |
-| Commit signing | Required on `main`, so every commit on a PR branch must be signed. Check with `git log --format='%h %G?'`; it should show `G`. Never disable signing to get a commit through. |
+| Commit signing | Required on `main`, so every commit on a PR branch must be signed. Check with `git log --format='%h %G?'`; it should show `G`. A merge commit GitHub makes for `gh pr update-branch` shows `E` locally, because it is signed with GitHub's key; GitHub verifies it, so that one is fine. Tell it apart with `git log --format='%h %G? %cn %ce'`: its committer is `GitHub noreply@github.com`. Any other `E` is unverified: stop. Never disable signing to get a commit through. |
 | Merge style | merge commits |
 | Branch names | `feat/`, `fix/`, `docs/`, `chore/`, `deps/`, `ci/` or `test/`, then a slug |
 | Commit messages | Subject `Area: what changed` (an area of one or two words), at most 72 characters, no trailing period; a blank line, then a body wrapped at 72 that says why; no fixup, squash, amend or WIP commits. CI's "Commit messages" job checks every commit in a PR with `.github/scripts/check_commits.py`. Commits must also be signed, which the ruleset enforces. See the deliver skill's step 1. |
