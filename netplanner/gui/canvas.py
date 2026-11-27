@@ -56,6 +56,7 @@ from netplanner.export.geometry import (
     parallel_link_offsets,
 )
 from netplanner.export.labels import one_line, site_title
+from netplanner.export.renderer import SITE_NOTES_MAX_LINES, wrap_site_notes
 from netplanner.export.styles import DIAGRAM_BG, link_style_for
 from netplanner.gui.dialogs import (
     DevicePropertiesDialog,
@@ -562,7 +563,7 @@ class SiteItem(QGraphicsItem):
     MIN_W = 160.0
     MIN_H = 120.0
     NOTES_LINE_H = 12.0
-    NOTES_MAX_LINES = 4
+    NOTES_MAX_LINES = SITE_NOTES_MAX_LINES  # the exporters' cap, so both agree
 
     def __init__(self, site: Site, controller: AppController):
         super().__init__()
@@ -589,27 +590,9 @@ class SiteItem(QGraphicsItem):
 
     def _notes_lines(self) -> list[str]:
         """Notes wrapped to the box width, capped so a long note can't
-        cover the equipment drawn on top of the site."""
-        if not self.site.notes:
-            return []
-        chars = max(12, int((self.site.width - 16) / 6))
-        lines: list[str] = []
-        for paragraph in self.site.notes.split("\n"):
-            current = ""
-            for word in paragraph.split():
-                candidate = f"{current} {word}".strip()
-                if len(candidate) > chars and current:
-                    lines.append(current)
-                    current = word
-                else:
-                    current = candidate
-            lines.append(current)
-            if len(lines) > self.NOTES_MAX_LINES:
-                break
-        if len(lines) > self.NOTES_MAX_LINES:
-            lines = lines[: self.NOTES_MAX_LINES]
-            lines[-1] = lines[-1].rstrip() + "…"
-        return [line for line in lines if line]
+        cover the equipment drawn on top of the site. The exporters' own
+        wrapper, so the canvas and the exports show the same lines."""
+        return wrap_site_notes(self.site, self.NOTES_MAX_LINES)
 
     # ------------------------------------------------------------- paint
     def paint(self, painter: QPainter | None, option, widget=None) -> None:
