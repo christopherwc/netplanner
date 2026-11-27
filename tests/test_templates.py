@@ -46,8 +46,9 @@ def test_every_template_is_well_formed(template: DeviceTemplate):
 
     names = [p.name for p in template.ports]
     assert len(names) == len(set(names)), "duplicate port names"
-    # A modular enclosure may have no ports of its own: its nodes carry them.
-    if template.device_type is not DeviceType.ENCLOSURE:
+    # An enclosure may have no ports of its own, nor a blade before its
+    # mezzanine cards: they bring the ports.
+    if template.device_type is not DeviceType.ENCLOSURE and not template.fits:
         assert any(p.role != "console" for p in template.ports), "no network port"
     for port in template.ports:
         assert port.role in ROLES
@@ -417,8 +418,9 @@ def test_every_module_fits_real_hosts_and_expands_cleanly():
             assert host.module_slots, (module.model, host_model)
         for port in module.ports:
             assert "{slot}" in port.name
-            # Only a cellular PIM's port has no rate.
-            assert port.speed in SPEEDS or (module.kind == "pim" and port.speed is None)
+            # Only a cellular PIM's port, or an interconnect link/stacking port
+            # whose source gives only breakouts ("2x 100GbE"), has no rate.
+            assert port.speed in SPEEDS or (module.kind in ("pim", "icm") and port.speed is None)
         names = [i.name for i in module.build_interfaces("1/1")]
         assert len(names) == len(set(names)) and all("{slot}" not in n for n in names)
         # In a host whose slot starts empty, a module's ports never

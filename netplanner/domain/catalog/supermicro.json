@@ -638,6 +638,329 @@
      }
     }
    ]
+  },
+  {
+   "family": "Mainstream X13 (Tower/4U, dual socket)",
+   "device_type": "server",
+   "source": "https://www.supermicro.com/en/products/system/datasheet/sys-741p-tr and https://www.supermicro.com/en/products/system/datasheet/sys-741p-trt",
+   "checked": "2026-11-26",
+   "rack_units": 4,
+   "common_ports": [
+    {
+     "name": "BMC (dedicated)",
+     "speed": 1000,
+     "role": "management"
+    }
+   ],
+   "options": {
+    "pools": [
+     "xeon-scalable-4-5gen",
+     "ddr5-5600-rdimm",
+     "drives-3.5in",
+     "drives-m2"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "AOC-S3908L-H8IR-16DD-O",
+      "detail": "8 internal 12Gb/s SAS ports, Gen4, RAID 0/1/5/6/10/50/60, low-profile",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA H100 NVL",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA A16",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA L4",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA L40S",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 2000 Blackwell",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 4000 Blackwell SFF Edition",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 4000 Blackwell",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 4500 Blackwell",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 4500 Blackwell Server Edition",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 5000 Blackwell",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX 2000 Ada",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX 4000 SFF Ada Generation",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX 4500 Ada",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX 5000 Ada",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX 6000 Ada Generation",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX A4000",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA T1000",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA A1000",
+      "detail": "SYS-741P-TRT only",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA A2",
+      "detail": "SYS-741P-TRT only",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX A2000",
+      "detail": "SYS-741P-TRT only",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "psu",
+      "model": "Supermicro 1200W Titanium Level (96%) power supply",
+      "detail": "redundant 1+1, hot-plug"
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "SYS-741P-TR (8 bays)",
+     "summary": "Tower/4U 2S 5th/4th Gen Xeon Scalable, 16 DIMMs (4 TB at 1DPC), 8x 3.5\"/2.5\" hot-swap NVMe/SAS/SATA, 2x M.2, 4x PCIe 5.0 x16 + 2x x8, 2x 1GbE",
+     "ports": [
+      {
+       "name": "LOM Port {n}",
+       "count": 2,
+       "speed": 1000
+      }
+     ],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 16,
+      "psu": 2,
+      "max_cpu_tdp_w": 300,
+      "dimm_mts_1dpc": 5600,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "SYS-741P-TRT (8 bays)",
+     "summary": "Tower/4U 2S 5th/4th Gen Xeon Scalable, 16 DIMMs (4 TB at 1DPC), 8x 3.5\"/2.5\" hot-swap NVMe/SAS/SATA, 2x M.2, 4x PCIe 5.0 x16 + 2x x8, 2x 10GbE",
+     "ports": [
+      {
+       "name": "LOM Port {n}",
+       "count": 2,
+       "speed": 10000
+      }
+     ],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 16,
+      "psu": 2,
+      "max_cpu_tdp_w": 300,
+      "dimm_mts_1dpc": 5600,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
   }
  ],
  "modules": [

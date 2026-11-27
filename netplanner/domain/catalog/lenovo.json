@@ -3823,6 +3823,555 @@
      }
     }
    ]
+  },
+  {
+   "family": "ThinkSystem ST250 V3",
+   "device_type": "server",
+   "source": "https://lenovopress.lenovo.com/lp1803-thinksystem-st250-v3-server",
+   "checked": "2026-11-26",
+   "rack_units": 5,
+   "common_ports": [
+    {
+     "name": "XCC (dedicated)",
+     "speed": 1000,
+     "role": "management"
+    },
+    {
+     "name": "LOM Port {n}",
+     "count": 2,
+     "speed": 1000
+    }
+   ],
+   "options": {
+    "pools": [
+     "xeon6-6300",
+     "xeon-e-2400",
+     "pentium-g7400",
+     "ddr5-5600-udimm",
+     "ddr5-4800-udimm",
+     "drives-2.5in",
+     "drives-3.5in",
+     "drives-m2"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 540-8i PCIe Gen4 12Gb Adapter",
+      "detail": "SAS/SATA RAID, PCIe 4.0; slots 2-4",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 545-8i PCIe Gen4 12Gb Adapter",
+      "detail": "SAS/SATA RAID, PCIe 4.0; slots 2-4",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 940-8i 4GB Flash PCIe Gen4 12Gb Adapter",
+      "detail": "SAS/SATA RAID, 4 GB flash; slots 2-4",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem 440-8e SAS/SATA PCIe Gen4 12Gb HBA",
+      "detail": "external HBA",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "ThinkSystem M.2 SATA/x4 NVMe 2-Bay Adapter",
+      "detail": "2x M.2, VROC RAID; slot 4 only, not with ODD",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "ThinkSystem M.2 RAID B540i-2i SATA/NVMe Adapter",
+      "detail": "2x M.2 hardware RAID; slot 4 only, not with ODD",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "ThinkSystem Broadcom 5719 1GbE RJ45 4-Port PCIe Ethernet Adapter",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "ThinkSystem I350-T4 PCIe 1Gb 4-Port RJ45 Ethernet Adapter",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "ThinkSystem Broadcom 57416 10GBASE-T 2-Port PCIe Ethernet Adapter",
+      "detail": "2x 10G; slots 1, 4",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "ThinkSystem Intel X710-T4L 10GBase-T 4-Port PCIe Ethernet Adapter",
+      "detail": "4x 10G; slots 2-4",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "ThinkSystem Broadcom 57414 10/25GbE SFP28 2-port PCIe Ethernet Adapter",
+      "detail": "2x 25G; slots 1, 4",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "ThinkSystem Intel E810-DA2 10/25GbE SFP28 2-Port PCIe Ethernet Adapter",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA RTX A400 4GB PCIe Gen4 Active GPU",
+      "detail": "slot 2 only, max 1; slot 3 empty",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA RTX A1000 8GB PCIe Gen4 Active GPU",
+      "detail": "slot 2 only, max 1; slot 3 empty",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA T1000 8GB PCIe Active GPU",
+      "detail": "slot 2 only, max 1; slot 3 empty",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA T400 4GB PCIe Active GPU",
+      "detail": "slot 2 only, max 1; slot 3 empty",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "psu",
+      "model": "ATX-300W Power Supply",
+      "detail": "fixed, 80 PLUS Gold, single only"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 500W Platinum ATX Power Supply",
+      "detail": "fixed, 80 PLUS Platinum, single only"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 800W 230V/115V Platinum CRPS Hot-Swap Power Supply v1.4",
+      "detail": "hot-swap, redundant pair"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 800W 230V/115V Titanium CRPS Hot-Swap Power Supply v1.4",
+      "detail": "hot-swap, redundant pair"
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "ThinkSystem ST250 V3 (4x 3.5in HS)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 4x 3.5in hot-swap SAS/SATA, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 4
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem ST250 V3 (8x 3.5in HS)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 8x 3.5in hot-swap SAS/SATA, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem ST250 V3 (8x 2.5in HS)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 8x 2.5in hot-swap SAS/SATA, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem ST250 V3 (16x 2.5in HS)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 16x 2.5in hot-swap SAS/SATA, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 16
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem ST250 V3 (4x 3.5in + 8x 2.5in HS)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 4x 3.5in + 8x 2.5in hot-swap SAS/SATA, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 4
+       },
+       {
+        "form": "2.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem ST250 V3 (4x 3.5in SS)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 4x 3.5in simple-swap SATA, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 4
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem ST250 V3 (8x 3.5in SS)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 8x 3.5in simple-swap SATA, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem ST250 V3 (6x 3.5in SS + 2x NVMe)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 6x 3.5in simple-swap SATA + 2x 3.5in simple-swap NVMe, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
   }
  ]
 }
