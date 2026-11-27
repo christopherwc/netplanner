@@ -597,22 +597,53 @@ def test_st250_simple_swap_bays_take_simple_swap_drives_only():
     hs = find_template("Lenovo/ThinkSystem ST250 V3 (8x 3.5in HS)")
     mixed = find_template("Lenovo/ThinkSystem ST250 V3 (6x 3.5in SS + 2x NVMe)")
     assert dict(mixed.hardware.bays) == {"3.5in SS": 6, "3.5in SS NVMe": 2, "M.2": 2}
-    fits_hs = {p.model for p in hs.options.parts if fits_chassis(hs.hardware, p)}
-    fits_ss = {p.model for p in mixed.options.parts if fits_chassis(mixed.hardware, p)}
-    drives = {p.model: p for p in hs.options.parts if p.kind == "drive"}
-    for model in fits_ss & drives.keys():
-        assert drives[model].form in ("3.5in SS", "3.5in SS NVMe", "M.2"), model
-    assert not any(drives[m].form.startswith("3.5in SS") for m in fits_hs & drives.keys())
-    assert any(drives[m].form == "3.5in SS NVMe" for m in fits_ss & drives.keys())
+    def drives_for(t, prefix):
+        return {p.model for p in t.options.parts if p.kind == "drive"
+                and fits_chassis(t.hardware, p) and p.form.startswith(prefix)}
+
+    # LP1803 Tables 33 and 34 list exactly one simple-swap SATA SSD and one
+    # simple-swap NVMe SSD; the simple-swap bays take those and nothing else.
+    assert drives_for(mixed, "3.5in") == {"4XB7A17111", "4XB7B01875"}
+    assert drives_for(hs, "3.5in SS") == set()
+    assert "4XB7A17111" not in drives_for(hs, "3.5in") and drives_for(hs, "3.5in")
+
+
+def test_a_drive_that_fits_no_bay_is_flagged():
+    """A drive whose form no bay has isn't counted, so it is called out: a
+    plan saved before the ST250 V3's simple-swap bays got their own form
+    holds such drives."""
+    ss = find_template("Lenovo/ThinkSystem ST250 V3 (4x 3.5in SS)")
+    old = Component(kind="drive", model="SATA SSD", quantity=4, capacity_gb=960, form="3.5in")
+    warnings = compatibility_warnings(ss.hardware, ss.options, [old])
+    assert "SATA SSD is a 3.5in drive; this chassis has no 3.5in bay" in warnings
+    fits = Component(kind="drive", model="4XB7A17111", quantity=1, form="3.5in SS")
+    assert not compatibility_warnings(ss.hardware, ss.options, [fits])
 
 
 def test_a_vendor_drive_reads_by_type_on_the_card():
-    """A drive modelled by part number shows its interface and medium on
-    the card, from its description; a generic one keeps its model."""
+    """A drive modelled by part number shows its interface, medium and
+    endurance (or an HDD's speed) on the card, from its description; a
+    generic catalog drive keeps its model."""
     vendor = Component(kind="drive", model="4XB7B07612", quantity=6, capacity_gb=800,
                        detail="2.5in VA Mixed Use SAS 24Gb HS SSD")
-    generic = Component(kind="drive", model="Boot SSD", quantity=1)
-    assert hardware_summary([vendor, generic]) == "6x 800 GB SAS SSD · 1x Boot SSD"
+    hdd = Component(kind="drive", model="7XB7A00027", quantity=2, capacity_gb=1200,
+                    detail="2.5in 10K SAS 12Gb Hot Swap 512n HDD")
+    generic = Component(kind="drive", model="NVMe SSD", quantity=1, capacity_gb=960,
+                        detail="2.5in NVMe SSD")
+    assert hardware_summary([vendor, hdd, generic]) == (
+        "6x 800 GB SAS SSD MU · 2x 1.2 TB SAS HDD 10K · 1x 960 GB NVMe SSD")
+    # Same size and type, told apart by SED.
+    sed = Component(kind="drive", model="4XB7B09973", capacity_gb=960,
+                    detail="2.5in VA Mixed Use SATA 6Gb HS SSD SED")
+    plain = Component(kind="drive", model="4XB7A93092", capacity_gb=960,
+                      detail="2.5in PM897a Mixed Use SATA 6Gb HS SSD")
+    assert hardware_summary([sed, plain]) == "1x 960 GB SATA SSD MU SED · 1x 960 GB SATA SSD MU"
+    # A part number whose description names no interface keeps the number.
+    bare = Component(kind="drive", model="P12345-B21", capacity_gb=480, detail="Boot device")
+    assert hardware_summary([bare]) == "1x 480 GB P12345-B21"
+    # An interface with no medium after it isn't a drive type either.
+    cabled = Component(kind="drive", model="P12345-B21", capacity_gb=480, detail="SAS backplane")
+    assert hardware_summary([cabled]) == "1x 480 GB P12345-B21"
 
 
 def test_drives_are_listed_by_size():

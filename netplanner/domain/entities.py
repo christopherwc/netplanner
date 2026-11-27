@@ -580,23 +580,50 @@ def hardware_summary(components: list[Component]) -> str:
         parts.append(f"{_size(ram, binary=True)} RAM")
     for c in components:
         if c.kind == "drive":
-            kind = drive_type(c.detail) or c.model
-            parts.append(f"{c.quantity}x {sized_model(c.kind, kind, c.capacity_gb)}")
+            # A part number says nothing on a card; a model like "NVMe SSD"
+            # or "Boot SSD" already does, so it is kept.
+            named = drive_type(c.detail) if _is_part_number(c.model) else ""
+            parts.append(f"{c.quantity}x {sized_model(c.kind, named or c.model, c.capacity_gb)}")
     return " · ".join(parts)
 
 
-_DRIVE_TYPE = re.compile(r"\b(NVMe|SAS|SATA)\b.*?\b(SSD|HDD)\b")
+def _is_part_number(model: str) -> bool:
+    """"4XB7B07612" or "P63930-B21", not "NVMe SSD": one word with a digit."""
+    return bool(model) and not any(ch.isspace() for ch in model) and any(
+        ch.isdigit() for ch in model)
+
+
+_ENDURANCE = (("Very Read Optimized", "VRO"), ("Read Optimized", "RO"),
+              ("Read Intensive", "RI"), ("Mixed Use", "MU"), ("Write Intensive", "WI"))
+_RPM = re.compile(r"\d+(\.\d+)?K")
 
 
 def drive_type(detail: str) -> str:
-    """A drive's interface and medium from its description, "SAS SSD".
+    """A drive's kind from its description: "SAS SSD MU", "SATA HDD 7.2K".
 
-    Vendor drives are modelled by part number ("4XB7B07612"), which says
-    nothing on a card; the description does ("2.5in VA Mixed Use SAS 24Gb
-    HS SSD"). Empty when the description doesn't say.
+    Vendor drives are modelled by part number, which says nothing on a
+    card, while the description does ("2.5in VA Mixed Use SAS 24Gb HS
+    SSD"). Interface and medium, then an HDD's speed or an SSD's endurance
+    class and SED, so different drives of one size don't look the same.
+    Empty when the description names no interface and medium. One pass
+    over the words, so any description is cheap.
     """
-    match = _DRIVE_TYPE.search(detail)
-    return f"{match.group(1)} {match.group(2)}" if match else ""
+    words = detail.split()
+    interface = next((w for w in words if w in ("NVMe", "SAS", "SATA")), "")
+    if not interface:
+        return ""
+    after = words[words.index(interface) + 1:]
+    medium = next((w for w in after if w in ("SSD", "HDD")), "")
+    if not medium:
+        return ""
+    extra = []
+    if medium == "HDD":
+        extra += [w for w in words if _RPM.fullmatch(w)][:1]
+    else:
+        extra += [short for phrase, short in _ENDURANCE if phrase in detail][:1]
+        if "SED" in words or "Self-encrypting" in words:
+            extra.append("SED")
+    return " ".join([interface, medium, *extra])
 
 
 @dataclass
