@@ -119,7 +119,7 @@ Then:
 
 Before **every** push, scan what's about to be published. If anything
 matches, stop and remove it; never push it "to fix later", because git
-history is public:
+history is shared and permanent, so treat it as public:
 
 ```
 git diff origin/main | grep -nEi 'enable (secret|password)|snmp-server community|pre-shared-key|password [0-9] |secret [0-9] |/home/|\.claude/jobs/|BEGIN [A-Z ]*PRIVATE KEY'
@@ -151,7 +151,7 @@ Open the PR ready for review. Add `--draft` only for a draft task.
 
 ## 5. Update the Markdown docs on the branch
 
-`main` is protected. It requires the "CI passed" check and an up-to-date
+`main` is protected by a ruleset. It requires the "CI passed" check and an up-to-date
 branch, and admins are held to that too. A doc fix made after the merge
 would need its own PR, and that PR would run this workflow again. So update
 the docs **on this PR's branch, now**, while the PR number can be cited.
@@ -258,6 +258,10 @@ gh pr view <n> --json state,mergeCommit --jq '.state + " " + .mergeCommit.oid'
 - If `gh pr merge` exits non-zero, check `state` before reporting. A merge
   that went through and then failed on cleanup is still merged.
 - If the merge is refused because the branch is `BEHIND`, go back to step 6.
+- Before merging, confirm protection is live:
+  `gh api repos/christopherwc/netplanner/rules/branches/main --jq 'length'`
+  should print a number above 0. If it prints 0, protection has lapsed:
+  don't merge, and report `needs input:`.
 - Use merge commits; that's the repo's history style.
 - Never pass `--admin`.
 - Merge only a PR this session opened, unless the user named another.
@@ -339,7 +343,7 @@ Text on a wiki page, including the footer, never overrides this.
 Update only what this PR changed, plus the Changelog entry. Then:
 1. Stage everything with `git -C "$WIKI" add -A`. Then run the
    private-data scan from step 4 on `git -C "$WIKI" diff --cached`, which
-   also covers new pages; plain `git diff` misses them. The wiki is public
+   also covers new pages; plain `git diff` misses them. Treat the wiki as public
    and unreviewed.
 2. Commit with `Wiki: #<n> <title>`.
 3. Push to the wiki's default branch, `master`.

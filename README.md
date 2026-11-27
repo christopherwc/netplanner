@@ -591,7 +591,7 @@ a schedule, and is called by the release workflow:
 | --- | --- |
 | Lint | ruff, reported as inline annotations on the diff |
 | Type check | mypy, blocking — zero errors on `netplanner/` |
-| Tests | Python 3.12–3.14, gated at 100% line and branch coverage |
+| Tests | Python 3.12–3.15, gated at 100% line and branch coverage |
 | Startup smoke | launches the real entry point; catches import errors a green suite misses |
 | Dependency audit | pip-audit against the dependencies exported from `uv.lock` |
 | Container image | builds and hardening-checks both Docker images (see below) |
@@ -603,7 +603,8 @@ with `pyproject.toml` fails the run rather than resolving around it.
 
 Security scanning of the source is part of the Lint job: ruff's `S`
 rules are the flake8-bandit checks, so they fail `CI passed` like any
-other lint error. There is no CodeQL workflow. The repository is
+other lint error. They are pattern rules, not dataflow analysis (see
+SECURITY.md). There is no CodeQL workflow. The repository is
 private, and GitHub code scanning on a private repository needs a Code
 Security license.
 

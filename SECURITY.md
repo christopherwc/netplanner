@@ -97,8 +97,8 @@ job.
 
 These are pattern rules, not dataflow analysis. They won't follow a
 path or field from an opened `.netplan` file or an imported config to
-the filesystem operation it reaches. Path handling in the importers is
-covered by their tests and by review, not by a scanner.
+the filesystem operation it reaches. No scanner covers path handling in
+the importers; it relies on code review.
 
 CodeQL isn't used: the repository is private, and GitHub's code scanning
 for private repositories needs a Code Security license.
