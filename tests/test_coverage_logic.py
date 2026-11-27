@@ -7,6 +7,7 @@ layers to full line coverage.
 
 from __future__ import annotations
 
+import math
 from unittest.mock import MagicMock
 
 import pytest
@@ -238,15 +239,37 @@ def test_auto_layout_leaves_no_two_cards_overlapping(controller, algorithm):
             assert apart_x or apart_y
 
 
-def test_layout_spread_skips_coincident_pairs_and_is_capped():
-    from netplanner.domain.layout import CANVAS_SCALE, MAX_LAYOUT_SCALE, _spread
+def test_grid_snapping_separates_coincident_and_crowded_devices():
+    """Each device takes its own cell, so nothing overlaps however many
+    there are or however close the algorithm put them, and the plan stays
+    compact: a uniform scale set by the closest pair spread a 400-device
+    plan across tens of thousands of units and still overlapped."""
+    from netplanner.domain.layout import CARD_GAP, _snap_to_grid
 
-    big = (200.0, 300.0)
-    # Two devices at one point can't be separated by scaling: left alone.
-    assert _spread({"a": (0.0, 0.0), "b": (0.0, 0.0)}, {"a": big, "b": big}) == CANVAS_SCALE
-    # Nearly coincident: the spread stops at the cap.
-    near = {"a": (0.0, 0.0), "b": (1e-9, 1e-9)}
-    assert _spread(near, {"a": big, "b": big}) == MAX_LAYOUT_SCALE
+    card = (190.0, 278.0)
+    same = _snap_to_grid({"a": (0.0, 0.0), "b": (0.0, 0.0)}, {"a": card, "b": card})
+    assert same["a"] != same["b"]
+
+    n = 400
+    pos = {f"d{i}": (math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n))
+           for i in range(n)}
+    placed = _snap_to_grid(pos, dict.fromkeys(pos, card))
+    cells = {(round(x / (card[0] + CARD_GAP)), round(y / (card[1] + CARD_GAP)))
+             for x, y in placed.values()}
+    assert len(cells) == n  # one device per cell: no two cards can touch
+    xs = [x for x, _ in placed.values()]
+    assert max(xs) - min(xs) < 50 * (card[0] + CARD_GAP)  # about 2*sqrt(n) cells
+    # The layout keeps its shape: a device on the right stays on the right.
+    assert placed["d0"][0] > 0 > placed[f"d{n // 2}"][0]
+
+
+def test_nearest_free_cell_prefers_the_closest():
+    from netplanner.domain.layout import _nearest_free
+
+    assert _nearest_free(0.0, 0.0, set()) == (0, 0)
+    # (0, 0) taken: of its neighbours, the one the point leans towards.
+    assert _nearest_free(0.3, 0.0, {(0, 0)}) == (1, 0)
+    assert _nearest_free(0.0, -0.4, {(0, 0)}) == (0, -1)
 
 
 # --------------------------------------------------------------- geometry

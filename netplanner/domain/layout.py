@@ -19,11 +19,8 @@ from .model import NetworkPlan
 
 logger = logging.getLogger(__name__)
 
-CANVAS_SCALE = 400.0  # spread normalized coords across the canvas
+CANVAS_SCALE = 400.0  # without card sizes: spread normalized coords this far
 CARD_GAP = 40.0  # the least space left between two cards, in scene units
-# The most a layout is spread: enough for hundreds of cards, and it keeps
-# one nearly coincident pair from flinging the plan across the canvas.
-MAX_LAYOUT_SCALE = 20_000.0
 
 #: Algorithms accepted by auto_layout, for callers building menus.
 ALGORITHMS = ("spring", "circular", "kamada_kawai")
@@ -37,11 +34,12 @@ def auto_layout(
     """Assign x/y positions to every device in-place.
 
     The algorithms place devices in roughly [-1, 1]. Given `sizes` (each
-    device's card width and height, by id), that is spread just far
-    enough that no two cards overlap, with CARD_GAP between them; a fixed
-    CANVAS_SCALE squeezed every plan into about 800 units whatever its
-    size, piling the cards on top of each other. Without sizes it keeps
-    to CANVAS_SCALE. Positions are card centres.
+    device's card width and height, by id), each device is snapped to a
+    grid cell as big as the largest card plus CARD_GAP, the free cell
+    nearest where the algorithm put it (see _snap_to_grid), so no two
+    cards overlap at any plan size and the layout keeps its shape.
+    Without sizes, positions are scaled by CANVAS_SCALE, which squeezes
+    every plan into about 800 units. Positions are card centres.
 
     Falls back to a pure-Python circle layout if the chosen networkx
     algorithm's numeric dependencies (numpy/scipy) are missing, so this
@@ -74,35 +72,63 @@ def auto_layout(
         )
         pos = _fallback_circle_layout(plan)
 
-    scale = _spread(pos, sizes) if sizes else CANVAS_SCALE
-    for node_id, (x, y) in pos.items():
+    placed = (
+        _snap_to_grid(pos, sizes) if sizes
+        else {n: (float(x) * CANVAS_SCALE, float(y) * CANVAS_SCALE) for n, (x, y) in pos.items()}
+    )
+    for node_id, (x, y) in placed.items():
         device = plan.graph.nodes[node_id]["device"]
-        device.x = float(x) * scale
-        device.y = float(y) * scale
+        device.x, device.y = x, y
 
 
-def _spread(pos: dict, sizes: dict[str, tuple[float, float]]) -> float:
-    """The least scale at which no two cards overlap.
+def _snap_to_grid(
+    pos: dict, sizes: dict[str, tuple[float, float]]
+) -> dict[str, tuple[float, float]]:
+    """Card centres on a grid, each device in the free cell nearest its spot.
 
-    Two cards are clear of each other once they are apart on either
-    axis by half their summed sizes plus CARD_GAP, so each pair needs the
-    smaller of the scales that separate it horizontally or vertically;
-    the layout needs the largest of those. Pairs at the same point can't
-    be separated by scaling and are left alone.
+    A cell is as wide and tall as the largest card plus CARD_GAP, so cards
+    in different cells can't touch. The [-1, 1] layout is mapped onto a
+    grid about 2*sqrt(n) cells across, room enough that most devices get
+    the cell they want. Devices are placed from the centre out, so the
+    hubs a force layout puts in the middle keep their place, and a device
+    whose cell is taken (or that shares a spot with another) takes the
+    nearest free one. Deterministic: ties go by distance, then by id.
     """
-    scale = CANVAS_SCALE
-    items = [(float(x), float(y), *sizes.get(node, (0.0, 0.0))) for node, (x, y) in pos.items()]
-    for i, (xi, yi, wi, hi) in enumerate(items):
-        for xj, yj, wj, hj in items[i + 1:]:
-            dx, dy = abs(xi - xj), abs(yi - yj)
-            options = [
-                ((wi + wj) / 2 + CARD_GAP) / dx if dx else math.inf,
-                ((hi + hj) / 2 + CARD_GAP) / dy if dy else math.inf,
-            ]
-            need = min(options)
-            if need != math.inf:
-                scale = max(scale, need)
-    return min(scale, MAX_LAYOUT_SCALE)
+    cell_w = max((w for w, _ in sizes.values()), default=0.0) + CARD_GAP
+    cell_h = max((h for _, h in sizes.values()), default=0.0) + CARD_GAP
+    reach = max(1, math.ceil(math.sqrt(len(pos))))
+    taken: set[tuple[int, int]] = set()
+    placed: dict[str, tuple[float, float]] = {}
+    order = sorted(pos, key=lambda n: (math.hypot(*map(float, pos[n])), str(n)))
+    for node in order:
+        fx, fy = float(pos[node][0]) * reach, float(pos[node][1]) * reach
+        cell = _nearest_free(fx, fy, taken)
+        taken.add(cell)
+        placed[node] = (cell[0] * cell_w, cell[1] * cell_h)
+    return placed
+
+
+def _nearest_free(fx: float, fy: float, taken: set[tuple[int, int]]) -> tuple[int, int]:
+    """The free cell nearest the point (fx, fy), searching ring by ring.
+
+    Rings are squares of cells around the cell holding the point. The
+    point is within half a cell of that cell's centre, so every cell in
+    ring r + 1 is at least r + 0.5 away: once the best cell found is no
+    further than that, no later ring can beat it.
+    """
+    cx, cy = round(fx), round(fy)
+    best: tuple[float, tuple[int, int]] | None = None
+    ring = 0
+    while best is None or best[0] > ring - 0.5:
+        for gx in range(cx - ring, cx + ring + 1):
+            for gy in range(cy - ring, cy + ring + 1):
+                if max(abs(gx - cx), abs(gy - cy)) != ring or (gx, gy) in taken:
+                    continue
+                score = (math.hypot(gx - fx, gy - fy), (gx, gy))
+                if best is None or score < best:
+                    best = score
+        ring += 1
+    return best[1]
 
 
 def _fallback_circle_layout(plan: NetworkPlan) -> dict[str, tuple[float, float]]:
