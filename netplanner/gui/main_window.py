@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
-from netplanner.errors import PersistenceError
+from netplanner.errors import PersistenceError, PlanExistsError
 
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
@@ -353,10 +353,12 @@ class MainWindow(QMainWindow):
             try:
                 self._open_project_path(path)
                 return
-            except PersistenceError:
-                if is_present(path):
-                    raise  # it is there but won't open: say why
-                # ...gone between the check and the import: drop it too.
+            except PersistenceError as exc:
+                # Gone between the check and reading it: drop it too. Any
+                # other failure (the file is there but won't open, or the
+                # plan couldn't be saved) is reported as it is.
+                if is_present(path) or not isinstance(exc.__cause__, OSError):
+                    raise
         load_recent_files(self._settings)  # prunes the missing entry
         required(self.statusBar(), "status bar").showMessage(
             f"{path} is no longer there; removed from Open Recent", 5000)
@@ -368,7 +370,25 @@ class MainWindow(QMainWindow):
         so both record the choice in the recent-projects list the same
         way.
         """
-        self.controller.import_project(path)
+        try:
+            self.controller.import_project(path)
+        except PlanExistsError as exists:
+            # Importing would replace a stored plan: never silently, as a
+            # file can carry any plan's id.
+            answer = PlainMessageBox.question(
+                self, "Plan already saved",
+                f"This file is a plan that is already saved, as '{exists.stored_name}'.\n\n"
+                "Yes: replace the saved plan with the file.\n"
+                "No: import the file as a separate copy.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+                | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Cancel,
+            )
+            if answer == QMessageBox.StandardButton.Cancel:
+                return
+            mode = "replace" if answer == QMessageBox.StandardButton.Yes else "copy"
+            # The plan the question was about, not the file read again.
+            self.controller.adopt_plan(exists.plan, mode)
         add_recent_file(path, self._settings)
         # Same refresh as _new_plan: the plan object was replaced, so
         # the canvas, panels and title are all describing something that

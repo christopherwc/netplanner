@@ -156,20 +156,35 @@ def load_project(path: Path) -> NetworkPlan:
 
 
 def _load_project_impl(path: Path) -> NetworkPlan:
-    size = path.stat().st_size
-    if size > MAX_PROJECT_BYTES:
+    # One open, then at most one byte past the limit read: a file that
+    # grows or is swapped after a separate size check can't get past it.
+    with path.open("rb") as handle:
+        raw = handle.read(MAX_PROJECT_BYTES + 1)
+    if len(raw) > MAX_PROJECT_BYTES:
         raise ValueError(
-            f"{path} is {size} bytes, over the {MAX_PROJECT_BYTES}-byte limit "
-            f"for a project file"
+            f"{path} is over the {MAX_PROJECT_BYTES}-byte limit for a project file"
         )
-    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc = json.loads(raw.decode("utf-8"))
     # Valid JSON that is not an object at all (a list, a bare string)
     # would otherwise fail later with an AttributeError from .get().
     if not isinstance(doc, dict):
         raise TypeError(f"{path} contains a JSON {type(doc).__name__}, not a plan object")
     if doc.get("format") != "netplan":
         raise ValueError(f"{path} is not a .netplan project file")
-    plan = NetworkPlan(name=doc["name"], plan_id=doc.get("id"))
+    plan_id, name = doc.get("id"), doc.get("name")
+    if not isinstance(name, str):
+        raise ValueError("the plan's name is missing or not text")
+    if plan_id is not None and (not isinstance(plan_id, str) or not plan_id.strip()):
+        raise ValueError("the plan's id is not a non-empty string")
+    for kind in ("devices", "links"):
+        # An entry without an id is given a fresh one; only given ids count.
+        ids = [item["id"] for item in doc.get(kind, [])
+               if isinstance(item, dict) and item.get("id") is not None]
+        if len(ids) != len(set(map(str, ids))):
+            # Two devices (or links) with one id would silently become
+            # one when the plan is built or saved.
+            raise ValueError(f"two {kind} share an id")
+    plan = NetworkPlan(name=name, plan_id=plan_id)
     for s in doc.get("subnets", []):
         plan.add_subnet(_subnet_from_dict(s))
     for v in doc.get("vlans", []):

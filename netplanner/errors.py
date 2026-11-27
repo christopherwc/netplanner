@@ -24,6 +24,26 @@ class PersistenceError(NetPlannerError):
     """Saving or loading a plan failed (SQLite or .netplan file)."""
 
 
+class IdConflictError(PersistenceError):
+    """A plan's devices or links reuse ids another stored plan owns.
+
+    Device and link rows are keyed by their own id, so saving would move
+    the other plan's rows into this one. The repository refuses instead.
+    """
+
+
+class PlanExistsError(PersistenceError):
+    """An imported plan's id is that of a plan already stored.
+
+    Importing would replace that plan; the caller asks first.
+    """
+
+    def __init__(self, plan, stored_name: str):
+        self.plan = plan  # the plan as read: adopt this one, not a re-read
+        self.stored_name = stored_name
+        super().__init__(f"A plan with this id is already saved, as '{stored_name}'")
+
+
 class ExportError(NetPlannerError):
     """Rendering a plan to PDF or PNG failed."""
 
