@@ -178,10 +178,10 @@ def test_a_row_with_no_name_cell_negotiates_nothing(tab):
 
 # --------------------------------------------------------- word wrap tails
 def test_a_blank_line_in_site_notes_adds_nothing(app, controller):
-    """wrap_site_notes splits on newlines and does not skip the empty
+    """wrap_site_notes splits at line breaks and does not skip the empty
     paragraph a blank line produces, so its word loop never runs and the
-    accumulator is still empty at the tail. The two other wrap helpers
-    guard against this before the loop; this one does not."""
+    accumulator is still empty at the tail, adding no line. (The text
+    box's wrapper guards against this before the loop instead.)"""
     from netplanner.export.renderer import wrap_site_notes
 
     site = controller.add_site("Rack 3", 0, 0)

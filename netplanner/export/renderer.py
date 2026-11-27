@@ -206,7 +206,11 @@ def build_scene(plan: NetworkPlan, vlan_filter: set[int] | None = None) -> Scene
     )
 
 
-def wrap_site_notes(site, max_lines: int = 4) -> list[str]:
+# How many lines of a site's notes are drawn, on the canvas and in exports.
+SITE_NOTES_MAX_LINES = 4
+
+
+def wrap_site_notes(site, max_lines: int = SITE_NOTES_MAX_LINES) -> list[str]:
     """Wrap a site's notes to its box width, at most `max_lines` lines.
 
     The one wrapper for site notes: the canvas and both exporters draw

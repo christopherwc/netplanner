@@ -56,7 +56,7 @@ from netplanner.export.geometry import (
     parallel_link_offsets,
 )
 from netplanner.export.labels import one_line, site_title
-from netplanner.export.renderer import wrap_site_notes
+from netplanner.export.renderer import SITE_NOTES_MAX_LINES, wrap_site_notes
 from netplanner.export.styles import DIAGRAM_BG, link_style_for
 from netplanner.gui.dialogs import (
     DevicePropertiesDialog,
@@ -563,7 +563,7 @@ class SiteItem(QGraphicsItem):
     MIN_W = 160.0
     MIN_H = 120.0
     NOTES_LINE_H = 12.0
-    NOTES_MAX_LINES = 4
+    NOTES_MAX_LINES = SITE_NOTES_MAX_LINES  # the exporters' cap, so both agree
 
     def __init__(self, site: Site, controller: AppController):
         super().__init__()

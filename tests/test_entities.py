@@ -2109,7 +2109,6 @@ def test_text_breaks_at_every_kind_of_line_break():
     assert box.display_lines == ["first", "second", "third"]
 
 
-
 def test_site_notes_show_the_same_lines_on_the_canvas_and_in_exports():
     """#132, site notes: a lone "\\r" or U+2028 breaks a note like "\\n",
     and the canvas and the exports wrap it with one function, so a run of
