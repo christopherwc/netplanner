@@ -83,3 +83,27 @@ def check_color(what: str, data: dict, name: str = "color") -> None:
         isinstance(data[name], str) and _HEX_COLOR.fullmatch(data[name])
     ):
         raise ValueError(f"{what} field {name!r} is not a #rrggbb color: {data[name]!r}")
+
+
+def check_number_list(
+    what: str, data: dict, name: str, low: float, high: float, *, integer: bool = False
+) -> None:
+    """The field, if present, is a list of numbers from `low` to `high`."""
+    if name not in data:
+        return
+    values = data[name]
+    if not isinstance(values, list):
+        raise ValueError(f"{what} field {name!r} is not a list: {values!r}")
+    for value in values:
+        check_number(what, {name: value}, name, low, high, integer=integer)
+
+
+def check_number_map(what: str, data: dict, name: str, low: float, high: float) -> None:
+    """The field, if present, maps text keys to numbers from `low` to `high`."""
+    if name not in data:
+        return
+    mapping = data[name]
+    if not isinstance(mapping, dict) or not all(isinstance(k, str) for k in mapping):
+        raise ValueError(f"{what} field {name!r} is not a map of names to numbers: {mapping!r}")
+    for value in mapping.values():
+        check_number(what, {name: value}, name, low, high)

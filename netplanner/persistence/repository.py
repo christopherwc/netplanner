@@ -36,6 +36,8 @@ from .checks import (
     check_bool,
     check_color,
     check_number,
+    check_number_list,
+    check_number_map,
     check_position,
     check_text,
     require_object,
@@ -166,9 +168,9 @@ class PlanRepository:
             # Rows written before the meta column existed store NULL.
             meta = row.meta or {}
             for meta_subnet in meta.get("subnets", []):
-                plan.add_subnet(Subnet(**meta_subnet))
+                plan.add_subnet(_subnet_from_dict(meta_subnet))
             for meta_vlan in meta.get("vlans", []):
-                plan.add_vlan(Vlan(**meta_vlan))
+                plan.add_vlan(_vlan_from_dict(meta_vlan))
             for meta_site in meta.get("sites", []):
                 plan.add_site(_site_from_dict(meta_site))
             # Plans saved before annotations existed simply have none.
@@ -249,9 +251,8 @@ def _device_from_dict(data: dict) -> Device:
     recovered from the older shapes it was stored in.
     """
     data = require_object("device", data)
-    # The device's own fields. Its parts are checked by
-    # _component_from_dict; its ports and configs are rebuilt by their
-    # own builders, which don't check field types yet.
+    # The device's own fields; its ports, configs and parts are checked
+    # by their own builders below.
     check_text("device", data, "name", "notes", "device_model", "manufacturer",
                "enclosure_bay", "id", optional=("site_id", "loopback_ip", "enclosure_id"))
     check_position("device", data, "x", "y")
@@ -340,10 +341,33 @@ def _underlay_from_dict(data: object) -> Underlay:
 
 
 def _config_from_dict(data: dict) -> ConfigFile:
-    """Rebuild a ConfigFile, defaulting unknown/absent formats to plain text."""
-    data = dict(data)
+    """Rebuild a ConfigFile, defaulting unknown/absent formats to plain text.
+
+    source_path may be null: exported project files strip it.
+    """
+    data = require_object("config", data)
+    check_text("config", data, "filename", "content", "id", optional=("source_path",))
     data["config_format"] = ConfigFormat(data.get("config_format", "text"))
     return ConfigFile(**data)
+
+
+def _vlan_from_dict(data: object) -> Vlan:
+    """Rebuild a VLAN from the plan's catalog, refusing wrong-typed fields."""
+    data = require_object("VLAN", data)
+    check_number("VLAN", data, "vlan_id", 1, 4094, integer=True)  # 802.1Q IDs
+    check_text("VLAN", data, "name", "id")
+    return Vlan(**data)
+
+
+def _subnet_from_dict(data: object) -> Subnet:
+    """Rebuild a subnet, refusing wrong-typed fields.
+
+    The CIDR is only checked to be text: validation already reports a
+    malformed one by name rather than failing on it.
+    """
+    data = require_object("subnet", data)
+    check_text("subnet", data, "cidr", "name", "id", optional=("vlan_id",))
+    return Subnet(**data)
 
 
 # Ports used to carry a media class, and to take their rate from it
@@ -361,8 +385,17 @@ _LEGACY_TYPE_SPEEDS_MBPS: dict[str, int | None] = {
 
 
 def _interface_from_dict(data: dict) -> Interface:
-    """Rebuild an Interface, tolerating pre-MAC, pre-type, and pre-VLAN payloads."""
-    data = dict(data)
+    """Rebuild an Interface, tolerating pre-MAC, pre-type, and pre-VLAN payloads.
+
+    Fields of the wrong type or out of range are refused, as for the
+    other plan objects (see persistence/checks.py).
+    """
+    data = require_object("port", data)
+    check_text("port", data, "name", "id",
+               optional=("ip_address", "subnet_id", "cage", "mac_address"))
+    check_bool("port", data, "terminal")
+    check_number("port", data, "access_vlan", 1, 4094, integer=True)  # 802.1Q IDs
+    check_number_list("port", data, "trunk_vlans", 1, 4094, integer=True)
     # Plans written before the rate became a field of its own carried it
     # as "speed_mbps_override": a figure only for ports the media class
     # did not cover, with everything else falling back to that class.
@@ -377,6 +410,7 @@ def _interface_from_dict(data: dict) -> Interface:
             if legacy_speed is not None
             else _LEGACY_TYPE_SPEEDS_MBPS.get(legacy_type, DEFAULT_MAX_SPEED_MBPS)
         )
+    check_number("port", data, "max_speed_mbps", 0, _MAX_SPEED_MBPS, optional=True)
     # Older plans predate VLAN support; default to plain access-mode VLAN 1.
     data["vlan_mode"] = VlanMode(data.get("vlan_mode", "access"))
     data.setdefault("access_vlan", 1)
@@ -384,12 +418,30 @@ def _interface_from_dict(data: dict) -> Interface:
     # The fitted module comes back as a plain dict from JSON; plans saved
     # before modules existed have none.
     if data.get("transceiver") is not None:
-        data["transceiver"] = Transceiver(**data["transceiver"])
+        data["transceiver"] = _transceiver_from_dict(data["transceiver"])
     # Older plans predate MACs; omitting the key lets the dataclass
     # default generate a fresh one.
     if not data.get("mac_address"):
         data.pop("mac_address", None)
     return Interface(**data)
+
+
+# Far past any port or circuit (the fastest Ethernet is 1.6 Tb/s), and
+# small enough that sums over a plan stay ordinary floats.
+_MAX_SPEED_MBPS = 100_000_000
+# The Link dialog offers up to 200 km; this leaves room for older plans.
+_MAX_LENGTH_M = 1_000_000
+
+
+def _transceiver_from_dict(data: object) -> Transceiver:
+    """Rebuild the module fitted in a port, refusing fields of the wrong type."""
+    data = require_object("module", data)
+    check_text("module", data, "model", "standard", "form", "media",
+               "manufacturer", "connector")
+    check_number("module", data, "rate_mbps", 0, _MAX_SPEED_MBPS, integer=True)
+    check_number("module", data, "wavelength_nm", 0, 100_000, integer=True, optional=True)
+    check_number_map("module", data, "reach_m", 0, _MAX_LENGTH_M)
+    return Transceiver(**data)
 
 
 def _link_to_dict(link: Link) -> dict:
@@ -399,8 +451,16 @@ def _link_to_dict(link: Link) -> dict:
 
 
 def _link_from_dict(data: dict) -> Link:
-    """Rebuild a Link, tolerating payloads written before auto speeds."""
-    data = dict(data)
+    """Rebuild a Link, tolerating payloads written before auto speeds.
+
+    Fields of the wrong type or out of range are refused.
+    """
+    data = require_object("link", data)
+    check_text("link", data, "a_device_id", "b_device_id", "label", "id",
+               optional=("a_interface_id", "b_interface_id", "cable"))
+    check_number("link", data, "bandwidth_mbps", 0, _MAX_SPEED_MBPS, optional=True)
+    check_number("link", data, "length_m", 0, _MAX_LENGTH_M, optional=True)
+    check_bool("link", data, "bandwidth_auto")
     data["link_type"] = LinkType(data["link_type"])
     # Plans saved before speed auto-tracking existed: treat an already
     # recorded bandwidth as deliberate rather than silently starting to
