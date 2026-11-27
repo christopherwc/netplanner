@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -562,8 +563,11 @@ def test_drives_are_listed_by_size():
         if t.options is None:
             continue
         drives = [p for p in t.options.parts if p.kind == "drive"]
-        distinct = {(p.model, p.detail, p.capacity_gb) for p in drives}
+        distinct = {(p.model, p.detail, p.capacity_gb, p.form) for p in drives}
         assert len({p.label for p in drives}) == len(distinct), t.model
+        # The label adds the size, so a model naming it would say it twice.
+        for p in drives:
+            assert not re.search(r"\d+(\.\d+)? ?[GT]B\b", p.model), p.model
 
 
 def test_the_hardware_table_shows_drive_sizes(app):
