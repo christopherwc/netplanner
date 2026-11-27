@@ -389,7 +389,9 @@ The [User Guide](userguide.md) walks through every feature with screenshots.
 - **Auto-layout** — spring, circular, or Kamada-Kawai via networkx
   (backed by numpy/scipy, which are project dependencies; if they're
   ever missing the layout degrades to a simple circle instead of
-  crashing).
+  crashing). Devices snap to a grid so no two cards overlap, each site
+  keeps its devices and moves with them, and blade nodes stay with
+  their enclosure.
 - **Zoom** — *View → Zoom In / Zoom Out / Reset Zoom* (`Ctrl+=`,
   `Ctrl+-`, `Ctrl+0`), clamped to 25%–400% so the diagram can't be
   scaled into an unreadable extreme. Each step resets the view's

@@ -264,9 +264,9 @@ Status renders the same way on screen, in PDF and in PNG.
 
 ### Undo and redo
 
-Almost every change can be undone: placing, moving, renaming, cabling,
-property edits, deletions, sites, text boxes and underlays. The one
-exception is **Plan → Auto layout**. Use **Edit → Undo**
+Every change can be undone: placing, moving, renaming, cabling,
+property edits, deletions, sites, text boxes, underlays and
+**Plan → Auto layout**. Use **Edit → Undo**
 (`Ctrl+Z`) and **Edit → Redo** (`Ctrl+Shift+Z`). An *Edit properties…*
 session counts as a single step, however many fields you changed.
 
@@ -643,14 +643,21 @@ Zoom is limited to 25%–400%. Use the scroll bars to pan.
 (spring) layout. It's useful for untangling an imported or hand-sketched
 plan. Devices are placed on a grid sized to the largest card, each as
 near as possible to where the layout wants it, so no two cards overlap.
-Sites and text boxes stay where they are, so a device can end up outside
-the site it was in; move it back, or resize the site.
 
-![The sample plan after Auto layout: no two cards overlap](docs/images/auto-layout.png)
+- **Sites keep their devices.** Each site's devices are laid out inside
+  it, and the site moves with them as one block. A site too small for its
+  devices grows to fit; a site never shrinks. A site inside another (a
+  rack in a hall) stays inside it, and an empty site keeps its place
+  relative to the rest of the plan.
+- **Blade nodes stay with their enclosure**, re-seated in their bays
+  under it, and go into whatever site the enclosure is in.
+- **Text boxes and underlays don't move.** Sites do, so sites drawn over
+  a floor plan won't line up with its rooms afterwards.
 
-> **Caution:** auto layout is **not** on the undo stack, so **Ctrl+Z**
-> won't restore your arrangement. **Save** (or **Export project…**) first
-> if you might want the old positions back.
+![The sample plan after Auto layout: each site keeps its devices](docs/images/auto-layout.png)
+
+Auto layout is one step on the undo stack: **Ctrl+Z** puts every device
+and every site back where it was, sizes included.
 
 ### Themes
 
