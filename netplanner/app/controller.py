@@ -57,7 +57,7 @@ from netplanner.domain.entities import (
     negotiated_speed_mbps,
 )
 from netplanner.domain.interfaces import default_interfaces
-from netplanner.domain.layout import auto_layout
+from netplanner.domain.layout import auto_layout, seat_offset
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ConfigImportError
 from netplanner.export.nodecard import NODE_W, build_card
@@ -134,14 +134,9 @@ class AppController:
         host = find_template(f"{enclosure.manufacturer}/{enclosure.device_model}")
         bays = list(host.node_bays) if host else []
         index = bays.index(bay) if bay in bays else len(self.plan.nodes_in(enclosure_id))
-        per_row = 4
-        x = enclosure.x + (index % per_row - (per_row - 1) / 2) * (NODE_W + 20)
-        y = enclosure.y + build_card(enclosure).height / 2 + 160 + (index // per_row) * 260
         device = Device(
             name=self.next_device_name(template.device_type),
             device_type=template.device_type,
-            x=x,
-            y=y,
             manufacturer=template.manufacturer,
             device_model=template.model,
             notes=template.summary,
@@ -149,6 +144,10 @@ class AppController:
             enclosure_id=enclosure_id,
             enclosure_bay=bay,
         )
+        dx, dy = seat_offset(
+            index, build_card(enclosure).height, NODE_W, build_card(device).height
+        )
+        device.x, device.y = enclosure.x + dx, enclosure.y + dy
         logger.info("Seating '%s' (%s) in %s of '%s'",
                     device.name, template.key, bay, enclosure.name)
         self.commands.push(AddDeviceCommand(self.plan, device))

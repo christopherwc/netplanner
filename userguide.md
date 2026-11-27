@@ -646,10 +646,13 @@ near as possible to where the layout wants it, so no two cards overlap.
 
 - **Sites keep their devices.** Each site's devices are laid out inside
   it, and the site moves with them as one block. A site too small for its
-  devices grows to fit; a site never shrinks.
-- **Blade nodes stay with their enclosure**, in the places they were
-  seated.
-- **Text boxes and underlays don't move.**
+  devices grows to fit; a site never shrinks. A site inside another (a
+  rack in a hall) stays inside it, and an empty site keeps its place
+  relative to the rest of the plan.
+- **Blade nodes stay with their enclosure**, re-seated in their bays
+  under it, and go into whatever site the enclosure is in.
+- **Text boxes and underlays don't move.** Sites do, so sites drawn over
+  a floor plan won't line up with its rooms afterwards.
 
 ![The sample plan after Auto layout: each site keeps its devices](docs/images/auto-layout.png)
 

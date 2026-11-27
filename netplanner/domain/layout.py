@@ -12,10 +12,11 @@ from __future__ import annotations
 
 import logging
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import networkx as nx
 
+from .entities import Device
 from .model import NetworkPlan
 
 logger = logging.getLogger(__name__)
@@ -84,18 +85,40 @@ def auto_layout(
         device.x, device.y = float(x) * CANVAS_SCALE, float(y) * CANVAS_SCALE
 
 
+SEATS_PER_ROW = 4  # blade nodes seated under an enclosure, per row
+
+
+def seat_offset(
+    index: int, enclosure_height: float, node_width: float, node_height: float = 0.0
+) -> tuple[float, float]:
+    """Where the node in bay `index` sits, relative to its enclosure's centre.
+
+    Rows of SEATS_PER_ROW under the enclosure, in bay order, so a full
+    frame reads left to right. Rows are 260 units apart, or the node's
+    height plus CARD_GAP if that is more, so seated nodes never overlap.
+    Shared by add_node and auto layout, which re-seats nodes this way.
+    """
+    column, row = index % SEATS_PER_ROW, index // SEATS_PER_ROW
+    return (
+        (column - (SEATS_PER_ROW - 1) / 2) * (node_width + 20),
+        enclosure_height / 2 + 160 + row * max(260.0, node_height + CARD_GAP),
+    )
+
+
 @dataclass
 class _Unit:
     """Something placed as one piece: a card, an enclosure with its seated
     nodes, or a site with everything in it. `members` gives each device's
-    centre relative to the unit's centre; `want` is where the algorithm
-    put it, in its [-1, 1] coordinates."""
+    centre relative to the unit's centre, and `sites` each site's (nested
+    sites move with the one holding them); `want` is where the unit wants
+    to be, in the algorithm's [-1, 1] coordinates."""
 
     key: str
     width: float
     height: float
     members: dict[str, tuple[float, float]]
     want: tuple[float, float]
+    sites: dict[str, tuple[float, float]] = field(default_factory=dict)
 
 
 def _arrange(plan: NetworkPlan, pos: dict, sizes: dict[str, tuple[float, float]]) -> None:
@@ -103,84 +126,156 @@ def _arrange(plan: NetworkPlan, pos: dict, sizes: dict[str, tuple[float, float]]
 
     The grid's cells are as big as the largest card plus CARD_GAP. A unit
     bigger than that takes a rectangle of cells, and no two units share a
-    cell, so nothing overlaps. Each site's devices are laid out inside
-    it, the site growing to fit them if it must (never shrinking), and
-    the site is then placed as one block, so every device stays in the
-    site it was in. An enclosure's seated nodes keep their places around
-    it, as add_node arranged them. A device belongs to the smallest site
-    holding its centre (an enclosure's nodes go with the enclosure).
-    Text boxes and underlays don't move. Sites with no devices are placed
-    last, near the middle.
+    cell, so nothing overlaps. Units are built from the inside out:
+
+    - An enclosure and its seated nodes are one unit, the nodes re-seated
+      in their bays under it (see seat_offset). The group goes with the
+      enclosure's site, so a node always sits with its frame.
+    - Each site's devices, and any sites inside it, are laid out inside
+      it, below its title band. The site grows to fit if it must (it never
+      shrinks) and is then one unit, so every device stays in its site and
+      a nested site stays inside the one holding it. A device belongs to
+      the smallest site holding its centre; a site, to the smallest site
+      holding its whole box.
+    - A site with nothing in it keeps its place relative to the rest of
+      the plan.
+
+    Text boxes and underlays don't move.
     """
     cell_w = max((w for w, _ in sizes.values()), default=0.0) + CARD_GAP
     cell_h = max((h for _, h in sizes.values()), default=0.0) + CARD_GAP
+    # Where things are now, for wants of things the algorithm didn't place.
+    xs = [d.x for d in plan.devices] or [0.0]
+    ys = [d.y for d in plan.devices] or [0.0]
+    mid = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
+    half = (max((max(xs) - min(xs)) / 2, 1.0), max((max(ys) - min(ys)) / 2, 1.0))
+
+    def size(device_id: str) -> tuple[float, float]:
+        return sizes.get(device_id, (0.0, 0.0))
 
     def want(device_id: str) -> tuple[float, float]:
         x, y = pos[device_id]
         return float(x), float(y)
 
-    # Units of devices: an enclosure with its nodes, or a single card.
-    units: list[_Unit] = []
-    grouped: set[str] = set()
+    # Seated nodes by enclosure, in one pass rather than one scan each.
+    seated: dict[str, list[Device]] = {}
     for device in plan.devices:
-        nodes = plan.nodes_in(device.id)
+        if device.enclosure_id and plan.get_device(device.enclosure_id) is not None:
+            seated.setdefault(device.enclosure_id, []).append(device)
+
+    units: list[_Unit] = []
+    for device in plan.devices:
+        if device.enclosure_id in seated and device.id not in seated:
+            continue  # a node: placed with its enclosure
+        nodes = seated.get(device.id)
         if not nodes:
+            units.append(_Unit(device.id, *size(device.id), {device.id: (0.0, 0.0)},
+                               want(device.id)))
             continue
-        group = [device, *nodes]
-        boxes = [_box(d.x, d.y, *sizes.get(d.id, (0.0, 0.0))) for d in group]
+        offsets = {device.id: (0.0, 0.0)}
+        offsets.update(_seats(device, nodes, size))
+        boxes = [_box(*offsets[d.id], *size(d.id)) for d in (device, *nodes)]
         left, top = min(b[0] for b in boxes), min(b[1] for b in boxes)
         right, bottom = max(b[2] for b in boxes), max(b[3] for b in boxes)
         mx, my = (left + right) / 2, (top + bottom) / 2
         units.append(_Unit(device.id, right - left, bottom - top,
-                           {d.id: (d.x - mx, d.y - my) for d in group}, want(device.id)))
-        grouped.update(d.id for d in group)
-    for device in plan.devices:
-        if device.id not in grouped:
-            w, h = sizes.get(device.id, (0.0, 0.0))
-            units.append(_Unit(device.id, w, h, {device.id: (0.0, 0.0)}, want(device.id)))
+                           {k: (ox - mx, oy - my) for k, (ox, oy) in offsets.items()},
+                           want(device.id)))
 
-    # Which site each unit is in, by its lead device's centre.
-    by_site: dict[str, list[_Unit]] = {}
+    # Which site holds each unit, and each site; smallest sites first, so
+    # a nested site is done before the one holding it.
+    holder: dict[str, list[_Unit]] = {}
     free: list[_Unit] = []
     for u in units:
         lead = plan.graph.nodes[u.key]["device"]
         site = _site_of(plan, lead.x, lead.y)
-        (by_site.setdefault(site.id, []) if site is not None else free).append(u)
+        (holder.setdefault(site.id, []) if site is not None else free).append(u)
+    sites = sorted(plan.sites.values(), key=lambda s: (s.width * s.height, s.id))
+    parent = {s.id: _parent_site(plan, s) for s in sites}
 
-    # Each site's devices laid out inside it; the site becomes one unit.
-    blocks: list[_Unit] = []
-    for site in plan.sites.values():
-        inside = by_site.get(site.id, [])
-        if not inside:
-            blocks.append(_Unit(site.id, site.width, site.height, {}, (0.0, 0.0)))
-            continue
-        mean = (sum(u.want[0] for u in inside) / len(inside),
-                sum(u.want[1] for u in inside) / len(inside))
-        local = _place([_Unit(u.key, u.width, u.height, u.members,
-                              (u.want[0] - mean[0], u.want[1] - mean[1])) for u in inside],
-                       cell_w, cell_h)
-        boxes = [_box(*local[u.key], u.width, u.height) for u in inside]
-        left, top = min(b[0] for b in boxes), min(b[1] for b in boxes)
-        right, bottom = max(b[2] for b in boxes), max(b[3] for b in boxes)
-        site.width = max(site.width, right - left + 2 * SITE_PAD)
-        site.height = max(site.height, bottom - top + 2 * SITE_PAD + SITE_HEADER)
-        # The devices sit centred in the part of the box below the title.
-        mx, my = (left + right) / 2, (top + bottom) / 2 - SITE_HEADER / 2
-        members = {
-            device_id: (local[u.key][0] - mx + ox, local[u.key][1] - my + oy)
-            for u in inside for device_id, (ox, oy) in u.members.items()
-        }
-        blocks.append(_Unit(site.id, site.width, site.height, members, mean))
+    for site in sites:
+        inside = holder.get(site.id, [])
+        if inside:
+            mean = (sum(u.want[0] for u in inside) / len(inside),
+                    sum(u.want[1] for u in inside) / len(inside))
+            block = _site_block(site, inside, mean, cell_w, cell_h)
+        else:  # empty: keep its place relative to the plan
+            cx, cy = site.x + site.width / 2, site.y + site.height / 2
+            block = _Unit(site.id, site.width, site.height, {},
+                          ((cx - mid[0]) / half[0], (cy - mid[1]) / half[1]),
+                          {site.id: (0.0, 0.0)})
+        up = parent[site.id]
+        (holder.setdefault(up.id, []) if up is not None else free).append(block)
 
-    centres = _place(blocks + free, cell_w, cell_h)
-    for u in blocks + free:
-        cx, cy = centres[u.key]
-        site = plan.sites.get(u.key)
-        if site is not None:
-            site.x, site.y = cx - site.width / 2, cy - site.height / 2
-        for device_id, (ox, oy) in u.members.items():
-            moved = plan.graph.nodes[device_id]["device"]
-            moved.x, moved.y = cx + ox, cy + oy
+    centres = _place(free, cell_w, cell_h)
+    for u in free:
+        _apply(plan, u, *centres[u.key])
+
+
+def _seats(enclosure: Device, nodes: list[Device], size) -> dict[str, tuple[float, float]]:
+    """Each node's offset from its enclosure, by its bay's place in the
+    template (nodes in unknown or doubled-up bays take the next free seats)."""
+    from .catalog import find_template
+
+    host = find_template(f"{enclosure.manufacturer}/{enclosure.device_model}")
+    bays = list(host.node_bays) if host else []
+    used: set[int] = set()
+    offsets: dict[str, tuple[float, float]] = {}
+    node_w = max(size(n.id)[0] for n in nodes)
+    node_h = max(size(n.id)[1] for n in nodes)
+    for node in sorted(nodes, key=lambda n: (n.enclosure_bay not in bays, n.id)):
+        index = bays.index(node.enclosure_bay) if node.enclosure_bay in bays else 0
+        while index in used:
+            index += 1
+        used.add(index)
+        offsets[node.id] = seat_offset(index, size(enclosure.id)[1], node_w, node_h)
+    return offsets
+
+
+def _site_block(site, inside: list[_Unit], mean, cell_w: float, cell_h: float) -> _Unit:
+    """`site` as one unit, its contents laid out inside it below the title."""
+    local = _place([_Unit(u.key, u.width, u.height, u.members,
+                          (u.want[0] - mean[0], u.want[1] - mean[1]), u.sites)
+                    for u in inside], cell_w, cell_h)
+    boxes = [_box(*local[u.key], u.width, u.height) for u in inside]
+    left, top = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    right, bottom = max(b[2] for b in boxes), max(b[3] for b in boxes)
+    site.width = width = max(site.width, right - left + 2 * SITE_PAD)
+    site.height = height = max(site.height, bottom - top + 2 * SITE_PAD + SITE_HEADER)
+    # The contents sit centred in the part of the box below the title.
+    mx, my = (left + right) / 2, (top + bottom) / 2 - SITE_HEADER / 2
+    members, nested = {}, {site.id: (0.0, 0.0)}
+    for u in inside:
+        ux, uy = local[u.key][0] - mx, local[u.key][1] - my
+        members.update({k: (ux + ox, uy + oy) for k, (ox, oy) in u.members.items()})
+        nested.update({k: (ux + ox, uy + oy) for k, (ox, oy) in u.sites.items()})
+    return _Unit(site.id, width, height, members, mean, nested)
+
+
+def _apply(plan: NetworkPlan, u: _Unit, cx: float, cy: float) -> None:
+    """Move a placed unit's devices and sites to where it landed."""
+    for device_id, (ox, oy) in u.members.items():
+        moved = plan.graph.nodes[device_id]["device"]
+        moved.x, moved.y = cx + ox, cy + oy
+    for site_id, (ox, oy) in u.sites.items():
+        site = plan.sites[site_id]
+        site.x, site.y = cx + ox - site.width / 2, cy + oy - site.height / 2
+
+
+def _parent_site(plan: NetworkPlan, site):
+    """The smallest other site holding all of `site`'s box, or None.
+
+    Ties in area go by id, so two identical boxes don't hold each other.
+    """
+    def holds(outer) -> bool:
+        return (outer.x <= site.x and outer.y <= site.y
+                and site.x + site.width <= outer.x + outer.width
+                and site.y + site.height <= outer.y + outer.height)
+
+    rank = (site.width * site.height, site.id)
+    holding = [s for s in plan.sites.values()
+               if s.id != site.id and (s.width * s.height, s.id) > rank and holds(s)]
+    return min(holding, key=lambda s: (s.width * s.height, s.id), default=None)
 
 
 def _box(cx: float, cy: float, w: float, h: float) -> tuple[float, float, float, float]:
@@ -230,17 +325,6 @@ def _place(units: list[_Unit], cell_w: float, cell_h: float) -> dict[str, tuple[
         taken.update((ax + i, ay + j) for i in range(k) for j in range(m))
         placed[u.key] = ((ax + (k - 1) / 2) * cell_w, (ay + (m - 1) / 2) * cell_h)
     return placed
-
-
-def _snap_to_grid(
-    pos: dict, sizes: dict[str, tuple[float, float]]
-) -> dict[str, tuple[float, float]]:
-    """Card centres on the grid for loose devices, by id: _place for cards."""
-    cell_w = max((w for w, _ in sizes.values()), default=0.0) + CARD_GAP
-    cell_h = max((h for _, h in sizes.values()), default=0.0) + CARD_GAP
-    units = [_Unit(str(n), *sizes.get(n, (0.0, 0.0)), {str(n): (0.0, 0.0)}, (float(x), float(y)))
-             for n, (x, y) in pos.items()]
-    return _place(units, cell_w, cell_h)
 
 
 def _nearest_free(
