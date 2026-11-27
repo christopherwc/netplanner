@@ -106,35 +106,56 @@ To keep the roadmap honest, here is the baseline it starts from:
 
 ## Similar products
 
-A web survey in November 2026 found tools that overlap with parts of
+A web survey on 2026-11-27 found tools that overlap with parts of
 NetPlanner, but none that combines all of it. The feature claims come
-mostly from vendor pages and review roundups, so recheck them before
-relying on them.
+mostly from vendor pages and review roundups (sources below), so recheck
+them before relying on them. "NetBox" here is NetBox Labs' network source
+of truth, not the LenelS2 access-control product of the same name in
+§4.2.
 
 | Kind | Examples | Overlap | What it lacks next to NetPlanner |
 |---|---|---|---|
 | Vendor floor-plan designers | UniFi Design Center, TP-Link Omada Design Hub | Floor-plan placement, Wi-Fi coverage, cable runs to switches, PDF and bill of materials | One vendor's gear only, browser-based, no port-level multi-vendor model or config sync |
 | Security and low-voltage design | System Surveyor, D-Tools System Integrator, IPVM Design Calculator, CCTV Design Tool | Cameras, access control, intrusion and fire devices on floor plans, coverage, estimating | Weak on network modelling: no per-port IP, VLAN or rate, no network validation |
-| Source of truth and DCIM | NetBox, netTerrain, Nlyte, NetZoom, RackTables, Device42 | Devices with real ports, cable tracing through patch panels, vendor device-type libraries | Inventory databases and rack views rather than a design canvas; server-based |
-| General diagramming | draw.io, Visio, Lucidchart, EdrawMax, Dia | Canvas, vendor stencils, PDF export | Shapes only: no port model, validation or configs |
-| Emulators | Packet Tracer, GNS3, EVE-NG, Cisco CML, containerlab | Topology canvas with real or simulated network operating systems | Built for labs, not for planning a real site with its security hardware and floor plans |
+| Source of truth and DCIM | NetBox, netTerrain, Nlyte, NetZoom, Device42 | Devices with real ports, cable tracing through patch panels (NetBox), bulk port-to-port cable mapping (netTerrain), device-type libraries | Inventory databases and rack views rather than a design canvas; server-based |
+| General diagramming | draw.io, Visio, Lucidchart, EdrawMax, Dia | Canvas, vendor stencils, PDF export, AI diagram generation in several | Shapes only: no port model, validation or configs |
+| Emulators | Packet Tracer, GNS3, EVE-NG, Cisco CML, containerlab | Topology canvas with real or simulated network operating systems; Packet Tracer also has floor-plan backgrounds and generic IoT devices | Built for labs: no current vendor models, panels or field wiring for planning a real site |
 
-**What sets NetPlanner apart today:**
-- a native desktop app that works offline
-- a multi-vendor catalog of current models with vendor port names and
-  datasheet sources
+**What sets NetPlanner apart is the combination:**
+- a design canvas that works offline, unlike the vendor designers and
+  the server-based DCIM tools
+- catalog templates placed straight onto that canvas, each family with
+  its datasheet source and check date, and end-of-sale models left out
 - network gear, radios and security or life-safety terminals on one
-  canvas
+  canvas, with real terminals rather than Ethernet ports
 - running-config sync onto the planned ports
 
 **Lessons for the phases ahead:**
-- Floor-plan coverage (Wi-Fi and camera field of view) and a bill of
-  materials are table stakes in the vendor and security tools, so they
-  are candidates for Phase 4 and later.
-- Bulk port-to-port cabling is a known pain point in NetBox that
-  netTerrain sells against, so it is worth having on the canvas.
-- None of the tools surveyed advertises an AI assistant, so Phase 6
-  would set NetPlanner apart.
+- A bill of materials is standard in the vendor and security tools. The
+  roadmap already has it in §4.4, next to the rack elevation view.
+- Floor-plan coverage (Wi-Fi heatmaps and camera field of view) is
+  standard there too. It isn't on the roadmap yet, and would fit after
+  the Phase 4 camera and access-point models give it real data.
+- Bulk port-to-port cabling (connect port 1 to port 1 across two
+  devices, and so on) is something netTerrain advertises and NetBox
+  users ask for. It isn't on the roadmap yet. Since the Python app is
+  frozen from Phase 2, it belongs in the Go app.
+- AI features are common, but they draw diagrams (Lucid, Edraw, draw.io)
+  or query an inventory (NetBox Labs). None of the tools surveyed
+  advertises an assistant that edits a port-level plan or pulls and
+  pushes device configs, which is what Phase 6 is for.
+
+Sources: [UniFi Design Center](https://blog.ui.com/article/introducing-the-next-generation-of-unifi-design-center),
+[Omada Design Hub](https://community.tp-link.com/en/business/stories/detail/503826),
+[System Surveyor](https://systemsurveyor.com/product-features),
+[D-Tools System Integrator](https://www.d-tools.com/system-integrator-features),
+[IPVM Design Calculator](https://ipvm.com/reports/calculator-guide),
+[CCTV Design Tool vs IPVM](https://cctvdesigntool.com/blog/cctv-design-tool-vs-ipvm-calculator),
+[NetBox cables](https://netboxlabs.com/docs/v4.4/netbox/models/dcim/cable/),
+[NetBox bulk cabling idea](https://plugin-ideas.netbox.dev/ideas/PLUGINS-I-18),
+[netTerrain cable mapper](https://graphicalnetworks.com/?p=18440),
+[Visio alternatives for Linux](https://itsfoss.com/visio-alternatives-linux/),
+[Packet Tracer alternatives](https://alternativeto.net/software/cisco-packet-tracer).
 
 ---
 
