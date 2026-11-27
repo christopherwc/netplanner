@@ -18,8 +18,7 @@
     "pools": [
      "xeon6-6500p-6700p-6700e",
      "ddr5-6400-rdimm",
-     "drives-2.5in",
-     "drives-e3s-1t",
+     "lenovo-sr630-v4-drives",
      "drives-e3s-2t"
     ],
     "parts": [
@@ -998,8 +997,7 @@
     "pools": [
      "epyc-9005",
      "ddr5-6400-rdimm",
-     "drives-2.5in",
-     "drives-e1s"
+     "lenovo-sr635-v3-drives"
     ],
     "parts": [
      {
@@ -2027,9 +2025,7 @@
      "xeon6-6500p-6700p",
      "ddr5-6400-rdimm",
      "mrdimm-8800",
-     "drives-2.5in",
-     "drives-3.5in",
-     "drives-e3s-1t"
+     "lenovo-sr650-v4-drives"
     ],
     "parts": [
      {
@@ -3445,8 +3441,7 @@
     "pools": [
      "epyc-9005",
      "ddr5-6400-rdimm",
-     "drives-2.5in",
-     "drives-m2"
+     "lenovo-sd535-v3-drives"
     ],
     "parts": [
      {
@@ -3960,9 +3955,7 @@
      "pentium-g7400",
      "ddr5-5600-udimm",
      "ddr5-4800-udimm",
-     "drives-2.5in",
-     "drives-3.5in",
-     "drives-m2"
+     "lenovo-st250-v3-drives"
     ],
     "parts": [
      {

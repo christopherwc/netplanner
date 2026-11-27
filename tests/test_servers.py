@@ -33,6 +33,14 @@ from netplanner.domain.model import NetworkPlan
 SR630 = "Lenovo/ThinkSystem SR630 V4 (10x 2.5in)"
 
 
+def _drive(text: str, form: str = "2.5in") -> Part:
+    """The SR630 V4's first drive of `form` whose description has `text`;
+    drives are vendor part numbers, so they're found by description."""
+    host = find_template(SR630)
+    return next(p for p in host.options.parts
+                if p.kind == "drive" and p.form == form and text in p.detail)
+
+
 def _part(model_prefix: str, kind: str | None = None) -> Part:
     host = find_template(SR630)
     return next(
@@ -110,7 +118,7 @@ def test_capacity_and_slots_are_counted():
     fitted = [
         _part("Xeon 6 6737P").to_component(2)[0],
         _part("64 GB DDR5").to_component(16)[0],
-        _part("NVMe SSD", "drive").to_component(6)[0],
+        _drive("NVMe").to_component(6)[0],
         _part("ThinkSystem 800W").to_component(2)[0],
         Component(kind="drive", model="stray", form="E1.S"),  # not a bay this chassis has
         _part("ThinkSystem RAID 940-8i").to_component(slot="Internal RAID")[0],
@@ -118,7 +126,7 @@ def test_capacity_and_slots_are_counted():
     left = capacity_left(hw, fitted)
     assert left == {"cpu": 0, "dimm": 16, "psu": 0, "bay:2.5in": 4}
     assert capacity_room(hw, fitted, _part("Xeon 6 6737P")) == 0
-    assert capacity_room(hw, fitted, _part("SATA SSD", "drive")) == 4
+    assert capacity_room(hw, fitted, _drive("SATA")) == 4
     raid = _part("ThinkSystem RAID 940-8i")
     assert free_hw_slots(hw, fitted, raid.slot_kinds) == ["Slot 1", "Slot 2", "Slot 3"]
 
@@ -501,7 +509,7 @@ def test_the_part_picker_follows_capacity_and_slots(app):
         "Slot 1", "Slot 2", "Slot 3", "Internal RAID",
     ]
     assert picker.selection()[2] == "Slot 1"
-    select("NVMe SSD")
+    select(_drive("NVMe").model)
     assert picker.quantity.maximum() == 10
 
     picker.kind.setCurrentIndex(picker.kind.findData("gpu"))
@@ -550,6 +558,28 @@ def test_the_kind_filter_lists_only_kinds_on_offer(app):
     assert [picker.kind.itemText(i) for i in range(picker.kind.count())] == [
         "All kinds", "Processor",
     ]
+
+
+def test_lenovo_drives_are_part_numbers_from_the_product_guides():
+    """#64: each Lenovo server offers the drives its Lenovo Press product
+    guide lists, by part number, rather than generic size tiers. The one
+    exception is a bay form the guide lists no drive for (SR630 V4 E3.S 2T)."""
+    lenovo_pn = re.compile(r"^[0-9][A-Z0-9]{9}$")
+    for t in load_catalog():
+        if t.manufacturer != "Lenovo" or t.options is None:
+            continue
+        drives = [p for p in t.options.parts if p.kind == "drive"]
+        assert drives, t.model
+        generic = {p.form for p in drives if not lenovo_pn.match(p.model)}
+        assert generic <= {"E3.S 2T"}, (t.model, generic)
+    # Rows as printed in LP2127 (SR650 V4) and LP1803 (ST250 V3).
+    sr650 = {p.model: p for p in find_template(
+        "Lenovo/ThinkSystem SR650 V4 (8x 2.5in)").options.parts if p.kind == "drive"}
+    assert (sr650["4XB7B07612"].capacity_gb, sr650["4XB7B07612"].form) == (800, "2.5in")
+    assert sr650["4XB7B07612"].detail == "2.5in VA Mixed Use SAS 24Gb HS SSD"
+    assert (sr650["4XB7B15478"].capacity_gb, sr650["4XB7B15478"].form) == (32000, "3.5in")
+    assert sr650["4XB7B07612"].label == (
+        "800 GB 4XB7B07612 — 2.5in VA Mixed Use SAS 24Gb HS SSD")
 
 
 def test_drives_are_listed_by_size():
