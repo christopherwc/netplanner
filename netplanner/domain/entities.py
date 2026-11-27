@@ -172,6 +172,24 @@ class LinkType(Enum):
     WAN = "wan"
 
 
+# Every character str.splitlines() treats as a line boundary, "\r\n" as one.
+# The one definition of a line break: text boxes and site notes break
+# lines at it, and export.labels.one_line turns it into a space.
+LINE_BREAK = re.compile("\r\n|[\n\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029]")
+
+
+def split_paragraphs(text: str) -> list[str]:
+    """`text` split at each line break, as its author means one (#132).
+
+    Text was split at "\\n" alone (a "\\r\\n" also worked, as the word
+    wrap dropped its "\\r"). A lone "\\r", U+2028 and the other breaks
+    str.splitlines() knows drew as a space between words instead. Like
+    split("\\n"), a trailing break leaves an empty last paragraph, so a
+    blank line typed at the end still shows.
+    """
+    return LINE_BREAK.split(text)
+
+
 @dataclass
 class TextBox:
     """A free-floating text annotation placed on the canvas.
@@ -205,7 +223,7 @@ class TextBox:
         em_ratio = 0.62 if self.bold else 0.55
         chars_per_line = max(8, int(self.width / (self.font_size * em_ratio)))
         lines: list[str] = []
-        for paragraph in self.text.split("\n"):
+        for paragraph in split_paragraphs(self.text):
             if not paragraph.strip():
                 lines.append("")
                 continue
