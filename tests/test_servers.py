@@ -19,6 +19,7 @@ from netplanner.domain.catalog.hardware import (
     capacity_left,
     capacity_room,
     compatibility_warnings,
+    fits_chassis,
     free_hw_slots,
 )
 from netplanner.domain.entities import (
@@ -580,6 +581,38 @@ def test_lenovo_drives_are_part_numbers_from_the_product_guides():
     assert (sr650["4XB7B15478"].capacity_gb, sr650["4XB7B15478"].form) == (32000, "3.5in")
     assert sr650["4XB7B07612"].label == (
         "800 GB 4XB7B07612 — 2.5in VA Mixed Use SAS 24Gb HS SSD")
+    # The SD535 V3 guide's tables have no Top Choice column; their SED and
+    # quantity columns mustn't leak into the description.
+    sd535 = [p for p in find_template("Lenovo/ThinkSystem SD535 V3 (Standard Air Cooled)")
+             .options.parts if p.kind == "drive"]
+    assert sd535 and not any(re.search(r"\b(Support|No) \d", p.detail) for p in sd535)
+    # LP1892: "supports up to four M.2 form-factor SATA or NVMe drives".
+    sd_hw = find_template("Lenovo/ThinkSystem SD535 V3 (Standard Air Cooled)").hardware
+    assert dict(sd_hw.bays)["M.2"] == 4
+
+
+def test_st250_simple_swap_bays_take_simple_swap_drives_only():
+    """LP1803 lists simple-swap and hot-swap drives apart, and a simple-swap
+    layout of 6x 3.5in SATA + 2x 3.5in NVMe bays."""
+    hs = find_template("Lenovo/ThinkSystem ST250 V3 (8x 3.5in HS)")
+    mixed = find_template("Lenovo/ThinkSystem ST250 V3 (6x 3.5in SS + 2x NVMe)")
+    assert dict(mixed.hardware.bays) == {"3.5in SS": 6, "3.5in SS NVMe": 2, "M.2": 2}
+    fits_hs = {p.model for p in hs.options.parts if fits_chassis(hs.hardware, p)}
+    fits_ss = {p.model for p in mixed.options.parts if fits_chassis(mixed.hardware, p)}
+    drives = {p.model: p for p in hs.options.parts if p.kind == "drive"}
+    for model in fits_ss & drives.keys():
+        assert drives[model].form in ("3.5in SS", "3.5in SS NVMe", "M.2"), model
+    assert not any(drives[m].form.startswith("3.5in SS") for m in fits_hs & drives.keys())
+    assert any(drives[m].form == "3.5in SS NVMe" for m in fits_ss & drives.keys())
+
+
+def test_a_vendor_drive_reads_by_type_on_the_card():
+    """A drive modelled by part number shows its interface and medium on
+    the card, from its description; a generic one keeps its model."""
+    vendor = Component(kind="drive", model="4XB7B07612", quantity=6, capacity_gb=800,
+                       detail="2.5in VA Mixed Use SAS 24Gb HS SSD")
+    generic = Component(kind="drive", model="Boot SSD", quantity=1)
+    assert hardware_summary([vendor, generic]) == "6x 800 GB SAS SSD · 1x Boot SSD"
 
 
 def test_drives_are_listed_by_size():

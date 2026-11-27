@@ -6,6 +6,7 @@ Plain dataclasses, independent of GUI and persistence layers.
 from __future__ import annotations
 
 import base64
+import re
 import uuid
 from dataclasses import dataclass, field
 from enum import Enum
@@ -579,8 +580,23 @@ def hardware_summary(components: list[Component]) -> str:
         parts.append(f"{_size(ram, binary=True)} RAM")
     for c in components:
         if c.kind == "drive":
-            parts.append(f"{c.quantity}x {sized_model(c.kind, c.model, c.capacity_gb)}")
+            kind = drive_type(c.detail) or c.model
+            parts.append(f"{c.quantity}x {sized_model(c.kind, kind, c.capacity_gb)}")
     return " · ".join(parts)
+
+
+_DRIVE_TYPE = re.compile(r"\b(NVMe|SAS|SATA)\b.*?\b(SSD|HDD)\b")
+
+
+def drive_type(detail: str) -> str:
+    """A drive's interface and medium from its description, "SAS SSD".
+
+    Vendor drives are modelled by part number ("4XB7B07612"), which says
+    nothing on a card; the description does ("2.5in VA Mixed Use SAS 24Gb
+    HS SSD"). Empty when the description doesn't say.
+    """
+    match = _DRIVE_TYPE.search(detail)
+    return f"{match.group(1)} {match.group(2)}" if match else ""
 
 
 @dataclass

@@ -5,7 +5,7 @@
    "family": "ThinkSystem SR630 V4",
    "device_type": "server",
    "source": "https://lenovopress.lenovo.com/lp1971-thinksystem-sr630-v4-server",
-   "checked": "2026-11-26",
+   "checked": "2026-11-27",
    "rack_units": 1,
    "common_ports": [
     {
@@ -984,7 +984,7 @@
    "family": "ThinkSystem SR635 V3",
    "device_type": "server",
    "source": "https://lenovopress.lenovo.com/lp1609-thinksystem-sr635-v3-server",
-   "checked": "2026-11-26",
+   "checked": "2026-11-27",
    "rack_units": 1,
    "common_ports": [
     {
@@ -2011,7 +2011,7 @@
    "family": "ThinkSystem SR650 V4",
    "device_type": "server",
    "source": "https://lenovopress.lenovo.com/lp2127-thinksystem-sr650-v4-server",
-   "checked": "2026-11-26",
+   "checked": "2026-11-27",
    "rack_units": 2,
    "common_ports": [
     {
@@ -3426,7 +3426,7 @@
    "family": "ThinkSystem SD535 V3",
    "device_type": "server",
    "source": "https://lenovopress.lenovo.com/lp1892-thinksystem-sd535-v3-server",
-   "checked": "2026-11-26",
+   "checked": "2026-11-27",
    "fits": [
     "ThinkSystem D3 Chassis"
    ],
@@ -3839,7 +3839,7 @@
        },
        {
         "form": "M.2",
-        "count": 2
+        "count": 4
        }
       ],
       "slots": [
@@ -3875,7 +3875,7 @@
        },
        {
         "form": "M.2",
-        "count": 2
+        "count": 4
        }
       ],
       "slots": [
@@ -3911,7 +3911,7 @@
        },
        {
         "form": "M.2",
-        "count": 2
+        "count": 4
        }
       ],
       "slots": [
@@ -3934,7 +3934,7 @@
    "family": "ThinkSystem ST250 V3",
    "device_type": "server",
    "source": "https://lenovopress.lenovo.com/lp1803-thinksystem-st250-v3-server",
-   "checked": "2026-11-26",
+   "checked": "2026-11-27",
    "rack_units": 5,
    "common_ports": [
     {
@@ -4391,7 +4391,7 @@
       ],
       "bays": [
        {
-        "form": "3.5in",
+        "form": "3.5in SS",
         "count": 4
        },
        {
@@ -4431,7 +4431,7 @@
       ],
       "bays": [
        {
-        "form": "3.5in",
+        "form": "3.5in SS",
         "count": 8
        },
        {
@@ -4471,8 +4471,12 @@
       ],
       "bays": [
        {
-        "form": "3.5in",
-        "count": 8
+        "form": "3.5in SS",
+        "count": 6
+       },
+       {
+        "form": "3.5in SS NVMe",
+        "count": 2
        },
        {
         "form": "M.2",
