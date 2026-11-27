@@ -1,0 +1,783 @@
+# NetPlanner User Guide
+
+A hands-on tutorial for designing, documenting and exporting network plans
+with NetPlanner. It walks through building a small site from an empty canvas
+to a finished, validated, exported diagram, and then covers every feature in
+detail.
+
+> All screenshots in this guide were taken from NetPlanner itself, using the
+> sample "Head Office" plan that the tutorial builds up. They use the
+> **Light** theme (*View → Theme → Light*).
+
+---
+
+## Contents
+
+1. [Installing and launching](#1-installing-and-launching)
+2. [A tour of the window](#2-a-tour-of-the-window)
+3. [Tutorial: your first plan in ten minutes](#3-tutorial-your-first-plan-in-ten-minutes)
+4. [Working with devices](#4-working-with-devices)
+5. [Vendor templates, modules and server hardware](#5-vendor-templates-modules-and-server-hardware)
+6. [Interfaces, speeds and VLANs](#6-interfaces-speeds-and-vlans)
+7. [Cabling: links, media types and bandwidth](#7-cabling-links-media-types-and-bandwidth)
+8. [Security and life-safety devices](#8-security-and-life-safety-devices)
+9. [Configuration files](#9-configuration-files)
+10. [Sites, text boxes and floor-plan underlays](#10-sites-text-boxes-and-floor-plan-underlays)
+11. [Exploring a plan: VLAN highlighting, zoom, layout, themes](#11-exploring-a-plan-vlan-highlighting-zoom-layout-themes)
+12. [Validating a plan](#12-validating-a-plan)
+13. [Saving, opening and sharing](#13-saving-opening-and-sharing)
+14. [Exporting PDF and PNG diagrams](#14-exporting-pdf-and-png-diagrams)
+15. [Reference: menus, mouse and keyboard](#15-reference-menus-mouse-and-keyboard)
+16. [Troubleshooting](#16-troubleshooting)
+
+---
+
+## 1. Installing and launching
+
+NetPlanner is a Linux desktop application written in Python with a PyQt6
+interface. It needs **Python 3.12 or newer**, and its dependencies are
+managed with [uv](https://docs.astral.sh/uv/).
+
+```bash
+# 1. Install uv (once)
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# 2. From the repository root, install NetPlanner and its pinned dependencies
+uv sync
+
+# 3. Launch
+uv run netplanner
+```
+
+On a full desktop install, that's all you need. On a minimal system, Qt
+needs a few system libraries: see the *Setup* section of
+[README.md](README.md) for the exact `apt` / `pacman` package lists. If
+the app fails with *"could not load the Qt platform plugin"*, the `libxcb-*`
+packages listed there are missing.
+
+Your plans are stored in a local SQLite database at
+`~/.local/share/netplanner/plans.db`. You can also open and save portable
+`.netplan` project files anywhere on disk (see
+[section 13](#13-saving-opening-and-sharing)).
+
+---
+
+## 2. A tour of the window
+
+![The NetPlanner main window with the sample Head Office plan](docs/images/main-window.png)
+
+The window has five areas:
+
+| Area | Where | What it does |
+|---|---|---|
+| **Menu bar** | Top | *File*, *Edit*, *View* and *Plan* menus. See the [reference](#15-reference-menus-mouse-and-keyboard). |
+| **Palette** | Left dock | Every tool: equipment to place, connection types to cable with, and annotations. |
+| **Canvas** | Centre | The diagram itself. You place, move, cable and edit everything here. |
+| **Properties** | Right dock, top | Reserved for selection details. Today, device editing happens in the *Edit properties…* dialog. |
+| **VLANs** | Right dock, bottom | A legend of every VLAN in the plan, with checkboxes to highlight one or more. |
+
+The window title shows the current plan name ("NetPlanner — Head Office").
+Docks can be dragged to another edge or floated as separate windows.
+
+### The palette
+
+<img src="docs/images/palette.png" alt="The palette dock" align="right" width="200">
+
+The palette is a column of mutually exclusive tool buttons. Exactly one tool is
+active at a time:
+
+- **Select / Move**: the default. Click to select, drag to move,
+  rubber-band to select several, and double-click to edit.
+- **Equipment**: Router, Switch, Firewall, Server, Access Point, Dish
+  Radio, AP Radio, Workstation, Other. Click one, then click the canvas to
+  place it.
+- **⧉ From template…**: opens the vendor model catalog. The chosen model
+  becomes the active tool.
+- **Security & Life Safety**: Access Control Panel, Card Reader, Keypad,
+  REX Sensor, Door Contact, Security Camera, Intrusion Alarm Panel, Fire
+  Alarm Panel.
+- **Connections**: Copper / Ethernet, Fiber, Wireless, Serial, WAN. Each
+  button is coloured like the cable it draws.
+- **Annotations**: Text box and Site.
+
+A tool **stays armed** after you use it, so you can drop five switches or
+run ten cables in a row. Press **Esc** at any time to return to
+Select / Move.
+
+<br clear="right">
+
+---
+
+## 3. Tutorial: your first plan in ten minutes
+
+This walkthrough builds a small network from scratch, introducing the core
+workflow: place, cable, configure, check and export.
+
+### Step 1: Start a new plan and name it
+
+Choose **File → New plan** (`Ctrl+N`). You get an empty canvas:
+
+![An empty plan](docs/images/empty-window.png)
+
+Choose **File → Rename plan…** and type `Head Office`. The plan name
+becomes the window title and the **title printed on every export**.
+
+### Step 2: Place a router and a switch
+
+1. Click **⇄ Router** in the palette.
+2. Click anywhere on the canvas. A router card named **`rtr1`** appears,
+   with four 1 Gbps ports (`Gig0/0`–`Gig0/3`).
+3. Click **⇉ Switch**, then click to the right of the router. You get
+   **`sw1`**, with eight 1 Gbps ports and two 10 Gbps uplinks
+   (`Ten0/1`, `Ten0/2`).
+
+Devices are **auto-named** from their type: `rtr1`, `rtr2`, `sw1`,
+`fw1`, `srv1`, `ap1`, `dish1`, `apr1`, `ws1`, `acp1`, `rdr1`, `cam1`,
+and so on. NetPlanner always picks the next free number.
+
+> **Tip:** Double-clicking an *empty* part of the canvas in Select mode
+> asks for a name and creates a generic **Other** device. That's handy for
+> one-off boxes.
+
+### Step 3: Cable them together
+
+1. Click **— Copper / Ethernet** under *Connections*.
+2. Click `rtr1`. A menu pops up listing the router's **free** ports and
+   their speeds. Pick `Gig0/0`.
+3. Click `sw1` and pick `Gig0/1` from its menu.
+
+![Picking a port when cabling: only free ports are listed](docs/images/port-picker.png)
+
+The cable is drawn with both port names at its ends:
+
+![A router and switch cabled together](docs/images/first-link.png)
+
+Ports that already carry a cable never appear in the picker. In the shot
+above, `sw2`'s `Ten0/1` is missing from the list because it's already
+patched to the core switch. If you change your mind halfway, click empty
+canvas (or the first device again) to cancel the half-made cable.
+
+### Step 4: Describe the devices
+
+Right-click `rtr1` and choose **Edit properties…**. On the **General**
+tab, set a device model (for example `ISR 4331`) and a loopback IP. On the
+**Interfaces** tab, give `Gig0/0` an address such as `10.10.10.1/24`.
+Click **OK** and the card updates immediately. Everything you changed in
+that dialog is **one undo step**.
+
+Sections [4](#4-working-with-devices) and
+[6](#6-interfaces-speeds-and-vlans) cover both tabs in full.
+
+### Step 5: Add context
+
+- Click **▭ Site**, then click the canvas to drop a box named *Server
+  Room* behind your equipment. Drag its bottom-right corner to resize it
+  around the devices.
+- Click **🗨 Text box** to add a note such as "DMZ not yet cabled".
+
+### Step 6: Check and export
+
+1. **Plan → Validate** checks for duplicate IPs and MACs, overlapping
+   subnets and unconnected devices.
+2. **File → Save** (`Ctrl+S`) stores the plan in your local database.
+3. **File → Export PDF…** produces a diagram you can hand to anyone.
+
+That's the whole loop. The rest of this guide goes deeper into each part,
+using the fuller *Head Office* sample plan shown in the screenshots.
+
+---
+
+## 4. Working with devices
+
+### Device cards
+
+Every device is drawn as a sectioned **card**:
+
+![Close-up of firewall and switch cards](docs/images/card-closeup.png)
+
+From top to bottom:
+
+1. **Header**: type glyph and device name (`fw1`).
+2. **Model line**: manufacturer and model, in italics (`Meraki MX68`).
+3. **Type band**: the device type in its colour (FIREWALL, SWITCH…).
+4. **Native VLAN** line, plus **Loopback** when one is set.
+5. **Config indicator**: "1 config file attached" when configs are stored
+   on the device (see `sw-core`).
+6. **Interface list**: each port's name, IP, MAC and VLAN membership. A
+   coloured chip marks each VLAN the port carries. Up to six ports are
+   listed, then "+N more…".
+7. **Notes**: up to three lines of your free-form notes, ending in "…" if
+   longer. The full text is always saved.
+
+For a dense diagram, untick **View → Show device details** to switch to
+compact glyph-and-name nodes:
+
+![Compact view with device details hidden](docs/images/compact-view.png)
+
+### Selecting, moving, renaming and deleting
+
+| To… | Do this (in Select / Move mode) |
+|---|---|
+| Select | Click a device, cable, site or text box. Drag on empty canvas to rubber-band select several items. |
+| Move | Drag a device. Cables follow, and site membership updates automatically. |
+| Rename | Double-click the device, or right-click → **Rename…** |
+| Edit everything else | Right-click → **Edit properties…** |
+| Delete | Select and press **Delete** (or **Backspace**), use **Edit → Delete selected**, or right-click → **Delete device**. |
+
+![Right-click menu on a device](docs/images/device-context-menu.png)
+
+Deleting a device **also deletes its cables**. NetPlanner warns you first,
+and a single **Ctrl+Z** brings back the device, all its cables and their
+port assignments.
+
+### The General tab
+
+Right-click a device → **Edit properties…** opens a tabbed dialog. The
+**General** tab holds device-wide settings:
+
+![The General tab of the device properties dialog](docs/images/props-general.png)
+
+| Field | Meaning |
+|---|---|
+| **Manufacturer / Device model** | Free text, such as `Cisco` / `C9300-48P`. Shown on the card's model line. |
+| **Apply template…** | Replaces the ports with a catalog model's real ones. See [section 5](#5-vendor-templates-modules-and-server-hardware). |
+| **Loopback IP** | A device-level address in CIDR form (`10.255.0.1/32`), not tied to any port. Highlighted on the card. |
+| **Native VLAN** | Device-wide native or management VLAN, 1–4094. Defaults to **1**. |
+| **Status** | **Active**, **Planned** or **Broken**. See below. |
+| **Notes** | Free text shown at the bottom of the card. |
+
+### Status tags: Active, Planned, Broken
+
+Status changes how the whole card is painted, while keeping the device's
+type colours:
+
+![Broken router, planned access point and planned switch](docs/images/status-tags.png)
+
+- **Active** (default): normal colours.
+- **Planned**: grey diagonal stripes, for equipment that's designed but not
+  yet installed (`ap1` and `sw2` above).
+- **Broken**: red and black hazard-tape stripes, for failed equipment
+  (`rtr1`, whose note records the RMA).
+
+The stripes are semi-transparent, so the text underneath stays readable.
+Status renders the same way on screen, in PDF and in PNG.
+
+### Undo and redo
+
+Almost every change can be undone: placing, moving, renaming, cabling,
+property edits, deletions, sites, text boxes and underlays. The one
+exception is **Plan → Auto layout**. Use **Edit → Undo**
+(`Ctrl+Z`) and **Edit → Redo** (`Ctrl+Shift+Z`). An *Edit properties…*
+session counts as a single step, however many fields you changed.
+
+---
+
+## 5. Vendor templates, modules and server hardware
+
+Generic devices get a sensible default port set. When you're documenting real
+hardware, start from the **template catalog** instead. It contains hundreds
+of models from Cisco, Meraki, MikroTik, Dell, HPE, Lenovo, Supermicro and
+others, each with its real port list, console and management ports.
+
+### Placing a model from the catalog
+
+1. Click **⧉ From template…** in the palette.
+2. Search by model, family or spec (for example `48P`, `SFP+`, `PoE`), or
+   filter by manufacturer.
+3. Select a model and click **OK**, or double-click it.
+
+![The template picker filtered to C9300 48-port switches](docs/images/template-picker.png)
+
+The line under the list shows where each model's port data was
+transcribed from, and when it was last checked.
+
+After you click **OK**, the palette button shows the model's name and stays
+armed. Click the canvas once per unit to place as many as you need. Each one
+is auto-named by type, gets its manufacturer and model filled in, and gets
+the model's one-line spec as its notes.
+
+### Applying a template to an existing device
+
+Already placed a generic switch and cabled it? Open **Edit properties… →
+General → Apply template…**. The picker is limited to the device's own
+type. Ports are merged by name, so cables on matching ports survive. If
+the template has no port matching one that's cabled, NetPlanner asks before
+dropping it. Like every other edit in the dialog, this can be undone with
+**Cancel**, or with **Ctrl+Z** after **OK**.
+
+### Adding modules
+
+On a template-based device with expansion slots (for example a modular
+switch's uplink bay), the **Interfaces** tab's **Add module…** button lists
+the network modules that fit its free slots. The chosen module's ports
+are added as ordinary interface rows.
+
+### Server hardware
+
+Servers placed from a catalog template get a fourth **Hardware** tab:
+
+![The Hardware tab listing CPUs, memory, drives, PSUs and a NIC](docs/images/props-hardware.png)
+
+- **Add component…** offers only parts that this chassis accepts:
+  processors, memory, drives, RAID/HBA controllers, boot devices, network
+  cards, GPUs and power supplies. You can set the quantity and, where
+  relevant, the slot.
+- The summary under the table totals what's fitted (*"2x Xeon 6 6503P ·
+  256 GB RAM · 4x 960 GB NVMe SSD"*), and shows what's used against the
+  chassis capacity (*"sockets 2/2, DIMM slots 16/32, 2.5in bays 4/10,
+  PSUs 2/2"*). NetPlanner won't let you fit more than the chassis holds.
+- **Network cards bring their ports with them.** Fitting the OCP NIC
+  above added `OCP Port 1` and `OCP Port 2` to the server's interfaces,
+  ready to cable.
+- The hardware summary also appears on the server's card.
+
+---
+
+## 6. Interfaces, speeds and VLANs
+
+The **Interfaces** tab lists every port on the device, one per row:
+
+![The Interfaces tab for the core switch](docs/images/props-interfaces.png)
+
+| Column | What to enter |
+|---|---|
+| **Name** | The port name (`Gig0/1`, `eth0`, `wlan0`). |
+| **Terminal** | Tick for field wiring that isn't a network port. See [section 8](#8-security-and-life-safety-devices). |
+| **Maximum Interface Speed** | The port's rated speed as a plain number, such as `1`, `2.5`, `10` or `850`. **Leave it blank if unknown.** |
+| **Unit** | **Gbps** or **Mbps**, saying what the number means. |
+| **Negotiated** | *Read-only.* What the port will actually run at, as explained below. |
+| **IP address (CIDR)** | For example `10.10.10.1/24`. |
+| **MAC address** | Starts as `00:00:00:00:00:00`. Paste in real MACs when documenting hardware. |
+| **VLAN mode** | **Access** (one untagged VLAN) or **Trunk** (several tagged VLANs). |
+| **VLAN(s)** | Access: a single ID such as `10`. Trunk: a comma-separated list such as `10,20,30`. |
+
+Use **Add interface** and **Remove selected** to change the port list.
+**Add module…** is covered in [section 5](#adding-modules).
+
+### Speeds: maximum vs negotiated
+
+A port's **maximum** is what the hardware is rated for. You type it
+exactly, so a 2.5 GbE port or a radio measured at 450 Mbps are just
+numbers, with no preset list. Switching the **Unit** re-expresses the
+same speed: `2.5` Gbps becomes `2500` Mbps.
+
+**Negotiated** is the slower of this port's maximum and the maximum of the
+port at the other end of its cable. In the screenshot above, `Gig0/4` is
+a 1 Gbps port, but it's cabled to a camera's 100 Mbps PoE port, so it
+negotiates **0.1** Gbps. The column updates as you type. A port with no
+known speed at either end shows `—`.
+
+### VLANs
+
+Every interface carries its own VLAN configuration:
+
+- **Access** (default): one VLAN, untagged. The default is VLAN 1.
+- **Trunk**: several tagged VLANs. `Gig0/1` above is a trunk carrying
+  `10,20,30` up to the firewall.
+
+On the card, each port lists its membership (`VLAN 10`, or
+`Trunk: 10,20,30`) with a colour chip per VLAN. A VLAN's colour comes from
+its ID, so VLAN 20 is the same colour in every plan and every export.
+**Plan → Validate** warns about a trunk port that has no VLANs.
+
+---
+
+## 7. Cabling: links, media types and bandwidth
+
+### Media types
+
+Each connection tool draws a distinct line style:
+
+| Tool | Use it for |
+|---|---|
+| **Copper / Ethernet** | Twisted-pair patch leads. Solid dark grey line. |
+| **Fiber** | Fibre runs. Solid orange, slightly heavier. |
+| **Wireless** | Point-to-point and sector radio links. Dashed blue. |
+| **Serial** | Console cables and security field wiring (readers, inputs). Dotted purple. |
+| **WAN** | Carrier circuits. Red, dash-dot. |
+
+Several cables between the same two devices automatically **fan out**, so
+none of them is hidden behind another.
+
+### Editing a cable
+
+Double-click a cable, or right-click it → **Edit link…**:
+
+![Right-click menu on a cable](docs/images/link-context-menu.png)
+
+![The Link properties dialog](docs/images/link-dialog.png)
+
+- **Label**: text drawn along the cable, such as a circuit ID, carrier
+  reference or capacity note (*"ISP circuit CID-44812"*).
+- **Media**: change the cable type after the fact.
+- **Bandwidth**: entered in **Gbps** or **Mbps**. Switching units converts
+  the value.
+- **Track interface speeds**: when ticked, the link's bandwidth follows its
+  two ports and is always the slower of the two. If you later upgrade a port
+  in *Edit properties…*, every attached link recomputes, and a single
+  **Ctrl+Z** undoes both. Typing a bandwidth by hand **unticks** tracking,
+  so a measured or contracted rate is never overwritten. Tick it again to
+  resume tracking.
+
+Deleting a cable (select it and press **Delete**, or right-click →
+**Delete link**) frees the ports at both ends for reuse.
+
+---
+
+## 8. Security and life-safety devices
+
+The *Security & Life Safety* section of the palette covers physical-security
+systems that often share a network diagram with IT equipment:
+
+![An access control panel wired to a card reader and REX sensor](docs/images/security-devices.png)
+
+These devices come with the **terminals they really have**, not
+Ethernet ports:
+
+| Device | Default ports |
+|---|---|
+| Access Control Panel (`acp`) | `eth0`, reader ports `rdr1`/`rdr2`, inputs `in1`–`in4` |
+| Card Reader (`rdr`) / Keypad (`kp`) | `rdr0 (OSDP/Wiegand)` |
+| REX Sensor (`rex`) / Door Contact (`dc`) | `in0 (dry contact)` |
+| Security Camera (`cam`) | `eth0 (PoE)`, 100 Mbps |
+| Intrusion Alarm Panel (`iap`) | `eth0`, keypad bus `kp-bus`, `zone1`–`zone4` |
+| Fire Alarm Panel (`facp`) | `eth0`, `slc1`, `nac1`, `nac2` |
+
+**Wire terminals with Serial connections** and cameras with
+**Copper / Ethernet**. In the sample plan, `acp1`'s `rdr1` runs to the
+door reader (labelled *Door 1*) and `in1` to the REX sensor, while the
+panel's own `eth0` and the camera connect to `sw-core`.
+
+Terminals behave differently from network ports:
+
+- Their cards show just the terminal name: no MAC and no VLAN.
+- They're left out of the VLAN legend.
+- In the Interfaces tab, their speed, IP, MAC and VLAN cells are locked:
+
+![Interfaces tab of an access control panel: rdr and in ports are terminals](docs/images/props-terminals.png)
+
+The **Terminal** checkbox switches any port between the two kinds, so a
+port you add by hand can also be a terminal.
+
+---
+
+## 9. Configuration files
+
+You can attach real device configurations to any device. They're stored
+**inside the plan**, so a saved plan or exported project file carries them
+and they stay readable on another machine.
+
+### Attaching and viewing configs
+
+Open **Edit properties… → Configs**:
+
+![The Configs tab with an attached Cisco running-config](docs/images/props-configs.png)
+
+| Button | Does |
+|---|---|
+| **Import config…** | Pick one or more files. The format is detected automatically: **Cisco IOS**, **MikroTik RouterOS**, **Ubiquiti**, or plain text. |
+| **View** (or double-click) | Opens the read-only viewer. |
+| **Rename** | Changes the stored file name. |
+| **Save a copy…** | Writes the config back out to disk. |
+| **Remove** | Detaches it. |
+| **Sync interfaces from this…** | Fills in the Interfaces tab from the config, as described below. |
+
+The viewer shows line numbers and vendor-aware highlighting, and has a
+find box (press **Enter** for the next match):
+
+![The read-only config viewer](docs/images/config-viewer.png)
+
+The viewer is deliberately **read-only**. A stored config records what the
+hardware actually runs, so to update it you import it again.
+
+### Syncing interfaces from a config
+
+Select a config and click **Sync interfaces from this…**. NetPlanner reads
+the interface names, IP addresses and, for Cisco and MikroTik, VLAN
+access and trunk membership, then applies them to the Interfaces tab:
+
+- Interfaces are matched by name, and full names match NetPlanner's short
+  forms: `GigabitEthernet0/1` in the config matches `Gig0/1` on the card.
+- An interface the config doesn't mention is left alone. One the config
+  mentions that the device lacks is added.
+- **MAC addresses and speeds are never touched.**
+- The sync edits the dialog's working copy, so **Cancel** discards it and
+  **OK** commits it as one undo step.
+
+Support by vendor:
+
+| Format | IPs | VLANs |
+|---|---|---|
+| Cisco IOS | `ip address` | `switchport access vlan`, `switchport mode trunk` and `switchport trunk allowed vlan` (including ranges like `10-12,20` and `add`/`remove` lines; `except` is recognised but not applied) |
+| MikroTik RouterOS | `/ip address` | Bridge VLAN filtering (`/interface bridge vlan` tagged/untagged lists, or `pvid`), and `/interface vlan` sub-interfaces |
+| Ubiquiti / VyOS | Yes | Not synced |
+| Plain text | — | — |
+
+---
+
+## 10. Sites, text boxes and floor-plan underlays
+
+These three annotation types add context to a diagram without changing the
+network topology. They have no ports, take no cables, and never affect
+validation.
+
+### Sites
+
+A **site** is a coloured box drawn behind everything else, marking where
+equipment physically lives: a room, rack, building or closet.
+
+1. Click **▭ Site**, then click the canvas.
+2. Enter a **Name**, choose a **Color**, and add **Notes** such as an
+   address, rack numbers, access instructions or contacts.
+
+![The Site dialog](docs/images/site-dialog.png)
+
+- Drag a site's body to move it. Drag its **bottom-right corner** to
+  resize it.
+- Double-click a site (or right-click → **Edit site…**) to edit it.
+- **Membership is positional.** A device belongs to whichever site its card
+  sits in, so dragging equipment in or out is all it takes. The dialog
+  tells you how many devices are currently inside.
+- Deleting a site removes only the box. The devices on it stay put.
+
+### Text boxes
+
+Click **🗨 Text box**, then click the canvas to place a free-floating
+label. Set its text, font size, bold, colour and wrap width:
+
+![The Text box dialog](docs/images/textbox-dialog.png)
+
+Drag to move it, double-click (or right-click → **Edit text…**) to change
+it, and press **Delete** to remove it. Text boxes paint their own white
+panel, so they stay readable on any theme. Use them for region labels
+("DMZ", "Rack 3"), caveats, or planned changes.
+
+### Underlays: floor plans and site maps
+
+**File → Import underlay (PDF or image)…** places a drawing behind the
+whole diagram, so you can lay equipment out over the real building. It
+accepts PDF (multi-page PDFs ask which page to use), PNG, JPEG, BMP, GIF,
+WebP and TIFF.
+
+![A floor-plan underlay behind the diagram](docs/images/underlay.png)
+
+- An underlay arrives **locked**. Clicks pass straight through it, so
+  placing, cabling and selecting all work as if it weren't there.
+- **Right-click** it to unlock it, adjust its opacity, or delete it:
+
+  ![Right-click menu on an underlay](docs/images/underlay-context-menu.png)
+
+- Once unlocked, drag to move it and drag the bottom-right corner to
+  resize it. The aspect ratio is kept, so a floor plan never distorts.
+- **Underlay opacity…** fades the drawing (50% by default) so the cards
+  stay readable.
+- **Lock** it again once it's in place. If a site box covers the drawing
+  and catches your right-clicks, use **Plan → Unlock all underlays** /
+  **Lock all underlays**.
+
+The drawing is stored **inside the plan** as a PNG. PDFs are rasterised at
+import (up to 4096 px on the longest side). Only the file's name is kept,
+never its path, and re-encoding drops metadata such as a phone photo's GPS
+location.
+
+---
+
+## 11. Exploring a plan: VLAN highlighting, zoom, layout, themes
+
+### VLAN highlighting
+
+The **VLANs** dock lists every VLAN in the plan with its colour swatch and a
+usage summary, such as *"4 device(s) · 4 access, 2 trunk, native on 1"*.
+
+Tick one or more VLANs to **highlight** them. Devices and ports carrying
+those VLANs keep full colour, and everything else fades to grey. Here,
+VLAN 30 (the security VLAN) is highlighted:
+
+![VLAN 30 highlighted: security devices and their path stay in colour](docs/images/vlan-highlight.png)
+
+**Select all** and **Clear** toggle the whole list. Highlighting only
+recolours: nothing moves or resizes. **Exports honour the active
+highlight**, which makes it easy to hand someone a "just VLAN 30" diagram.
+
+### Zoom
+
+| Action | Menu | Shortcut |
+|---|---|---|
+| Zoom in | *View → Zoom In* | `Ctrl+=` (`Ctrl++`) |
+| Zoom out | *View → Zoom Out* | `Ctrl+-` |
+| Reset to 100% | *View → Reset Zoom* | `Ctrl+0` |
+
+Zoom is limited to 25%–400%. Use the scroll bars to pan.
+
+### Auto layout
+
+**Plan → Auto layout** repositions every device using a force-directed
+(spring) layout. It's useful for untangling an imported or hand-sketched
+plan.
+
+> **Caution:** auto layout is **not** on the undo stack, so **Ctrl+Z**
+> won't restore your arrangement. **Save** (or **Export project…**) first
+> if you might want the old positions back.
+
+### Themes
+
+**View → Theme** offers **System** (the default, which follows your
+desktop), **Light** and **Dark**. Your choice is remembered between
+sessions.
+
+![The Dark theme](docs/images/dark-theme.png)
+
+The canvas background follows the theme, and so do site boxes, because their
+fill is a light tint over whatever is behind them. Device cards and text
+boxes paint their own panels, so they look the same in every theme.
+**Exports are unaffected by the on-screen theme:** PDF and PNG always use a
+white page.
+
+---
+
+## 12. Validating a plan
+
+**Plan → Validate** checks the plan for common mistakes:
+
+- **Duplicate IP addresses**
+- **Duplicate MAC addresses**, usually a copy-paste error
+- **Overlapping subnets**
+- **Devices with no links**
+- **Trunk ports with no VLANs assigned**
+
+In the sample plan, the broken router was given the firewall's LAN address
+by mistake, and validation catches it:
+
+![Validation reporting a duplicate IP](docs/images/validation.png)
+
+If nothing is wrong, you'll see *"No issues found."* Run it before every
+export.
+
+---
+
+## 13. Saving, opening and sharing
+
+![The File menu](docs/images/file-menu.png)
+
+| Command | What it does |
+|---|---|
+| **New plan** (`Ctrl+N`) | Starts an empty, untitled plan. |
+| **Rename plan…** | Sets the plan's name, which is also the export title. |
+| **Save** (`Ctrl+S`) | Saves to your local plan database (`~/.local/share/netplanner/plans.db`). |
+| **Open project…** | Opens a `.netplan` file, replacing the current plan. |
+| **Open Recent** | The last five projects you opened, most recent first. Files that have since been moved or deleted drop off the list. |
+| **Export project…** | Writes the plan to a portable `.netplan` (JSON) file. |
+
+A `.netplan` file contains **everything**: devices, ports, cables,
+sites, text boxes, underlays and attached configs.
+
+> **Sharing configs safely.** If any device carries an attached config,
+> **Export project…** warns you first and names those devices. Exported
+> files contain configs **verbatim**, including any enable secrets, SNMP
+> community strings or pre-shared keys. *Cancel* is the default answer.
+> Only send the file somewhere you would send the configs themselves.
+
+---
+
+## 14. Exporting PDF and PNG diagrams
+
+**File → Export PDF…** and **File → Export PNG…** produce a diagram that
+matches the canvas: the same cards, colours, line styles, fan-out, port
+labels, status stripes, sites, text boxes and underlay. The plan name
+appears as the title, and the page grows to include every annotation. Here
+is the sample plan exported to PNG:
+
+![The sample plan exported to PNG](docs/images/export-png.png)
+
+Two tips:
+
+- **Export a filtered view.** Tick VLANs in the VLANs dock first, and the
+  export shows exactly that highlight.
+- **Exports always use full cards.** Cards show IPs, MACs and VLANs even
+  if you've unticked *View → Show device details* on screen.
+
+---
+
+## 15. Reference: menus, mouse and keyboard
+
+### Menus
+
+**File**: New plan · Rename plan… · Save · Open project… · Open Recent ·
+Export project… · Import underlay (PDF or image)… · Export PDF… ·
+Export PNG… · Quit
+
+**Edit**: Undo · Redo · Delete selected
+
+**View** and **Plan**:
+
+<img src="docs/images/view-menu.png" alt="The View menu" width="320"> <img src="docs/images/plan-menu.png" alt="The Plan menu" width="320">
+
+### Mouse
+
+| Gesture | On | Result |
+|---|---|---|
+| Click | Palette tool, then canvas | Place a device, template model, site or text box (the tool stays armed) |
+| Click, click | Connection tool, then two devices | Pick a free port on each and create a cable |
+| Double-click | Empty canvas (Select mode) | New generic device, after asking for a name |
+| Double-click | Device | Rename |
+| Double-click | Cable | Edit link |
+| Double-click | Site / text box | Edit site / text |
+| Right-click | Device | Rename… · Edit properties… · Delete device |
+| Right-click | Cable | Edit link… · Delete link |
+| Right-click | Site | Edit site… · Delete site |
+| Right-click | Text box | Edit text… · Delete text box |
+| Right-click | Underlay | Lock/Unlock · Underlay opacity… · Delete underlay |
+| Drag | Device, text box, site body, unlocked underlay | Move |
+| Drag | Site or unlocked underlay bottom-right corner | Resize |
+| Drag | Empty canvas | Rubber-band select |
+
+### Keyboard
+
+| Key | Action |
+|---|---|
+| `Esc` | Return to Select / Move (also cancels a half-made cable) |
+| `Delete` / `Backspace` | Delete the selection |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / Redo |
+| `Ctrl+N` | New plan |
+| `Ctrl+S` | Save |
+| `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | Zoom in / out / reset |
+| `Ctrl+Q` | Quit |
+
+---
+
+## 16. Troubleshooting
+
+**"could not load the Qt platform plugin" at launch.**
+The `libxcb-*` libraries are missing. Install the packages listed under
+*Setup* in [README.md](README.md).
+
+**I can't click a device that sits over a floor plan.**
+Clicks pass through *locked* underlays. If the underlay is unlocked, it
+catches clicks. Right-click it and lock it, or use **Plan → Lock all
+underlays**.
+
+**The port picker says "No free interfaces".**
+Every port on that device already has a cable. Delete a cable, or add a
+port in **Edit properties… → Interfaces → Add interface**.
+
+**A link's speed didn't change when I upgraded a port.**
+That link has a hand-entered bandwidth, so *Track interface speeds* is
+unticked. Double-click the link and tick it again.
+
+**"Add component" / "Add module" says the device isn't a catalog model.**
+Hardware and modules come from the template catalog. Use **Edit properties…
+→ General → Apply template…** to match the device to a catalog model first.
+
+**Something went wrong and an error dialog appeared.**
+NetPlanner keeps running after a failed menu action. The dialog names the
+log file, which holds the full details. Include that file when reporting
+an issue.
+
+---
+
+*The screenshots are generated headlessly from the real application with a
+sample plan. To refresh them after UI changes, run:*
+
+```bash
+QT_QPA_PLATFORM=offscreen uv run python docs/make_screenshots.py docs/images
+```
