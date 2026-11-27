@@ -327,8 +327,7 @@ class Driver(QObject):
             shown = [a for a in actions if a.text() and a.isVisible()]
             # Path entries (Open Recent) are shown as stored, '&' and all,
             # so one copied from the list matches.
-            choices = ", ".join(repr(_label(a) if _label(a).startswith("/") else _plain(a.text()))
-                                for a in shown) or "(empty)"
+            choices = ", ".join(repr(_shown(a)) for a in shown) or "(empty)"
             exact = [a for a in shown if rest == _label(a) or rest.startswith(_label(a) + "/")]
             if exact:
                 act = max(exact, key=lambda a: len(_label(a)))
@@ -351,12 +350,12 @@ class Driver(QObject):
                         f"among {choices}")
                 act, rest = hits[0], ("/" + after if _ else "")
             if not act.isEnabled():
-                raise ValueError(f"{_plain(act.text())!r} is disabled")
+                raise ValueError(f"{_shown(act)!r} is disabled")
             if not rest:
                 break
             sub = act.menu()
             if sub is None:
-                raise ValueError(f"{_plain(act.text())!r} is an action, not a menu")
+                raise ValueError(f"{_shown(act)!r} is an action, not a menu")
             rest = rest[1:].lstrip(" ")  # the '/' after this entry, and any spaces
             in_recent = sub is self.win._recent_menu
             sub.aboutToShow.emit()  # Open Recent lists its files only when opened
@@ -365,8 +364,8 @@ class Driver(QObject):
             # A submenu's own entry does nothing when triggered (#114).
             act.menu().aboutToShow.emit()
             entries = ", ".join(
-                repr(_label(a) if _label(a).startswith("/") else _plain(a.text()))
-                for a in act.menu().actions() if a.text() and a.isVisible()) or "(empty)"
+                repr(_shown(a)) for a in act.menu().actions()
+                if a.text() and a.isVisible()) or "(empty)"
             raise ValueError(f"{path!r} is a submenu; pick one of {entries}")
         act.trigger()
 
@@ -445,6 +444,13 @@ class Driver(QObject):
         self.app.quit()  # aboutToQuit then closes the database (see __init__)
 
 
+def _shown(action) -> str:
+    """An entry as error messages name it: an Open Recent entry by its
+    path, anything else by its text without accelerator marks."""
+    data = action.data()
+    return data if isinstance(data, str) else _plain(action.text())
+
+
 def _label(action) -> str:
     """An entry's own name: an Open Recent entry's path, which its data
     holds ('&' escaped as '&&' in the shown text), or else its text."""
@@ -454,7 +460,8 @@ def _label(action) -> str:
 
 def _plain(text: str) -> str:
     """Menu/button text without accelerators, glyph prefixes or the rate suffix."""
-    text = text.replace("&", "")
+    # "&&" is a literal "&"; a single "&" marks the accelerator.
+    text = text.replace("&&", "\0").replace("&", "").replace("\0", "&")
     return text.lstrip("⧉🗨▭— ").strip()
 
 
