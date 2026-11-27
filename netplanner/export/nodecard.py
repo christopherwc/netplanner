@@ -45,14 +45,22 @@ and Pillow each clip shapes differently.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
-from netplanner.domain.entities import Device, DeviceStatus, hardware_summary
+from netplanner.domain.catalog import find_template
+from netplanner.domain.entities import Device, DeviceStatus, DeviceType, hardware_summary
+
+if TYPE_CHECKING:
+    from netplanner.domain.model import NetworkPlan
 
 # Geometry constants (canvas pixels == export points).
 NODE_W = 190.0
 HEADER_H = 22.0
 MODEL_H = 14.0          # device-model line, shown under the name when set
-HARDWARE_H = 13.0       # server hardware line (CPUs, RAM, drives), when fitted
+ENCLOSURE_H = 13.0      # blade line: "Nodes: 3/12 bays", or "Bay 3 of enc1"
+HARDWARE_H = 13.0       # one server hardware line (CPUs, RAM, drives), when fitted
+HARDWARE_MAX_LINES = 3  # the hardware summary wraps, then is cut with an ellipsis
+HARDWARE_CHARS_PER_LINE = 34  # rough wrap width at the hardware line's 7pt font
 TYPE_BAND_H = 16.0
 NATIVE_VLAN_H = 16.0    # single line, shown unless the device is only field-wired
 LOOPBACK_H = 16.0       # single line, shown when a loopback IP is set
@@ -127,7 +135,9 @@ class NodeCard:
         return bool(self.stripe_colors)
 
     device_model: str = ""
-    hardware_line: str = ""      # "2x Xeon 6737P · 512 GB RAM · 8x 3.84 TB NVMe", or ""
+    enclosure_line: str = ""      # "Nodes: 3/12 bays" / "Bay 3 of enc1", or ""
+    # "2x Xeon 6737P · 512 GB RAM", "8x 3.84 TB NVMe SSD": wrapped, pre-truncated
+    hardware_lines: list[str] = field(default_factory=list)
     native_vlan_line: str = ""    # "Native VLAN: 1", or "" for a field-wired device
     loopback_line: str = ""       # "Loopback: 10.255.0.1/32", or "" if unset
     config_line: str = ""         # "2 config file(s)", or "" when none attached
@@ -166,7 +176,60 @@ def _wrap_notes(notes: str) -> list[str]:
     return lines
 
 
-def build_card(device: Device, vlan_filter: set[int] | None = None) -> NodeCard:
+def _elide(text: str, width: int) -> str:
+    """`text` cut to `width` characters, the last one an ellipsis."""
+    return text if len(text) <= width else text[: width - 1].rstrip() + "…"
+
+
+def _wrap_hardware(summary: str) -> list[str]:
+    """Wrap the hardware summary between its " · " items, so a long one
+    ("2x Xeon 6 6737P · 1 TB RAM · 6x 3.84 TB NVMe SSD") stays inside the
+    card instead of running off its edge.
+
+    An item too long for a line on its own is elided; past
+    HARDWARE_MAX_LINES the last visible line ends in an ellipsis, so it
+    is clear the Hardware tab holds more.
+    """
+    lines: list[str] = []
+    current = ""
+    for item in summary.split(" · ") if summary else []:
+        item = _elide(item, HARDWARE_CHARS_PER_LINE)
+        candidate = f"{current} · {item}" if current else item
+        if len(candidate) > HARDWARE_CHARS_PER_LINE and current:
+            lines.append(current)
+            current = item
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    if len(lines) > HARDWARE_MAX_LINES:
+        lines = lines[:HARDWARE_MAX_LINES]
+        lines[-1] = _elide(lines[-1] + " · …", HARDWARE_CHARS_PER_LINE)
+    return lines
+
+
+def _enclosure_line(device: Device, plan: NetworkPlan | None) -> str:
+    """Where a blade sits, or how full an enclosure is.
+
+    Needs the plan for the other end of the relation; without one (a
+    card built for a lone device) a node still says which bay it is in.
+    """
+    if device.device_type is DeviceType.ENCLOSURE:
+        nodes = len(plan.nodes_in(device.id)) if plan is not None else 0
+        host = find_template(f"{device.manufacturer}/{device.device_model}")
+        if host is not None and host.node_bays:
+            return f"Nodes: {nodes}/{len(host.node_bays)} bays"
+        return f"Nodes: {nodes}" if nodes else ""
+    if device.enclosure_id is None:
+        return ""
+    bay = device.enclosure_bay or "a bay"
+    enclosure = plan.get_device(device.enclosure_id) if plan is not None else None
+    return f"{bay} of {enclosure.name}" if enclosure is not None else f"In {bay}"
+
+
+def build_card(
+    device: Device, vlan_filter: set[int] | None = None, plan: NetworkPlan | None = None
+) -> NodeCard:
     """Compute the card contents and size for a device.
 
     `vlan_filter` drives VLAN highlighting: when it is non-empty, every
@@ -223,9 +286,11 @@ def build_card(device: Device, vlan_filter: set[int] | None = None) -> NodeCard:
     model_line = f"{device.manufacturer} {device.device_model}".strip()
     if model_line:
         height += MODEL_H
-    hardware_line = hardware_summary(device.components)
-    if hardware_line:
-        height += HARDWARE_H
+    enclosure_line = _enclosure_line(device, plan)
+    if enclosure_line:
+        height += ENCLOSURE_H
+    hardware_lines = _wrap_hardware(hardware_summary(device.components))
+    height += len(hardware_lines) * HARDWARE_H
     if more:
         height += FOOTER_H
     if loopback_line:
@@ -258,7 +323,8 @@ def build_card(device: Device, vlan_filter: set[int] | None = None) -> NodeCard:
         matches_filter=device_matches_filter(device, vlan_filter),
         stripe_colors=stripe_colors,
         device_model=model_line,
-        hardware_line=hardware_line,
+        enclosure_line=enclosure_line,
+        hardware_lines=hardware_lines,
         native_vlan_line=native_vlan_line,
         loopback_line=loopback_line,
         config_line=config_line,

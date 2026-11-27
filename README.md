@@ -34,11 +34,11 @@ virtualization, and an agentic AI assistant) is laid out in
   REX sensor or door contact has no native VLAN line either. The editor's
   **Terminal** checkbox switches any port between the two, so a port
   added by hand with *Add interface* can be made a terminal too.
-- **Equipment templates** — about 450 current Cisco, Meraki, MikroTik
-  and Ubiquiti models with their real ports. Ubiquiti covers UniFi cloud
-  gateways, switches, Wi-Fi access points and Protect cameras,
-  EdgeRouters, and airMAX/airFiber radios (PtP dishes and the LiteAP
-  sector). Click **From template…** in the palette,
+- **Equipment templates** — about 425 current Cisco, Meraki, MikroTik
+  and Ubiquiti models with their real ports; for Ubiquiti that is UniFi
+  cloud gateways, switches, Wi-Fi access points and Protect cameras, and
+  EdgeRouters (its radios are below). Click **From template…** in the
+  palette,
   search or browse Manufacturer › Family › Model, then click the canvas:
   the device arrives named, typed, with its manufacturer, model, a
   one-line spec in its notes, and every interface at its rated speed,
@@ -51,6 +51,12 @@ virtualization, and an agentic AI assistant) is laid out in
   removing a port that has a cable in it. The catalog lives in
   `netplanner/domain/catalog/*.json`, one file per vendor, each family
   recording the datasheet it came from and the date it was checked.
+  Fixed-wireless radios are covered too: about 85 current Ubiquiti
+  (airMAX, LTU, airFiber, Wave), Siklu (EtherHaul, MultiHaul TG), Aviat
+  (WTM 4000/4800, CTR, Pasolink) and MikroTik (5 and 60 GHz) PtP links,
+  CPEs and base stations, as Dish Radio or AP Radio devices. Each has
+  its wired ports at their rated speed plus one radio interface per
+  radio, with no fixed rate.
   Switches with modular uplinks (Catalyst 9200, 9300, 9300X, 9350, and
   the 9500-16X) take a network module: *Edit properties → Interfaces →
   Add module…* lists the free slots and the modules that fit that model

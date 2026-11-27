@@ -1257,15 +1257,60 @@
      "ports": [
       {
        "name": "HundredGigE1/0/{n}",
-       "count": 28,
+       "count": 14,
        "start": 1,
        "speed": 100000
       },
       {
        "name": "FourHundredGigE1/0/{n}",
        "count": 8,
-       "start": 29,
+       "start": 15,
        "speed": 400000
+      },
+      {
+       "name": "HundredGigE1/0/{n}",
+       "count": 14,
+       "start": 23,
+       "speed": 100000
+      },
+      {
+       "name": "GigabitEthernet0/0",
+       "speed": 1000,
+       "role": "management"
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      },
+      {
+       "name": "Console (USB-C)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9500X-60L4D",
+     "summary": "60x 50G SFP56, 4x 400G QSFP-DD (ports 31-34)",
+     "ports": [
+      {
+       "name": "FiftyGigabitEthernet1/0/{n}",
+       "count": 30,
+       "start": 1,
+       "speed": 50000
+      },
+      {
+       "name": "FourHundredGigE1/0/{n}",
+       "count": 4,
+       "start": 31,
+       "speed": 400000
+      },
+      {
+       "name": "FiftyGigabitEthernet1/0/{n}",
+       "count": 30,
+       "start": 35,
+       "speed": 50000
       },
       {
        "name": "GigabitEthernet0/0",
@@ -1292,6 +1337,39 @@
        "name": "HundredGigE1/0/{n}",
        "count": 32,
        "start": 1,
+       "speed": 100000
+      },
+      {
+       "name": "GigabitEthernet0/0",
+       "speed": 1000,
+       "role": "management"
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      },
+      {
+       "name": "Console (USB mini-B)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "C9500-32QC",
+     "summary": "32x 40G QSFP+ or 16x 100G (port pairs); default 24x 40G + 4x 100G shown",
+     "ports": [
+      {
+       "name": "FortyGigabitEthernet1/0/{n}",
+       "count": 24,
+       "start": 1,
+       "speed": 40000
+      },
+      {
+       "name": "HundredGigE1/0/{n}",
+       "count": 4,
+       "start": 45,
        "speed": 100000
       },
       {
@@ -2396,7 +2474,7 @@
    "models": [
     {
      "model": "C8200-1N-4T",
-     "summary": "4x 1G WAN (2x RJ-45, 2x SFP), 1 NIM + 1 PIM slot",
+     "summary": "4x 1G WAN (2x RJ-45, 2x SFP), 1 NIM + 1 PIM slot, no out-of-band mgmt port (Cisco FAQ)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -2408,7 +2486,7 @@
     },
     {
      "model": "C8200L-1N-4T",
-     "summary": "4x 1G WAN (2x RJ-45, 2x SFP), 1 NIM + 1 PIM slot, 4-core",
+     "summary": "4x 1G WAN (2x RJ-45, 2x SFP), 1 NIM + 1 PIM slot, 4-core, no out-of-band mgmt port (Cisco FAQ)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -2444,7 +2522,7 @@
    "models": [
     {
      "model": "C8300-2N2S-4T2X",
-     "summary": "2x 10G + 4x 1G, 2 SM + 2 NIM + 1 PIM slots, 2RU",
+     "summary": "2x 10G + 4x 1G, 2 SM + 2 NIM + 1 PIM slots, 2RU, no out-of-band mgmt port (Cisco FAQ)",
      "ports": [
       {
        "name": "TenGigabitEthernet0/0/{n}",
@@ -2462,7 +2540,7 @@
     },
     {
      "model": "C8300-2N2S-6T",
-     "summary": "6x 1G, 2 SM + 2 NIM + 1 PIM slots, 2RU",
+     "summary": "6x 1G, 2 SM + 2 NIM + 1 PIM slots, 2RU, no out-of-band mgmt port (Cisco FAQ)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -2474,7 +2552,7 @@
     },
     {
      "model": "C8300-1N1S-4T2X",
-     "summary": "2x 10G + 4x 1G, 1 SM + 1 NIM + 1 PIM slot, 1RU",
+     "summary": "2x 10G + 4x 1G, 1 SM + 1 NIM + 1 PIM slot, 1RU, no out-of-band mgmt port (Cisco FAQ)",
      "ports": [
       {
        "name": "TenGigabitEthernet0/0/{n}",
@@ -2492,7 +2570,7 @@
     },
     {
      "model": "C8300-1N1S-6T",
-     "summary": "6x 1G, 1 SM + 1 NIM + 1 PIM slot, 1RU",
+     "summary": "6x 1G, 1 SM + 1 NIM + 1 PIM slot, 1RU, no out-of-band mgmt port (Cisco FAQ)",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -6485,6 +6563,42 @@
    ],
    "kind": "linecard",
    "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9600/hardware/install/b-c9600-lc-installation-note.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9600-LC-48YL",
+   "summary": "48x 50G SFP56 with C9600X-SUP-2 (TwentyFiveGigE, 25G, with SUP-1)",
+   "fits": [
+    "C9606R"
+   ],
+   "ports": [
+    {
+     "name": "FiftyGigabitEthernet{slot}/{n}",
+     "count": 48,
+     "start": 1,
+     "speed": 50000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9600-series-switches/nb-06-cat9600-architecture-cte-en.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "C9600X-LC-32CD",
+   "summary": "32x 100G QSFP28 (ports 27 and 31 can run 400G, idling neighbours)",
+   "fits": [
+    "C9606R"
+   ],
+   "ports": [
+    {
+     "name": "HundredGigE{slot}/{n}",
+     "count": 32,
+     "start": 1,
+     "speed": 100000
+    }
+   ],
+   "kind": "linecard",
+   "source": "https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9600/software/release/17-15/configuration_guide/int_hw/b_1715_int_and_hw_9600_cg.pdf",
    "checked": "2026-11-26"
   },
   {

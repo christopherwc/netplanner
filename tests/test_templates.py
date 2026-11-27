@@ -28,9 +28,10 @@ from netplanner.domain.entities import (
     LinkType,
 )
 
-NETWORK_VENDORS = {"Cisco", "Meraki", "MikroTik", "Ubiquiti"}
+NETWORK_VENDORS = {"Cisco", "Meraki", "MikroTik"}
+RADIO_VENDORS = {"Ubiquiti", "Siklu", "Aviat"}
 SERVER_VENDORS = {"Dell", "HPE", "Lenovo", "Supermicro", "IEIT Systems"}
-MANUFACTURERS = NETWORK_VENDORS | SERVER_VENDORS
+MANUFACTURERS = NETWORK_VENDORS | RADIO_VENDORS | SERVER_VENDORS
 SPEEDS = {100, 1000, 2500, 5000, 10000, 25000, 40000, 50000, 100000, 200000, 400000}
 
 
@@ -46,13 +47,38 @@ def test_every_template_is_well_formed(template: DeviceTemplate):
 
     names = [p.name for p in template.ports]
     assert len(names) == len(set(names)), "duplicate port names"
-    assert any(p.role != "console" for p in template.ports), "no network port"
+    # An enclosure may have no ports of its own, nor a blade before its
+    # mezzanine cards: they bring the ports.
+    if template.device_type is not DeviceType.ENCLOSURE and not template.fits:
+        assert any(p.role != "console" for p in template.ports), "no network port"
     for port in template.ports:
         assert port.role in ROLES
         if port.role == "console":
             assert port.speed is None
         else:
             assert port.speed is None or port.speed in SPEEDS, port
+
+
+RADIO_TYPES = {DeviceType.DISH_RADIO, DeviceType.AP_RADIO}
+
+
+@pytest.mark.parametrize(
+    "template",
+    [t for t in load_catalog() if t.device_type in RADIO_TYPES],
+    ids=lambda t: t.key,
+)
+def test_every_radio_has_an_air_side_and_a_wired_side(template: DeviceTemplate):
+    """A radio template is only useful on a diagram if it can be cabled
+    to the network and linked over the air: at least one wired port
+    with a rate, and at least one radio interface, which has none."""
+    network = [p for p in template.ports if p.role != "console"]
+    assert any(p.speed is None for p in network), "no radio interface"
+    assert any(p.speed is not None for p in network), "no wired port"
+
+
+def test_every_radio_vendor_ships_radios():
+    radios = {t.manufacturer for t in load_catalog() if t.device_type in RADIO_TYPES}
+    assert RADIO_VENDORS | {"MikroTik"} <= radios
 
 
 def test_models_are_unique_within_a_vendor_and_every_vendor_ships():
@@ -91,12 +117,15 @@ def test_template_port_names_match_how_a_running_config_names_them():
         ("TwoGigabitEthernet1/0/1", "Tw1/0/1"),
         ("FiveGigabitEthernet1/0/1", "Fi1/0/1"),
         ("TwentyFiveGigE1/1/1", "Twe1/1/1"),
+        ("FiftyGigabitEthernet1/0/1", "Fif1/0/1"),
+        ("FiftyGigE1/0/1", "Fif1/0/1"),
         ("HundredGigE1/1/1", "Hu1/1/1"),
         ("FourHundredGigE1/0/29", "Fou1/0/29"),
         ("sfp-sfpplus1", "SFP-SFPPLUS1"),
     ]:
         assert interface_match_key(template_name) == interface_match_key(config_name)
     assert interface_match_key("Tw1/0/1") != interface_match_key("Twe1/0/1")
+    assert interface_match_key("Fi1/0/1") != interface_match_key("Fif1/0/1")
 
 
 def test_merging_keeps_same_named_ports_and_their_cables():
@@ -412,8 +441,9 @@ def test_every_module_fits_real_hosts_and_expands_cleanly():
             assert host.module_slots, (module.model, host_model)
         for port in module.ports:
             assert "{slot}" in port.name
-            # Only a cellular PIM's port has no rate.
-            assert port.speed in SPEEDS or (module.kind == "pim" and port.speed is None)
+            # Only a cellular PIM's port, or an interconnect link/stacking port
+            # whose source gives only breakouts ("2x 100GbE"), has no rate.
+            assert port.speed in SPEEDS or (module.kind in ("pim", "icm") and port.speed is None)
         names = [i.name for i in module.build_interfaces("1/1")]
         assert len(names) == len(set(names)) and all("{slot}" not in n for n in names)
         # In a host whose slot starts empty, a module's ports never
@@ -422,7 +452,7 @@ def test_every_module_fits_real_hosts_and_expands_cleanly():
         from netplanner.domain.catalog import free_slots
 
         for host_model in module.fits:
-            host = find_template(f"Cisco/{host_model}")
+            host = find_template(f"{module.manufacturer}/{host_model}")
             if free_slots(host, host.build_interfaces()):
                 fixed = {p.name for p in host.ports}
                 assert not fixed & set(names), (module.model, host_model)
@@ -622,7 +652,7 @@ def test_edgerouter_ports_start_at_eth0_so_an_edgeos_config_syncs_onto_them():
     from netplanner.domain.config_interfaces import mirror_interfaces, parse_interfaces
     from netplanner.domain.entities import ConfigFormat
 
-    template = find_template("Ubiquiti/ER-4")
+    template = find_template("Ubiquiti/ER-4 (EdgeRouter 4)")
     assert template is not None
     interfaces = template.build_interfaces()
     assert [i.name for i in interfaces] == ["eth0", "eth1", "eth2", "eth3", "Console (RJ-45)"]
@@ -634,42 +664,43 @@ def test_edgerouter_ports_start_at_eth0_so_an_edgeos_config_syncs_onto_them():
     assert [i.ip_address for i in synced[:4]] == [f"10.0.{n}.1/24" for n in range(4)]
     console = synced[4]
     assert console.terminal and console.max_speed_mbps is None
-    assert len(_ports("Ubiquiti/ER-12")) == 12 + 1
-    assert "Console (RJ-45)" not in _ports("Ubiquiti/ER-X")  # its page lists none
+    assert len(_ports("Ubiquiti/ER-12 (EdgeRouter 12)")) == 12 + 1
+    # The ER-X spec page lists no console port.
+    assert "Console (RJ-45)" not in _ports("Ubiquiti/ER-X (EdgeRouter X)")
 
 
 def test_unifi_gateways_and_switches_carry_their_rated_speeds():
-    udm_se = _ports("Ubiquiti/UDM-SE")
+    udm_se = _ports("Ubiquiti/UDM-SE (Dream Machine SE)")
     assert [n for n, i in udm_se.items() if i.max_speed_mbps == 1000] == [
         f"Port {n}" for n in range(1, 9)
     ]
     assert udm_se["WAN"].max_speed_mbps == 2500
     assert udm_se["SFP+ 2"].max_speed_mbps == 10000
-    assert {i.max_speed_mbps for i in _ports("Ubiquiti/UCG-Max").values()} == {2500}
-    pro48 = _ports("Ubiquiti/USW-Pro-48-PoE")
+    ucg_max = _ports("Ubiquiti/UCG-Max (Cloud Gateway Max)")
+    assert {i.max_speed_mbps for i in ucg_max.values()} == {2500}
+    pro48 = _ports("Ubiquiti/USW-Pro-48-PoE (Pro 48 PoE)")
     assert len(pro48) == 48 + 4 and pro48["SFP+ 4"].max_speed_mbps == 10000
-    assert set(_ports("Ubiquiti/USW-Aggregation")) == {f"SFP+ {n}" for n in range(1, 9)}
+    aggregation = _ports("Ubiquiti/USW-Aggregation (Aggregation)")
+    assert set(aggregation) == {f"SFP+ {n}" for n in range(1, 9)}
 
 
-def test_ubiquiti_radios_leave_their_wireless_side_unmeasured():
-    by_type: dict[DeviceType, list[DeviceTemplate]] = {}
-    for template in load_catalog():
-        if template.manufacturer == "Ubiquiti":
-            by_type.setdefault(template.device_type, []).append(template)
-    for dtype in (DeviceType.DISH_RADIO, DeviceType.AP_RADIO, DeviceType.ACCESS_POINT):
-        assert by_type[dtype], dtype
-        for template in by_type[dtype]:
-            wired = [p for p in template.ports if p.speed is not None]
-            wireless = [p for p in template.ports if p.speed is None]
-            assert wired and len(wireless) == 1, template.key
-    assert [t.model for t in by_type[DeviceType.AP_RADIO]] == ["LAP-120"]
-    assert len(_ports("Ubiquiti/AF-5XHD")) == 3  # eth0, eth1, wireless
+def test_unifi_access_points_have_one_wired_uplink_and_an_unmeasured_radio():
+    """The radio-vendor test covers dish and sector radios only; UniFi
+    APs are access points, so they are checked here."""
+    aps = [t for t in load_catalog()
+           if t.manufacturer == "Ubiquiti" and t.device_type is DeviceType.ACCESS_POINT]
+    assert len(aps) == 5
+    for template in aps:
+        assert [(p.name, p.speed is None) for p in template.ports] == [
+            ("eth0", False), ("wlan0", True),
+        ], template.key
+    assert _ports("Ubiquiti/U7-Pro (U7 Pro)")["eth0"].max_speed_mbps == 2500
 
 
 def test_placing_a_unifi_camera_gives_a_named_camera(controller):
-    template = find_template("Ubiquiti/UVC-G5-Bullet")
+    template = find_template("Ubiquiti/UVC-G5-Bullet (G5 Bullet)")
     assert template is not None
     device = controller.add_device_from_template(template, 0, 0)
     assert device.device_type is DeviceType.SECURITY_CAMERA
-    assert (device.manufacturer, device.device_model) == ("Ubiquiti", "UVC-G5-Bullet")
+    assert (device.manufacturer, device.device_model) == ("Ubiquiti", "UVC-G5-Bullet (G5 Bullet)")
     assert [(i.name, i.max_speed_mbps) for i in device.interfaces] == [("eth0 (PoE)", 100)]
