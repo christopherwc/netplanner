@@ -305,7 +305,15 @@ class Driver(QObject):
                 raise ValueError(f"no menu entry {part!r} among "
                                  + ", ".join(repr(_plain(a.text())) for a in actions if a.text()))
             if i < len(parts) - 1:
+                if act.menu() is None:
+                    raise ValueError(f"{_plain(act.text())!r} is an action, not a menu")
                 actions = act.menu().actions()
+        if act.menu() is not None:
+            # A submenu's own entry does nothing when triggered (#114):
+            # name its choices instead of silently doing nothing.
+            raise ValueError(f"{path!r} is a submenu; pick one of "
+                             + ", ".join(repr(_plain(a.text())) for a in act.menu().actions()
+                                         if a.text()))
         act.trigger()
 
     def cmd_ss(self, name: str = "window") -> None:

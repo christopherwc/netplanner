@@ -68,7 +68,7 @@ about a second.
 | `template <Vendor/Model> <x> <y>` | Opens *From template…*, searches the picker for the model, accepts, and places it. Keys look like `Cisco/C9300-48P`, `Meraki/MX67`, `MikroTik/…`. |
 | `link <devA> <portA> <devB> <portB> [media]` | Arms `ethernet`/`fiber`/`wireless`/`serial`/`wan`, clicks both cards, and answers each port popup by **prefix**. On a miss it prints every free port. |
 | `tool <text>` / `click <x> <y>` | The two halves of `place`, for site/text-box tools or custom flows. |
-| `menu 'Top/Item'` | Triggers a menu action (`'File/Export PNG'`, `'Plan/Validate'`, `'View/Zoom In'`…). |
+| `menu 'Top/Item'` | Triggers a menu action (`'File/Export PNG'`, `'Plan/Validate'`, `'View/Zoom In'`…). Submenus take one more part (`'Plan/Auto layout/Circular'`); a path ending at a submenu is an error naming its entries. |
 | `answer <text>` | Queues the reply for the next popup or dialog: a menu-entry prefix or a button label (`OK`, `Cancel`, `Yes`). |
 | `ss [name]` / `ss-canvas [name]` | Screenshot of the whole window, or just the canvas. |
 | `fit` | Fits every item into the view. **Run it before `ss`**: the view never scrolls to show new items. |
