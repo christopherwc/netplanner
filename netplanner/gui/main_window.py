@@ -496,24 +496,26 @@ class MainWindow(QMainWindow):
 
 # How a path is shown (#129, #136). Every character that would hide,
 # split, reorder, pad out or overprint a path shows as a mark instead,
-# so each shown path maps back to exactly one real one:
+# so no part of a path can hide or pass for something else:
 # - a tab as "→" and a line feed as "↵", the two most likely;
 # - controls, formatting (zero-width and bidi controls among them),
 #   line and paragraph separators, private-use, surrogate and unassigned
 #   code points, and every space but a plain one, as their code point;
 # - characters that draw as blank though they are letters or symbols
 #   (Hangul fillers, blank Braille, the Mongolian vowel separator, two
-#   Khmer vowels), variation selectors and the combining grapheme joiner;
-# - a combining mark that starts a name, or the third and later in a
-#   run, which would draw over its neighbours. One or two after a
-#   letter are left: that is how macOS stores an accented name;
+#   Khmer vowels), variation selectors (Mongolian ones too) and the
+#   combining grapheme joiner;
+# - a combining mark that starts a name, follows one of these marks, or
+#   is the third and later in a run, which would draw over its
+#   neighbours. One or two after a letter are left: that is how macOS
+#   stores an accented name, so "café" written either way looks the same;
 # - and the marks themselves, should a real name contain one.
 _TAB_MARK, _LINE_MARK, _CUT_MARK = "→", "↵", "…"
 _ESCAPED_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Zs", "Co", "Cs", "Cn"})
 _COMBINING = frozenset({"Mn", "Me"})
 _BLANK_LOOKING = frozenset(
-    [0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180E, 0x2800, 0x3164, 0xFFA0,
-     *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)])
+    [0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x2800, 0x3164, 0xFFA0,
+     *range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)])
 _MARKS = frozenset({_TAB_MARK, _LINE_MARK, _CUT_MARK, "⟨", "⟩"})
 _COMBINING_RUN_MAX = 2
 # Long enough for a real path; a longer one is shortened in the middle.
@@ -524,6 +526,7 @@ def _shown_pieces(text: str) -> list[str]:
     """How each character of `text` shows, one piece per character."""
     pieces: list[str] = []
     run = 0  # combining marks in a row so far
+    after_mark = False  # the piece before this one is a mark, not text
     for i, ch in enumerate(text):
         category = unicodedata.category(ch)
         run = run + 1 if category in _COMBINING else 0
@@ -536,11 +539,13 @@ def _shown_pieces(text: str) -> list[str]:
             or ord(ch) in _BLANK_LOOKING
             or ch in _MARKS
             or (category in _COMBINING
-                and (i == 0 or text[i - 1] in "/\\" or run > _COMBINING_RUN_MAX))
+                and (i == 0 or text[i - 1] in "/\\" or after_mark
+                     or run > _COMBINING_RUN_MAX))
         ):
             pieces.append(f"⟨U+{ord(ch):04X}⟩")
         else:
             pieces.append(ch)
+        after_mark = pieces[-1] != ch
     return pieces
 
 

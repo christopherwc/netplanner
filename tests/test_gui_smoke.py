@@ -680,7 +680,8 @@ def test_a_recent_path_shows_every_character_on_one_line(
     from netplanner.gui.main_window import MainWindow
     from netplanner.gui.recent_files import add_recent_file
 
-    folder = tmp_path / "lab\tA\nB\rC\u2028D\u200bE\u202eF\u3000G\u3164H→I<b>J"
+    folder = tmp_path / ("lab\tA\nB\rC\u2028D\u200bE\u202eF\u3000G\u3164H→I<b>J"
+                         + "x" * 120)  # long enough to be shortened anywhere
     folder.mkdir()
     path = folder / "core.netplan"
     controller.add_device("core-sw", DeviceType.SWITCH, 0, 0)
@@ -692,11 +693,12 @@ def test_a_recent_path_shows_every_character_on_one_line(
         window._recent_menu.aboutToShow.emit()
         (action,) = window._recent_menu.actions()
         shown = ("lab→A↵B⟨U+000D⟩C⟨U+2028⟩D⟨U+200B⟩E⟨U+202E⟩F⟨U+3000⟩G"
-                 "⟨U+3164⟩H⟨U+2192⟩I<b>J/core.netplan")
-        assert action.text().endswith("⟨U+2192⟩I<b>J/core.netplan")  # shortened
+                 "⟨U+3164⟩H⟨U+2192⟩I<b>J" + "x" * 120 + "/core.netplan")
+        assert "…" in action.text()  # long enough to be shortened
+        assert action.text().endswith("x/core.netplan")
         tooltip = QTextDocument()
         tooltip.setHtml(action.toolTip())
-        assert tooltip.toPlainText() == str(path.resolve()).split("lab")[0] + shown
+        assert tooltip.toPlainText() == f"{tmp_path.resolve()}/{shown}"
         assert action.data() == str(path.resolve())
         action.trigger()
         assert [d.name for d in controller.plan.devices] == ["core-sw"]
@@ -715,6 +717,11 @@ def test_combining_marks_show_unless_they_accent_a_letter():
     assert _shown_path("/\u0301x") == "/⟨U+0301⟩x"
     assert _shown_path("x\u0301\u0302\u0303") == "x\u0301\u0302⟨U+0303⟩"
     assert _shown_path("x\ufe00") == "x⟨U+FE00⟩"
+    assert _shown_path("x\u180b") == "x⟨U+180B⟩"  # a Mongolian one
+    # After a mark, a combining mark would draw over it: it shows too.
+    assert _shown_path("a\t\u0301") == "a→⟨U+0301⟩"
+    assert _shown_path("a\u200b\u0301") == "a⟨U+200B⟩⟨U+0301⟩"
+    assert _shown_path("/\u0301\u0302x") == "/⟨U+0301⟩⟨U+0302⟩x"
 
 
 def test_a_long_recent_path_is_shortened_between_marks():
