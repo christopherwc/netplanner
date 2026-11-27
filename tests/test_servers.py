@@ -19,6 +19,7 @@ from netplanner.domain.catalog.hardware import (
     capacity_left,
     capacity_room,
     compatibility_warnings,
+    fits_chassis,
     free_hw_slots,
 )
 from netplanner.domain.entities import (
@@ -31,6 +32,14 @@ from netplanner.domain.entities import (
 from netplanner.domain.model import NetworkPlan
 
 SR630 = "Lenovo/ThinkSystem SR630 V4 (10x 2.5in)"
+
+
+def _drive(text: str, form: str = "2.5in") -> Part:
+    """The SR630 V4's first drive of `form` whose description has `text`;
+    drives are vendor part numbers, so they're found by description."""
+    host = find_template(SR630)
+    return next(p for p in host.options.parts
+                if p.kind == "drive" and p.form == form and text in p.detail)
 
 
 def _part(model_prefix: str, kind: str | None = None) -> Part:
@@ -110,7 +119,7 @@ def test_capacity_and_slots_are_counted():
     fitted = [
         _part("Xeon 6 6737P").to_component(2)[0],
         _part("64 GB DDR5").to_component(16)[0],
-        _part("NVMe SSD", "drive").to_component(6)[0],
+        _drive("NVMe").to_component(6)[0],
         _part("ThinkSystem 800W").to_component(2)[0],
         Component(kind="drive", model="stray", form="E1.S"),  # not a bay this chassis has
         _part("ThinkSystem RAID 940-8i").to_component(slot="Internal RAID")[0],
@@ -118,7 +127,7 @@ def test_capacity_and_slots_are_counted():
     left = capacity_left(hw, fitted)
     assert left == {"cpu": 0, "dimm": 16, "psu": 0, "bay:2.5in": 4}
     assert capacity_room(hw, fitted, _part("Xeon 6 6737P")) == 0
-    assert capacity_room(hw, fitted, _part("SATA SSD", "drive")) == 4
+    assert capacity_room(hw, fitted, _drive("SATA")) == 4
     raid = _part("ThinkSystem RAID 940-8i")
     assert free_hw_slots(hw, fitted, raid.slot_kinds) == ["Slot 1", "Slot 2", "Slot 3"]
 
@@ -501,7 +510,7 @@ def test_the_part_picker_follows_capacity_and_slots(app):
         "Slot 1", "Slot 2", "Slot 3", "Internal RAID",
     ]
     assert picker.selection()[2] == "Slot 1"
-    select("NVMe SSD")
+    select(_drive("NVMe").model)
     assert picker.quantity.maximum() == 10
 
     picker.kind.setCurrentIndex(picker.kind.findData("gpu"))
@@ -550,6 +559,98 @@ def test_the_kind_filter_lists_only_kinds_on_offer(app):
     assert [picker.kind.itemText(i) for i in range(picker.kind.count())] == [
         "All kinds", "Processor",
     ]
+
+
+def test_lenovo_drives_are_part_numbers_from_the_product_guides():
+    """#64: each Lenovo server offers the drives its Lenovo Press product
+    guide lists, by part number, rather than generic size tiers. The one
+    exception is a bay form the guide lists no drive for (SR630 V4 E3.S 2T)."""
+    lenovo_pn = re.compile(r"^[0-9][A-Z0-9]{9}$")
+    for t in load_catalog():
+        if t.manufacturer != "Lenovo" or t.options is None:
+            continue
+        drives = [p for p in t.options.parts if p.kind == "drive"]
+        assert drives, t.model
+        generic = {p.form for p in drives if not lenovo_pn.match(p.model)}
+        assert generic <= {"E3.S 2T"}, (t.model, generic)
+    # Rows as printed in LP2127 (SR650 V4) and LP1803 (ST250 V3).
+    sr650 = {p.model: p for p in find_template(
+        "Lenovo/ThinkSystem SR650 V4 (8x 2.5in)").options.parts if p.kind == "drive"}
+    assert (sr650["4XB7B07612"].capacity_gb, sr650["4XB7B07612"].form) == (800, "2.5in")
+    assert sr650["4XB7B07612"].detail == "2.5in VA Mixed Use SAS 24Gb HS SSD"
+    assert (sr650["4XB7B15478"].capacity_gb, sr650["4XB7B15478"].form) == (32000, "3.5in")
+    assert sr650["4XB7B07612"].label == (
+        "800 GB 4XB7B07612 — 2.5in VA Mixed Use SAS 24Gb HS SSD")
+    # The SD535 V3 guide's tables have no Top Choice column; their SED and
+    # quantity columns mustn't leak into the description.
+    sd535 = [p for p in find_template("Lenovo/ThinkSystem SD535 V3 (Standard Air Cooled)")
+             .options.parts if p.kind == "drive"]
+    assert sd535 and not any(re.search(r"\b(Support|No) \d", p.detail) for p in sd535)
+    # LP1892: "supports up to four M.2 form-factor SATA or NVMe drives".
+    sd_hw = find_template("Lenovo/ThinkSystem SD535 V3 (Standard Air Cooled)").hardware
+    assert dict(sd_hw.bays)["M.2"] == 4
+
+
+def test_st250_simple_swap_bays_take_simple_swap_drives_only():
+    """LP1803 lists simple-swap and hot-swap drives apart, and a simple-swap
+    layout of 6x 3.5in SATA + 2x 3.5in NVMe bays."""
+    hs = find_template("Lenovo/ThinkSystem ST250 V3 (8x 3.5in HS)")
+    mixed = find_template("Lenovo/ThinkSystem ST250 V3 (6x 3.5in SS + 2x NVMe)")
+    assert dict(mixed.hardware.bays) == {"3.5in SS": 6, "3.5in SS NVMe": 2, "M.2": 2}
+    def drives_for(t, prefix):
+        return {p.model for p in t.options.parts if p.kind == "drive"
+                and fits_chassis(t.hardware, p) and p.form.startswith(prefix)}
+
+    # LP1803 Tables 33 and 34 list exactly one simple-swap SATA SSD and one
+    # simple-swap NVMe SSD; the simple-swap bays take those and nothing else.
+    assert drives_for(mixed, "3.5in") == {"4XB7A17111", "4XB7B01875"}
+    assert drives_for(hs, "3.5in SS") == set()
+    assert "4XB7A17111" not in drives_for(hs, "3.5in") and drives_for(hs, "3.5in")
+
+
+def test_a_drive_that_fits_no_bay_is_flagged():
+    """A drive whose form no bay has isn't counted, so it is called out: a
+    plan saved before the ST250 V3's simple-swap bays got their own form
+    holds such drives."""
+    ss = find_template("Lenovo/ThinkSystem ST250 V3 (4x 3.5in SS)")
+    old = Component(kind="drive", model="SATA SSD", quantity=4, capacity_gb=960, form="3.5in")
+    warnings = compatibility_warnings(ss.hardware, ss.options, [old])
+    assert "SATA SSD is a 3.5in drive; this chassis has no 3.5in bay" in warnings
+    fits = Component(kind="drive", model="4XB7A17111", quantity=1, form="3.5in SS")
+    assert not compatibility_warnings(ss.hardware, ss.options, [fits])
+
+
+def test_a_vendor_drive_reads_by_type_on_the_card():
+    """A drive modelled by part number shows its interface, medium and
+    endurance (or an HDD's speed) on the card, from its description; a
+    generic catalog drive keeps its model."""
+    vendor = Component(kind="drive", model="4XB7B07612", quantity=6, capacity_gb=800,
+                       detail="2.5in VA Mixed Use SAS 24Gb HS SSD")
+    hdd = Component(kind="drive", model="7XB7A00027", quantity=2, capacity_gb=1200,
+                    detail="2.5in 10K SAS 12Gb Hot Swap 512n HDD")
+    generic = Component(kind="drive", model="NVMe SSD", quantity=1, capacity_gb=960,
+                        detail="2.5in NVMe SSD")
+    assert hardware_summary([vendor, hdd, generic]) == (
+        "6x 800 GB SAS SSD MU · 2x 1.2 TB SAS HDD 10K · 1x 960 GB NVMe SSD")
+    # Same size and type, told apart by SED.
+    sed = Component(kind="drive", model="4XB7B09973", capacity_gb=960,
+                    detail="2.5in VA Mixed Use SATA 6Gb HS SSD SED")
+    plain = Component(kind="drive", model="4XB7A93092", capacity_gb=960,
+                      detail="2.5in PM897a Mixed Use SATA 6Gb HS SSD")
+    assert hardware_summary([sed, plain]) == "1x 960 GB SATA SSD MU SED · 1x 960 GB SATA SSD MU"
+    # HDDs keep SED and FIPS too.
+    hdd_sed = Component(kind="drive", model="7XB7A00031", capacity_gb=600,
+                        detail="2.5in 10K SAS 12Gb Hot Swap 512n HDD SED")
+    hdd_fips = Component(kind="drive", model="4XB7A13114", capacity_gb=8000,
+                         detail="3.5in 7.2K SAS 12Gb Hot Swap 512e HDD FIPS")
+    assert hardware_summary([hdd_sed, hdd_fips]) == (
+        "1x 600 GB SAS HDD 10K SED · 1x 8 TB SAS HDD 7.2K FIPS")
+    # A part number whose description names no interface keeps the number.
+    bare = Component(kind="drive", model="P12345-B21", capacity_gb=480, detail="Boot device")
+    assert hardware_summary([bare]) == "1x 480 GB P12345-B21"
+    # An interface with no medium after it isn't a drive type either.
+    cabled = Component(kind="drive", model="P12345-B21", capacity_gb=480, detail="SAS backplane")
+    assert hardware_summary([cabled]) == "1x 480 GB P12345-B21"
 
 
 def test_drives_are_listed_by_size():

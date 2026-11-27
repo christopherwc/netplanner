@@ -251,6 +251,15 @@ def compatibility_warnings(
                 f"{c.model} is {tdp} W; this configuration cools at most {hw.max_cpu_tdp_w} W"
             )
 
+    # A drive whose form no bay has isn't counted against the bays, so it
+    # would otherwise pass silently: a plan saved before a chassis's bays
+    # were split (ST250 V3 simple-swap, #64), or a drive moved between
+    # templates.
+    bay_forms = {form for form, _count in hw.bays}
+    for c in components:
+        if c.kind == "drive" and c.form and c.form not in bay_forms:
+            warnings.append(f"{c.model} is a {c.form} drive; this chassis has no {c.form} bay")
+
     if dimms and not sockets:
         warnings.append("memory is fitted but no processor; DIMMs need a CPU to work")
     elif dimms and hw.cpu:

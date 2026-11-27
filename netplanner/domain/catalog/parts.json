@@ -1,5 +1,5 @@
 {
- "note": "Shared server part pools. Xeon 6: Lenovo Press LP1971 and HPE DL360 Gen12 QuickSpecs processor tables. 4th/5th Gen Xeon Scalable: Lenovo Press LP1600 processor tables, checked row by row against Tables 13 and 14 (2026-11-26); Gold 5433N per LP1600 Table 14 and Intel ARK (Table 16's 24C/1.9 GHz row is a copy error). Memory sizes per LP1971; DDR5-5600 sizes and all drives are generic types at the usual capacity tiers; exact part numbers differ per vendor. Checked 2026-11-26. CPU tdp_w is the TDP from each SKU's table row; memory_channels is 8 DDR5 channels per socket for every Xeon SKU (LP1600 and LP1971: \"Each processor has 8 memory channels\"). AMD EPYC 9005: Lenovo Press LP1609 Table 16 (25 SKUs) plus 9755 and 9965 from HPE DL325 Gen12 QuickSpecs a50009232enw; 12 DDR5 channels per socket for every SKU (both sources); P-suffix SKUs are 1-socket only. Checked 2026-11-26. Xeon 6 P-core only (xeon6-6500p-6700p): Lenovo Press LP2127 (SR650 V4) Tables 13/14, 27 SKUs; 6511P, 6521P, 6731P, 6741P, 6761P and 6781P are 1-socket only (LP2127), flagged in both Xeon 6 pools. MRDIMMs (mrdimm-8800): LP2127, \"32GB TruDDR5 8800MHz (2Rx8) MRDIMM\" and 64GB (2Rx4), 8000 MHz at 1 DPC only, Xeon 6 P-core. Draft pools for ThinkSystem ST250 V3: Lenovo Press LP1803 Tables 13/14 (processors: SKU, cores, base GHz, TDP) and Table 16 (UDIMMs). 2 DDR5 channels per processor (LP1803: 'Two DDR5 memory channels'); all are 1-socket parts. Server runs memory at 4400 MHz max regardless of DIMM rating. Checked 2026-11-26.",
+ "note": "Shared server part pools. Xeon 6: Lenovo Press LP1971 and HPE DL360 Gen12 QuickSpecs processor tables. 4th/5th Gen Xeon Scalable: Lenovo Press LP1600 processor tables, checked row by row against Tables 13 and 14 (2026-11-26); Gold 5433N per LP1600 Table 14 and Intel ARK (Table 16's 24C/1.9 GHz row is a copy error). Memory sizes per LP1971; DDR5-5600 sizes are generic; the drives-* pools are generic types at the usual capacity tiers, used where a vendor's own drive pool (below) doesn't cover a bay form. Checked 2026-11-26. CPU tdp_w is the TDP from each SKU's table row; memory_channels is 8 DDR5 channels per socket for every Xeon SKU (LP1600 and LP1971: \"Each processor has 8 memory channels\"). AMD EPYC 9005: Lenovo Press LP1609 Table 16 (25 SKUs) plus 9755 and 9965 from HPE DL325 Gen12 QuickSpecs a50009232enw; 12 DDR5 channels per socket for every SKU (both sources); P-suffix SKUs are 1-socket only. Checked 2026-11-26. Xeon 6 P-core only (xeon6-6500p-6700p): Lenovo Press LP2127 (SR650 V4) Tables 13/14, 27 SKUs; 6511P, 6521P, 6731P, 6741P, 6761P and 6781P are 1-socket only (LP2127), flagged in both Xeon 6 pools. MRDIMMs (mrdimm-8800): LP2127, \"32GB TruDDR5 8800MHz (2Rx8) MRDIMM\" and 64GB (2Rx4), 8000 MHz at 1 DPC only, Xeon 6 P-core. Draft pools for ThinkSystem ST250 V3: Lenovo Press LP1803 Tables 13/14 (processors: SKU, cores, base GHz, TDP) and Table 16 (UDIMMs). 2 DDR5 channels per processor (LP1803: 'Two DDR5 memory channels'); all are 1-socket parts. Server runs memory at 4400 MHz max regardless of DIMM rating. Checked 2026-11-26. Lenovo drives: each server's Lenovo Press product guide, Internal drive options tables (SR630 V4 LP1971, SR635 V3 LP1609, SR650 V4 LP2127, SD535 V3 LP1892, ST250 V3 LP1803; guides last updated 2026-02-24, transcribed 2026-11-27). Model is the Lenovo part number; the size is capacity_gb, not part of the name. 7 mm boot drives are left out (no 7 mm bay is modelled). Where a guide lists no drive of a bay form the server has (SR630 V4 E3.S 2T), that form keeps its generic pool. ST250 V3 simple-swap drives have their own forms (3.5in SS, 3.5in SS NVMe), matching its simple-swap bays.",
  "pools": {
   "xeon6-6500p-6700p-6700e": [
    {
@@ -2136,6 +2136,3257 @@
     "model": "32 GB DDR5-4800 UDIMM",
     "capacity_gb": 32,
     "detail": "DDR5 4800 MT/s ECC unbuffered DIMM, 2Rx8"
+   }
+  ],
+  "lenovo-sr630-v4-drives": [
+   {
+    "kind": "drive",
+    "model": "7XB7A00025",
+    "capacity_gb": 600,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512n HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01770",
+    "capacity_gb": 1200,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512n HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01771",
+    "capacity_gb": 2400,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512e HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07612",
+    "capacity_gb": 800,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07613",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07614",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07615",
+    "capacity_gb": 6400,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07600",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07601",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07602",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07603",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07604",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07605",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09972",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09973",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09974",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09975",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93091",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in PM897a Mixed Use SATA 6Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93092",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in PM897a Mixed Use SATA 6Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90884",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90885",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90886",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90887",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09967",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09968",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09969",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09970",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09971",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90873",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90874",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90875",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90876",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90877",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14615",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14616",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14617",
+    "capacity_gb": 6400,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14618",
+    "capacity_gb": 12800,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93097",
+    "capacity_gb": 800,
+    "form": "2.5in",
+    "detail": "2.5in U.2 PM9D5a Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93127",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93128",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93129",
+    "capacity_gb": 6400,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93130",
+    "capacity_gb": 12800,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A94637",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in U.3 PM1745 Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14455",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14456",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14457",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14458",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14459",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14460",
+    "capacity_gb": 61440,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10396",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10397",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10398",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10399",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B08330",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in U.2 6550 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B08331",
+    "capacity_gb": 61440,
+    "form": "2.5in",
+    "detail": "2.5in U.2 6550 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93066",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in U.2 PM9D3a Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93122",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93123",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93124",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93125",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93126",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A82367",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.3 PM1743 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A82368",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.3 PM1743 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95054",
+    "capacity_gb": 800,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 MAX Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95055",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 MAX Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95056",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 MAX Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95057",
+    "capacity_gb": 6400,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 MAX Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95058",
+    "capacity_gb": 12800,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 MAX Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95049",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95050",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95051",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95052",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95053",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93105",
+    "capacity_gb": 1600,
+    "form": "E3.S 1T",
+    "detail": "E3.S PM9D5a Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93107",
+    "capacity_gb": 6400,
+    "form": "E3.S 1T",
+    "detail": "E3.S PM9D5a Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93108",
+    "capacity_gb": 12800,
+    "form": "E3.S 1T",
+    "detail": "E3.S PM9D5a Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93136",
+    "capacity_gb": 1600,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Mixed Use NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93137",
+    "capacity_gb": 3200,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Mixed Use NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93138",
+    "capacity_gb": 6400,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Mixed Use NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93139",
+    "capacity_gb": 12800,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Mixed Use NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93131",
+    "capacity_gb": 1920,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Read Intensive NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93132",
+    "capacity_gb": 3840,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Read Intensive NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93133",
+    "capacity_gb": 7680,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Read Intensive NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93134",
+    "capacity_gb": 15360,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Read Intensive NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93135",
+    "capacity_gb": 30720,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Read Intensive NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11623",
+    "capacity_gb": 30720,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T 6550 Read Intensive NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11624",
+    "capacity_gb": 61440,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T 6550 Read Intensive NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93078",
+    "capacity_gb": 1920,
+    "form": "E3.S 1T",
+    "detail": "E3.S PM9D3a Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93079",
+    "capacity_gb": 3840,
+    "form": "E3.S 1T",
+    "detail": "E3.S PM9D3a Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   }
+  ],
+  "lenovo-sr635-v3-drives": [
+   {
+    "kind": "drive",
+    "model": "7XB7A00025",
+    "capacity_gb": 600,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512n HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00027",
+    "capacity_gb": 1200,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512n HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00028",
+    "capacity_gb": 1800,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512e HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A83970",
+    "capacity_gb": 2400,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00031",
+    "capacity_gb": 600,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512n HDD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00033",
+    "capacity_gb": 1200,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512n HDD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A84038",
+    "capacity_gb": 2400,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512e HDD FIPS v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07612",
+    "capacity_gb": 800,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07613",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07614",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07615",
+    "capacity_gb": 6400,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07600",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07601",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07602",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07603",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07604",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07605",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09972",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09973",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09974",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09975",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90884",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90885",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90886",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90887",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09967",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09968",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09969",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09970",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09971",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90873",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90874",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90875",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90876",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90877",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93097",
+    "capacity_gb": 800,
+    "form": "2.5in",
+    "detail": "2.5in U.2 PM9D5a Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93127",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93128",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93129",
+    "capacity_gb": 6400,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93130",
+    "capacity_gb": 12800,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B18212",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in U.2 6600 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B18213",
+    "capacity_gb": 61440,
+    "form": "2.5in",
+    "detail": "2.5in U.2 6600 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B18214",
+    "capacity_gb": 122880,
+    "form": "2.5in",
+    "detail": "2.5in U.2 6600 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B17720",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in U.2 LC9 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B17721",
+    "capacity_gb": 61440,
+    "form": "2.5in",
+    "detail": "2.5in U.2 LC9 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B17722",
+    "capacity_gb": 122880,
+    "form": "2.5in",
+    "detail": "2.5in U.2 LC9 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14460",
+    "capacity_gb": 61440,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10396",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10397",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10398",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10399",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B08330",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in U.2 6550 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B08331",
+    "capacity_gb": 61440,
+    "form": "2.5in",
+    "detail": "2.5in U.2 6550 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B02475",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.2 BM1743 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93066",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in U.2 PM9D3a Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B04552",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in PM9D3a Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93122",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93123",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93124",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93125",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93126",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A82366",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.3 PM1743 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A82367",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.3 PM1743 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A82368",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.3 PM1743 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A82369",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.3 PM1743 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10167",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in U.3 XTR Write Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10168",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.3 XTR Write Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93896",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93897",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93898",
+    "capacity_gb": 6400,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93899",
+    "capacity_gb": 12800,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95054",
+    "capacity_gb": 800,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 MAX Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95055",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 MAX Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95056",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 MAX Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95057",
+    "capacity_gb": 6400,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 MAX Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95058",
+    "capacity_gb": 12800,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 MAX Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95047",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.2 P5336 Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95048",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.2 P5336 Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93892",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93893",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93894",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93895",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95049",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95050",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95051",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95052",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95053",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A91176",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in U.3 6500 ION Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A13998",
+    "capacity_gb": 3840,
+    "form": "E1.S",
+    "detail": "E1.S 5.9mm 7450 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A80499",
+    "capacity_gb": 7680,
+    "form": "E1.S",
+    "detail": "E1.S 5.9mm 7450 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   }
+  ],
+  "lenovo-sr650-v4-drives": [
+   {
+    "kind": "drive",
+    "model": "7XB7A00025",
+    "capacity_gb": 600,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512n HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00027",
+    "capacity_gb": 1200,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512n HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A83970",
+    "capacity_gb": 2400,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07612",
+    "capacity_gb": 800,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07613",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07614",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07615",
+    "capacity_gb": 6400,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07600",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07601",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07602",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07603",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07604",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07605",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09972",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09973",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09974",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09975",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93091",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in PM897a Mixed Use SATA 6Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93092",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in PM897a Mixed Use SATA 6Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90884",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90885",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90886",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90887",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09967",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09968",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09969",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09970",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09971",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90873",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90874",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90875",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90876",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90877",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14615",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14616",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14617",
+    "capacity_gb": 6400,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14618",
+    "capacity_gb": 12800,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93097",
+    "capacity_gb": 800,
+    "form": "2.5in",
+    "detail": "2.5in U.2 PM9D5a Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93127",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93128",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93129",
+    "capacity_gb": 6400,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93130",
+    "capacity_gb": 12800,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A94637",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in U.3 PM1745 Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14455",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14456",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14457",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14458",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14459",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B14460",
+    "capacity_gb": 61440,
+    "form": "2.5in",
+    "detail": "2.5in U.2 CD9P Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10396",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10397",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10398",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10399",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B08330",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in U.2 6550 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B08331",
+    "capacity_gb": 61440,
+    "form": "2.5in",
+    "detail": "2.5in U.2 6550 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93066",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in U.2 PM9D3a Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93122",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93123",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93124",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93125",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93126",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A82367",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.3 PM1743 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A82368",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.3 PM1743 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01880",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in U.2 Solidigm P5620 Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95054",
+    "capacity_gb": 800,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 MAX Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95055",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 MAX Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95056",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 MAX Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95057",
+    "capacity_gb": 6400,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 MAX Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95058",
+    "capacity_gb": 12800,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 MAX Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95049",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95050",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95051",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95052",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A95053",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93105",
+    "capacity_gb": 1600,
+    "form": "E3.S 1T",
+    "detail": "E3.S PM9D5a Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93107",
+    "capacity_gb": 6400,
+    "form": "E3.S 1T",
+    "detail": "E3.S PM9D5a Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93108",
+    "capacity_gb": 12800,
+    "form": "E3.S 1T",
+    "detail": "E3.S PM9D5a Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93136",
+    "capacity_gb": 1600,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Mixed Use NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93137",
+    "capacity_gb": 3200,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Mixed Use NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93138",
+    "capacity_gb": 6400,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Mixed Use NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93139",
+    "capacity_gb": 12800,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Mixed Use NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93131",
+    "capacity_gb": 1920,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Read Intensive NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93132",
+    "capacity_gb": 3840,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Read Intensive NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93133",
+    "capacity_gb": 7680,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Read Intensive NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93134",
+    "capacity_gb": 15360,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Read Intensive NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93135",
+    "capacity_gb": 30720,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T VA Read Intensive NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11623",
+    "capacity_gb": 30720,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T 6550 Read Intensive NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11624",
+    "capacity_gb": 61440,
+    "form": "E3.S 1T",
+    "detail": "E3.S 1T 6550 Read Intensive NVMe PCIe 5.0 x4 HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93078",
+    "capacity_gb": 1920,
+    "form": "E3.S 1T",
+    "detail": "E3.S PM9D3a Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93079",
+    "capacity_gb": 3840,
+    "form": "E3.S 1T",
+    "detail": "E3.S PM9D3a Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01233",
+    "capacity_gb": 2000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01235",
+    "capacity_gb": 4000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01239",
+    "capacity_gb": 8000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93788",
+    "capacity_gb": 12000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93786",
+    "capacity_gb": 16000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93784",
+    "capacity_gb": 20000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93007",
+    "capacity_gb": 24000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B15477",
+    "capacity_gb": 28000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B15478",
+    "capacity_gb": 32000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00066",
+    "capacity_gb": 8000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD FIPS"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01234",
+    "capacity_gb": 2000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01236",
+    "capacity_gb": 4000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01240",
+    "capacity_gb": 8000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93787",
+    "capacity_gb": 12000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93785",
+    "capacity_gb": 16000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93783",
+    "capacity_gb": 20000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93008",
+    "capacity_gb": 24000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B15476",
+    "capacity_gb": 28000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B15479",
+    "capacity_gb": 32000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07617",
+    "capacity_gb": 1600,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07618",
+    "capacity_gb": 3200,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07619",
+    "capacity_gb": 6400,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A80344",
+    "capacity_gb": 800,
+    "form": "3.5in",
+    "detail": "3.5in PM1655 Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07607",
+    "capacity_gb": 1920,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07608",
+    "capacity_gb": 3840,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07609",
+    "capacity_gb": 7680,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07610",
+    "capacity_gb": 15360,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A80324",
+    "capacity_gb": 960,
+    "form": "3.5in",
+    "detail": "3.5in PM1653 Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11652",
+    "capacity_gb": 480,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11653",
+    "capacity_gb": 960,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11655",
+    "capacity_gb": 3840,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90888",
+    "capacity_gb": 480,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90889",
+    "capacity_gb": 960,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90890",
+    "capacity_gb": 1920,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90891",
+    "capacity_gb": 3840,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11648",
+    "capacity_gb": 480,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11649",
+    "capacity_gb": 960,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11651",
+    "capacity_gb": 3840,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90879",
+    "capacity_gb": 480,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90880",
+    "capacity_gb": 960,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90881",
+    "capacity_gb": 1920,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90882",
+    "capacity_gb": 3840,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B13984",
+    "capacity_gb": 1920,
+    "form": "3.5in",
+    "detail": "3.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B13985",
+    "capacity_gb": 3840,
+    "form": "3.5in",
+    "detail": "3.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B13986",
+    "capacity_gb": 7680,
+    "form": "3.5in",
+    "detail": "3.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B13987",
+    "capacity_gb": 15360,
+    "form": "3.5in",
+    "detail": "3.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93070",
+    "capacity_gb": 3840,
+    "form": "3.5in",
+    "detail": "3.5in U.2 PM9D3a Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01873",
+    "capacity_gb": 7680,
+    "form": "3.5in",
+    "detail": "3.5in U.2 Solidigm P5520 Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B05733",
+    "capacity_gb": 1920,
+    "form": "3.5in",
+    "detail": "3.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B05734",
+    "capacity_gb": 3840,
+    "form": "3.5in",
+    "detail": "3.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B05735",
+    "capacity_gb": 7680,
+    "form": "3.5in",
+    "detail": "3.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B05736",
+    "capacity_gb": 15360,
+    "form": "3.5in",
+    "detail": "3.5in U.3 7500 PRO Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   }
+  ],
+  "lenovo-sd535-v3-drives": [
+   {
+    "kind": "drive",
+    "model": "4XB7B07612",
+    "capacity_gb": 800,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07613",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07614",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07615",
+    "capacity_gb": 6400,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07600",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07601",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07602",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07603",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07604",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07605",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SAS 24Gb HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09972",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09973",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09974",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09975",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90884",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90885",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90886",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90887",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09967",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09968",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09969",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09970",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09971",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90873",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90874",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90875",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90876",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90877",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93097",
+    "capacity_gb": 800,
+    "form": "2.5in",
+    "detail": "2.5in U.2 PM9D5a Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93127",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93128",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93129",
+    "capacity_gb": 6400,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93130",
+    "capacity_gb": 12800,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10396",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10397",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10398",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B10399",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.2 SN861 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93066",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in U.2 PM9D3a Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B04552",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in PM9D3a Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93122",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93123",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93124",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93125",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93126",
+    "capacity_gb": 30720,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A82366",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.3 PM1743 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A82367",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.3 PM1743 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A82368",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.3 PM1743 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A82369",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.3 PM1743 Read Intensive NVMe PCIe 5.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11682",
+    "capacity_gb": 800,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93896",
+    "capacity_gb": 1600,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93897",
+    "capacity_gb": 3200,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93898",
+    "capacity_gb": 6400,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93899",
+    "capacity_gb": 12800,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Mixed Use NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01867",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in U.2 Solidigm P5520 Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01868",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in U.2 Solidigm P5520 Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01869",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in U.2 Solidigm P5520 Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01870",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "2.5in U.2 Solidigm P5520 Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11683",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in U.2 VA Read Intensive NVMe PCIe 4.0 x4 HS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07588",
+    "capacity_gb": 480,
+    "form": "M.2",
+    "detail": "M.2 VA Read Intensive SATA 6Gb NHS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07589",
+    "capacity_gb": 960,
+    "form": "M.2",
+    "detail": "M.2 VA Read Intensive SATA 6Gb NHS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09650",
+    "capacity_gb": 480,
+    "form": "M.2",
+    "detail": "M.2 VA Read Intensive NVMe PCIe 4.0 x4 NHS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09652",
+    "capacity_gb": 1920,
+    "form": "M.2",
+    "detail": "M.2 VA Read Intensive NVMe PCIe 4.0 x4 NHS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90102",
+    "capacity_gb": 960,
+    "form": "M.2",
+    "detail": "M.2 PM9A3 Read Intensive NVMe PCIe 4.0 x4 NHS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90118",
+    "capacity_gb": 960,
+    "form": "M.2",
+    "detail": "M.2 PM9A3 Read Intensive NVMe PCIe 4.0 x4 NHS SSD (with Heatsink)"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A83139",
+    "capacity_gb": 480,
+    "form": "M.2",
+    "detail": "M.2 7450 PRO Read Intensive NVMe PCIe 4.0 x4 NHS SSD (with Heatsink)"
+   }
+  ],
+  "lenovo-st250-v3-drives": [
+   {
+    "kind": "drive",
+    "model": "7XB7A00025",
+    "capacity_gb": 600,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512n HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00027",
+    "capacity_gb": 1200,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512n HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00028",
+    "capacity_gb": 1800,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512e HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A83970",
+    "capacity_gb": 2400,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00031",
+    "capacity_gb": 600,
+    "form": "2.5in",
+    "detail": "2.5in 10K SAS 12Gb Hot Swap 512n HDD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09972",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09973",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09974",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09975",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90884",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90885",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90886",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90887",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09967",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09968",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09969",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09970",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B09971",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90873",
+    "capacity_gb": 480,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90874",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90875",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90876",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90877",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "2.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01233",
+    "capacity_gb": 2000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00042",
+    "capacity_gb": 2000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512n HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01235",
+    "capacity_gb": 4000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00043",
+    "capacity_gb": 4000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512n HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01237",
+    "capacity_gb": 6000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01239",
+    "capacity_gb": 8000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00045",
+    "capacity_gb": 8000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01241",
+    "capacity_gb": 10000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00046",
+    "capacity_gb": 10000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00067",
+    "capacity_gb": 12000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93788",
+    "capacity_gb": 12000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A13911",
+    "capacity_gb": 16000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93786",
+    "capacity_gb": 16000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A80353",
+    "capacity_gb": 20000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93784",
+    "capacity_gb": 20000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A83766",
+    "capacity_gb": 22000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SAS 12Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A97045",
+    "capacity_gb": 1000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512n HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01234",
+    "capacity_gb": 2000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01236",
+    "capacity_gb": 4000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00051",
+    "capacity_gb": 4000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512n HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01238",
+    "capacity_gb": 6000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00052",
+    "capacity_gb": 6000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01240",
+    "capacity_gb": 8000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00053",
+    "capacity_gb": 8000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01242",
+    "capacity_gb": 10000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00054",
+    "capacity_gb": 10000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "7XB7A00068",
+    "capacity_gb": 12000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93787",
+    "capacity_gb": 12000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A13907",
+    "capacity_gb": 14000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93785",
+    "capacity_gb": 16000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A38130",
+    "capacity_gb": 18000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A80354",
+    "capacity_gb": 20000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A93783",
+    "capacity_gb": 20000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A83765",
+    "capacity_gb": 22000,
+    "form": "3.5in",
+    "detail": "3.5in 7.2K SATA 6Gb Hot Swap 512e HDD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11652",
+    "capacity_gb": 480,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11653",
+    "capacity_gb": 960,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11655",
+    "capacity_gb": 3840,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90888",
+    "capacity_gb": 480,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90889",
+    "capacity_gb": 960,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90890",
+    "capacity_gb": 1920,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90891",
+    "capacity_gb": 3840,
+    "form": "3.5in",
+    "detail": "3.5in VA Mixed Use SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11648",
+    "capacity_gb": 480,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11649",
+    "capacity_gb": 960,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B11651",
+    "capacity_gb": 3840,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SATA 6Gb HS SSD SED"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90879",
+    "capacity_gb": 480,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90880",
+    "capacity_gb": 960,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90881",
+    "capacity_gb": 1920,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A90882",
+    "capacity_gb": 3840,
+    "form": "3.5in",
+    "detail": "3.5in VA Read Intensive SATA 6Gb HS SSD v2"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A17111",
+    "capacity_gb": 960,
+    "form": "3.5in SS",
+    "detail": "3.5in S4520 Read Intensive SATA 6Gb SS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B01875",
+    "capacity_gb": 1920,
+    "form": "3.5in SS NVMe",
+    "detail": "3.5in U.2 Solidigm P5520 Read Intensive NVMe PCIe 4.0 x4 SS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07588",
+    "capacity_gb": 480,
+    "form": "M.2",
+    "detail": "M.2 VA Read Intensive SATA 6Gb NHS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7B07589",
+    "capacity_gb": 960,
+    "form": "M.2",
+    "detail": "M.2 VA Read Intensive SATA 6Gb NHS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A82287",
+    "capacity_gb": 480,
+    "form": "M.2",
+    "detail": "M.2 5400 PRO Read Intensive SATA 6Gb NHS SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "4XB7A82288",
+    "capacity_gb": 960,
+    "form": "M.2",
+    "detail": "M.2 5400 PRO Read Intensive SATA 6Gb NHS SSD"
    }
   ]
  }

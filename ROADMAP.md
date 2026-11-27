@@ -553,6 +553,11 @@ separately:
       interconnect modules use *Add module…*. Covers HPE Synergy, Dell
       MX7000, Lenovo D3, Supermicro SuperBlade and IEIT i24G7, plus
       tower servers.
+- [x] **Lenovo server drives by part number**
+      ([PR #102](https://github.com/christopherwc/netplanner/pull/102)):
+      Lenovo servers list their drives by part number from each
+      server's Lenovo Press product guide. Cards name a drive by type,
+      and *Plan → Validate* flags a drive that fits no bay.
 - [x] **Ubiquiti UniFi, EdgeRouter and Protect**
       ([PR #70](https://github.com/christopherwc/netplanner/pull/70)):
       added 23 Ubiquiti models (UniFi gateways, switches and APs,
