@@ -561,7 +561,7 @@ def test_a_deleted_recent_project_drops_out_of_open_recent(app, controller, tmp_
     window = MainWindow(controller, settings=settings)
     try:
         window._recent_menu.aboutToShow.emit()  # what opening File → Open Recent does
-        assert [a.text() for a in window._recent_menu.actions()] == [str(kept)]
+        assert [a.data() for a in window._recent_menu.actions()] == [str(kept)]
     finally:
         window.close()
         window.deleteLater()
