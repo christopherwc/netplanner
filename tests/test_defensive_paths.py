@@ -178,16 +178,16 @@ def test_a_row_with_no_name_cell_negotiates_nothing(tab):
 
 # --------------------------------------------------------- word wrap tails
 def test_a_blank_line_in_site_notes_adds_nothing(app, controller):
-    """_wrap_site_notes splits on newlines and does not skip the empty
+    """wrap_site_notes splits on newlines and does not skip the empty
     paragraph a blank line produces, so its word loop never runs and the
     accumulator is still empty at the tail. The two other wrap helpers
     guard against this before the loop; this one does not."""
-    from netplanner.export.renderer import _wrap_site_notes
+    from netplanner.export.renderer import wrap_site_notes
 
     site = controller.add_site("Rack 3", 0, 0)
     site.notes = "first line\n\nthird line"
 
-    assert _wrap_site_notes(site) == ["first line", "third line"]
+    assert wrap_site_notes(site) == ["first line", "third line"]
 
 
 def test_the_gutter_skips_blocks_outside_the_repaint_region(app):

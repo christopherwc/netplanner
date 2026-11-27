@@ -2095,3 +2095,35 @@ def test_a_plan_saved_without_an_order_keeps_its_rows_order(tmp_path, caplog):
             assert "".join(d.name for d in loaded.devices) == expected, order
             assert ("not a list of ids" in caplog.text) is logged, order
             assert {ln.id for ln in loaded.links} == {xy.id, yz.id}
+
+
+def test_text_breaks_at_every_kind_of_line_break():
+    """#132: text boxes and site notes split only at "\\n", so a lone "\\r"
+    or a U+2028 line separator drew as a space instead of a new line."""
+    from netplanner.domain.entities import TextBox, split_paragraphs
+
+    assert split_paragraphs("a\r\nb\rc\u2028d\ne") == ["a", "b", "c", "d", "e"]
+    assert split_paragraphs("a\n") == ["a", ""]  # a typed trailing blank line stays
+    assert split_paragraphs("") == [""]
+    box = TextBox(text="first\r\nsecond\u2029third", x=0, y=0, width=400)
+    assert box.display_lines == ["first", "second", "third"]
+
+
+
+def test_site_notes_show_the_same_lines_on_the_canvas_and_in_exports():
+    """#132, site notes: a lone "\\r" or U+2028 breaks a note like "\\n",
+    and the canvas and the exports wrap it with one function, so a run of
+    breaks (old Mac line endings) can't make them disagree or leave a bare
+    "…" where the canvas counted blank lines toward its cap."""
+    from netplanner.domain.entities import Site
+    from netplanner.export.renderer import wrap_site_notes
+    from netplanner.gui.canvas import SiteItem
+
+    site = Site(name="Hall", x=0, y=0, width=600, height=400,
+                notes="first\rsecond\u2028third")
+    assert wrap_site_notes(site) == ["first", "second", "third"]
+    runs = Site(name="Hall", x=0, y=0, width=600, height=400, notes="a\r\r\r\rb\rc")
+    item = SiteItem.__new__(SiteItem)  # _notes_lines reads only .site and the cap
+    item.site = runs
+    assert item._notes_lines() == wrap_site_notes(runs, SiteItem.NOTES_MAX_LINES) == [
+        "a", "b", "c"]

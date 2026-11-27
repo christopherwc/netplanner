@@ -13,17 +13,14 @@ gives a site's name, or its placeholder when it has none.
 
 from __future__ import annotations
 
-# Every character str.splitlines() treats as a line boundary.
-_LINE_BREAKS = str.maketrans({
-    "\r": " ", "\n": " ", "\x0b": " ", "\x0c": " ", "\x1c": " ", "\x1d": " ",
-    "\x1e": " ", "\x85": " ", "\u2028": " ", "\u2029": " ",
-})
+from netplanner.domain.entities import LINE_BREAK
 
 
 def one_line(text: str) -> str:
     """`text` with each line break as a space ("\\r\\n" as one); unchanged
-    if it has none."""
-    return text.replace("\r\n", " ").translate(_LINE_BREAKS)
+    if it has none. A line break is entities.LINE_BREAK, the same set text
+    boxes and site notes break lines at."""
+    return LINE_BREAK.sub(" ", text)
 
 
 def site_title(name: str) -> str:

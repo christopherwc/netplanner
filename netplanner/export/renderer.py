@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from netplanner.domain.entities import split_paragraphs
 from netplanner.domain.model import NetworkPlan
 
 from .geometry import offset_endpoints, parallel_link_offsets
@@ -184,7 +185,7 @@ def build_scene(plan: NetworkPlan, vlan_filter: set[int] | None = None) -> Scene
     sites = [
         SiteShape(
             x=s.x + shift_x, y=s.y + shift_y, width=s.width, height=s.height,
-            name=s.name, notes_lines=_wrap_site_notes(s), color=s.color,
+            name=s.name, notes_lines=wrap_site_notes(s), color=s.color,
         )
         for s in site_list
     ]
@@ -205,13 +206,19 @@ def build_scene(plan: NetworkPlan, vlan_filter: set[int] | None = None) -> Scene
     )
 
 
-def _wrap_site_notes(site, max_lines: int = 4) -> list[str]:
-    """Wrap a site's notes to its box width, capped like the canvas does."""
+def wrap_site_notes(site, max_lines: int = 4) -> list[str]:
+    """Wrap a site's notes to its box width, at most `max_lines` lines.
+
+    The one wrapper for site notes: the canvas and both exporters draw
+    what it returns, so they always show the same lines. A blank paragraph
+    adds no line (#132), so a run of line breaks can't push words past the
+    cap or leave a bare "…" line.
+    """
     if not site.notes:
         return []
     chars = max(12, int((site.width - 16) / 6))
     lines: list[str] = []
-    for paragraph in site.notes.split("\n"):
+    for paragraph in split_paragraphs(site.notes):
         current = ""
         for word in paragraph.split():
             candidate = f"{current} {word}".strip()
