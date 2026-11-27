@@ -2097,33 +2097,72 @@ def test_a_plan_saved_without_an_order_keeps_its_rows_order(tmp_path, caplog):
             assert {ln.id for ln in loaded.links} == {xy.id, yz.id}
 
 
-
 def test_undoing_a_delete_restores_the_exact_order():
     """#135: undo re-added a deleted device on top of the stack and its
-    cables at the end of the drawing order; it now restores both exactly,
-    for a deleted device, a deleted link, and an enclosure with nodes."""
+    cables at the end of the drawing order. Over random plans and delete
+    sequences (devices with cables, single cables, an enclosure with
+    seated nodes), undo restores node order, edge order, every device's
+    neighbor order and the seats exactly, and redo the state after."""
+    import random
     from unittest.mock import MagicMock
 
     from netplanner.app.controller import AppController
 
-    c = AppController(repository=MagicMock())
-    devices = [c.add_device(n, DeviceType.SWITCH, 0, 0) for n in "abcd"]
-    for x, y in (("a", "b"), ("b", "c"), ("c", "d"), ("a", "c")):
-        da = next(d for d in devices if d.name == x)
-        db = next(d for d in devices if d.name == y)
-        c.add_link(da.id, db.id)
+    def state(c):
+        g = c.plan.graph
+        return (list(g.nodes), list(g.edges(keys=True)),
+                {n: list(g.adj[n]) for n in g.nodes},
+                {d.id: (d.enclosure_id, d.enclosure_bay) for d in c.plan.devices})
+
+    for seed in range(300):
+        rng = random.Random(seed)  # noqa: S311 - reproducible test data, not secrets
+        c = AppController(repository=MagicMock())
+        frame = c.add_device("frame", DeviceType.ENCLOSURE, 0, 0)
+        devices = [frame] + [c.add_device(f"d{n}", DeviceType.SWITCH, 0, 0)
+                             for n in range(rng.randint(2, 6))]
+        for node in devices[1:3]:
+            node.enclosure_id, node.enclosure_bay = frame.id, f"Bay {node.name}"
+        for _ in range(rng.randint(1, 10)):
+            a, b = rng.sample(devices, 2)
+            c.add_link(a.id, b.id)
+        before = state(c)
+        steps = 0
+        for _ in range(rng.randint(1, 4)):
+            if c.plan.links and rng.random() < 0.5:
+                c.delete_link(rng.choice(c.plan.links))
+            elif c.plan.devices:
+                c.delete_device(rng.choice(c.plan.devices).id)
+            else:
+                break  # nothing left to delete; count only what was done
+            steps += 1
+        after = state(c)
+        for _ in range(steps):
+            c.undo()
+        assert state(c) == before, seed
+        for _ in range(steps):
+            c.redo()
+        assert state(c) == after, seed
+
+
+def test_recorded_removals_handle_a_self_loop_and_a_missing_link():
+    """A cable from a device to itself sits once in its own adjacency; a
+    link already gone records nothing and restores nothing."""
+    plan = NetworkPlan(name="loops")
+    a = plan.add_device(Device(name="a", device_type=DeviceType.SWITCH))
+    b = plan.add_device(Device(name="b", device_type=DeviceType.SWITCH))
+    loop = plan.add_link(Link(a_device_id=a.id, b_device_id=a.id))
+    plan.add_link(Link(a_device_id=a.id, b_device_id=b.id))
 
     def state():
-        return ([d.id for d in c.plan.devices], [ln.id for ln in c.plan.links])
+        g = plan.graph
+        return list(g.nodes), list(g.edges(keys=True)), {n: list(g.adj[n]) for n in g.nodes}
 
     before = state()
-    c.delete_device(devices[1].id)  # b, with two cables
-    assert [d.name for d in c.plan.devices] == ["a", "c", "d"]
-    c.undo()
+    plan.restore(plan.remove_device_recorded(a.id))
     assert state() == before
-    c.redo()
-    assert [d.name for d in c.plan.devices] == ["a", "c", "d"]
-    c.undo()
-    c.delete_link(c.plan.links[0])
-    c.undo()
+    plan.restore(plan.remove_link_recorded(loop))
+    assert state() == before
+    gone = Link(a_device_id=a.id, b_device_id=b.id)  # never added
+    assert plan.remove_link_recorded(gone) is None
+    plan.restore(None)
     assert state() == before

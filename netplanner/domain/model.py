@@ -89,6 +89,61 @@ class NetworkPlan:
         self.graph.add_node(device.id, device=device)
         return device
 
+    # ------------------------------------------------- removals undo exactly
+    # A device or link re-added with add_device/add_link goes to the end of
+    # the node and edge order, which is the stacking and drawing order. The
+    # recording removals below note where each removed piece sat instead,
+    # in memory proportional to the device's cables rather than the plan,
+    # and restore() puts it back there: node order, edge order and every
+    # device's neighbor order come back exactly (#135). They read networkx's
+    # MultiGraph storage (_node, _adj; one key dict shared by both ends of
+    # a pair), kept to these few methods.
+    def remove_device_recorded(self, device_id: str) -> tuple:
+        """Remove a device and its links; return what restore() needs."""
+        g = self.graph
+        index = list(g._node).index(device_id)
+        attrs = g._node[device_id]
+        own = [(nbr, list(keys.items())) for nbr, keys in g._adj[device_id].items()]
+        positions = {nbr: list(g._adj[nbr]).index(device_id)
+                     for nbr, _ in own if nbr != device_id}
+        g.remove_node(device_id)
+        return ("device", device_id, index, attrs, own, positions)
+
+    def remove_link_recorded(self, link: Link) -> tuple | None:
+        """Remove a link; return what restore() needs, or None if absent."""
+        g, u, v = self.graph, link.a_device_id, link.b_device_id
+        if not g.has_edge(u, v, key=link.id):
+            return None
+        keys = g._adj[u][v]
+        key_pos = list(keys).index(link.id)
+        data = keys[link.id]
+        pair_pos = (list(g._adj[u]).index(v), list(g._adj[v]).index(u))
+        g.remove_edge(u, v, key=link.id)
+        return ("link", u, v, link.id, data, key_pos, pair_pos)
+
+    def restore(self, removal: tuple | None) -> None:
+        """Put back what a recorded removal took, where it was."""
+        if removal is None:
+            return
+        g = self.graph
+        if removal[0] == "device":
+            _, device_id, index, attrs, own, positions = removal
+            _insert_at(g._node, index, device_id, attrs)
+            _insert_at(g._adj, index, device_id, g.adjlist_inner_dict_factory())
+            for nbr, items in own:
+                keys = g.edge_key_dict_factory(items)
+                g._adj[device_id][nbr] = keys
+                if nbr != device_id:
+                    _insert_at(g._adj[nbr], positions[nbr], device_id, keys)
+            return
+        _, u, v, key, data, key_pos, (pos_u, pos_v) = removal
+        if v not in g._adj[u]:
+            keys = g.edge_key_dict_factory()
+            _insert_at(g._adj[u], pos_u, v, keys)
+            if u != v:
+                _insert_at(g._adj[v], pos_v, u, keys)
+        _insert_at(g._adj[u][v], key_pos, key, data)
+
     def remove_device(self, device_id: str) -> None:
         """Remove a device; networkx also drops its incident links."""
         if self.graph.has_node(device_id):
@@ -256,3 +311,11 @@ class NetworkPlan:
     def isolated_devices(self) -> list[Device]:
         """Devices with no links at all (flagged by the validator)."""
         return [self.graph.nodes[n]["device"] for n in nx.isolates(self.graph)]
+
+
+def _insert_at(mapping: dict, position: int, key, value) -> None:
+    """Put key: value at `position` in a dict's order (dicts keep it)."""
+    items = list(mapping.items())
+    items.insert(position, (key, value))
+    mapping.clear()
+    mapping.update(items)
