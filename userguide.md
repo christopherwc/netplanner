@@ -325,7 +325,7 @@ Servers placed from a catalog template get a fourth **Hardware** tab:
   cards, GPUs and power supplies. You can set the quantity and, where
   relevant, the slot.
 
-  ![The Add a component dialog filtered to drives, with 6 bays free](docs/images/add-component.png)
+  ![The Add a component dialog filtered to memory, with 16 DIMM slots free](docs/images/add-component.png)
 
 - The summary under the table totals what's fitted (*"2x Xeon 6 6503P ·
   256 GB RAM · 4x 960 GB NVMe SSD"*), and shows what's used against the

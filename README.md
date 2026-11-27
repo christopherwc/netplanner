@@ -19,7 +19,7 @@ The [User Guide](userguide.md) walks through every feature with screenshots.
 
 ## Features
 
-- **Equipment palette** — routers, switches, firewalls, servers, access
+- **Equipment palette** — routers, switches, firewalls, servers, enclosures, access
   points, dish radios (PtP), AP radios (sector), and workstations, each
   with its own color and glyph. Click a type, click the canvas to place;
   devices are auto-named (`rtr1`, `sw1`, `dish1`, ...).
@@ -243,7 +243,7 @@ The [User Guide](userguide.md) walks through every feature with screenshots.
   shows exactly what was on screen — useful for handing someone a
   "here's just VLAN 30" diagram.
 
-  <img src="docs/images/vlan-highlight.png" alt="VLAN 30 highlighted: security devices and their path stay in colour" width="600">
+  <img src="docs/images/vlan-highlight.png" alt="VLAN 30 highlighted: security devices and their path stay in color" width="600">
 
 - **Link labels and speed** — double-click a cable (or right-click →
   *Edit link…*) to set a **label**, change its **media type**, and

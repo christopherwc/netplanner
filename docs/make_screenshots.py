@@ -493,7 +493,7 @@ if want("validation"):
     pix.save(str(OUT / "validation.png"))
     print("wrote validation")
 
-if want("menus"):
+if want("menus") or ONLY & {"file-menu", "edit-menu", "view-menu", "plan-menu"}:
     bar = w.menuBar()
     base = w.grab()
     for name, title in (("file-menu", "&File"), ("edit-menu", "&Edit"),
@@ -513,7 +513,7 @@ if want("export-png"):
     img.save(OUT / "export-png.png", optimize=True)
     print("wrote export-png")
 
-if want("empty-window"):
+if want("empty-window") or want("first-link"):
     w2, c2, _ = make_window(plan=False)
     save(w2, "empty-window")
     r = c2.add_device("rtr1", DeviceType.ROUTER, 0, 0)
@@ -524,7 +524,7 @@ if want("empty-window"):
     save_canvas(w2, "first-link")
     w2.close()
 
-if want("underlay"):
+if want("underlay") or want("underlay-context-menu"):
     w3, c3, o3 = make_window(underlay=True)
     fit(w3)
     save(w3, "underlay")
@@ -549,8 +549,8 @@ if want("add-component"):
     host = find_template(SERVER_KEY)
     d = ComponentPickerDialog(list(host.options.parts), host.hardware, o["srv"].components)
     d.show()
-    # Drives: the sample server has free bays, so the picker shows the room left.
-    d.kind.setCurrentIndex(d.kind.findData("drive"))
+    # Memory: the sample server has free DIMM slots, so the picker shows the room left.
+    d.kind.setCurrentIndex(d.kind.findData("memory"))
     first = next(i for i in range(d.parts.count()) if not d.parts.item(i).isHidden())
     d.parts.setCurrentRow(first)
     save(d, "add-component")
