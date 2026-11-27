@@ -201,8 +201,11 @@ class Driver(QObject):
         # The app reports a failed action with a critical message box
         # (MainWindow._guarded and the import errors): the command failed.
         if isinstance(modal, QMessageBox) and modal.icon() == QMessageBox.Icon.Critical:
-            first = body.splitlines()[0] if body else title
-            self.problems.append(f"the app showed an error: {first}")
+            # The whole message, minus the log path: the exception text is
+            # on the lines after "That action failed:".
+            text = " ".join(ln.strip() for ln in body.split("Details were")[0].splitlines()
+                            if ln.strip()) if body else title
+            self.problems.append(f"the app showed an error: {text}")
         want = self.answers.pop(0) if self.answers else "close"
         filler = getattr(self, f"_fill_{type(modal).__name__}", None)
         if filler is not None and want.startswith("tpl:"):
@@ -214,7 +217,7 @@ class Driver(QObject):
                 btn.click()
                 return
         print(f"  modal: closed ({want!r})")
-        if want != "close":  # a queued answer that named no button here
+        if want.lower() != "close":  # a queued answer that named no button here
             self.problems.append(f"no button {want!r} in {title!r}")
         if isinstance(modal, QDialog):
             modal.reject()
