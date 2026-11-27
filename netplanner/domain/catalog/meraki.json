@@ -129,6 +129,12 @@
        "start": 5,
        "speed": 10000,
        "form": "SFP+"
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -161,6 +167,12 @@
        "start": 5,
        "speed": 10000,
        "form": "SFP+"
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -193,6 +205,12 @@
        "start": 17,
        "speed": 10000,
        "form": "SFP+"
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -225,6 +243,12 @@
        "start": 17,
        "speed": 10000,
        "form": "SFP+"
+      },
+      {
+       "name": "Management",
+       "speed": null,
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
