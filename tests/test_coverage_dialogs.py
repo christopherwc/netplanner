@@ -662,28 +662,46 @@ def test_labels_show_plan_text_as_written(app):
 def test_message_boxes_show_their_text_as_written(app):
     """The static QMessageBox helpers read a first line with a real tag as
     HTML, so "Device '<b>core</b>' has no links" showed the name bold."""
-    from PyQt6.QtCore import Qt
+    from PyQt6.QtCore import QEvent, Qt
+    from PyQt6.QtWidgets import QWidget
 
     from netplanner.gui.qtutil import PlainMessageBox
 
-    shown = []
+    Icon, Button = QMessageBox.Icon, QMessageBox.StandardButton
+    seen = []  # (icon, format, text, default button) per box
+    clicks = []  # the button each box's user presses; None closes it another way
 
     def fake_exec(box):
-        shown.append(box)
-        return QMessageBox.StandardButton.Yes.value
+        default = box.defaultButton()
+        seen.append((box.icon(), box.textFormat(), box.text(),
+                     box.standardButton(default) if default else None))
+        press = clicks.pop(0)
+        if press is None:
+            return -1
+        box.button(press).click()
+        return 0
 
-    Icon, Button = QMessageBox.Icon, QMessageBox.StandardButton
     text = "Device '<b>core</b>' has no links"
+    parent = QWidget()
+    clicks[:] = [Button.Ok, Button.Cancel, Button.Ok, Button.No, None]
     with patch.object(QMessageBox, "exec", fake_exec):
-        assert PlainMessageBox.information(None, "t", text) is Button.Yes
-        PlainMessageBox.warning(None, "t", text, Button.Ok | Button.Cancel, Button.Cancel)
-        PlainMessageBox.critical(None, "t", text)
-        PlainMessageBox.question(None, "t", text)
+        assert PlainMessageBox.information(parent, "t", text) is Button.Ok
+        assert PlainMessageBox.warning(
+            parent, "t", text, Button.Ok | Button.Cancel) is Button.Cancel
+        assert PlainMessageBox.critical(parent, "t", text) is Button.Ok
+        assert PlainMessageBox.question(parent, "t", text) is Button.No
+        # Closed without a button (Esc, the window's close box): Cancel, as Qt does.
+        assert PlainMessageBox.warning(
+            parent, "t", text, Button.Ok | Button.Cancel, Button.Cancel) is Button.Cancel
 
-    assert [b.icon() for b in shown] == [
-        Icon.Information, Icon.Warning, Icon.Critical, Icon.Question,
+    assert [s[0] for s in seen] == [
+        Icon.Information, Icon.Warning, Icon.Critical, Icon.Question, Icon.Warning,
     ]
-    for box in shown:
-        assert box.textFormat() is Qt.TextFormat.PlainText and box.text() == text
-    assert shown[1].defaultButton() is shown[1].button(Button.Cancel)
-    assert shown[3].standardButtons() == Button.Yes | Button.No
+    assert all(fmt is Qt.TextFormat.PlainText and shown == text for _, fmt, shown, _ in seen)
+    # Defaults as Qt's helpers pick them: the first accept-role button (Ok),
+    # none for Yes/No, and an explicit one when given.
+    assert [s[3] for s in seen] == [Button.Ok, Button.Ok, Button.Ok, None, Button.Cancel]
+    # The boxes don't pile up under their parent.
+    app.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+    assert parent.findChildren(QMessageBox) == []
+    parent.deleteLater()
