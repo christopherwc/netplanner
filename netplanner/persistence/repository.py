@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import base64
-import binascii
 import logging
 from dataclasses import asdict
 from pathlib import Path
@@ -251,8 +249,9 @@ def _device_from_dict(data: dict) -> Device:
     recovered from the older shapes it was stored in.
     """
     data = require_object("device", data)
-    # The device's own fields; its ports, configs and parts are checked
-    # by their own builders below.
+    # The device's own fields. Its parts are checked by
+    # _component_from_dict; its ports and configs are rebuilt by their
+    # own builders, which don't check field types yet.
     check_text("device", data, "name", "notes", "device_model", "manufacturer",
                "enclosure_bay", "id", optional=("site_id", "loopback_ip", "enclosure_id"))
     check_position("device", data, "x", "y")
@@ -324,20 +323,19 @@ def _textbox_from_dict(data: object) -> TextBox:
 def _underlay_from_dict(data: object) -> Underlay:
     """Rebuild an Underlay, refusing fields of the wrong type or out of range.
 
-    The picture must be base64 that decodes, since every view of the
-    plan draws it.
+    The picture is only checked to be text. One that doesn't decode is
+    drawn as a labelled placeholder (see the canvas's _pixmap_for), so
+    the plan still opens and the user can delete it; refusing the whole
+    plan over it would lock them out of everything else in it. Width
+    and height start at 1 because resizing scales by the starting size.
     """
     data = require_object("underlay", data)
     check_text("underlay", data, "image_png_b64", "name", "id")
     check_position("underlay", data, "x", "y")
     for name in ("width", "height"):
-        check_number("underlay", data, name, 0, MAX_COORD)
+        check_number("underlay", data, name, 1, MAX_COORD)
     check_number("underlay", data, "opacity", 0, 1)
     check_bool("underlay", data, "locked")
-    try:
-        base64.b64decode(data.get("image_png_b64", ""), validate=True)
-    except binascii.Error as exc:
-        raise ValueError(f"underlay field 'image_png_b64' is not base64: {exc}") from exc
     return Underlay(**data)
 
 

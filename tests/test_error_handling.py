@@ -296,7 +296,7 @@ def _annotated_file(tmp_path, key, change) -> Path:
     ("textboxes", {"text": None}, "text"),
     ("underlays", {"opacity": 2}, "opacity"),
     ("underlays", {"locked": 1}, "locked"),
-    ("underlays", {"image_png_b64": "not base64!"}, "image_png_b64"),
+    ("underlays", {"width": 0}, "width"),  # resizing scales by the starting width
     ("underlays", {"image_png_b64": 12}, "image_png_b64"),
     ("devices", {"x": [1]}, "x"),
     ("devices", {"y": float("inf")}, "y"),
@@ -332,6 +332,14 @@ def test_well_formed_plan_objects_still_load(tmp_path):
     [site], [box], [underlay] = (list(d.values()) for d in (
         plan.sites, plan.textboxes, plan.underlays))
     assert site.color == "#1a73e8" and box.text == "DMZ" and underlay.name == "floor.png"
+
+
+def test_a_damaged_underlay_picture_still_opens_the_plan(tmp_path):
+    """The canvas draws a placeholder for it, so the user can delete it;
+    refusing the plan would lock them out of everything else in it."""
+    plan = load_project(_annotated_file(tmp_path, "underlays", {"image_png_b64": "!!!"}))
+    assert [u.image_png_b64 for u in plan.underlays.values()] == ["!!!"]
+    assert plan.devices[0].name == "sw1"
 
 
 def test_the_database_refuses_a_malformed_site_too(tmp_path):
