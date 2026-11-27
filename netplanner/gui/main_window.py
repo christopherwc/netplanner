@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import functools
 import logging
+import unicodedata
 import weakref
 from pathlib import Path
 
@@ -94,6 +95,7 @@ class MainWindow(QMainWindow):
         # Guarded like every action: an error building the list must be
         # reported, not left to escape a Qt slot and abort the app.
         recent_menu.aboutToShow.connect(self._guarded(self._weak_call("_populate_recent_menu")))
+        recent_menu.setToolTipsVisible(True)  # the full path of a shortened entry
         self._recent_menu = recent_menu
         file_menu.addAction(self._action(
             "E&xport project…", None, self._weak_call("_export_project")
@@ -257,12 +259,13 @@ class MainWindow(QMainWindow):
             self._recent_menu.addAction(empty)
             return
         for path in paths:
-            # Qt reads "&" in a label as a shortcut marker, so a path
-            # with one would lose it and gain a shortcut; "&&" shows "&"
-            # (#129). A tab starts the shortcut column, and a line break
-            # splits the entry, so both show as visible marks instead
-            # (#136). The path itself rides along as the action's data.
-            action = QAction(_menu_label(str(path)), self._recent_menu)
+            # The label shows every character of the path, on one line,
+            # as written (see _shown_path, #129, #136); a long one is
+            # shortened in the middle, with the whole path in the
+            # tooltip. The path itself rides along as the action's data.
+            shown = _shown_path(str(path))
+            action = QAction(_menu_label(shown), self._recent_menu)
+            action.setToolTip(shown)
             action.setData(str(path))
             action.triggered.connect(self._guarded(self._weak_call("_open_recent", path)))
             self._recent_menu.addAction(action)
@@ -363,7 +366,7 @@ class MainWindow(QMainWindow):
                     raise
         load_recent_files(self._settings)  # prunes the missing entry
         required(self.statusBar(), "status bar").showMessage(
-            f"{path} is no longer there; removed from Open Recent", 5000)
+            f"{_shown_path(str(path))} is no longer there; removed from Open Recent", 5000)
 
     def _open_project_path(self, path: Path) -> None:
         """Import `path`, replacing the current plan, and remember it.
@@ -491,11 +494,38 @@ class MainWindow(QMainWindow):
             required(self.statusBar(), "status bar").showMessage(f"Exported {path}", 3000)
 
 
-# How Open Recent shows a path: what Qt would read as markup, shown as
-# itself or as a visible mark (#129, #136).
-_MENU_LABEL_MARKS = str.maketrans({"&": "&&", "\t": "→", "\n": "↵", "\r": "↵"})
+# Characters that would hide, split, reorder or pad out a path where it
+# is shown: controls, formatting (zero-width and bidi controls among
+# them), line and paragraph separators, and spaces other than a plain
+# one (#136).
+_HIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Zs", "Co", "Cs", "Cn"})
+_BREAKS = frozenset("\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029")
+# Long enough for a real path; a longer one is shortened in the middle.
+_MENU_LABEL_MAX = 120
 
 
-def _menu_label(text: str) -> str:
-    """`text` as a menu label that shows all of it, on one line."""
-    return text.translate(_MENU_LABEL_MARKS)
+def _shown_path(text: str) -> str:
+    """`text` with every character it would show oddly made visible: a
+    tab as "→", a line break as "↵", and any other control, format,
+    separator or unusual space as its code point, like ⟨U+202E⟩. Two
+    different paths then never look the same."""
+    out = []
+    for ch in text:
+        if ch == "\t":
+            out.append("→")
+        elif ch in _BREAKS:
+            out.append("↵")
+        elif ch != " " and unicodedata.category(ch) in _HIDDEN_CATEGORIES:
+            out.append(f"⟨U+{ord(ch):04X}⟩")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _menu_label(shown: str) -> str:
+    """A shown path as a menu label: middle-shortened when long, and with
+    "&" doubled, which Qt would otherwise read as a shortcut (#129)."""
+    if len(shown) > _MENU_LABEL_MAX:
+        half = (_MENU_LABEL_MAX - 1) // 2
+        shown = shown[:half] + "…" + shown[-half:]
+    return shown.replace("&", "&&")

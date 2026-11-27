@@ -669,15 +669,15 @@ def test_a_recent_path_with_an_ampersand_shows_it_and_opens_it(
         window.deleteLater()
 
 
-def test_a_recent_path_with_a_tab_or_line_break_shows_on_one_line(
+def test_a_recent_path_shows_every_character_on_one_line(
         app, controller, recent_settings, tmp_path):
-    """#136: Qt reads a tab in a label as the start of the shortcut
-    column, and a line break splits the entry. Both show as visible
-    marks; the path still opens."""
+    """#136: Qt reads a tab in a menu label as the start of the shortcut
+    column, and other characters hide, split or reorder the label. Each
+    shows as a visible mark; the path still opens."""
     from netplanner.gui.main_window import MainWindow
     from netplanner.gui.recent_files import add_recent_file
 
-    folder = tmp_path / "lab\tA\nB"
+    folder = tmp_path / "lab\tA\nB\rC\u2028D\u200bE\u202eF\u3000G"
     folder.mkdir()
     path = folder / "core.netplan"
     controller.add_device("core-sw", DeviceType.SWITCH, 0, 0)
@@ -688,14 +688,24 @@ def test_a_recent_path_with_a_tab_or_line_break_shows_on_one_line(
     try:
         window._recent_menu.aboutToShow.emit()
         (action,) = window._recent_menu.actions()
-        assert "\t" not in action.text() and "\n" not in action.text()
-        assert action.text().endswith("lab→A↵B/core.netplan")
+        assert action.text().endswith(
+            "lab→A↵B↵C↵D⟨U+200B⟩E⟨U+202E⟩F⟨U+3000⟩G/core.netplan")
         assert action.data() == str(path.resolve())
         action.trigger()
         assert [d.name for d in controller.plan.devices] == ["core-sw"]
     finally:
         window.close()
         window.deleteLater()
+
+
+def test_a_long_recent_path_is_shortened_in_the_middle_with_all_of_it_in_the_tooltip():
+    from netplanner.gui.main_window import _MENU_LABEL_MAX, _menu_label, _shown_path
+
+    long_path = "/plans/" + "x" * 300 + "/R&D.netplan"
+    label = _menu_label(_shown_path(long_path))
+    assert "…" in label and label.endswith("/R&&D.netplan")
+    assert len(label.replace("&&", "&")) <= _MENU_LABEL_MAX
+    assert _shown_path(long_path) == long_path  # the tooltip: the whole path
 
 
 def test_clicking_a_recent_entry_reopens_that_project(app, controller, recent_settings, tmp_path):
