@@ -718,15 +718,23 @@ MERAKI_GUIDED = ("MX Security & SD-WAN Appliances", "MS130", "MS130R", "MS150")
 
 
 def test_meraki_console_and_management_ports_follow_the_install_guides():
-    """#64: the installation guides for the MX67/68, MX75, MX85, MX95/105,
-    MX250, MX450, MS130, MS130R and MS150 list no console port on any model,
-    and give MX95, MX105, MX250 and MX450 a dedicated management port."""
+    """#64: the installation guides list no console port on any of these
+    models, and a dedicated management port on MX95, MX105, MX250 and MX450,
+    the 24- and 48-port MS130s and every MS150, but not on the smaller
+    MS130s or the MS130R-8P. Guides read (documentation.meraki.com, under
+    SASE_and_SD-WAN/MX/... and Switching/MS_-_Switches/...): MX67/MX68,
+    MX75, MX85, MX95/MX105, MX250, MX450, MS130, MS130R and MS150
+    Installation Guides. The MX85 keeps the management port an earlier
+    commit sourced to its guide: the guide's text lists none, but its rear
+    panel is a figure, so that one is left for whoever can read it."""
     meraki = [t for t in load_catalog() if t.manufacturer == "Meraki"]
     assert {t.family for t in meraki} >= set(MERAKI_GUIDED)  # renames can't hide models
     guided = [t for t in meraki if t.family in MERAKI_GUIDED]
     for t in guided:
         assert not any(p.role == "console" for p in t.ports), t.model
     managed = {t.model for t in guided if any(p.role == "management" for p in t.ports)}
-    assert {"MX95", "MX105", "MX250", "MX450"} <= managed
-    # The MS130R-8P's guide lists no dedicated management interface.
-    assert "MS130R-8P" not in managed
+    assert {m for m in managed if m.startswith("MX")} == {
+        "MX85", "MX95", "MX105", "MX250", "MX450"}
+    unmanaged = {"MS130-8", "MS130-8P", "MS130-8P-I", "MS130-8X", "MS130-12X", "MS130R-8P"}
+    assert not managed & unmanaged
+    assert {t.model for t in guided if t.family == "MS150"} <= managed
