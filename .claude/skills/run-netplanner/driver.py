@@ -24,6 +24,7 @@ Run `help` for the command list.
 from __future__ import annotations
 
 import contextlib
+import logging
 import os
 import shlex
 import sys
@@ -99,6 +100,7 @@ class Driver(QObject):
         self.win.show()
         self.answers: list[str] = []
         self.modal_count = 0
+        self.failed = 0  # commands that reported an error; the exit code says so
         self.done = threading.Event()
         # Set once the app is quitting, so the feeder stops sending lines:
         # by cmd_quit before it asks Qt to quit (quit, Quit, 'quit'), and
@@ -248,6 +250,7 @@ class Driver(QObject):
             raise
         except Exception as exc:  # report and keep going: a REPL must survive typos
             print(f"error: {type(exc).__name__}: {exc}")
+            self.failed += 1
             if os.environ.get("NP_DRIVER_TRACE"):
                 traceback.print_exc()
         finally:
@@ -506,8 +509,20 @@ def main() -> int:
             driver.line_ready.emit("quit")
 
     threading.Thread(target=feed, daemon=True).start()
-    return app.exec()
+    code = app.exec() or (1 if driver.failed else 0)
+    # Leave without interpreter teardown (#124). Normal exit destroys the
+    # QApplication, the window and their Qt children in whatever order
+    # Python's collector reaches them, while the feeder thread may still
+    # be alive, and that crashed one run in three or so (exit 134 or 139)
+    # after every command had succeeded. By here aboutToQuit has closed
+    # the database, so only buffered output is left: flush it and go.
+    # A run with any failed command exits 1, so a script that went wrong
+    # doesn't read as a success.
+    logging.shutdown()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
