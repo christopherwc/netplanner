@@ -324,8 +324,8 @@ Servers placed from a catalog template get a fourth **Hardware** tab:
   processors, memory, drives, RAID/HBA controllers, boot devices, network
   cards, GPUs and power supplies. You can set the quantity and, where
   relevant, the slot. Drives are listed by size (*"3.84 TB NVMe SSD"*),
-  here and in the Hardware tab's Model column. Lenovo drives are listed by
-  part number with their description (*"800 GB 4XB7B07612 — 2.5in VA Mixed
+  here and in the Hardware tab's Model column. Lenovo and HPE drives are
+  listed by part number with their description (*"800 GB 4XB7B07612 — 2.5in VA Mixed
   Use SAS 24Gb HS SSD"*), and the card names each drive by type
   (*"6x 800 GB SAS SSD MU"*).
 

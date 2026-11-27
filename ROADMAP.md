@@ -558,6 +558,10 @@ separately:
       Lenovo servers list their drives by part number from each
       server's Lenovo Press product guide. Cards name a drive by type,
       and *Plan → Validate* flags a drive that fits no bay.
+- [x] **HPE server drives by part number**
+      ([PR #104](https://github.com/christopherwc/netplanner/pull/104)):
+      the six HPE server families list their drives by part number
+      from each server's QuickSpecs.
 - [x] **Ubiquiti UniFi, EdgeRouter and Protect**
       ([PR #70](https://github.com/christopherwc/netplanner/pull/70)):
       added 23 Ubiquiti models (UniFi gateways, switches and APs,

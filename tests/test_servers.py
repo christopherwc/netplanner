@@ -591,6 +591,52 @@ def test_lenovo_drives_are_part_numbers_from_the_product_guides():
     assert dict(sd_hw.bays)["M.2"] == 4
 
 
+def test_hpe_drives_are_part_numbers_from_the_quickspecs():
+    """#64: each HPE server offers the drives its QuickSpecs lists, by HPE
+    part number, rather than generic size tiers."""
+    hpe_pn = re.compile(r"^[0-9A-Z]{6}-[0-9A-Z]{3}$")
+    for t in load_catalog():
+        if t.manufacturer != "HPE" or t.options is None:
+            continue
+        drives = [p for p in t.options.parts if p.kind == "drive"]
+        assert drives and all(hpe_pn.match(p.model) for p in drives), t.model
+        # Descriptions are one QuickSpecs row each, never page text.
+        assert all(len(p.detail) < 120 and p.detail.endswith(("SSD", "HDD"))
+                   for p in drives), t.model
+    # Rows as printed in the DL380 Gen12 (a00073551enw) and DL325 Gen12
+    # (a50009232enw) QuickSpecs.
+    dl380 = {p.model: p for p in find_template(
+        "HPE/ProLiant Compute DL380 Gen12 (8 SFF)").options.parts if p.kind == "drive"}
+    hdd = dl380["P28618-B21"]
+    assert (hdd.capacity_gb, hdd.form) == (2400, "2.5in")
+    assert hdd.detail == (
+        "SAS 12G Mission Critical 10K SFF BC 3yr Wty 512e FIPS 140-2 TAA-compliant HDD")
+    dl325 = {p.model: p for p in find_template(
+        "HPE/ProLiant Compute DL325 Gen12 (8 SFF)").options.parts if p.kind == "drive"}
+    assert (dl325["P40497-B21"].capacity_gb, dl325["P40497-B21"].detail) == (
+        480, "SATA 6G Read Intensive SFF BC Multi Vendor SSD")
+    # Rows the QuickSpecs print wrapped, each a shape a first transcription
+    # lost: "SSD" alone on the line after the part number (P86746-B21), a
+    # part number on a line of its own (P88539-B21), one space before the
+    # part number (P61019-B21), and EC1 EDSFF with no "E3.S" (P79623-B21).
+    dl360_all = {p.model: p for p in find_template(
+        "HPE/ProLiant Compute DL360 Gen12 (20 EDSFF)").options.parts if p.kind == "drive"}
+    ml350 = {p.model: p for p in find_template(
+        "HPE/ProLiant Compute ML350 Gen12 (8 SFF)").options.parts if p.kind == "drive"}
+    assert (dl360_all["P86746-B21"].capacity_gb, dl360_all["P86746-B21"].detail) == (
+        61440, "NVMe Gen5 Mainstream Performance Very Read Optimized E3.S EC1"
+        " Self-encrypting 6600 SSD")
+    assert (dl360_all["P79623-B21"].form, dl360_all["P79623-B21"].capacity_gb) == (
+        "E3.S 1T", 61440)
+    assert ml350["P88539-B21"].detail.endswith("Self-encrypting CD9P SSD")
+    assert (ml350["P61019-B21"].capacity_gb, ml350["P61019-B21"].form) == (1920, "2.5in")
+    # The DL360 Gen12 4LFF CTO server's SKU sits in a thermal table the
+    # drive-row pattern also matches; it isn't a drive.
+    dl360 = find_template("HPE/ProLiant Compute DL360 Gen12 (4 LFF)")
+    assert "P72174-B21" not in {p.model for p in dl360.options.parts}
+    assert any(p.form == "3.5in" for p in dl360.options.parts if p.kind == "drive")
+
+
 def test_st250_simple_swap_bays_take_simple_swap_drives_only():
     """LP1803 lists simple-swap and hot-swap drives apart, and a simple-swap
     layout of 6x 3.5in SATA + 2x 3.5in NVMe bays."""
@@ -645,6 +691,11 @@ def test_a_vendor_drive_reads_by_type_on_the_card():
                          detail="3.5in 7.2K SAS 12Gb Hot Swap 512e HDD FIPS")
     assert hardware_summary([hdd_sed, hdd_fips]) == (
         "1x 600 GB SAS HDD 10K SED · 1x 8 TB SAS HDD 7.2K FIPS")
+    # HPE spells SED out.
+    hpe = Component(kind="drive", model="P72385-B21", capacity_gb=7680,
+                    detail="NVMe Gen5 Mainstream Performance Very Read Optimized E3.S EC1"
+                    " Self-encrypting 6600 SSD")
+    assert hardware_summary([hpe]) == "1x 7.68 TB NVMe SSD VRO SED"
     # A part number whose description names no interface keeps the number.
     bare = Component(kind="drive", model="P12345-B21", capacity_gb=480, detail="Boot device")
     assert hardware_summary([bare]) == "1x 480 GB P12345-B21"

@@ -622,7 +622,11 @@ def drive_type(detail: str) -> str:
         extra += [w for w in words if _RPM.fullmatch(w)][:1]
     else:
         extra += [short for phrase, short in _ENDURANCE if phrase in detail][:1]
-    extra += [w for w in ("SED", "FIPS") if w in words]
+    # Lenovo writes "SED", HPE "Self-encrypting".
+    if "SED" in words or "Self-encrypting" in words:
+        extra.append("SED")
+    if "FIPS" in words:
+        extra.append("FIPS")
     return " ".join([interface, medium, *extra])
 
 

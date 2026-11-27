@@ -5,7 +5,7 @@
    "family": "ProLiant Compute DL360 Gen12",
    "device_type": "server",
    "source": "https://support.hpe.com/hpesc/public/api/document/a50006984enw",
-   "checked": "2026-11-26",
+   "checked": "2026-11-27",
    "rack_units": 1,
    "common_ports": [
     {
@@ -18,9 +18,7 @@
     "pools": [
      "xeon6-6500p-6700p-6700e",
      "ddr5-6400-rdimm",
-     "drives-2.5in",
-     "drives-e3s-1t",
-     "drives-3.5in"
+     "hpe-dl360-gen12-drives"
     ],
     "parts": [
      {
@@ -811,7 +809,7 @@
    "family": "ProLiant Compute DL325 Gen12",
    "device_type": "server",
    "source": "https://support.hpe.com/hpesc/public/api/document/a50009232enw",
-   "checked": "2026-11-26",
+   "checked": "2026-11-27",
    "rack_units": 1,
    "common_ports": [
     {
@@ -824,9 +822,7 @@
     "pools": [
      "epyc-9005",
      "ddr5-6400-rdimm",
-     "drives-2.5in",
-     "drives-e3s-1t",
-     "drives-3.5in"
+     "hpe-dl325-gen12-drives"
     ],
     "parts": [
      {
@@ -1730,7 +1726,7 @@
    "family": "ProLiant Compute DL380 Gen12",
    "device_type": "server",
    "source": "https://support.hpe.com/hpesc/public/api/document/a00073551enw",
-   "checked": "2026-11-26",
+   "checked": "2026-11-27",
    "rack_units": 2,
    "common_ports": [
     {
@@ -1743,9 +1739,7 @@
     "pools": [
      "xeon6-6500p-6700p-6700e",
      "ddr5-6400-rdimm",
-     "drives-2.5in",
-     "drives-e3s-1t",
-     "drives-3.5in"
+     "hpe-dl380-gen12-drives"
     ],
     "parts": [
      {
@@ -3194,7 +3188,7 @@
    "family": "Synergy 480 Gen12",
    "device_type": "server",
    "source": "https://support.hpe.com/hpesc/public/api/document/a50009201enw (QuickSpecs v15, 02-Nov-2026); 6310C ports: https://support.hpe.com/hpesc/public/api/document/a00043968enw",
-   "checked": "2026-11-26",
+   "checked": "2026-11-27",
    "fits": [
     "Synergy 12000 Frame"
    ],
@@ -3203,8 +3197,7 @@
     "pools": [
      "xeon6-6500p-6700p",
      "ddr5-6400-rdimm",
-     "drives-2.5in",
-     "drives-e3s-1t"
+     "hpe-synergy-480-gen12-drives"
     ],
     "parts": [
      {
@@ -3421,7 +3414,7 @@
    "family": "Synergy 480 Gen11",
    "device_type": "server",
    "source": "https://support.hpe.com/hpesc/public/api/document/a50006980enw (QuickSpecs v27, 08-Sep-2026); adapter ports: https://support.hpe.com/hpesc/public/api/document/a00043968enw",
-   "checked": "2026-11-26",
+   "checked": "2026-11-27",
    "fits": [
     "Synergy 12000 Frame"
    ],
@@ -3430,8 +3423,7 @@
     "pools": [
      "xeon-scalable-4-5gen",
      "ddr5-5600-rdimm",
-     "drives-2.5in",
-     "drives-e3s-1t"
+     "hpe-synergy-480-gen11-drives"
     ],
     "parts": [
      {
@@ -3678,7 +3670,7 @@
    "family": "ProLiant Compute ML350 Gen12",
    "device_type": "server",
    "source": "https://support.hpe.com/hpesc/public/api/document/a50006995enw",
-   "checked": "2026-11-26",
+   "checked": "2026-11-27",
    "rack_units": 5,
    "common_ports": [
     {
@@ -3691,9 +3683,7 @@
     "pools": [
      "xeon6-6500p-6700p",
      "ddr5-6400-rdimm",
-     "drives-2.5in",
-     "drives-3.5in",
-     "drives-e3s-1t"
+     "hpe-ml350-gen12-drives"
     ],
     "parts": [
      {
