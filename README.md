@@ -568,6 +568,11 @@ uv run ruff check .                                    # lint (incl. bandit rule
 uv run mypy netplanner                                 # types
 uv run pytest --cov=netplanner --cov-fail-under=100    # tests + coverage gate
 uv run python .github/scripts/startup_smoke.py         # launches the app, quits itself
+
+# static analysis: semgrep in its own environment, from its hashed lock
+uv venv ~/.cache/netplanner-semgrep
+uv pip install --python ~/.cache/netplanner-semgrep --require-hashes -r .github/semgrep/requirements.txt
+~/.cache/netplanner-semgrep/bin/semgrep scan --config p/python --config p/security-audit --metrics=off --error .
 ```
 
 Coverage is at 100% of lines **and branches**, and the gate enforces
@@ -599,12 +604,16 @@ a schedule, and is called by the release workflow:
 | Build and verify distributions | `uv build`, installs the wheel clean, checks the console script |
 | CI passed | aggregate gate — fails if any job above failed or was canceled; this is the one branch protection requires |
 
-Every job installs with `uv sync --locked`, so a lockfile that disagrees
-with `pyproject.toml` fails the run rather than resolving around it.
+Every job that runs the project installs with `uv sync --locked`, so a
+lockfile that disagrees with `pyproject.toml` fails the run rather than
+resolving around it. The static analysis job installs only semgrep, from
+its own hashed lock in `.github/semgrep/requirements.txt`.
 
-Security scanning of the source is part of the Lint job: ruff's `S`
-rules are the flake8-bandit checks, so they fail `CI passed` like any
-other lint error. They are pattern rules, not dataflow analysis (see
+Security scanning of the source runs in two required jobs. In the Lint
+job, ruff's `S` rules are the flake8-bandit checks. The static analysis
+job runs semgrep's `p/python` and `p/security-audit` rulesets over the
+whole repository, tests included; `.semgrepignore` lists what it skips.
+Both fail `CI passed`. They are pattern rules, not dataflow analysis (see
 SECURITY.md). There is no CodeQL workflow. The repository is
 private, and GitHub code scanning on a private repository needs a Code
 Security license.

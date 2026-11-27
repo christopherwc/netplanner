@@ -184,12 +184,17 @@ jobs:
   # so a path read from a project or config file isn't traced. Code
   # review still covers path handling in the importers.
   #
-  # Run with uvx rather than from uv.lock: semgrep brings a large,
-  # tightly pinned dependency tree that has no place in the app's
-  # environment. The version is pinned here and Dependabot cannot see
-  # it, so bump it by hand. The rulesets are fetched from the Semgrep
-  # registry on each run, so new rules can turn the job red with no
-  # change to the code; a finding is triaged like any other failure.
+  # Installed from .github/semgrep/requirements.txt rather than uv.lock:
+  # semgrep brings a large, tightly pinned dependency tree that has no
+  # place in the app's environment. That file pins and hashes every
+  # package semgrep pulls in, and --require-hashes refuses anything else.
+  # Dependabot doesn't watch it, so bump it by hand with the command in
+  # its header. The rulesets are fetched from the Semgrep registry on
+  # each run, so new rules can turn the job red with no change to the
+  # code; a finding is triaged like any other failure.
+  #
+  # The repo root is scanned, so tests/, .github/ and .claude/ are
+  # covered as well as the package; .semgrepignore says what isn't.
   semgrep:
     name: Static analysis (semgrep)
     runs-on: ubuntu-latest
@@ -197,15 +202,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      # setup-uv directly rather than ./.github/actions/setup: this job
+      # needs neither the Qt libraries nor the project environment, and
+      # the action's cache is keyed on uv.lock, which says nothing about
+      # what this job installs.
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5
         with:
-          sync-args: ""
+          version: "0.12.7"
+          enable-cache: false
+      - name: Install semgrep from its hashed lock
+        run: |
+          uv venv --python 3.12 "$RUNNER_TEMP/semgrep"
+          uv pip install --python "$RUNNER_TEMP/semgrep" \
+            --require-hashes -r .github/semgrep/requirements.txt
       - name: Scan
         run: |
-          uvx --from semgrep==1.187.0 semgrep scan \
+          "$RUNNER_TEMP/semgrep/bin/semgrep" scan \
             --config p/python --config p/security-audit \
-            --metrics=off --error \
-            netplanner tests docs
+            --metrics=off --error .
 
   image:
     name: Container image

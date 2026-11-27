@@ -1,0 +1,4 @@
+# Semgrep for the static analysis CI job, kept out of uv.lock. To bump it,
+# change the pin here and regenerate requirements.txt with the command in
+# its header.
+semgrep==1.187.0

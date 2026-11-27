@@ -84,7 +84,10 @@ interpolated. Identifiers come from `uuid4`.
 Every dependency is pinned to an exact version, and `uv.lock` records the
 SHA-256 of every artifact including transitive ones. CI installs with
 `uv sync --locked`, which fails if the lock and `pyproject.toml`
-disagree. Dependabot opens a grouped PR weekly so the pins move
+disagree. Semgrep, which CI runs outside the project environment, is
+pinned and hashed the same way in `.github/semgrep/requirements.txt` and
+installed with `--require-hashes`. Dependabot doesn't watch that file, so
+it is bumped by hand. Dependabot opens a grouped PR weekly so the pins move
 deliberately — pinning without that is worse than not pinning, because
 stale pins miss security fixes. `pip-audit` checks the runtime
 dependencies in the exported lock (not the dev and CI tooling) on every

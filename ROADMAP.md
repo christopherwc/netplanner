@@ -99,7 +99,7 @@ To keep the roadmap honest, here is the baseline it starts from:
   `.netplan` JSON (`FORMAT_VERSION = 1`), and PDF and PNG exports that
   match the canvas.
 - **Engineering**: 1,000+ tests, ruff, blocking mypy, CI on Python
-  3.12–3.15, bandit-style security lint (ruff `S`) and `pip-audit`,
+  3.12–3.15, bandit-style security lint (ruff `S`), semgrep and `pip-audit`,
   pinned and hashed dependencies, and a Docker image.
 
 ---
