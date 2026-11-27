@@ -246,8 +246,58 @@ def _device_from_dict(data: dict) -> Device:
     # Plans saved before config attachments existed simply have none.
     data["configs"] = [_config_from_dict(c) for c in data.get("configs", [])]
     # Likewise components (CPUs, RAM, drives...): absent before servers had them.
-    data["components"] = [Component(**c) for c in data.get("components", [])]
+    data["components"] = [_component_from_dict(c) for c in data.get("components", [])]
     return Device(**data)
+
+
+_COMPONENT_TEXT_FIELDS = ("kind", "model", "slot", "detail", "form", "id")
+# Far past any real server (a few hundred drives, a few hundred cores
+# per CPU, a 1 PB drive), and small enough that the card's totals
+# (quantity x size) stay ordinary floats instead of overflowing.
+_MAX_COUNT = 100_000
+_MAX_CAPACITY_GB = 1_000_000
+
+
+def _component_from_dict(data: dict) -> Component:
+    """Rebuild a Component, refusing fields of the wrong type.
+
+    Nothing reads a component's fields until the Hardware tab or a card
+    does sums and table cells with them, so a hand-edited or corrupt file
+    with "capacity_gb": "3840" used to load cleanly and then crash the
+    tab when it opened. A ValueError here makes the load report the file
+    as malformed instead, naming the field.
+    """
+    if not isinstance(data, dict):
+        raise ValueError(f"a component is a {type(data).__name__}, not an object")
+    data = dict(data)
+    for name in _COMPONENT_TEXT_FIELDS:
+        if name in data and not isinstance(data[name], str):
+            raise ValueError(f"component field {name!r} is not text: {data[name]!r}")
+    _check_number(data, "quantity", 1, _MAX_COUNT, integer=True, optional=False)
+    _check_number(data, "capacity_gb", 0, _MAX_CAPACITY_GB, integer=False, optional=True)
+    _check_number(data, "cores", 0, _MAX_COUNT, integer=True, optional=True)
+    ids = data.get("interface_ids", [])
+    if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+        raise ValueError(f"component field 'interface_ids' is not a list of ids: {ids!r}")
+    return Component(**data)
+
+
+def _check_number(
+    data: dict, name: str, low: int, high: int, *, integer: bool, optional: bool
+) -> None:
+    """A component's count or size: a number from `low` to `high` (or absent).
+
+    Plain comparisons, never a float conversion, so NaN, infinity and a
+    400-digit integer are all simply out of range. bool is an int to
+    Python, but true is not a quantity, so it's refused.
+    """
+    if name not in data or (optional and data[name] is None):
+        return
+    value = data[name]
+    kinds = (int,) if integer else (int, float)
+    if isinstance(value, bool) or not isinstance(value, kinds) or not low <= value <= high:
+        kind = "a whole number" if integer else "a number"
+        raise ValueError(f"component field {name!r} is not {kind} from {low} to {high}: {value!r}")
 
 
 def _config_from_dict(data: dict) -> ConfigFile:
