@@ -924,7 +924,8 @@ def test_a_recent_file_gone_mid_open_drops_quietly_but_a_bad_one_reports(
 
     def vanish(path):
         path.unlink()
-        raise PersistenceError("Could not read project file")
+        # As load_project reports it: the read's OSError is the cause.
+        raise PersistenceError("Could not read project file") from FileNotFoundError(path)
 
     try:
         with patch.object(MainWindow, "_open_project_path", side_effect=vanish), patch(
