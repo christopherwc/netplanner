@@ -113,9 +113,10 @@ precise target.
 
 ### 1.1 Correctness & reliability
 
-- [ ] End-to-end audit of every feature in the README. Each one needs a
+- [x] End-to-end audit of every feature in the README. Each one needs a
       test that drives it the way a user would, through the controller,
       not only unit tests of its helpers.
+      ([PR #113](https://github.com/christopherwc/netplanner/pull/113))
 - [ ] Round-trip guarantee: *create → save to SQLite → export `.netplan`
       → import → export PDF/PNG* gives an identical plan, for a large
       generated corpus of plans (property-based tests with Hypothesis).
