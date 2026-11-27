@@ -70,7 +70,7 @@ def auto_layout(
         elif algorithm == "circular":
             pos = nx.circular_layout(plan.graph)
         else:  # kamada_kawai
-            pos = nx.kamada_kawai_layout(plan.graph)
+            pos = _by_component(plan.graph, nx.kamada_kawai_layout)
     except ImportError as exc:
         # numpy/scipy are declared dependencies, so reaching this means a
         # broken environment; degrade visibly rather than crash silently.
@@ -86,6 +86,35 @@ def auto_layout(
     for node_id, (x, y) in pos.items():
         device = plan.graph.nodes[node_id]["device"]
         device.x, device.y = float(x) * CANVAS_SCALE, float(y) * CANVAS_SCALE
+
+
+def _by_component(graph: nx.Graph, layout) -> dict:
+    """Lay out each connected component on its own, side by side.
+
+    Kamada-Kawai spaces nodes by their distance in the graph, which is
+    infinite between components: given a whole plan with some unlinked
+    devices it squeezes every linked device onto one point (#111). Each
+    component is laid out alone, largest first, in a box whose side grows
+    with the square root of its size, and the row is rescaled into
+    [-1, 1] like the other algorithms' output.
+    """
+    components = sorted(nx.connected_components(graph), key=lambda c: (-len(c), sorted(c)))
+    pos: dict = {}
+    left = 0.0
+    for nodes in components:
+        side = math.sqrt(len(nodes))
+        if len(nodes) == 1:
+            local = {next(iter(nodes)): (0.0, 0.0)}
+        else:
+            local = layout(graph.subgraph(nodes))
+        for node, (x, y) in local.items():
+            pos[node] = (left + side / 2 + float(x) * side / 2, float(y) * side / 2)
+        left += side + 0.5
+    xs = [x for x, _ in pos.values()]
+    ys = [y for _, y in pos.values()]
+    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    span = max(max(xs) - min(xs), max(ys) - min(ys)) / 2 or 1.0
+    return {node: ((x - cx) / span, (y - cy) / span) for node, (x, y) in pos.items()}
 
 
 SEATS_PER_ROW = 4  # blade nodes seated under an enclosure, per row

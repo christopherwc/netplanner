@@ -646,9 +646,17 @@ Zoom is limited to 25%–400%. Use the scroll bars to pan.
 
 ### Auto layout
 
-**Plan → Auto layout** repositions every device using a force-directed
-(spring) layout. It's useful for untangling an imported or hand-sketched
-plan. Devices are placed on a grid sized to the largest card, each as
+**Plan → Auto layout** repositions every device, with one of three
+layouts from its submenu:
+
+- **Spring**, a force-directed layout: linked devices pull together.
+  It's useful for untangling an imported or hand-sketched plan.
+- **Circular**: devices evenly around a circle.
+- **Kamada-Kawai**: a force-directed layout that spaces devices by how
+  many links apart they are. It is often tidier than Spring for small
+  plans.
+
+Devices are placed on a grid sized to the largest card, each as
 near as possible to where the layout wants it, so no two cards overlap.
 
 - **Sites keep their devices.** Each site's devices are laid out inside

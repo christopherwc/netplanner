@@ -7,9 +7,10 @@ import logging
 import weakref
 from pathlib import Path
 
-from PyQt6.QtCore import QSettings
+from PyQt6.QtCore import QSettings, Qt
 from PyQt6.QtGui import QAction, QActionGroup, QKeySequence
 from PyQt6.QtWidgets import (
+    QApplication,
     QFileDialog,
     QInputDialog,
     QMainWindow,
@@ -139,7 +140,13 @@ class MainWindow(QMainWindow):
         self._build_theme_menu(view_menu)
 
         plan_menu = required(bar.addMenu("&Plan"), "Plan menu")
-        plan_menu.addAction(self._action("&Auto layout", None, self._weak_call("_auto_layout")))
+        # The three layouts networkx offers, as the README lists them (#111).
+        layout_menu = required(plan_menu.addMenu("&Auto layout"), "Auto layout menu")
+        for label, algorithm in (("&Spring", "spring"), ("&Circular", "circular"),
+                                 ("&Kamada-Kawai", "kamada_kawai")):
+            layout_menu.addAction(
+                self._action(label, None, self._weak_call("_auto_layout", algorithm))
+            )
         plan_menu.addAction(self._action("&Validate", None, self._weak_call("_validate")))
         plan_menu.addSeparator()
         plan_menu.addAction(self._action(
@@ -290,8 +297,14 @@ class MainWindow(QMainWindow):
         self.controller.redo()
         self._refresh_all()
 
-    def _auto_layout(self) -> None:
-        self.controller.run_auto_layout()
+    def _auto_layout(self, algorithm: str = "spring") -> None:
+        # Kamada-Kawai takes seconds on a plan of hundreds of devices, and
+        # this runs on the GUI thread: say so with the wait cursor.
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            self.controller.run_auto_layout(algorithm)
+        finally:
+            QApplication.restoreOverrideCursor()
         self._refresh_all()
 
     def _validate(self) -> None:

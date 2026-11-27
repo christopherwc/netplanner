@@ -97,19 +97,20 @@ def no_unexpected_prompts(monkeypatch):
 
 # ----------------------------------------------------------------- helpers
 def trigger(window, path: str) -> None:
-    """Trigger a menu action by its visible path, "View/Zoom In"."""
-    menu_name, _, action_name = path.partition("/")
-
+    """Trigger a menu action by its visible path: "View/Zoom In", or
+    "Plan/Auto layout/Circular" through a submenu."""
     def plain(text: str) -> str:
         return text.replace("&", "")
 
-    for top in window.menuBar().actions():
-        if plain(top.text()) == menu_name:
-            menu = top.menu()
-            action = next(a for a in menu.actions() if plain(a.text()) == action_name)
-            action.trigger()
-            return
-    raise AssertionError(f"no menu action {path}")
+    *menus, action_name = path.split("/")
+    actions = window.menuBar().actions()
+    for name in menus:
+        found = next((a for a in actions if plain(a.text()) == name and a.menu()), None)
+        assert found is not None, f"no menu {name!r} on the way to {path!r}"
+        actions = found.menu().actions()
+    action = next((a for a in actions if plain(a.text()) == action_name), None)
+    assert action is not None and action.menu() is None, f"no menu action {path!r}"
+    action.trigger()
 
 
 def palette_button(window, text_end: str) -> QPushButton:
@@ -368,9 +369,11 @@ def test_show_device_details_toggles_cards_to_compact_nodes(window):
     assert item()._details_on() and item().boundingRect() == full
 
 
-def test_auto_layout_separates_cards_and_undoes(window):
-    """README: Auto-layout. Plan → Auto layout spreads the devices so no two
-    cards overlap, and Ctrl+Z puts every one back where it was."""
+@pytest.mark.parametrize("algorithm", ["Spring", "Circular", "Kamada-Kawai"])
+def test_auto_layout_separates_cards_and_undoes(window, algorithm):
+    """README: Auto-layout, with each of its three algorithms (#111). Plan →
+    Auto layout spreads the devices so no two cards overlap, and Ctrl+Z puts
+    every one back where it was."""
     # 100 px apart: each click lands just clear of the last card (190 px
     # wide), so the cards start out overlapping.
     devices = [place(window, "Switch", 100 * n, 300) for n in range(1, 5)]
@@ -384,7 +387,13 @@ def test_auto_layout_separates_cards_and_undoes(window):
     connect(window, "Ethernet", devices[0], devices[1])
     connect(window, "Ethernet", devices[1], devices[2])
     placed = [(d.x, d.y) for d in window.controller.plan.devices]
-    trigger(window, "Plan/Auto layout")
+    ran = []
+    real = window.controller.run_auto_layout
+    with patch.object(window.controller, "run_auto_layout",
+                      lambda name: (ran.append(name), real(name))):
+        trigger(window, f"Plan/Auto layout/{algorithm}")
+    assert ran == [{"Spring": "spring", "Circular": "circular",
+                    "Kamada-Kawai": "kamada_kawai"}[algorithm]]
     assert [(d.x, d.y) for d in window.controller.plan.devices] != placed
     assert not overlapping()
     trigger(window, "Edit/Undo")

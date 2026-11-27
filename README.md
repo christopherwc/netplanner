@@ -387,7 +387,7 @@ The [User Guide](userguide.md) walks through every feature with screenshots.
 
   <img src="docs/images/validation.png" alt="Validation reporting a duplicate IP" width="600">
 
-- **Auto-layout** — spring, circular, or Kamada-Kawai via networkx
+- **Auto-layout** — *Plan → Auto layout* → spring, circular, or Kamada-Kawai via networkx
   (backed by numpy/scipy, which are project dependencies; if they're
   ever missing the layout degrades to a simple circle instead of
   crashing). Devices snap to a grid so no two cards overlap, each site
