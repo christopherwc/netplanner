@@ -297,53 +297,59 @@ class Driver(QObject):
     def cmd_menu(self, *words: str) -> None:
         """Trigger the menu entry at a path like 'Plan/Auto layout/Circular'.
 
-        Entry names are matched whole, longest first, so an Open Recent
-        entry (an absolute path, slashes and all) works as the last part;
-        an unambiguous prefix of a name also works. Each submenu is opened
-        first (aboutToShow), since some fill themselves only then. A path
-        that ends at a submenu, runs through a plain action, has an empty
-        part, or names a disabled entry is an error, never a silent ok.
+        At each level an entry's exact text is tried first, so an Open
+        Recent entry (an absolute path: slashes, any case, '&') works as
+        the last part when given in full. Otherwise one '/'-separated part
+        is matched, ignoring case, spaces and a trailing '…': a whole name
+        first, then a prefix that fits exactly one entry. Each submenu is
+        opened (aboutToShow) before it is read, since some fill themselves
+        only then. Hidden entries are skipped. A path that ends at a
+        submenu, runs through a plain action, has an empty part, or reaches
+        a disabled entry is an error, never a silent ok.
         """
         path = " ".join(words).strip()
-        rest = path.lower()
+        rest = path
         actions = self.win.menuBar().actions()
-        act = None
         while True:
-            named = [(_plain(a.text()).lower().rstrip("…"), a) for a in actions if a.text()]
-            choices = ", ".join(repr(_plain(a.text())) for _n, a in named) or "(empty)"
-            whole = [(n, a) for n, a in named
-                     if rest.rstrip("…") == n or rest.startswith(n + "/")]
-            if whole:
-                name, act = max(whole, key=lambda pair: len(pair[0]))
-                rest = rest[len(name):].lstrip("…")
+            shown = [a for a in actions if a.text() and a.isVisible()]
+            choices = ", ".join(repr(_plain(a.text())) for a in shown) or "(empty)"
+            exact = [a for a in shown if rest == a.text() or rest.startswith(a.text() + "/")]
+            if exact:
+                act = max(exact, key=lambda a: len(a.text()))
+                rest = rest[len(act.text()):]
             else:
-                part = rest.split("/", 1)[0].strip()
-                if not part:
-                    raise ValueError(f"empty part in menu path {path!r}" if not rest.strip()
-                                     else f"no menu entry {rest!r} among {choices}")
-                hits = [(n, a) for n, a in named if n.startswith(part)]
+                part, _, after = rest.partition("/")
+                key = part.strip().rstrip("…").lower()
+                if not key:
+                    # A leading '/' names a path-like entry (Open Recent)
+                    # only in a menu that has such entries.
+                    paths = any(a.text().startswith("/") for a in shown)
+                    raise ValueError(f"no menu entry {rest!r} among {choices}" if paths
+                                     else f"empty part in menu path {path!r}")
+                names = [(_plain(a.text()).rstrip("…").lower(), a) for a in shown]
+                hits = ([a for n, a in names if n == key]
+                        or [a for n, a in names if n.startswith(key)])
                 if len(hits) != 1:
                     raise ValueError(
-                        f"{'ambiguous' if hits else 'no'} menu entry {part!r} among {choices}")
-                (_name, act), rest = hits[0], rest[len(part):]
-            if not rest.strip():
+                        f"{'ambiguous' if hits else 'no'} menu entry {part.strip()!r} "
+                        f"among {choices}")
+                act, rest = hits[0], ("/" + after if _ else "")
+            if not act.isEnabled():
+                raise ValueError(f"{_plain(act.text())!r} is disabled")
+            if not rest:
                 break
-            if not rest.startswith("/"):
-                raise ValueError(f"cannot parse {rest!r} in menu path {path!r}")
-            rest = rest[1:]
             sub = act.menu()
             if sub is None:
                 raise ValueError(f"{_plain(act.text())!r} is an action, not a menu")
+            rest = rest[1:]  # the '/' after this entry
             sub.aboutToShow.emit()  # Open Recent lists its files only when opened
             actions = sub.actions()
         if act.menu() is not None:
             # A submenu's own entry does nothing when triggered (#114).
             act.menu().aboutToShow.emit()
             entries = ", ".join(repr(_plain(a.text())) for a in act.menu().actions()
-                                if a.text()) or "(empty)"
+                                if a.text() and a.isVisible()) or "(empty)"
             raise ValueError(f"{path!r} is a submenu; pick one of {entries}")
-        if not act.isEnabled():
-            raise ValueError(f"{_plain(act.text())!r} is disabled")
         act.trigger()
 
     def cmd_ss(self, name: str = "window") -> None:
@@ -436,23 +442,28 @@ def main() -> int:
     print(f"netplanner driver ready (platform={app.platformName()}, shots={SHOTS}, home={_HOME})")
     sys.stdout.flush()
 
-    def pump(stream) -> None:
+    def pump(stream) -> bool:
+        """Feed `stream` line by line; True when it sent quit itself."""
         while True:
             if interactive:
                 print("np> ", end="", flush=True)
             line = stream.readline()
             if not line:
-                return
+                return False
             driver.done.clear()
             driver.line_ready.emit(line)
             driver.done.wait()  # one command at a time, even across nested loops
+            if line.split()[:1] == ["quit"]:
+                return True  # the app is closing; feed nothing more
 
     def feed() -> None:
         if source == "-":
-            pump(sys.stdin)
+            quit_sent = pump(sys.stdin)
         else:
             with open(source, encoding="utf-8") as stream:
-                pump(stream)
+                quit_sent = pump(stream)
+        if quit_sent:
+            return  # emitting again would reach a driver Qt has already deleted
         # A QTimer started on this thread would never fire (no event loop
         # here), so quit goes through the same queued signal as commands.
         driver.line_ready.emit("quit")
