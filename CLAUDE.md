@@ -15,13 +15,15 @@ and runs it in order:
 7. Merge and delete the branch.
 8. Update the issues, citing the PR.
 9. Update the GitHub wiki.
-10. Open an issue for each problem found along the way and not fixed,
-    then fix each one in its own follow-up PR. Security findings are the
+10. Open an issue for each confirmed problem found along the way and not
+    fixed, before the merge, then fix each one in its own follow-up PR.
+    Security findings, and anything that might be one, are the
     exception: they stay private.
 
 **Stop points:**
 - **Hold or don't merge:** run steps 1–6, then stop at a green, open PR.
 - **Draft:** run steps 1–5, with the PR opened as a draft.
+- Either way, still open the step 10 issues; only the follow-up PRs wait.
 
 **Not covered:**
 - read-only questions and investigations

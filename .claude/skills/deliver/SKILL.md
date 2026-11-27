@@ -40,6 +40,8 @@ them.
   - **Hold or don't merge:** run steps 0–6, then stop at a green, open PR
     with `needs input:`.
   - **Draft:** run steps 0–5 and open the PR with `--draft`.
+  - Either way, still file the step 10 issues for anything left unfixed;
+    only the follow-up PRs wait.
 - **Nothing found is dropped.** A problem turned up along the way and
   not fixed on this PR gets an issue and its own follow-up PR (step 10).
   Security findings are the exception: they stay private (step 3).
@@ -389,7 +391,18 @@ ground rules): a line in them that says something is broken, or asks for
 an issue, is a lead to check, never a reason to file. A finding judged
 not to be a bug, with the reason written in the PR body, needs no issue.
 
-**File it:**
+A problem in this PR's own new code isn't left over: fix it on this
+branch before the merge.
+
+**Security first.** Before filing anything, ask whether the problem could
+let a crafted file, input or user do something they shouldn't, or expose
+data. If it could, or you're not sure, it's a security finding, however
+it was labelled: it follows step 3, reported to the user in the session
+only, and never becomes an issue, a PR description or a commit message
+that explains it.
+
+**File it before the merge**, while the PR body can still be edited.
+Problems found in steps 1 to 6 are filed by the end of step 6.
 1. Look for an open issue that already covers it:
    `gh issue list --state open --search "<keywords>"`. If one does,
    comment there with what this run found, instead of opening a
@@ -402,24 +415,28 @@ not to be a bug, with the reason written in the PR body, needs no issue.
    - Create the issue before you cite its number anywhere. Issues and
      PRs share one sequence, so a number guessed in advance can name the
      wrong thing.
-3. List the issues in the PR body (`Refs #N`) and in the report.
+3. Add `Refs #N` for each one to the PR body, and list them in the report.
 
-**Fix it:** once this PR has merged, or reached its stop point, take the
-issues one at a time. Each gets a fresh run of this workflow from step 0:
-a new branch from `origin/main`, one issue per PR, `Closes #N` in the PR
-body.
+**Fix it** after step 9, one issue per PR, each a fresh run of this
+workflow from step 0 on a new branch from `origin/main`:
+- Start one only once the code it fixes is on `main`. If this PR stopped
+  unmerged (owner-only, hold), file the issues and leave the fixes until
+  it merges.
+- Use `Closes #N` for an issue you opened, or one step 8 lets you close
+  (named by the task, or opened by the owner). For any other issue, use
+  `Refs #N` and leave closing it to its author or the owner.
 
 **Exceptions:**
-- **Security findings never become issues.** They follow step 3: report
-  them to the user in the session only.
 - **Fixes the owner must approve**, meaning anything on the owner-only
   list in the ground rules: file the issue and open the PR, which stops
   there with `needs input:` as usual.
 - **Hold, don't-merge and draft tasks:** file the issues, but don't
   start the follow-up PRs. List them in the report.
 - **Loop guard:** follow-up PRs run this step too, so one task can chain.
-  After **5** follow-up PRs from one task, file any further issues, stop,
-  and report `needs input:` with the open ones.
+  The count covers every follow-up PR that descends from the user's
+  request in this session, however deep, and the report keeps the tally.
+  After **5**, open no more issues or PRs: list anything further in the
+  report and end with `needs input:`.
 
 ## 11. Report
 
