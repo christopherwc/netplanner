@@ -9,6 +9,7 @@ describes. Import a fresh copy to update one.
 
 from __future__ import annotations
 
+import html
 import re
 
 from PyQt6.QtCore import QRect, QSize, Qt
@@ -33,7 +34,7 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.domain.entities import ConfigFile, ConfigFormat
-from netplanner.gui.qtutil import mute
+from netplanner.gui.qtutil import mute, plain
 
 # Colors chosen to match the card/link palette used elsewhere.
 COMMENT_COLOR = "#6a737d"
@@ -220,7 +221,9 @@ class ConfigViewerDialog(QDialog):
         layout = QVBoxLayout(self)
 
         header = QLabel(
-            f"<b>{config.filename}</b> &nbsp;·&nbsp; {config.config_format.label}"
+            # Rich text for the bold name; the name itself is escaped,
+            # so one with & or < in it shows as written.
+            f"<b>{html.escape(config.filename)}</b> &nbsp;·&nbsp; {config.config_format.label}"
             f" &nbsp;·&nbsp; {config.line_count} lines &nbsp;·&nbsp; {config.size_label}"
         )
         layout.addWidget(header)
@@ -238,7 +241,7 @@ class ConfigViewerDialog(QDialog):
         self.view = ConfigTextView(config)
         layout.addWidget(self.view)
 
-        self.status = QLabel("")
+        self.status = plain(QLabel(""))
         mute(self.status)
         layout.addWidget(self.status)
 

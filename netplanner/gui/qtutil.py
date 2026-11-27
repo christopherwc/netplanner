@@ -22,6 +22,7 @@ import weakref
 from collections.abc import Callable
 from typing import Any
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QPalette
 from PyQt6.QtWidgets import QApplication, QLabel
 
@@ -58,6 +59,18 @@ def weak_call(instance: object, method_name: str, *args: Any) -> Callable[..., A
 
     call.__name__ = method_name
     return call
+
+
+def plain(label: QLabel) -> QLabel:
+    """Show `label`'s text exactly as written, never as rich text.
+
+    A QLabel guesses: text that looks like it holds a tag is rendered as
+    HTML. For a label that shows names from the plan, that guess turns
+    "R&D <lab>" into "R&D " and a model named "<b>X</b>" into bold. Text
+    from the plan is never markup, so labels that show it say so.
+    """
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    return label
 
 
 def mute(label: QLabel, pixel_size: int = 11) -> QLabel:

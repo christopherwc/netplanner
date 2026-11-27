@@ -69,7 +69,7 @@ from netplanner.errors import ConfigImportError
 from netplanner.export.styles import link_style_for
 from netplanner.gui.config_viewer import ConfigViewerDialog
 from netplanner.gui.hardware_tab import HardwareTab
-from netplanner.gui.qtutil import mute, required
+from netplanner.gui.qtutil import mute, plain, required
 
 logger = logging.getLogger(__name__)
 
@@ -1330,7 +1330,7 @@ class LinkPropertiesDialog(QDialog):
         layout = QVBoxLayout(self)
 
         if endpoints:
-            header = QLabel(endpoints)
+            header = plain(QLabel(endpoints))
             # Bold in the theme's own text color: a fixed #444 vanished
             # against the dark theme's window.
             font = header.font()
