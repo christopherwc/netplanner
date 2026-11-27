@@ -20,6 +20,7 @@ from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ExportError
 
 from .geometry import label_anchor, lift_above_line
+from .labels import one_line
 from .nodecard import (
     CONFIG_H,
     ENCLOSURE_H,
@@ -119,9 +120,24 @@ def _render_scale(scene) -> float:
     return scale
 
 
+class _OneLineDraw(ImageDraw.ImageDraw):
+    """Draws and measures each label on one line (see labels.one_line):
+    Pillow's textlength raises on a line break, failing the whole export."""
+
+    def text(self, xy, text, *args, **kwargs):
+        if isinstance(text, str):
+            text = one_line(text)
+        return super().text(xy, text, *args, **kwargs)
+
+    def textlength(self, text, *args, **kwargs):
+        if isinstance(text, str):
+            text = one_line(text)
+        return super().textlength(text, *args, **kwargs)
+
+
 def _text_draw(img: Image.Image, font) -> ImageDraw.ImageDraw:
     """A Draw for `img` whose text, measured or drawn, uses `font` if given."""
-    draw = ImageDraw.Draw(img)
+    draw = _OneLineDraw(img)
     if font is not None:
         draw.font = font
     return draw

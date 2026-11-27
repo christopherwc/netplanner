@@ -24,6 +24,7 @@ from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ExportError
 
 from .geometry import label_anchor, lift_above_line
+from .labels import one_line
 from .nodecard import (
     CONFIG_H,
     ENCLOSURE_H,
@@ -55,6 +56,20 @@ TITLE_OFFSET = 40  # room reserved above the diagram for the plan title
 
 
 logger = logging.getLogger(__name__)
+
+
+class _OneLineCanvas(pdf_canvas.Canvas):
+    """Draws and measures each label on one line (see labels.one_line),
+    as the PNG does, rather than with a stray glyph for each line break."""
+
+    def drawString(self, x, y, text, *args, **kwargs):
+        return super().drawString(x, y, one_line(text), *args, **kwargs)
+
+    def drawCentredString(self, x, y, text, *args, **kwargs):
+        return super().drawCentredString(x, y, one_line(text), *args, **kwargs)
+
+    def stringWidth(self, text, *args, **kwargs):
+        return super().stringWidth(one_line(text), *args, **kwargs)
 
 
 def export_pdf(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = None) -> None:
@@ -89,7 +104,7 @@ def export_pdf(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = Non
 
 def _export_pdf_impl(scene, path: Path) -> None:
     """The actual reportlab drawing behind export_pdf()."""
-    c = pdf_canvas.Canvas(str(path), pagesize=(scene.width, scene.height + TITLE_OFFSET))
+    c = _OneLineCanvas(str(path), pagesize=(scene.width, scene.height + TITLE_OFFSET))
     _draw(c, scene)
     c.showPage()
     c.save()
