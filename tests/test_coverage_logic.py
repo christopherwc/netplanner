@@ -7,6 +7,7 @@ layers to full line coverage.
 
 from __future__ import annotations
 
+import itertools
 import math
 from unittest.mock import MagicMock
 
@@ -386,14 +387,110 @@ def test_blade_nodes_in_odd_bays_still_get_their_own_seats():
     """A node in a bay the template doesn't list, or two in one bay, take
     the next free seats rather than landing on each other."""
     from netplanner.domain.entities import Device
-    from netplanner.domain.layout import _seats
+    from netplanner.domain.layout import seat_offsets
 
     enclosure = Device(name="enc1", device_type=DeviceType.ENCLOSURE,
                        manufacturer="Dell", device_model="PowerEdge MX7000")
     nodes = [Device(name=f"n{i}", device_type=DeviceType.SERVER, enclosure_bay=bay)
              for i, bay in enumerate(["Slot 1", "Slot 1", "Nowhere"])]
-    seats = _seats(enclosure, nodes, lambda _id: (190.0, 200.0))
+    seats = seat_offsets(enclosure, nodes, lambda _id: (190.0, 200.0))
     assert len(set(seats.values())) == 3
+
+
+def test_auto_layout_undoes_and_redoes_as_one_step(controller):
+    """Sites move now too: undoing an earlier site move after a layout put
+    the site back without its devices, emptying it."""
+    plan = controller.plan
+    site = controller.add_site("Room", 0, 0, width=400, height=300)
+    a = controller.add_device("a", DeviceType.SWITCH, 100, 100)
+    b = controller.add_device("b", DeviceType.ROUTER, 900, 900)
+    controller.add_link(a.id, b.id, LinkType.ETHERNET)
+    before = ((a.x, a.y), (b.x, b.y), (site.x, site.y, site.width, site.height))
+
+    controller.run_auto_layout()
+    after = ((a.x, a.y), (b.x, b.y), (site.x, site.y, site.width, site.height))
+    controller.undo()
+    assert ((a.x, a.y), (b.x, b.y), (site.x, site.y, site.width, site.height)) == before
+    controller.redo()
+    assert ((a.x, a.y), (b.x, b.y), (site.x, site.y, site.width, site.height)) == after
+    assert [d.id for d in plan.devices_in_site(site.id)] == [a.id]
+
+
+def test_a_tall_blade_node_clears_its_enclosure():
+    from netplanner.domain.layout import CARD_GAP, seat_offset
+
+    _, dy = seat_offset(0, enclosure_height=100.0, node_width=190.0, node_height=400.0)
+    assert dy - 400.0 / 2 >= 100.0 / 2 + CARD_GAP - 1e-9  # node top below frame bottom
+    assert seat_offset(0, 100.0, 190.0, 200.0)[1] == 100.0 / 2 + 160  # usual nodes unchanged
+
+
+def test_a_shared_bay_does_not_push_a_node_out_of_its_own():
+    from netplanner.domain.entities import Device
+    from netplanner.domain.layout import seat_offset, seat_offsets
+
+    enclosure = Device(name="enc1", device_type=DeviceType.ENCLOSURE,
+                       manufacturer="Dell", device_model="PowerEdge MX7000")
+    a = Device(name="a", device_type=DeviceType.SERVER, enclosure_bay="Slot 1", id="a")
+    b = Device(name="b", device_type=DeviceType.SERVER, enclosure_bay="Slot 1", id="b")
+    c = Device(name="c", device_type=DeviceType.SERVER, enclosure_bay="Slot 2", id="c")
+    seats = seat_offsets(enclosure, [a, b, c], lambda _id: (190.0, 200.0))
+    assert seats["a"] == seat_offset(0, 200.0, 190.0, 200.0)
+    assert seats["c"] == seat_offset(1, 200.0, 190.0, 200.0)  # still under Slot 2
+    assert seats["b"] == seat_offset(2, 200.0, 190.0, 200.0)  # the next free seat
+
+
+def test_a_chain_of_enclosures_places_each_device_once(controller):
+    """C <- B <- A, or a device seated in itself, is possible only in a
+    hand-edited file; each device must still land once, clear of the rest."""
+    plan = controller.plan
+    c = controller.add_device("c", DeviceType.ENCLOSURE, 0, 0)
+    b = controller.add_device("b", DeviceType.ENCLOSURE, 500, 0)
+    a = controller.add_device("a", DeviceType.SERVER, 900, 0)
+    selfish = controller.add_device("s", DeviceType.SERVER, 1300, 0)
+    b.enclosure_id, b.enclosure_bay = c.id, "Bay 1"
+    a.enclosure_id, a.enclosure_bay = b.id, "Bay 1"
+    selfish.enclosure_id = selfish.id
+    controller.run_auto_layout()
+    assert b.y > c.y  # seated under its frame
+    cards = [_card_rect(d, plan) for d in plan.devices]
+    for i, x in enumerate(cards):
+        assert all(_rects_apart(x, y) for y in cards[i + 1:])
+
+
+def test_cards_stay_clear_of_a_sites_notes(controller):
+    from netplanner.domain.layout import SITE_HEADER, SITE_NOTES_H
+
+    site = controller.add_site("Room", 0, 0, width=200, height=150,
+                               notes="Building A\nRack 1\nBadge access\nKey at desk")
+    crowd = [controller.add_device(f"s{i}", DeviceType.SWITCH, 100, 75) for i in range(3)]
+    controller.run_auto_layout()
+    for d in crowd:
+        assert _card_rect(d, controller.plan)[1] >= site.y + SITE_HEADER + SITE_NOTES_H
+
+
+def test_an_empty_nested_site_keeps_its_corner(controller):
+    hall = controller.add_site("Hall", 0, 0, width=2000, height=2000)
+    shelf = controller.add_site("Shelf", 1500, 1500, width=300, height=300)  # bottom right
+    devices = [controller.add_device(f"d{i}", DeviceType.SWITCH, 200 + 300 * i, 300)
+               for i in range(4)]
+    for x, y in itertools.pairwise(devices):
+        controller.add_link(x.id, y.id, LinkType.ETHERNET)
+    controller.run_auto_layout()
+    middle = (hall.x + hall.width / 2, hall.y + hall.height / 2)
+    assert shelf.x + shelf.width / 2 > middle[0] and shelf.y + shelf.height / 2 > middle[1]
+
+
+def test_add_node_in_an_unlisted_bay_takes_a_free_seat(controller):
+    """It took the seat numbered by how many nodes there were, which could
+    already be someone's."""
+    from netplanner.domain.catalog import find_template, nodes_for
+
+    frame = find_template("Dell/PowerEdge MX7000")
+    enclosure = controller.add_device_from_template(frame, 0, 0)
+    first = controller.add_node(enclosure.id, nodes_for(frame)[0], "Slot 1")
+    third = controller.add_node(enclosure.id, nodes_for(frame)[0], "Slot 3")
+    odd = controller.add_node(enclosure.id, nodes_for(frame)[0], "Nowhere")
+    assert len({(n.x, n.y) for n in (first, third, odd)}) == 3
 
 
 def test_an_empty_site_keeps_its_place_relative_to_the_plan(controller):

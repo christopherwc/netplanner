@@ -18,6 +18,7 @@ from netplanner.app.commands import (
     AddSiteCommand,
     AddTextBoxCommand,
     AddUnderlayCommand,
+    AutoLayoutCommand,
     CommandStack,
     DeleteDeviceCommand,
     DeleteLinkCommand,
@@ -57,10 +58,10 @@ from netplanner.domain.entities import (
     negotiated_speed_mbps,
 )
 from netplanner.domain.interfaces import default_interfaces
-from netplanner.domain.layout import auto_layout, seat_offset
+from netplanner.domain.layout import auto_layout, seat_offsets
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ConfigImportError
-from netplanner.export.nodecard import NODE_W, build_card
+from netplanner.export.nodecard import build_card
 from netplanner.export.pdf_exporter import export_pdf
 from netplanner.export.png_exporter import export_png
 from netplanner.persistence.project_file import load_project, save_project
@@ -131,9 +132,6 @@ class AppController:
         enclosure = self.plan.get_device(enclosure_id)
         if enclosure is None:
             raise ValueError(f"no enclosure with id {enclosure_id}")
-        host = find_template(f"{enclosure.manufacturer}/{enclosure.device_model}")
-        bays = list(host.node_bays) if host else []
-        index = bays.index(bay) if bay in bays else len(self.plan.nodes_in(enclosure_id))
         device = Device(
             name=self.next_device_name(template.device_type),
             device_type=template.device_type,
@@ -144,9 +142,16 @@ class AppController:
             enclosure_id=enclosure_id,
             enclosure_bay=bay,
         )
-        dx, dy = seat_offset(
-            index, build_card(enclosure).height, NODE_W, build_card(device).height
-        )
+        # The seat auto layout would give it: its bay's, or the first free
+        # one for a bay the template doesn't list, with rows spaced for the
+        # tallest node in the frame.
+        cards = {d.id: build_card(d, plan=self.plan)
+                 for d in (enclosure, *self.plan.nodes_in(enclosure_id))}
+        cards[device.id] = build_card(device)
+        dx, dy = seat_offsets(
+            enclosure, [*self.plan.nodes_in(enclosure_id), device],
+            lambda device_id: (cards[device_id].width, cards[device_id].height),
+        )[device.id]
         device.x, device.y = enclosure.x + dx, enclosure.y + dy
         logger.info("Seating '%s' (%s) in %s of '%s'",
                     device.name, template.key, bay, enclosure.name)
@@ -528,12 +533,15 @@ class AppController:
 
     def run_auto_layout(self, algorithm: str = "spring") -> None:
         """Recompute all device positions with the chosen layout algorithm,
-        spread so that no two cards overlap."""
+        so that no two cards overlap and each site keeps its devices (undoable,
+        as one step: devices and sites together)."""
         sizes = {}
         for device in self.plan.devices:
             card = build_card(device, plan=self.plan)
             sizes[device.id] = (card.width, card.height)
-        auto_layout(self.plan, algorithm, sizes)
+        self.commands.push(
+            AutoLayoutCommand(self.plan, lambda: auto_layout(self.plan, algorithm, sizes))
+        )
 
     def validate_plan(self) -> list[Issue]:
         """Run all validation rules; returns found issues (possibly empty)."""

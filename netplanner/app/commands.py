@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 
 from netplanner.domain.entities import (
     Component,
@@ -121,6 +122,50 @@ class MoveDeviceCommand(Command):
         d = self.plan.get_device(self.device_id)
         if d:
             d.x, d.y = self.old
+
+
+class AutoLayoutCommand(Command):
+    """Run an auto layout as one undoable step.
+
+    A layout moves every device and every site, and resizes sites too, so
+    it records both before and after. Without this, a site move undone
+    after a layout put the site back while its devices stayed where the
+    layout left them, and the site, whose membership is positional, lost
+    them. Redo restores the recorded result rather than laying out again.
+    """
+
+    def __init__(self, plan: NetworkPlan, run: Callable[[], None]):
+        self.plan, self._run = plan, run
+        self.before = self._snapshot()
+        self.after: tuple[dict, dict] | None = None
+        self.description = "Auto layout"
+
+    def _snapshot(self) -> tuple[dict, dict]:
+        return (
+            {d.id: (d.x, d.y) for d in self.plan.devices},
+            {s.id: (s.x, s.y, s.width, s.height) for s in self.plan.sites.values()},
+        )
+
+    def _restore(self, state: tuple[dict, dict]) -> None:
+        # The stack is linear, so everything recorded here exists again by
+        # the time this step is undone or redone.
+        devices, sites = state
+        for device_id, (x, y) in devices.items():
+            device = self.plan.graph.nodes[device_id]["device"]
+            device.x, device.y = x, y
+        for site_id, (x, y, w, h) in sites.items():
+            site = self.plan.sites[site_id]
+            site.x, site.y, site.width, site.height = x, y, w, h
+
+    def execute(self) -> None:
+        if self.after is None:
+            self._run()
+            self.after = self._snapshot()
+        else:
+            self._restore(self.after)
+
+    def undo(self) -> None:
+        self._restore(self.before)
 
 
 class RenameDeviceCommand(Command):

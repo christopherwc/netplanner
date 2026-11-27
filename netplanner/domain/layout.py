@@ -25,6 +25,9 @@ CANVAS_SCALE = 400.0  # without card sizes: spread normalized coords this far
 CARD_GAP = 40.0  # the least space left between two cards, in scene units
 SITE_PAD = 20.0  # space inside a site's box around its devices
 SITE_HEADER = 26.0  # a site's title band, as the canvas draws it
+# Room under the title for a site's notes: the canvas draws up to 4
+# lines of 12 from 4 below the band, whatever the site's width.
+SITE_NOTES_H = 4 + 4 * 12.0
 
 #: Algorithms accepted by auto_layout, for callers building menus.
 ALGORITHMS = ("spring", "circular", "kamada_kawai")
@@ -94,14 +97,17 @@ def seat_offset(
     """Where the node in bay `index` sits, relative to its enclosure's centre.
 
     Rows of SEATS_PER_ROW under the enclosure, in bay order, so a full
-    frame reads left to right. Rows are 260 units apart, or the node's
-    height plus CARD_GAP if that is more, so seated nodes never overlap.
+    frame reads left to right. The first row's centres sit 160 below the
+    enclosure's edge, or half the node's height plus CARD_GAP if that is
+    more; rows are 260 apart, or the node's height plus CARD_GAP. So
+    seated nodes never overlap each other or their enclosure.
     Shared by add_node and auto layout, which re-seats nodes this way.
     """
     column, row = index % SEATS_PER_ROW, index // SEATS_PER_ROW
     return (
         (column - (SEATS_PER_ROW - 1) / 2) * (node_width + 20),
-        enclosure_height / 2 + 160 + row * max(260.0, node_height + CARD_GAP),
+        enclosure_height / 2 + max(160.0, node_height / 2 + CARD_GAP)
+        + row * max(260.0, node_height + CARD_GAP),
     )
 
 
@@ -119,6 +125,9 @@ class _Unit:
     members: dict[str, tuple[float, float]]
     want: tuple[float, float]
     sites: dict[str, tuple[float, float]] = field(default_factory=dict)
+    # A site holding no devices: its `want` is where it is now, relative to
+    # whatever holds it, not a place from the algorithm. Placed last.
+    anchored: bool = False
 
 
 def _arrange(plan: NetworkPlan, pos: dict, sizes: dict[str, tuple[float, float]]) -> None:
@@ -158,14 +167,25 @@ def _arrange(plan: NetworkPlan, pos: dict, sizes: dict[str, tuple[float, float]]
         return float(x), float(y)
 
     # Seated nodes by enclosure, in one pass rather than one scan each.
+    # Only a frame that isn't itself seated holds nodes: a chain or a
+    # device seated in itself (possible only in a hand-edited file) would
+    # otherwise place one device twice.
+    def seated_in(device: Device) -> str | None:
+        frame = plan.get_device(device.enclosure_id) if device.enclosure_id else None
+        if frame is None or frame.id == device.id:
+            return None
+        outer = plan.get_device(frame.enclosure_id) if frame.enclosure_id else None
+        return frame.id if outer is None or outer.id == frame.id else None
+
     seated: dict[str, list[Device]] = {}
     for device in plan.devices:
-        if device.enclosure_id and plan.get_device(device.enclosure_id) is not None:
-            seated.setdefault(device.enclosure_id, []).append(device)
+        frame_id = seated_in(device)
+        if frame_id is not None:
+            seated.setdefault(frame_id, []).append(device)
 
     units: list[_Unit] = []
     for device in plan.devices:
-        if device.enclosure_id in seated and device.id not in seated:
+        if seated_in(device) is not None:
             continue  # a node: placed with its enclosure
         nodes = seated.get(device.id)
         if not nodes:
@@ -173,7 +193,7 @@ def _arrange(plan: NetworkPlan, pos: dict, sizes: dict[str, tuple[float, float]]
                                want(device.id)))
             continue
         offsets = {device.id: (0.0, 0.0)}
-        offsets.update(_seats(device, nodes, size))
+        offsets.update(seat_offsets(device, nodes, size))
         boxes = [_box(*offsets[d.id], *size(d.id)) for d in (device, *nodes)]
         left, top = min(b[0] for b in boxes), min(b[1] for b in boxes)
         right, bottom = max(b[2] for b in boxes), max(b[3] for b in boxes)
@@ -195,16 +215,22 @@ def _arrange(plan: NetworkPlan, pos: dict, sizes: dict[str, tuple[float, float]]
 
     for site in sites:
         inside = holder.get(site.id, [])
-        if inside:
-            mean = (sum(u.want[0] for u in inside) / len(inside),
-                    sum(u.want[1] for u in inside) / len(inside))
-            block = _site_block(site, inside, mean, cell_w, cell_h)
-        else:  # empty: keep its place relative to the plan
-            cx, cy = site.x + site.width / 2, site.y + site.height / 2
-            block = _Unit(site.id, site.width, site.height, {},
-                          ((cx - mid[0]) / half[0], (cy - mid[1]) / half[1]),
-                          {site.id: (0.0, 0.0)})
         up = parent[site.id]
+        # Where it is now, relative to whatever holds it, for a site with
+        # no devices in it: those keep their place rather than the middle.
+        cx, cy = site.x + site.width / 2, site.y + site.height / 2
+        if up is not None:
+            here = ((cx - up.x - up.width / 2) / (up.width / 2),
+                    (cy - up.y - up.height / 2) / (up.height / 2))
+        else:
+            here = ((cx - mid[0]) / half[0], (cy - mid[1]) / half[1])
+        if inside:
+            block = _site_block(site, inside, cell_w, cell_h)
+        else:
+            block = _Unit(site.id, site.width, site.height, {}, here,
+                          {site.id: (0.0, 0.0)})
+        if not block.members:
+            block.want, block.anchored = here, True
         (holder.setdefault(up.id, []) if up is not None else free).append(block)
 
     centres = _place(free, cell_w, cell_h)
@@ -212,38 +238,59 @@ def _arrange(plan: NetworkPlan, pos: dict, sizes: dict[str, tuple[float, float]]
         _apply(plan, u, *centres[u.key])
 
 
-def _seats(enclosure: Device, nodes: list[Device], size) -> dict[str, tuple[float, float]]:
+def seat_offsets(enclosure: Device, nodes: list[Device], size) -> dict[str, tuple[float, float]]:
     """Each node's offset from its enclosure, by its bay's place in the
-    template (nodes in unknown or doubled-up bays take the next free seats)."""
+    template. Each listed bay's seat goes to the first node in it (by id);
+    a second node in a bay, or one in a bay the template doesn't list,
+    takes the lowest free seat, so no node is pushed out of its own bay.
+    Rows are spaced for the tallest node. `size(id)` gives a card's
+    width and height. Shared by add_node and auto layout."""
     from .catalog import find_template
 
     host = find_template(f"{enclosure.manufacturer}/{enclosure.device_model}")
     bays = list(host.node_bays) if host else []
-    used: set[int] = set()
-    offsets: dict[str, tuple[float, float]] = {}
+    index: dict[str, int] = {}
+    for node in sorted(nodes, key=lambda n: n.id):
+        if node.enclosure_bay in bays:
+            seat = bays.index(node.enclosure_bay)
+            if seat not in index.values():
+                index[node.id] = seat
+    seat = 0
+    for node in sorted(nodes, key=lambda n: n.id):
+        if node.id in index:
+            continue
+        while seat in index.values():
+            seat += 1
+        index[node.id] = seat
     node_w = max(size(n.id)[0] for n in nodes)
     node_h = max(size(n.id)[1] for n in nodes)
-    for node in sorted(nodes, key=lambda n: (n.enclosure_bay not in bays, n.id)):
-        index = bays.index(node.enclosure_bay) if node.enclosure_bay in bays else 0
-        while index in used:
-            index += 1
-        used.add(index)
-        offsets[node.id] = seat_offset(index, size(enclosure.id)[1], node_w, node_h)
-    return offsets
+    return {n.id: seat_offset(index[n.id], size(enclosure.id)[1], node_w, node_h)
+            for n in nodes}
 
 
-def _site_block(site, inside: list[_Unit], mean, cell_w: float, cell_h: float) -> _Unit:
-    """`site` as one unit, its contents laid out inside it below the title."""
+def _site_block(site, inside: list[_Unit], cell_w: float, cell_h: float) -> _Unit:
+    """`site` as one unit, its contents laid out inside it below the title
+    (and its notes). Wants are taken relative to the contents' mean; an
+    anchored unit's [-1, 1] spot is scaled to the contents' spread, so it
+    keeps its place among them."""
+    placed = [u for u in inside if not u.anchored]
+    mean = (sum(u.want[0] for u in placed) / len(placed),
+            sum(u.want[1] for u in placed) / len(placed)) if placed else (0.0, 0.0)
+    spread = max((max(abs(u.want[0] - mean[0]), abs(u.want[1] - mean[1])) for u in placed),
+                 default=0.0) or 1.0
     local = _place([_Unit(u.key, u.width, u.height, u.members,
-                          (u.want[0] - mean[0], u.want[1] - mean[1]), u.sites)
+                          (u.want[0] * spread, u.want[1] * spread) if u.anchored
+                          else (u.want[0] - mean[0], u.want[1] - mean[1]),
+                          u.sites, u.anchored)
                     for u in inside], cell_w, cell_h)
     boxes = [_box(*local[u.key], u.width, u.height) for u in inside]
     left, top = min(b[0] for b in boxes), min(b[1] for b in boxes)
     right, bottom = max(b[2] for b in boxes), max(b[3] for b in boxes)
+    header = SITE_HEADER + (SITE_NOTES_H if site.notes else 0.0)
     site.width = width = max(site.width, right - left + 2 * SITE_PAD)
-    site.height = height = max(site.height, bottom - top + 2 * SITE_PAD + SITE_HEADER)
+    site.height = height = max(site.height, bottom - top + 2 * SITE_PAD + header)
     # The contents sit centred in the part of the box below the title.
-    mx, my = (left + right) / 2, (top + bottom) / 2 - SITE_HEADER / 2
+    mx, my = (left + right) / 2, (top + bottom) / 2 - header / 2
     members, nested = {}, {site.id: (0.0, 0.0)}
     for u in inside:
         ux, uy = local[u.key][0] - mx, local[u.key][1] - my
@@ -315,7 +362,7 @@ def _place(units: list[_Unit], cell_w: float, cell_h: float) -> dict[str, tuple[
     taken: set[tuple[int, int]] = set()
     placed: dict[str, tuple[float, float]] = {}
     order = sorted(units, key=lambda u: (
-        not u.members, -footprint(u)[0] * footprint(u)[1], math.hypot(*u.want), u.key))
+        u.anchored, -footprint(u)[0] * footprint(u)[1], math.hypot(*u.want), u.key))
     for u in order:
         k, m = footprint(u)
         # Where the unit's top-left cell wants to be, in cells of each axis.
