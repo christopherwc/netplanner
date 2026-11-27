@@ -185,8 +185,10 @@ def capacity_left(hw: ServerHardware, components: list[Component]) -> dict[str, 
             left[c.kind] -= c.quantity
         elif c.kind == "memory":
             left["dimm"] -= c.quantity
-        elif c.kind == "drive" and f"bay:{c.form}" in left:
-            left[f"bay:{c.form}"] -= c.quantity
+        elif c.kind == "drive" and f"bay:{c.form.strip()}" in left:
+            # Stripped as unplaced_drives and Validate do, so an edited
+            # plan's " 2.5in" counts in one place, not none.
+            left[f"bay:{c.form.strip()}"] -= c.quantity
     return left
 
 

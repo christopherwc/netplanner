@@ -567,6 +567,10 @@ def test_totals_name_drives_in_no_bay(app):
     assert "2.5in bays 2/10, 40 drives in no bay" in tab.totals.text()
     tab.load([placed, lff])
     assert "1 drive in no bay" in tab.totals.text()
+    # A padded form, from an edited plan, still counts against its bay.
+    padded = Component(kind="drive", model="NVMe SSD", quantity=3, form=" 2.5in ")
+    tab.load([placed, padded])
+    assert "2.5in bays 5/10" in tab.totals.text() and "no bay" not in tab.totals.text()
 
 
 def test_the_kind_filter_lists_only_kinds_on_offer(app):
