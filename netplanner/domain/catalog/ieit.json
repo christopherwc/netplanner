@@ -586,6 +586,146 @@
      }
     }
    ]
+  },
+  {
+   "family": "i24G7 (Intel)",
+   "device_type": "enclosure",
+   "source": "https://en.ieisystem.com/product/server/10282.html",
+   "checked": "2026-11-26",
+   "rack_units": 2,
+   "common_ports": [],
+   "models": [
+    {
+     "model": "i24-M7-A0-R0-00",
+     "summary": "2U chassis, 4 independent hot-swappable rear-access nodes, air cooled; 4x 2200W Platinum/Titanium PSUs (N+N); no chassis management or switch stated",
+     "ports": [],
+     "node_bays": {
+      "name": "Node {n}",
+      "count": 4
+     }
+    }
+   ]
+  },
+  {
+   "family": "NS5170-M7",
+   "device_type": "server",
+   "source": "https://en.ieisystem.com/product/server/10282.html",
+   "checked": "2026-11-26",
+   "fits": [
+    "i24-M7-A0-R0-00"
+   ],
+   "common_ports": [
+    {
+     "name": "RJ-45 (rear)",
+     "speed": null
+    }
+   ],
+   "options": {
+    "pools": [
+     "xeon-scalable-4-5gen",
+     "ddr5-5600-rdimm",
+     "drives-2.5in",
+     "drives-m2"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "RAID controller card",
+      "detail": "RAID 0/1, model per order",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "Intel NVMe RAID key (VROC)",
+      "detail": "onboard NVMe RAID",
+      "slot_kinds": [
+       "controller"
+      ]
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "NS5170-M7-A0-R0-00 (2x 2.5in)",
+     "summary": "1U half-width 2S 4th/5th Gen Xeon Scalable node (350 W TDP), 16 DDR5-5600 RDIMMs, 2x 2.5in SATA/NVMe SSD (7mm), 2x M.2, 1 PCIe 5.0 x16 + 1 PCIe 4.0 x16 + OCP 3.0, 1x rear RJ-45 (purpose and speed not stated)",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 16,
+      "psu": 0,
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 2
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ],
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       },
+       {
+        "id": "VROC",
+        "kind": "controller"
+       }
+      ],
+      "max_cpu_tdp_w": 350
+     }
+    },
+    {
+     "model": "NS5170-M7-A0-R0-00 (1x 2.5in)",
+     "summary": "As above with 1x 2.5in SAS/NVMe SSD (15mm), 1x rear RJ-45 (purpose and speed not stated)",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 16,
+      "psu": 0,
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 1
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ],
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       },
+       {
+        "id": "VROC",
+        "kind": "controller"
+       }
+      ],
+      "max_cpu_tdp_w": 350
+     }
+    }
+   ]
   }
  ]
 }

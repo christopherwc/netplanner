@@ -38,7 +38,7 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
-from netplanner.domain.catalog import DeviceTemplate
+from netplanner.domain.catalog import DeviceTemplate, find_template, nodes_for
 from netplanner.domain.entities import (
     Device,
     DeviceType,
@@ -110,7 +110,7 @@ class DeviceItem(QGraphicsItem):
     def boundingRect(self) -> QRectF:
         """Item bounds: sized from the card layout, or the compact node."""
         if self._details_on():
-            card = nodecard.build_card(self.device)
+            card = nodecard.build_card(self.device, plan=self.controller.plan)
             return QRectF(-card.width / 2, -card.height / 2, card.width, card.height)
         return QRectF(-NODE_W / 2, -NODE_H / 2, NODE_W, NODE_H)
 
@@ -192,7 +192,7 @@ class DeviceItem(QGraphicsItem):
         Layout and sizing come from export.nodecard, so this rendering is
         pixel-compatible with the PDF/PNG exporters.
         """
-        card = nodecard.build_card(self.device, self._vlan_filter())
+        card = nodecard.build_card(self.device, self._vlan_filter(), self.controller.plan)
         rect = self.boundingRect()
         self._frame(painter, rect, card)
 
@@ -235,6 +235,20 @@ class DeviceItem(QGraphicsItem):
                 card.device_model,
             )
             y += nodecard.MODEL_H
+
+        # Blade systems: the bay a node sits in, or an enclosure's fill
+        if card.enclosure_line:
+            enclosure_font = QFont()
+            enclosure_font.setPointSize(7)
+            enclosure_font.setBold(True)
+            painter.setFont(enclosure_font)
+            painter.setPen(QPen(QColor(card.stroke)))
+            painter.drawText(
+                QRectF(left + 8, y, card.width - 16, nodecard.ENCLOSURE_H),
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                card.enclosure_line,
+            )
+            y += nodecard.ENCLOSURE_H
 
         # Server hardware: what is fitted, under the model
         if card.hardware_lines:
@@ -401,7 +415,7 @@ class DeviceItem(QGraphicsItem):
         in compact mode too.
         """
         rect = self.boundingRect()
-        card = nodecard.build_card(self.device, self._vlan_filter())
+        card = nodecard.build_card(self.device, self._vlan_filter(), self.controller.plan)
         self._frame(painter, rect, card)
 
         glyph_rect = QRectF(rect.left() + 6, rect.top(), 28, rect.height())
@@ -438,10 +452,16 @@ class DeviceItem(QGraphicsItem):
         menu = QMenu()
         rename_action = menu.addAction("Rename…")
         props_action = menu.addAction("Edit properties…")
+        node_action = (
+            menu.addAction("Add node…")
+            if self.device.device_type is DeviceType.ENCLOSURE else None
+        )
         menu.addSeparator()
         delete_action = menu.addAction("Delete device")
         chosen = menu.exec(event.screenPos())
-        if chosen is delete_action:
+        if chosen is not None and chosen is node_action:
+            self.add_node()
+        elif chosen is delete_action:
             scene = self.scene()
             if isinstance(scene, PlanScene):
                 scene.delete_items([self])
@@ -477,6 +497,31 @@ class DeviceItem(QGraphicsItem):
                 if isinstance(scene, PlanScene):
                     scene.rebuild()  # card height depends on all edited fields
         event.accept()
+
+    def add_node(self) -> None:
+        """Seat a compute node from the catalog in one of this enclosure's bays."""
+        from netplanner.gui.template_picker import NodePickerDialog
+
+        host = find_template(f"{self.device.manufacturer}/{self.device.device_model}")
+        if host is None or not host.node_bays:
+            reason = (
+                "Nodes go in an enclosure placed from a template, which "
+                "knows its bays and the compute nodes that fit them."
+            )
+        elif not nodes_for(host):
+            reason = f"No compute nodes are listed for the {host.label} yet."
+        elif not (bays := self.controller.free_bays(self.device.id)):
+            reason = f"All {len(host.node_bays)} bays of '{self.device.name}' are in use."
+        else:
+            picker = NodePickerDialog(nodes_for(host), bays)
+            choice = picker.selection() if picker.exec() else None
+            if choice is not None:
+                self.controller.add_node(self.device.id, *choice)
+                scene = self.scene()
+                if isinstance(scene, PlanScene):
+                    scene.rebuild()
+            return
+        QMessageBox.information(None, "Add node", reason)
 
     def _rename(self) -> None:
         """Prompt for a new device name and apply it (undoable)."""

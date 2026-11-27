@@ -481,6 +481,620 @@
      }
     }
    ]
+  },
+  {
+   "family": "SuperBlade 6U",
+   "device_type": "enclosure",
+   "source": "https://www.supermicro.com/datasheet/datasheet_X14_SuperBlade.pdf",
+   "checked": "2026-11-26",
+   "rack_units": 6,
+   "common_ports": [
+    {
+     "name": "CMM LAN {n}",
+     "count": 2,
+     "role": "management"
+    }
+   ],
+   "module_slots": [
+    "ICM 1:icm",
+    "ICM 2:icm",
+    "ICM 3:icm",
+    "ICM 4:icm"
+   ],
+   "models": [
+    {
+     "model": "SBE-610J",
+     "summary": "6U SuperBlade enclosure, up to 10 single-width blades, up to 4 hot-swap 25GbE switch or pass-thru modules, single/redundant CMM (MBM-CMM-6); -822: up to 8x 2200W Titanium PSUs (-622/-422 PSU counts not stated)",
+     "ports": [],
+     "node_bays": {
+      "name": "Bay {n}",
+      "count": 10
+     }
+    },
+    {
+     "model": "SBE-610J2",
+     "summary": "6U SuperBlade enclosure, up to 10 single-width or 5 double-width blades, up to 4 hot-swap 25GbE switch or pass-thru modules, single/redundant CMM (MBM-CMM-6); -822: up to 8x 2200W, -830: up to 8x 3000W Titanium PSUs",
+     "ports": [],
+     "node_bays": {
+      "name": "Bay {n}",
+      "count": 10
+     }
+    }
+   ]
+  },
+  {
+   "family": "SuperBlade X14 (single socket)",
+   "device_type": "server",
+   "source": "https://www.supermicro.com/en/products/SuperBlade/module/SBI-612B-1C2N.cfm",
+   "checked": "2026-11-26",
+   "fits": [
+    "SBE-610J",
+    "SBE-610J2"
+   ],
+   "common_ports": [],
+   "options": {
+    "pools": [
+     "xeon6-6500p-6700p-6700e",
+     "ddr5-6400-rdimm",
+     "mrdimm-8800",
+     "drives-2.5in",
+     "drives-m2"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "Intel VROC Premium (AOC-VROCPREMOD)",
+      "detail": "NVMe RAID 0/1/5/10",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "Intel VROC standard key (AOC-VROCSTNMOD)",
+      "detail": "VROC HW key (RSTe) standard upgrade",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "AOC-B25G-6X4D",
+      "detail": "2x 25G, Mellanox ConnectX-4 Lx EN",
+      "slot_kinds": [
+       "mezz"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "AOC-B25G-6CVL",
+      "detail": "2x 25G, Intel E810-XXVAM2",
+      "slot_kinds": [
+       "mezz"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "SBI-612B-1C2N",
+     "summary": "Single-width blade, 1S Xeon 6700/6500 (P- or E-cores) up to 250 W air, 16 DIMMs (6400 1DPC / 5200 2DPC), 2x 2.5in U.2 NVMe/SAS, 1x M.2, 2 PCIe 5.0 x16, dual 25G LOM + 25G mezzanine; HW RAID 0/1 Broadcom 3108 (part not stated)",
+     "ports": [
+      {
+       "name": "LOM Port {n}",
+       "count": 2,
+       "speed": 25000
+      }
+     ],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 16,
+      "psu": 0,
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 2
+       },
+       {
+        "form": "M.2",
+        "count": 1
+       }
+      ],
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Mezzanine",
+        "kind": "mezz"
+       },
+       {
+        "id": "VROC",
+        "kind": "controller"
+       }
+      ],
+      "max_cpu_tdp_w": 250,
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 5200
+     }
+    }
+   ]
+  },
+  {
+   "family": "Mainstream X13 (Tower/4U, dual socket)",
+   "device_type": "server",
+   "source": "https://www.supermicro.com/en/products/system/datasheet/sys-741p-tr and https://www.supermicro.com/en/products/system/datasheet/sys-741p-trt",
+   "checked": "2026-11-26",
+   "rack_units": 4,
+   "common_ports": [
+    {
+     "name": "BMC (dedicated)",
+     "speed": 1000,
+     "role": "management"
+    }
+   ],
+   "options": {
+    "pools": [
+     "xeon-scalable-4-5gen",
+     "ddr5-5600-rdimm",
+     "drives-3.5in",
+     "drives-m2"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "AOC-S3908L-H8IR-16DD-O",
+      "detail": "8 internal 12Gb/s SAS ports, Gen4, RAID 0/1/5/6/10/50/60, low-profile",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA H100 NVL",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA A16",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA L4",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA L40S",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 2000 Blackwell",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 4000 Blackwell SFF Edition",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 4000 Blackwell",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 4500 Blackwell",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 4500 Blackwell Server Edition",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 5000 Blackwell",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX 2000 Ada",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX 4000 SFF Ada Generation",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX 4500 Ada",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX 5000 Ada",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX 6000 Ada Generation",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX A4000",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA T1000",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA A1000",
+      "detail": "SYS-741P-TRT only",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA A2",
+      "detail": "SYS-741P-TRT only",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX A2000",
+      "detail": "SYS-741P-TRT only",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "psu",
+      "model": "Supermicro 1200W Titanium Level (96%) power supply",
+      "detail": "redundant 1+1, hot-plug"
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "SYS-741P-TR (8 bays)",
+     "summary": "Tower/4U 2S 5th/4th Gen Xeon Scalable, 16 DIMMs (4 TB at 1DPC), 8x 3.5\"/2.5\" hot-swap NVMe/SAS/SATA, 2x M.2, 4x PCIe 5.0 x16 + 2x x8, 2x 1GbE",
+     "ports": [
+      {
+       "name": "LOM Port {n}",
+       "count": 2,
+       "speed": 1000
+      }
+     ],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 16,
+      "psu": 2,
+      "max_cpu_tdp_w": 300,
+      "dimm_mts_1dpc": 5600,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "SYS-741P-TRT (8 bays)",
+     "summary": "Tower/4U 2S 5th/4th Gen Xeon Scalable, 16 DIMMs (4 TB at 1DPC), 8x 3.5\"/2.5\" hot-swap NVMe/SAS/SATA, 2x M.2, 4x PCIe 5.0 x16 + 2x x8, 2x 10GbE",
+     "ports": [
+      {
+       "name": "LOM Port {n}",
+       "count": 2,
+       "speed": 10000
+      }
+     ],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 16,
+      "psu": 2,
+      "max_cpu_tdp_w": 300,
+      "dimm_mts_1dpc": 5600,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "model": "SBM-25G-100",
+   "summary": "25GbE switch, 20x 25G downlinks; 4x 100G/40G uplinks (each splits 4x 25G/10G) + 1x GbE",
+   "fits": [
+    "SBE-610J",
+    "SBE-610J2"
+   ],
+   "kind": "icm",
+   "ports": [
+    {
+     "name": "{slot} Port {n}",
+     "count": 4,
+     "speed": 100000
+    },
+    {
+     "name": "{slot} Port {n}",
+     "start": 5,
+     "count": 1,
+     "speed": 1000
+    }
+   ],
+   "source": "https://www.supermicro.com/en/products/superblade/networking",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "SBM-25G-200",
+   "summary": "25GbE switch (BCM56770), 40x 25G downlinks; 6x 100G/40G uplinks (the 1G uplink is not available in SBE-610J/J2)",
+   "fits": [
+    "SBE-610J",
+    "SBE-610J2"
+   ],
+   "kind": "icm",
+   "ports": [
+    {
+     "name": "{slot} Port {n}",
+     "count": 6,
+     "speed": 100000
+    }
+   ],
+   "source": "https://www.supermicro.com/en/products/superblade/networking",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "SBM-25G-P10",
+   "summary": "25G pass-thru, 20x 25G/10G downlinks; 5x 100G uplinks (or 5x 40G), each splits 4x 25G/10G",
+   "fits": [
+    "SBE-610J",
+    "SBE-610J2"
+   ],
+   "kind": "icm",
+   "ports": [
+    {
+     "name": "{slot} Port {n}",
+     "count": 5,
+     "speed": 100000
+    }
+   ],
+   "source": "https://www.supermicro.com/en/products/superblade/networking",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "MBM-XEM-100",
+   "summary": "10GbE switch, 56x 10G downlinks; 4x 100G/40G uplinks (each splits 4x 25G/10G) + 1x GbE",
+   "fits": [
+    "SBE-610J",
+    "SBE-610J2"
+   ],
+   "kind": "icm",
+   "ports": [
+    {
+     "name": "{slot} Port {n}",
+     "count": 4,
+     "speed": 100000
+    },
+    {
+     "name": "{slot} Port {n}",
+     "start": 5,
+     "count": 1,
+     "speed": 1000
+    }
+   ],
+   "source": "https://www.supermicro.com/en/products/superblade/networking",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "MBM-GEM-004",
+   "summary": "1GbE switch, 40x 1G downlinks; 4x 10G SFP+ + 8x 1G RJ45 uplinks",
+   "fits": [
+    "SBE-610J",
+    "SBE-610J2"
+   ],
+   "kind": "icm",
+   "ports": [
+    {
+     "name": "{slot} Port {n}",
+     "count": 4,
+     "speed": 10000
+    },
+    {
+     "name": "{slot} Port {n}",
+     "start": 5,
+     "count": 8,
+     "speed": 1000
+    }
+   ],
+   "source": "https://www.supermicro.com/en/products/superblade/networking",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "MBM-XEM-002",
+   "summary": "10GbE switch, 20x 10/1G downlinks (SuperBlade); 2x 40G + 4x 10G uplinks",
+   "fits": [
+    "SBE-610J",
+    "SBE-610J2"
+   ],
+   "kind": "icm",
+   "ports": [
+    {
+     "name": "{slot} Port {n}",
+     "count": 2,
+     "speed": 40000
+    },
+    {
+     "name": "{slot} Port {n}",
+     "start": 3,
+     "count": 4,
+     "speed": 10000
+    }
+   ],
+   "source": "https://www.supermicro.com/en/products/superblade/networking",
+   "checked": "2026-11-26"
   }
  ]
 }

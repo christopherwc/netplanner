@@ -46,10 +46,12 @@ def test_servers_declare_their_chassis_and_resolve_their_options():
     for t in servers:
         assert t.device_type is DeviceType.SERVER
         assert t.options is not None and t.options.parts
-        assert t.rack_units
-        assert any(p.role == "management" for p in t.ports), "no BMC port"
+        # A blade node takes its enclosure's height; a tower without a rack kit has none.
+        assert t.rack_units or t.fits or t.summary.startswith("Tower"), t.model
+        # Blade nodes may be managed through their enclosure instead.
+        assert t.fits or any(p.role == "management" for p in t.ports), "no BMC port"
         hw = t.hardware
-        assert hw.cpu and hw.dimm and hw.bays
+        assert hw.cpu and hw.dimm and (hw.bays or t.fits)  # a diskless blade
         for part in t.options.parts:
             if part.kind == "drive":
                 assert part.form and part.capacity_gb
@@ -561,4 +563,5 @@ def test_parts_a_layout_cannot_take_are_not_offered():
     for t in load_catalog():
         if t.hardware is not None:
             offered = [p for p in t.options.parts if fits_chassis(t.hardware, p)]
-            assert {"cpu", "memory", "drive"} <= {p.kind for p in offered}, t.model
+            wanted = {"cpu", "memory"} | ({"drive"} if t.hardware.bays else set())
+            assert wanted <= {p.kind for p in offered}, t.model

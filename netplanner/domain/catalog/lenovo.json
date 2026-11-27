@@ -3316,6 +3316,1062 @@
      }
     }
    ]
+  },
+  {
+   "family": "ThinkSystem D3 Chassis",
+   "device_type": "enclosure",
+   "source": "https://lenovopress.lenovo.com/lp1892-thinksystem-sd535-v3-server",
+   "checked": "2026-11-26",
+   "rack_units": 2,
+   "common_ports": [],
+   "models": [
+    {
+     "model": "ThinkSystem D3 Chassis",
+     "summary": "2U enclosure for up to 4 half-wide 1U V3 nodes (or 2 2U SD550 V3); 3x hot-swap CRPS PSUs (1300/1600/2000/2700W, N+1), shared power only: no networking, no chassis management (each node's XCC2 manages it)",
+     "ports": [],
+     "node_bays": {
+      "name": "Node {n}",
+      "count": 4
+     }
+    }
+   ]
+  },
+  {
+   "family": "ThinkSystem SD535 V3",
+   "device_type": "server",
+   "source": "https://lenovopress.lenovo.com/lp1892-thinksystem-sd535-v3-server",
+   "checked": "2026-11-26",
+   "fits": [
+    "ThinkSystem D3 Chassis"
+   ],
+   "common_ports": [
+    {
+     "name": "XCC (dedicated)",
+     "speed": 1000,
+     "role": "management"
+    }
+   ],
+   "options": {
+    "pools": [
+     "epyc-9005",
+     "ddr5-6400-rdimm",
+     "drives-2.5in",
+     "drives-m2"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 540-8i PCIe Gen4 12Gb Adapter",
+      "detail": "SAS/SATA RAID, in the PCIe riser slot",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 5350-8i PCIe 12Gb Internal Adapter",
+      "detail": "SAS/SATA RAID, internal (CFF) bay",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 9350-8i 2GB Flash PCIe 12Gb Internal Adapter",
+      "detail": "SAS/SATA RAID, 2 GB flash, internal (CFF) bay",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "ThinkSystem M.2 RAID B540i-2i SATA/NVMe Adapter",
+      "detail": "2x M.2 RAID; uses the internal (CFF) bay, so excludes a CFF RAID adapter",
+      "slot_kinds": [
+       "boot",
+       "controller"
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel I350 1GbE RJ45 4-port OCP",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel I350 1GbE RJ45 4-Port OCP V2",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57416 10GBASE-T 2-port OCP",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel X710-T2L 10GBASE-T 2-port OCP",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel X710-T4L 10GBase-T 4-Port OCP",
+      "detail": "4x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57414 10/25GbE SFP28 2-Port OCP",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57504 10/25GbE SFP28 4-Port OCP",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E810-DA2 10/25GbE SFP28 2-Port OCP",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E810-DA4 10/25GbE SFP28 4-Port OCP",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Mellanox ConnectX-6 Lx 10/25GbE SFP28 2-port OCP",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57508 100GbE QSFP56 2-Port OCP",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "I350-T4 PCIe 1Gb 4-Port RJ45",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57416 10GBASE-T 2-Port PCIe",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel X710-T2L 10GBase-T 2-Port PCIe",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel X710-T4L 10GBase-T 4-Port PCIe",
+      "detail": "4x 10G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57414 10/25GbE SFP28 2-port PCIe",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57504 10/25GbE SFP28 4-port PCIe",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E810-DA2 10/25GbE SFP28 2-Port PCIe",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Mellanox ConnectX-6 Lx 10/25GbE SFP28 2-port PCIe",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57508 100GbE QSFP56 2-Port PCIe 4",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Mellanox ConnectX-6 Dx 100GbE QSFP56 2-port PCIe",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA L4 24GB PCIe Gen4 Passive GPU",
+      "detail": "single-width; controlled GPU, \"for AI\" base models only",
+      "slot_kinds": [
+       "pcie"
+      ]
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "ThinkSystem SD535 V3 (Standard Air Cooled)",
+     "summary": "Half-wide 1U node, 1S EPYC 9005 up to 400 W, 12 DDR5-6400 DIMMs (1DPC), 6x 2.5in AnyBay SAS/SATA/NVMe SSD, 2x onboard M.2, 1 PCIe 5.0 x16 + OCP 3.0, internal CFF RAID or M.2 RAID adapter",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 12,
+      "psu": 0,
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 6
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ],
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       },
+       {
+        "id": "Internal (CFF)",
+        "kind": "controller"
+       }
+      ],
+      "max_cpu_tdp_w": 400,
+      "dimm_mts_1dpc": 6400
+     }
+    },
+    {
+     "model": "ThinkSystem SD535 V3 (High Performance Air Cooled)",
+     "summary": "As Standard, for 500 W EPYC 9755/9965: then at most 2 NVMe drives, 12x 128GB DIMMs, one 2-port PCIe adapter, 25 C ambient",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 12,
+      "psu": 0,
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 6
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ],
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       },
+       {
+        "id": "Internal (CFF)",
+        "kind": "controller"
+       }
+      ],
+      "max_cpu_tdp_w": 500,
+      "dimm_mts_1dpc": 6400
+     }
+    },
+    {
+     "model": "ThinkSystem SD535 V3 (Neptune Core Water Cooled)",
+     "summary": "Open-loop water-cooled processor, all SKUs; no CFF RAID or M.2 adapter (space taken by hoses), onboard M.2 only",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 12,
+      "psu": 0,
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 6
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ],
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       }
+      ],
+      "max_cpu_tdp_w": 500,
+      "dimm_mts_1dpc": 6400
+     }
+    }
+   ]
+  },
+  {
+   "family": "ThinkSystem ST250 V3",
+   "device_type": "server",
+   "source": "https://lenovopress.lenovo.com/lp1803-thinksystem-st250-v3-server",
+   "checked": "2026-11-26",
+   "rack_units": 5,
+   "common_ports": [
+    {
+     "name": "XCC (dedicated)",
+     "speed": 1000,
+     "role": "management"
+    },
+    {
+     "name": "LOM Port {n}",
+     "count": 2,
+     "speed": 1000
+    }
+   ],
+   "options": {
+    "pools": [
+     "xeon6-6300",
+     "xeon-e-2400",
+     "pentium-g7400",
+     "ddr5-5600-udimm",
+     "ddr5-4800-udimm",
+     "drives-2.5in",
+     "drives-3.5in",
+     "drives-m2"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 540-8i PCIe Gen4 12Gb Adapter",
+      "detail": "SAS/SATA RAID, PCIe 4.0; slots 2-4",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 545-8i PCIe Gen4 12Gb Adapter",
+      "detail": "SAS/SATA RAID, PCIe 4.0; slots 2-4",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem RAID 940-8i 4GB Flash PCIe Gen4 12Gb Adapter",
+      "detail": "SAS/SATA RAID, 4 GB flash; slots 2-4",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "ThinkSystem 440-8e SAS/SATA PCIe Gen4 12Gb HBA",
+      "detail": "external HBA",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "ThinkSystem M.2 SATA/x4 NVMe 2-Bay Adapter",
+      "detail": "2x M.2, VROC RAID; slot 4 only, not with ODD",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "ThinkSystem M.2 RAID B540i-2i SATA/NVMe Adapter",
+      "detail": "2x M.2 hardware RAID; slot 4 only, not with ODD",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "ThinkSystem Broadcom 5719 1GbE RJ45 4-Port PCIe Ethernet Adapter",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "ThinkSystem I350-T4 PCIe 1Gb 4-Port RJ45 Ethernet Adapter",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "ThinkSystem Broadcom 57416 10GBASE-T 2-Port PCIe Ethernet Adapter",
+      "detail": "2x 10G; slots 1, 4",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "ThinkSystem Intel X710-T4L 10GBase-T 4-Port PCIe Ethernet Adapter",
+      "detail": "4x 10G; slots 2-4",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "ThinkSystem Broadcom 57414 10/25GbE SFP28 2-port PCIe Ethernet Adapter",
+      "detail": "2x 25G; slots 1, 4",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "ThinkSystem Intel E810-DA2 10/25GbE SFP28 2-Port PCIe Ethernet Adapter",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA RTX A400 4GB PCIe Gen4 Active GPU",
+      "detail": "slot 2 only, max 1; slot 3 empty",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA RTX A1000 8GB PCIe Gen4 Active GPU",
+      "detail": "slot 2 only, max 1; slot 3 empty",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA T1000 8GB PCIe Active GPU",
+      "detail": "slot 2 only, max 1; slot 3 empty",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "ThinkSystem NVIDIA T400 4GB PCIe Active GPU",
+      "detail": "slot 2 only, max 1; slot 3 empty",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "psu",
+      "model": "ATX-300W Power Supply",
+      "detail": "fixed, 80 PLUS Gold, single only"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 500W Platinum ATX Power Supply",
+      "detail": "fixed, 80 PLUS Platinum, single only"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 800W 230V/115V Platinum CRPS Hot-Swap Power Supply v1.4",
+      "detail": "hot-swap, redundant pair"
+     },
+     {
+      "kind": "psu",
+      "model": "ThinkSystem 800W 230V/115V Titanium CRPS Hot-Swap Power Supply v1.4",
+      "detail": "hot-swap, redundant pair"
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "ThinkSystem ST250 V3 (4x 3.5in HS)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 4x 3.5in hot-swap SAS/SATA, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 4
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem ST250 V3 (8x 3.5in HS)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 8x 3.5in hot-swap SAS/SATA, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem ST250 V3 (8x 2.5in HS)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 8x 2.5in hot-swap SAS/SATA, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem ST250 V3 (16x 2.5in HS)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 16x 2.5in hot-swap SAS/SATA, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 16
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem ST250 V3 (4x 3.5in + 8x 2.5in HS)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 4x 3.5in + 8x 2.5in hot-swap SAS/SATA, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 4
+       },
+       {
+        "form": "2.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem ST250 V3 (4x 3.5in SS)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 4x 3.5in simple-swap SATA, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 4
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem ST250 V3 (8x 3.5in SS)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 8x 3.5in simple-swap SATA, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    },
+    {
+     "model": "ThinkSystem ST250 V3 (6x 3.5in SS + 2x NVMe)",
+     "summary": "Tower (5U racked) 1S Xeon 6300/E-2400, 4 UDIMMs (128 GB), 6x 3.5in simple-swap SATA + 2x 3.5in simple-swap NVMe, 4x PCIe (1x Gen5), 2x 1GbE, XCC2",
+     "ports": [],
+     "hardware": {
+      "cpu": 1,
+      "dimm": 4,
+      "psu": 2,
+      "max_cpu_tdp_w": 95,
+      "dimm_mts_1dpc": 4400,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
   }
  ]
 }

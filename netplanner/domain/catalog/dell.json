@@ -2211,6 +2211,1129 @@
      }
     }
    ]
+  },
+  {
+   "family": "PowerEdge MX7000",
+   "device_type": "enclosure",
+   "source": "https://dl.dell.com/topicspdf/poweredge-mx7000_owners-manual2_en-us.pdf (MX7000 Enclosure Technical Specifications, Rev. A06, Oct 2021) and https://www.dell.com/en-us/shop/ipovw/poweredge-mx7000",
+   "checked": "2026-11-26",
+   "rack_units": 7,
+   "common_ports": [
+    {
+     "name": "MM1 Port {n}",
+     "count": 2,
+     "speed": 1000,
+     "role": "management"
+    },
+    {
+     "name": "MM2 Port {n}",
+     "count": 2,
+     "speed": 1000,
+     "role": "management"
+    }
+   ],
+   "module_slots": [
+    "Fabric A1:icm",
+    "Fabric A2:icm",
+    "Fabric B1:icm",
+    "Fabric B2:icm",
+    "Fabric C1:icm",
+    "Fabric C2:icm"
+   ],
+   "models": [
+    {
+     "model": "PowerEdge MX7000",
+     "summary": "7U modular enclosure, 8 single-width or 4 double-width sleds, 6 IOM slots (Fabric A/B general-purpose Ethernet, Fabric C storage: FC/SAS only), 1-2 MX9002m management modules (2x 1G-BaseT each), up to 6x 3000 W PSU",
+     "ports": [],
+     "node_bays": {
+      "name": "Slot {n}",
+      "count": 8
+     }
+    }
+   ]
+  },
+  {
+   "family": "PowerEdge MX760c",
+   "device_type": "server",
+   "source": "https://www.dell.com/en-au/shop/ipovw/poweredge-mx760c (tech specs); mezzanine cards: https://www.dell.com/en-in/shop/p/apd/555-bgfz/, https://www.dell.com/en-in/shop/p/apd/540-bdmg/, https://www.dell.com/en-in/shop/p/apd/540-bdtw/",
+   "checked": "2026-11-26",
+   "fits": [
+    "PowerEdge MX7000"
+   ],
+   "common_ports": [],
+   "options": {
+    "pools": [
+     "xeon-scalable-4-5gen",
+     "ddr5-5600-rdimm",
+     "drives-2.5in"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "PERC H755 MX",
+      "detail": "internal RAID",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "PERC H965i MX",
+      "detail": "internal RAID",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "HBA350i MX",
+      "detail": "internal HBA",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "BOSS-N1",
+      "detail": "HW RAID1, 2x M.2 NVMe 480 GB or 960 GB",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57504 Quad Port 25GbE Blade, Mezzanine Card",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "mezz"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel Dual Port E810-XXV-k 10/25GbE Adapter, Mezz",
+      "detail": "2x 10/25G",
+      "slot_kinds": [
+       "mezz"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57508 KR Dual Port 100GbE Blade, MX Mezz Card",
+      "detail": "2x 100G",
+      "slot_kinds": [
+       "mezz"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 100000
+       }
+      ]
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "PowerEdge MX760c (4x 2.5in)",
+     "summary": "Single-width sled, 2S 5th Gen Xeon Scalable (up to 64 cores), 32 DDR5 DIMMs (8 TB), 4x 2.5in NVMe/SAS/SATA, Mezz A (CPU 1) + Mezz B (CPU 2) for Fabrics A/B, Mini Mezz for Fabric C, iDRAC9",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "psu": 0,
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 4
+       }
+      ],
+      "slots": [
+       {
+        "id": "Mezz A",
+        "kind": "mezz"
+       },
+       {
+        "id": "Mezz B",
+        "kind": "mezz"
+       },
+       {
+        "id": "Mini Mezz",
+        "kind": "minimezz"
+       },
+       {
+        "id": "PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge MX760c (6x 2.5in SAS/SATA)",
+     "summary": "Single-width sled, 2S 5th Gen Xeon Scalable (up to 64 cores), 32 DDR5 DIMMs (8 TB), 6x 2.5in SAS/SATA, Mezz A (CPU 1) + Mezz B (CPU 2) for Fabrics A/B, Mini Mezz for Fabric C, iDRAC9",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "psu": 0,
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 6
+       }
+      ],
+      "slots": [
+       {
+        "id": "Mezz A",
+        "kind": "mezz"
+       },
+       {
+        "id": "Mezz B",
+        "kind": "mezz"
+       },
+       {
+        "id": "Mini Mezz",
+        "kind": "minimezz"
+       },
+       {
+        "id": "PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge MX760c (6x 2.5in)",
+     "summary": "Single-width sled, 2S 5th Gen Xeon Scalable (up to 64 cores), 32 DDR5 DIMMs (8 TB), 6x 2.5in NVMe/SAS/SATA, Mezz A (CPU 1) + Mezz B (CPU 2) for Fabrics A/B, Mini Mezz for Fabric C, iDRAC9",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "psu": 0,
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 6
+       }
+      ],
+      "slots": [
+       {
+        "id": "Mezz A",
+        "kind": "mezz"
+       },
+       {
+        "id": "Mezz B",
+        "kind": "mezz"
+       },
+       {
+        "id": "Mini Mezz",
+        "kind": "minimezz"
+       },
+       {
+        "id": "PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "family": "PowerEdge T560",
+   "device_type": "server",
+   "source": "https://www.dell.com/en-us/shop/povw/poweredge-t560 and the T560 Installation and Service Manual Rev. A03 (dell.com/support/manuals, t560_ism_pub)",
+   "checked": "2026-11-26",
+   "common_ports": [
+    {
+     "name": "iDRAC (dedicated)",
+     "speed": null,
+     "role": "management"
+    },
+    {
+     "name": "LOM Port {n}",
+     "count": 2,
+     "speed": 1000
+    }
+   ],
+   "options": {
+    "pools": [
+     "xeon-scalable-4-5gen",
+     "ddr5-5600-rdimm",
+     "drives-2.5in",
+     "drives-3.5in"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "HBA465i fPERC",
+      "detail": "front HBA",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "HBA355i fPERC",
+      "detail": "front HBA",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "H355 fPERC",
+      "detail": "front RAID",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "H755 fPERC",
+      "detail": "front RAID",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "H755N fPERC",
+      "detail": "front NVMe RAID",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "H965i fPERC",
+      "detail": "front RAID",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "HBA355e Adapter",
+      "detail": "external HBA",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "PERC H965e Adapter",
+      "detail": "external RAID",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "controller",
+      "model": "HBA465e Adapter",
+      "detail": "external HBA",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "boot",
+      "model": "BOSS-N1",
+      "detail": "HWRAID 0/1, 1 or 2x M.2 NVMe 480/960 GB",
+      "slot_kinds": [
+       "boot"
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 5720 Quad Port 1GbE BASE-T Adapter, OCP NIC 3.0",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57414 Dual Port 10/25GbE SFP28, OCP NIC 3.0",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57416 Dual Port 10GbE BASE-T Adapter, OCP NIC 3.0",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57454 Quad Port 10GbE Base-T Adapter, OCP NIC 3.0",
+      "detail": "4x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel X710-T2L Dual Port 10GbE Base-T, OCP 3.0 Version 2",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E810-XXV Dual Port 10/25GbE SFP28, OCP NIC 3.0",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E810-XXVDA4 Quad Port 10/25GbE SFP28 Adapter, OCP NIC 3.0",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "ocp"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 5719 Quad Port 1GbE BASE-T Adapter, PCIe Full Height",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57414 Dual Port 10/25GbE SFP28 Adapter, PCIe Full Height, V2",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57416 Dual Port 10Gb, Base-T, PCIe Adapter, Full Height",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Broadcom 57504 Quad Port 10/25GbE SFP28 Adapter, PCIe Full Height",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel Ethernet i350 Quad Port 1GbE BASE-T Adapter, PCIe Full Height",
+      "detail": "4x 1G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 1000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel X710-T2L Dual Port 10GbE BASE-T Adapter, PCIe Full Height",
+      "detail": "2x 10G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel X710-T4L Quad Port 10GbE BASE-T Adapter, PCIe Full Height",
+      "detail": "4x 10G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 10000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E810-XXV Dual Port 10/25GbE SFP28 Adapter, PCIe Full Height",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Intel E810-XXVDA4 Quad Port 10/25GbE SFP28 Adapter, PCIe Full Height",
+      "detail": "4x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 4,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "nic",
+      "model": "Nvidia ConnectX-6 Lx Dual Port 10/25GbE SFP28, No Crypto, PCIe Full Height",
+      "detail": "2x 25G",
+      "slot_kinds": [
+       "pcie"
+      ],
+      "ports": [
+       {
+        "name": "{slot} Port {n}",
+        "count": 2,
+        "speed": 25000
+       }
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA L4, PCIe, 72W, 24GB Passive, Single Wide Full Height GPU",
+      "detail": "single-width, 72 W",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA Ampere A2, PCIe, 60W, 16GB Passive, Single Wide, Full Height GPU,V2",
+      "detail": "single-width, 60 W",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "psu",
+      "model": "600 W Platinum mixed mode",
+      "detail": "100-240 VAC or 240 VDC"
+     },
+     {
+      "kind": "psu",
+      "model": "700 W Titanium mixed mode HLAC",
+      "detail": "200-240 VAC or 240 VDC"
+     },
+     {
+      "kind": "psu",
+      "model": "800 W Platinum mixed mode",
+      "detail": "100-240 VAC or 240 VDC"
+     },
+     {
+      "kind": "psu",
+      "model": "1100 W Titanium mixed mode",
+      "detail": "100-240 VAC or 240 VDC; 1050 W at 100-120 VAC"
+     },
+     {
+      "kind": "psu",
+      "model": "1100 W -48 V DC",
+      "detail": "-48 to -60 VDC"
+     },
+     {
+      "kind": "psu",
+      "model": "1400 W Platinum mixed mode",
+      "detail": "100-240 VAC or 240 VDC; 1050 W at 100-120 VAC"
+     },
+     {
+      "kind": "psu",
+      "model": "1400 W Titanium mixed mode",
+      "detail": "100-240 VAC or 240 VDC; 1050 W at 100-120 VAC"
+     },
+     {
+      "kind": "psu",
+      "model": "1400 W Titanium 277 Vac and HVDC",
+      "detail": "277 VAC or 336 VDC"
+     },
+     {
+      "kind": "psu",
+      "model": "1800 W Titanium mixed mode HLAC",
+      "detail": "200-240 VAC or 240 VDC"
+     },
+     {
+      "kind": "psu",
+      "model": "2400 W Platinum mixed mode",
+      "detail": "100-240 VAC or 240 VDC; 1400 W at 100-120 VAC"
+     },
+     {
+      "kind": "psu",
+      "model": "2800 W Titanium mixed mode HLAC",
+      "detail": "200-240 VAC or 240 VDC"
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "PowerEdge T560 (8x 3.5in)",
+     "summary": "Tower 2S 4th/5th Gen Xeon Scalable, 16 DIMMs (1.5 TB), 8x 3.5in SAS/SATA, 6x PCIe + OCP 3.0, 2x 1GbE LOM, iDRAC9",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 16,
+      "psu": 2,
+      "max_cpu_tdp_w": 250,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       },
+       {
+        "id": "Front PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 8
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge T560 (12x 3.5in)",
+     "summary": "Tower 2S 4th/5th Gen Xeon Scalable, 16 DIMMs (1.5 TB), 12x 3.5in SAS/SATA, 6x PCIe + OCP 3.0, 2x 1GbE LOM, iDRAC9",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 16,
+      "psu": 2,
+      "max_cpu_tdp_w": 250,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       },
+       {
+        "id": "Front PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 12
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge T560 (8x 3.5in + 8x 2.5in NVMe)",
+     "summary": "Tower 2S 4th/5th Gen Xeon Scalable, 16 DIMMs (1.5 TB), 8x 3.5in SAS/SATA + 8x 2.5in NVMe, 6x PCIe + OCP 3.0, 2x 1GbE LOM, iDRAC9",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 16,
+      "psu": 2,
+      "max_cpu_tdp_w": 250,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       },
+       {
+        "id": "Front PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "3.5in",
+        "count": 8
+       },
+       {
+        "form": "2.5in",
+        "count": 8
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge T560 (8x 2.5in)",
+     "summary": "Tower 2S 4th/5th Gen Xeon Scalable, 16 DIMMs (1.5 TB), 8x 2.5in SAS/SATA, 6x PCIe + OCP 3.0, 2x 1GbE LOM, iDRAC9",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 16,
+      "psu": 2,
+      "max_cpu_tdp_w": 250,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       },
+       {
+        "id": "Front PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 8
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge T560 (16x 2.5in)",
+     "summary": "Tower 2S 4th/5th Gen Xeon Scalable, 16 DIMMs (1.5 TB), 16x 2.5in SAS/SATA, 6x PCIe + OCP 3.0, 2x 1GbE LOM, iDRAC9",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 16,
+      "psu": 2,
+      "max_cpu_tdp_w": 250,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       },
+       {
+        "id": "Front PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 16
+       }
+      ]
+     }
+    },
+    {
+     "model": "PowerEdge T560 (24x 2.5in)",
+     "summary": "Tower 2S 4th/5th Gen Xeon Scalable, 16 DIMMs (1.5 TB), 24x 2.5in SAS/SATA, 6x PCIe + OCP 3.0, 2x 1GbE LOM, iDRAC9",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 16,
+      "psu": 2,
+      "max_cpu_tdp_w": 250,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 5",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 6",
+        "kind": "pcie"
+       },
+       {
+        "id": "OCP",
+        "kind": "ocp"
+       },
+       {
+        "id": "Front PERC",
+        "kind": "controller"
+       },
+       {
+        "id": "BOSS",
+        "kind": "boot"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 24
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "model": "MX9116n Fabric Switching Engine",
+   "summary": "L2/L3 switch, 16x 25G server-facing; 12 QSFP28-DD (each 2x 100/40GbE uplink or 8x 25/10GbE breakout, or link to MX7116n), Q1-Q2 QSFP28 uplinks, Q3-Q4 QSFP28 unified (Ethernet or 8x 8/16/32G FC)",
+   "fits": [
+    "PowerEdge MX7000"
+   ],
+   "kind": "icm",
+   "ports": [
+    {
+     "name": "{slot} DD{n}",
+     "count": 12,
+     "speed": null
+    },
+    {
+     "name": "{slot} Q{n}",
+     "count": 4,
+     "speed": 100000
+    }
+   ],
+   "source": "https://dl.dell.com/topicspdf/poweredge-mx7000_owners-manual2_en-us.pdf",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "MX7116n Fabric Expander Module",
+   "summary": "Unmanaged repeater, 16x 25G server-facing; 2 QSFP28-DD ports to an MX9116n",
+   "fits": [
+    "PowerEdge MX7000"
+   ],
+   "kind": "icm",
+   "ports": [
+    {
+     "name": "{slot} DD{n}",
+     "count": 2,
+     "speed": null
+    }
+   ],
+   "source": "https://dl.dell.com/topicspdf/poweredge-mx7000_owners-manual2_en-us.pdf",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "MX5108n Ethernet Switch",
+   "summary": "L2/L3 switch: 2x 100GbE QSFP28 (Q1-Q2), 1x 40GbE QSFP+ (Q3), 4x 10GBASE-T uplinks",
+   "fits": [
+    "PowerEdge MX7000"
+   ],
+   "kind": "icm",
+   "ports": [
+    {
+     "name": "{slot} Q{n}",
+     "count": 2,
+     "speed": 100000
+    },
+    {
+     "name": "{slot} Q3",
+     "speed": 40000
+    },
+    {
+     "name": "{slot} T{n}",
+     "count": 4,
+     "speed": 10000
+    }
+   ],
+   "source": "https://dl.dell.com/topicspdf/poweredge-mx7000_owners-manual2_en-us.pdf",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "PowerEdge MX 25 Gb Ethernet Pass-Through Module",
+   "summary": "16 external 25GbE ports, one per sled port",
+   "fits": [
+    "PowerEdge MX7000"
+   ],
+   "kind": "icm",
+   "ports": [
+    {
+     "name": "{slot} Port {n}",
+     "count": 16,
+     "speed": 25000
+    }
+   ],
+   "source": "https://dl.dell.com/topicspdf/poweredge-mx7000_owners-manual2_en-us.pdf",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "PowerEdge MX 10GBASE-T Ethernet Pass-Through Module",
+   "summary": "16 external 10GbE ports, one per sled port",
+   "fits": [
+    "PowerEdge MX7000"
+   ],
+   "kind": "icm",
+   "ports": [
+    {
+     "name": "{slot} Port {n}",
+     "count": 16,
+     "speed": 10000
+    }
+   ],
+   "source": "https://dl.dell.com/topicspdf/poweredge-mx7000_owners-manual2_en-us.pdf",
+   "checked": "2026-11-26"
   }
  ]
 }
