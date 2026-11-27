@@ -24,6 +24,7 @@ Run `help` for the command list.
 from __future__ import annotations
 
 import contextlib
+import logging
 import os
 import shlex
 import sys
@@ -31,6 +32,7 @@ import tempfile
 import threading
 import traceback
 from pathlib import Path
+from typing import NoReturn
 
 # ---------------------------------------------------------------- isolation
 # Must happen before netplanner is imported: paths are read at import/startup.
@@ -99,6 +101,10 @@ class Driver(QObject):
         self.win.show()
         self.answers: list[str] = []
         self.modal_count = 0
+        self.failed = 0  # commands that reported an error; the exit code says so
+        # What went wrong inside the running command without raising: an
+        # error dialog the app showed, or a queued answer nothing matched.
+        self.problems: list[str] = []
         self.done = threading.Event()
         # Set once the app is quitting, so the feeder stops sending lines:
         # by cmd_quit before it asks Qt to quit (quit, Quit, 'quit'), and
@@ -178,6 +184,7 @@ class Driver(QObject):
                     print(f"  popup: chose {_plain(act.text())!r}")
                     return
             print(f"  popup: no entry starts with {want!r}; dismissed")
+            self.problems.append(f"no popup entry starts with {want!r}")
         else:
             print("  popup: no answer queued; dismissed")
         print("  popup entries: " + ", ".join(repr(_plain(a.text())) for a in entries))
@@ -191,6 +198,14 @@ class Driver(QObject):
         print(f"  modal: {type(modal).__name__} {title!r} -> {shot}")
         if body:
             print("  modal text: " + body.replace("\n", " | "))
+        # The app reports a failed action with a critical message box
+        # (MainWindow._guarded and the import errors): the command failed.
+        if isinstance(modal, QMessageBox) and modal.icon() == QMessageBox.Icon.Critical:
+            # The whole message, minus the log path: the exception text is
+            # on the lines after "That action failed:".
+            text = " ".join(ln.strip() for ln in body.split("Details were")[0].splitlines()
+                            if ln.strip()) if body else title
+            self.problems.append(f"the app showed an error: {text}")
         want = self.answers.pop(0) if self.answers else "close"
         filler = getattr(self, f"_fill_{type(modal).__name__}", None)
         if filler is not None and want.startswith("tpl:"):
@@ -202,6 +217,8 @@ class Driver(QObject):
                 btn.click()
                 return
         print(f"  modal: closed ({want!r})")
+        if want.lower() != "close":  # a queued answer that named no button here
+            self.problems.append(f"no button {want!r} in {title!r}")
         if isinstance(modal, QDialog):
             modal.reject()
         else:
@@ -211,6 +228,7 @@ class Driver(QObject):
         template = find_template(key)
         if template is None:
             print(f"  template: {key!r} not in catalog; cancelled")
+            self.problems.append(f"template {key!r} not in catalog")
             dialog.reject()
             return
         dialog.search.setText(template.model)
@@ -241,13 +259,17 @@ class Driver(QObject):
             handler = getattr(self, f"cmd_{cmd}", None)
             if handler is None:
                 raise ValueError(f"unknown command {cmd!r} (try 'help')")
+            self.problems.clear()
             handler(*rest)
             self.app.processEvents()
+            if self.problems:
+                raise RuntimeError("; ".join(self.problems))
             print("ok")
         except SystemExit:
             raise
         except Exception as exc:  # report and keep going: a REPL must survive typos
             print(f"error: {type(exc).__name__}: {exc}")
+            self.failed += 1
             if os.environ.get("NP_DRIVER_TRACE"):
                 traceback.print_exc()
         finally:
@@ -465,7 +487,7 @@ def _plain(text: str) -> str:
     return text.lstrip("⧉🗨▭— ").strip()
 
 
-def main() -> int:
+def main() -> NoReturn:
     setup_logging()
     app = QApplication(sys.argv[:1])
     driver = Driver(app)
@@ -495,8 +517,16 @@ def main() -> int:
         if source == "-":
             quit_sent = pump(sys.stdin)
         else:
-            with open(source, encoding="utf-8") as stream:
-                quit_sent = pump(stream)
+            try:
+                stream = open(source, encoding="utf-8")  # noqa: SIM115 - the with below closes it
+            except OSError as exc:
+                # Raised here, the thread would die and the app wait forever.
+                print(f"error: cannot read script: {exc}", flush=True)
+                driver.failed += 1
+                quit_sent = False
+            else:
+                with stream:
+                    quit_sent = pump(stream)
         if quit_sent or driver.quitting.is_set():
             return  # emitting again would reach a driver Qt has already deleted
         # A QTimer started on this thread would never fire (no event loop
@@ -506,8 +536,20 @@ def main() -> int:
             driver.line_ready.emit("quit")
 
     threading.Thread(target=feed, daemon=True).start()
-    return app.exec()
+    code = app.exec() or (1 if driver.failed else 0)
+    # Leave without interpreter teardown (#124). Normal exit destroys the
+    # QApplication, the window and their Qt children in whatever order
+    # Python's collector reaches them, while the feeder thread may still
+    # be alive, and that crashed one run in three or so (exit 134 or 139)
+    # after every command had succeeded. By here aboutToQuit has closed
+    # the database, so only buffered output is left: flush it and go.
+    # A run with any failed command exits 1, so a script that went wrong
+    # doesn't read as a success.
+    logging.shutdown()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
