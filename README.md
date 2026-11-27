@@ -13,9 +13,13 @@ user-extensible database, a comprehensive vendor catalog,
 virtualization, and an agentic AI assistant) is laid out in
 [ROADMAP.md](ROADMAP.md).
 
+![The NetPlanner main window with the sample Head Office plan](docs/images/main-window.png)
+
+The [User Guide](userguide.md) walks through every feature with screenshots.
+
 ## Features
 
-- **Equipment palette** — routers, switches, firewalls, servers, access
+- **Equipment palette** — routers, switches, firewalls, servers, enclosures, access
   points, dish radios (PtP), AP radios (sector), and workstations, each
   with its own color and glyph. Click a type, click the canvas to place;
   devices are auto-named (`rtr1`, `sw1`, `dish1`, ...).
@@ -34,6 +38,9 @@ virtualization, and an agentic AI assistant) is laid out in
   REX sensor or door contact has no native VLAN line either. The editor's
   **Terminal** checkbox switches any port between the two, so a port
   added by hand with *Add interface* can be made a terminal too.
+
+  <img src="docs/images/security-devices.png" alt="An access control panel wired to a card reader and REX sensor" width="600">
+
 - **Equipment templates** — about 425 current Cisco, Meraki, MikroTik
   and Ubiquiti models with their real ports; for Ubiquiti that is UniFi
   cloud gateways, switches, Wi-Fi access points and Protect cameras, and
@@ -68,11 +75,17 @@ virtualization, and an agentic AI assistant) is laid out in
   chassis: place a Catalyst 9404R/9407R/9410R or 9606R, then add a
   supervisor and line cards; each kind is only offered the slots that
   take it (`HundredGigE3/0/5`, `GigabitEthernet1/0/1`…).
+
+  <img src="docs/images/template-picker.png" alt="The template picker filtered to C9300 48-port switches" width="600">
+
 - **Interfaces** — every device is created with a realistic set of ports
   (e.g. routers get 4x 1 Gbps, switches get 8x 1 Gbps + 2x 10 Gbps
   uplinks, radios get a port with no rate yet). Right-click a device →
   *Edit properties…* → **Interfaces** tab to add or remove any number of
   ports, set their speeds, and give them IP addresses in CIDR notation.
+
+  <img src="docs/images/props-interfaces.png" alt="The Interfaces tab for the core switch" width="600">
+
 - **Maximum Interface Speed** — a port's rate is the whole of its
   physical specification, and it is stated outright rather than picked
   from a list of classes. Type the number into **Maximum Interface
@@ -149,6 +162,9 @@ virtualization, and an agentic AI assistant) is laid out in
 
   All of the above are undoable together as one edit and visible on the
   canvas by default.
+
+  <img src="docs/images/props-general.png" alt="The General tab of the device properties dialog" width="600">
+
 - **Sites** — click **▭ Site** under *Annotations*, then click the
   canvas to drop a location box. Sites sit **behind** everything else
   and mark where equipment physically lives — a room, rack, building,
@@ -190,6 +206,9 @@ virtualization, and an agentic AI assistant) is laid out in
   drops the source file's metadata — a phone photo's GPS location
   doesn't travel with the plan — and only the file's name is kept, never
   its path.
+
+  <img src="docs/images/underlay.png" alt="A floor-plan underlay behind the diagram" width="600">
+
 - **Text boxes** — click **🗨 Text box** under *Annotations* in the
   palette, then click the canvas to place a free-floating label. Set the
   text, font size, bold, color, and wrap width in the dialog; drag to
@@ -223,6 +242,9 @@ virtualization, and an agentic AI assistant) is laid out in
   export. Exports honor the active filter, so a filtered PDF or PNG
   shows exactly what was on screen — useful for handing someone a
   "here's just VLAN 30" diagram.
+
+  <img src="docs/images/vlan-highlight.png" alt="VLAN 30 highlighted: security devices and their path stay in color" width="600">
+
 - **Link labels and speed** — double-click a cable (or right-click →
   *Edit link…*) to set a **label**, change its **media type**, and
   record its **bandwidth**. The label is drawn on the cable on the
@@ -269,6 +291,9 @@ virtualization, and an agentic AI assistant) is laid out in
   VLANs, notes) stays readable underneath. Status is set from the
   **General** tab of *Edit properties…* and renders identically on the
   canvas, in PDF exports, and in PNG exports.
+
+  <img src="docs/images/status-tags.png" alt="Broken router, planned access point and planned switch" width="600">
+
 - **Configuration files** — attach real device configs to any device via
   *Edit properties…* → **Configs**. Import one or more files from disk;
   the vendor format is auto-detected (**Cisco IOS**, **MikroTik
@@ -284,6 +309,9 @@ virtualization, and an agentic AI assistant) is laid out in
   Viewing is deliberately read-only: a stored config documents what the
   hardware actually runs, and silently editing it would let the plan
   drift from reality. Re-import to update one.
+
+  <img src="docs/images/props-configs.png" alt="The Configs tab with an attached Cisco running-config" width="600">
+
 - **Sync interfaces from a config** — in the **Configs** tab, select an
   attached file and click **Sync interfaces from this…** to read its
   interface names, IP addresses, and (Cisco and MikroTik) VLAN
@@ -333,6 +361,9 @@ virtualization, and an agentic AI assistant) is laid out in
   device details* toggles back to compact glyph+name nodes for dense
   diagrams. PDF/PNG exports draw identical cards via the shared
   `export/nodecard.py` layout.
+
+  <img src="docs/images/card-closeup.png" alt="Close-up of firewall and switch cards" width="600">
+
 - **Media-typed connections** — pick Copper/Ethernet, Fiber, Wireless,
   Serial, or WAN from the palette, then click two devices. Each click
   pops up that device's free ports so you choose exactly which
@@ -352,6 +383,9 @@ virtualization, and an agentic AI assistant) is laid out in
 - **Validation** — Plan → Validate flags duplicate IPs, duplicate MACs
   (typically a copy-paste typo), overlapping subnets, and devices with
   no links.
+
+  <img src="docs/images/validation.png" alt="Validation reporting a duplicate IP" width="600">
+
 - **Auto-layout** — spring, circular, or Kamada-Kawai via networkx
   (backed by numpy/scipy, which are project dependencies; if they're
   ever missing the layout degrades to a simple circle instead of
@@ -366,6 +400,9 @@ virtualization, and an agentic AI assistant) is laid out in
   **Light**, or **Dark**. Light and Dark force a consistent palette via
   Qt's Fusion style regardless of your desktop theme; the choice
   persists across restarts.
+
+  <img src="docs/images/dark-theme.png" alt="The Dark theme" width="600">
+
 - **Recent projects** — *File → Open Recent* lists the last 5 opened
   `.netplan` files, most recent first, rebuilt fresh each time you open
   the menu. An entry for a file that's been moved or deleted quietly
@@ -375,6 +412,8 @@ virtualization, and an agentic AI assistant) is laid out in
   import/export is also available.
 - **Export** — one-click PDF (reportlab) and PNG (Pillow) that match the
   canvas exactly: same colors, line styles, fan-out, and port labels.
+
+  <img src="docs/images/export-png.png" alt="The sample plan exported to PNG" width="600">
 
 ## Architecture
 
@@ -529,6 +568,8 @@ uv run netplanner
 2. Click **Switch**, place `sw1`.
 3. Click **Copper / Ethernet** under Connections, click `rtr1`, pick
    `Gig0/0`, click `sw1`, pick `Gig0/1` — cabled.
+
+   <img src="docs/images/first-link.png" alt="A router and switch cabled together" width="500">
 4. Right-click `sw1` → *Edit properties…* → **Interfaces** tab to add a
    port and type `25` next to Gbps, set IPs, paste in real MAC
    addresses, or switch a port to **Trunk** mode and list its VLANs

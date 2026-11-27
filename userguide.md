@@ -88,7 +88,7 @@ active at a time:
 
 - **Select / Move**: the default. Click to select, drag to move,
   rubber-band to select several, and double-click to edit.
-- **Equipment**: Router, Switch, Firewall, Server, Access Point, Dish
+- **Equipment**: Router, Switch, Firewall, Server, Enclosure, Access Point, Dish
   Radio, AP Radio, Workstation, Other. Click one, then click the canvas to
   place it.
 - **⧉ From template…**: opens the vendor model catalog. The chosen model
@@ -312,6 +312,8 @@ switch's uplink bay), the **Interfaces** tab's **Add module…** button lists
 the network modules that fit its free slots. The chosen module's ports
 are added as ordinary interface rows.
 
+![The Add a module dialog for a Catalyst 9300, offering its four network modules](docs/images/add-module.png)
+
 ### Server hardware
 
 Servers placed from a catalog template get a fourth **Hardware** tab:
@@ -322,6 +324,9 @@ Servers placed from a catalog template get a fourth **Hardware** tab:
   processors, memory, drives, RAID/HBA controllers, boot devices, network
   cards, GPUs and power supplies. You can set the quantity and, where
   relevant, the slot.
+
+  ![The Add a component dialog filtered to memory, with 16 DIMM slots free](docs/images/add-component.png)
+
 - The summary under the table totals what's fitted (*"2x Xeon 6 6503P ·
   256 GB RAM · 4x 960 GB NVMe SSD"*), and shows what's used against the
   chassis capacity (*"sockets 2/2, DIMM slots 16/32, 2.5in bays 4/10,
@@ -330,6 +335,26 @@ Servers placed from a catalog template get a fourth **Hardware** tab:
   above added `OCP Port 1` and `OCP Port 2` to the server's interfaces,
   ready to cable.
 - The hardware summary also appears on the server's card.
+
+### Blade enclosures and compute nodes
+
+A blade frame or multi-node chassis is two kinds of device: an
+**Enclosure**, and the compute nodes seated in its bays. Each node is a
+server of its own, with its own Hardware tab, ports and cables.
+
+1. Place an enclosure from the catalog (**⧉ From template…**, for example
+   a Dell PowerEdge MX7000).
+2. Right-click it and choose **Add node…**.
+3. Pick a free bay and a node model that fits this enclosure, then click
+   **OK**.
+
+![The Add a compute node dialog: a bay and the node models that fit](docs/images/node-picker.png)
+
+Nodes are placed in rows under their enclosure, in bay order. Each node's
+card says which bay it's in, and the enclosure's card counts the bays in
+use:
+
+![An MX7000 enclosure with three compute nodes in slots 1 to 3](docs/images/enclosure.png)
 
 ---
 
@@ -707,6 +732,8 @@ Export project… · Import underlay (PDF or image)… · Export PDF… ·
 Export PNG… · Quit
 
 **Edit**: Undo · Redo · Delete selected
+
+<img src="docs/images/edit-menu.png" alt="The Edit menu" width="320">
 
 **View** and **Plan**:
 
