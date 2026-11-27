@@ -100,10 +100,15 @@ class Driver(QObject):
         self.answers: list[str] = []
         self.modal_count = 0
         self.done = threading.Event()
-        # Set once the app is quitting, however that came about (quit,
-        # Quit, quit with a comment, eval app.quit()): the feeder stops.
+        # Set once the app is quitting, so the feeder stops sending lines:
+        # by cmd_quit before it asks Qt to quit (quit, Quit, 'quit'), and
+        # when the last window closes (menu File/Quit). aboutToQuit comes
+        # only once the loop has exited, too late for the feeder, but it is
+        # where the database handles are released, whichever way the app
+        # quits; close() is safe to call twice.
         self.quitting = threading.Event()
-        app.aboutToQuit.connect(self.quitting.set)
+        app.lastWindowClosed.connect(self.quitting.set)
+        app.aboutToQuit.connect(self.ctl.close)
         self.line_ready.connect(self.run_line)
         # The watcher: answers popups/modals that open inside nested event loops.
         self.watch = QTimer(self)
@@ -353,7 +358,7 @@ class Driver(QObject):
             if sub is None:
                 raise ValueError(f"{_plain(act.text())!r} is an action, not a menu")
             rest = rest[1:].lstrip(" ")  # the '/' after this entry, and any spaces
-            in_recent = _plain(act.text()).lower() == "open recent"
+            in_recent = sub is self.win._recent_menu
             sub.aboutToShow.emit()  # Open Recent lists its files only when opened
             actions = sub.actions()
         if act.menu() is not None:
@@ -437,8 +442,7 @@ class Driver(QObject):
 
     def cmd_quit(self) -> None:
         self.quitting.set()  # before the loop exits, so the feeder sees it in time
-        self.ctl.close()
-        self.app.quit()
+        self.app.quit()  # aboutToQuit then closes the database (see __init__)
 
 
 def _plain(text: str) -> str:
@@ -465,7 +469,10 @@ def main() -> int:
             if not line:
                 return False
             driver.done.clear()
-            driver.line_ready.emit(line)
+            try:
+                driver.line_ready.emit(line)
+            except RuntimeError:  # the app has quit and Qt deleted the driver
+                return True
             driver.done.wait()  # one command at a time, even across nested loops
             if driver.quitting.is_set():
                 return True  # the app is closing; feed nothing more
