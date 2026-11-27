@@ -570,9 +570,11 @@ uv run pytest --cov=netplanner --cov-fail-under=100    # tests + coverage gate
 uv run python .github/scripts/startup_smoke.py         # launches the app, quits itself
 
 # static analysis: semgrep in its own environment, from its hashed lock
-uv venv ~/.cache/netplanner-semgrep
-uv pip install --python ~/.cache/netplanner-semgrep --require-hashes -r .github/semgrep/requirements.txt
-~/.cache/netplanner-semgrep/bin/semgrep scan --config p/python --config p/security-audit --metrics=off --error .
+SEMGREP_VENV=$(mktemp -d)
+uv venv -q --python 3.12 "$SEMGREP_VENV"
+uv pip install --python "$SEMGREP_VENV" --require-hashes -r .github/semgrep/requirements.txt
+"$SEMGREP_VENV/bin/semgrep" scan --config p/python --config p/security-audit --metrics=off --error .
+rm -rf "$SEMGREP_VENV"
 ```
 
 Coverage is at 100% of lines **and branches**, and the gate enforces
@@ -643,8 +645,10 @@ docker compose run --build --rm ci
 ```
 
 That runs `ruff check .`, `mypy netplanner`, and the test suite with the
-100% coverage gate — the same three commands the pipeline runs, so a
-green container means a green pipeline.
+100% coverage gate, the same three commands the pipeline's lint, type
+check and test jobs run. CI requires more than those: the startup smoke,
+dependency audit, semgrep, image and package jobs aren't run in the
+container, so a green container doesn't guarantee a green pipeline.
 
 **`--build` is not optional after you change anything.** `docker compose
 run` builds only when the image is missing, not when the sources it was
