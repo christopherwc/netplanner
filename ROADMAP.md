@@ -104,6 +104,40 @@ To keep the roadmap honest, here is the baseline it starts from:
 
 ---
 
+## Similar products
+
+A web survey in November 2026 found tools that overlap with parts of
+NetPlanner, but none that combines all of it. The feature claims come
+mostly from vendor pages and review roundups, so recheck them before
+relying on them.
+
+| Kind | Examples | Overlap | What it lacks next to NetPlanner |
+|---|---|---|---|
+| Vendor floor-plan designers | UniFi Design Center, TP-Link Omada Design Hub | Floor-plan placement, Wi-Fi coverage, cable runs to switches, PDF and bill of materials | One vendor's gear only, browser-based, no port-level multi-vendor model or config sync |
+| Security and low-voltage design | System Surveyor, D-Tools System Integrator, IPVM Design Calculator, CCTV Design Tool | Cameras, access control, intrusion and fire devices on floor plans, coverage, estimating | Weak on network modelling: no per-port IP, VLAN or rate, no network validation |
+| Source of truth and DCIM | NetBox, netTerrain, Nlyte, NetZoom, RackTables, Device42 | Devices with real ports, cable tracing through patch panels, vendor device-type libraries | Inventory databases and rack views rather than a design canvas; server-based |
+| General diagramming | draw.io, Visio, Lucidchart, EdrawMax, Dia | Canvas, vendor stencils, PDF export | Shapes only: no port model, validation or configs |
+| Emulators | Packet Tracer, GNS3, EVE-NG, Cisco CML, containerlab | Topology canvas with real or simulated network operating systems | Built for labs, not for planning a real site with its security hardware and floor plans |
+
+**What sets NetPlanner apart today:**
+- a native desktop app that works offline
+- a multi-vendor catalog of current models with vendor port names and
+  datasheet sources
+- network gear, radios and security or life-safety terminals on one
+  canvas
+- running-config sync onto the planned ports
+
+**Lessons for the phases ahead:**
+- Floor-plan coverage (Wi-Fi and camera field of view) and a bill of
+  materials are table stakes in the vendor and security tools, so they
+  are candidates for Phase 4 and later.
+- Bulk port-to-port cabling is a known pain point in NetBox that
+  netTerrain sells against, so it is worth having on the canvas.
+- None of the tools surveyed advertises an AI assistant, so Phase 6
+  would set NetPlanner apart.
+
+---
+
 ## Phase 1 — Solid foundation
 
 **Goal:** everything NetPlanner already claims to do works every time,
