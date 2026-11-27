@@ -539,6 +539,32 @@ separately:
       chassis capacity (sockets, DIMM slots, drive bays, PCIe/OCP slots).
       Added server templates for Dell, HPE, Lenovo, Supermicro and
       IEIT.
+- [x] **Server compatibility warnings and more server models**
+      ([PR #67](https://github.com/christopherwc/netplanner/pull/67)):
+      added server compatibility checks to *Plan → Validate*, using
+      only data the catalog states. They flag CPU TDP over the cooling
+      limit, mixed parts, uneven memory channels, DIMMs with no CPU, and
+      2DPC slowdown. Server templates grew from 23 to 73 (13 families),
+      including AMD EPYC 9005 systems.
+- [x] **Blade/modular enclosures and tower servers**
+      ([PR #69](https://github.com/christopherwc/netplanner/pull/69)):
+      added an enclosure device type with named bays. Compute nodes are
+      ordinary servers seated in a bay through *Add node…*, and
+      interconnect modules use *Add module…*. Covers HPE Synergy, Dell
+      MX7000, Lenovo D3, Supermicro SuperBlade and IEIT i24G7, plus
+      tower servers.
+- [x] **Ubiquiti UniFi, EdgeRouter and Protect**
+      ([PR #70](https://github.com/christopherwc/netplanner/pull/70)):
+      added 23 Ubiquiti models (UniFi gateways, switches and APs,
+      EdgeRouters, Protect cameras) from techspecs.ui.com. EdgeRouter
+      ports use EdgeOS names (`eth0`…), so *Configs → Sync* matches
+      them.
+- [x] **Fixed-wireless radios**
+      ([PR #71](https://github.com/christopherwc/netplanner/pull/71)):
+      added radio templates for Ubiquiti (airMAX, LTU, airFiber, Wave),
+      Siklu (EtherHaul, MultiHaul), Aviat (WTM, CTR, Pasolink) and
+      MikroTik 60 GHz. Every radio has an air side and a rated wired
+      side, which a new test enforces.
 - [ ] Extend template fields to terminals (OSDP, SLC, NAC, dry
       contacts), PoE budget, rack units, power draw and weight, so
       non-network categories and the §4.4 checks can use them.
