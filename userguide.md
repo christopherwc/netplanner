@@ -527,6 +527,8 @@ access and trunk membership, then applies them to the Interfaces tab:
 - An interface the config doesn't mention is left alone. One the config
   mentions that the device lacks is added.
 - **MAC addresses and speeds are never touched.**
+- VLAN IDs outside 1–4094 (0 and 4095 are reserved) are skipped, and a
+  range like `4000-4095` stops at 4094.
 - The sync edits the dialog's working copy, so **Cancel** discards it and
   **OK** commits it as one undo step.
 
