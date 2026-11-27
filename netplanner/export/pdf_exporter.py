@@ -58,18 +58,24 @@ TITLE_OFFSET = 40  # room reserved above the diagram for the plan title
 logger = logging.getLogger(__name__)
 
 
+def _flat(text):
+    return one_line(text) if isinstance(text, str) else text
+
+
 class _OneLineCanvas(pdf_canvas.Canvas):
-    """Draws and measures each label on one line (see labels.one_line),
-    as the PNG does, rather than with a stray glyph for each line break."""
+    """Draws and measures each label on one line (see labels.one_line), as
+    the PNG does, rather than with a stray glyph for each line break.
+    Covers the three text methods this exporter calls: drawString,
+    drawCentredString and stringWidth. A new text call needs adding here."""
 
     def drawString(self, x, y, text, *args, **kwargs):
-        return super().drawString(x, y, one_line(text), *args, **kwargs)
+        return super().drawString(x, y, _flat(text), *args, **kwargs)
 
     def drawCentredString(self, x, y, text, *args, **kwargs):
-        return super().drawCentredString(x, y, one_line(text), *args, **kwargs)
+        return super().drawCentredString(x, y, _flat(text), *args, **kwargs)
 
     def stringWidth(self, text, *args, **kwargs):
-        return super().stringWidth(one_line(text), *args, **kwargs)
+        return super().stringWidth(_flat(text), *args, **kwargs)
 
 
 def export_pdf(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = None) -> None:

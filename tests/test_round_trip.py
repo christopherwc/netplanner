@@ -307,14 +307,22 @@ def test_a_label_with_a_line_break_exports_as_one_line(tmp_path):
     assert _exports(broken, tmp_path, "broken") == _exports(spaced, tmp_path, "spaced")
 
 
-def test_the_one_line_draw_leaves_non_text_alone():
-    """Pillow also draws bytes; only str labels are flattened, so bytes
-    reach Pillow exactly as given rather than as their repr."""
+def test_the_one_line_helpers_leave_non_text_alone(tmp_path):
+    """Pillow and reportlab also take bytes; only str labels are flattened,
+    so bytes reach them exactly as given rather than as their repr."""
     from PIL import ImageDraw
+    from reportlab.pdfgen import canvas as pdf_canvas
 
+    from netplanner.export.pdf_exporter import _OneLineCanvas
     from netplanner.export.png_exporter import _text_draw
 
-    image = Image.new("RGB", (40, 20))
-    ours, plain = _text_draw(image, None), ImageDraw.Draw(image)
+    ours_image, plain_image = Image.new("RGB", (40, 20)), Image.new("RGB", (40, 20))
+    ours, plain = _text_draw(ours_image, None), ImageDraw.Draw(plain_image)
     assert ours.textlength(b"ab") == plain.textlength(b"ab")
     ours.text((1, 1), b"ab", fill="white")
+    plain.text((1, 1), b"ab", fill="white")
+    assert ours_image.tobytes() == plain_image.tobytes()
+
+    pdf = _OneLineCanvas(str(tmp_path / "x.pdf"))
+    assert pdf.stringWidth(b"ab", "Helvetica", 10) == pdf_canvas.Canvas(
+        str(tmp_path / "y.pdf")).stringWidth(b"ab", "Helvetica", 10)

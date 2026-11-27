@@ -122,7 +122,9 @@ def _render_scale(scene) -> float:
 
 class _OneLineDraw(ImageDraw.ImageDraw):
     """Draws and measures each label on one line (see labels.one_line):
-    Pillow's textlength raises on a line break, failing the whole export."""
+    Pillow's textlength raises on a line break, failing the whole export.
+    Covers the two text methods this exporter calls, text and textlength;
+    a new one (textbbox, multiline_text) needs adding here."""
 
     def text(self, xy, text, *args, **kwargs):
         if isinstance(text, str):
