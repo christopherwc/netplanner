@@ -372,9 +372,8 @@ def test_project_file_roundtrip_survives_non_ascii(tmp_path):
 def test_config_import_failure_reaches_the_user(app, tmp_path):
     """Regression: the handler caught OSError, but the controller raises
     ConfigImportError, so a failed import escaped uncaught."""
-    from PyQt6.QtWidgets import QMessageBox
-
     from netplanner.gui.dialogs import _ConfigsTab
+    from netplanner.gui.qtutil import PlainMessageBox
 
     tab = _ConfigsTab(Device(name="sw1", device_type=DeviceType.SWITCH))
     missing = str(tmp_path / "gone.cfg")
@@ -388,7 +387,7 @@ def test_config_import_failure_reaches_the_user(app, tmp_path):
             "netplanner.app.controller.AppController.read_config_file",
             side_effect=ConfigImportError(f"Could not read config file {missing}"),
         ),
-        patch.object(QMessageBox, "warning") as warning,
+        patch.object(PlainMessageBox, "warning") as warning,
     ):
         tab._import_configs()
 
@@ -404,6 +403,7 @@ def test_startup_failure_shows_a_dialog_instead_of_a_traceback(app, monkeypatch,
     import PyQt6.QtWidgets as qtw
 
     import netplanner.main as main_mod
+    from netplanner.gui.qtutil import PlainMessageBox
 
     monkeypatch.setenv("NETPLANNER_LOG_DIR", str(tmp_path / "logs"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
@@ -415,7 +415,7 @@ def test_startup_failure_shows_a_dialog_instead_of_a_traceback(app, monkeypatch,
         "netplanner.app.controller.AppController",
         MagicMock(side_effect=PersistenceError("Could not open the database /nowhere")),
     )
-    with patch.object(qtw.QMessageBox, "critical") as critical:
+    with patch.object(PlainMessageBox, "critical") as critical:
         assert main_mod.main() == 1
 
     critical.assert_called_once()
@@ -427,9 +427,8 @@ def test_unhandled_exception_is_logged_and_shown(app, caplog):
     """Qt aborts after this hook returns, so it is the only chance to speak."""
     import logging
 
-    import PyQt6.QtWidgets as qtw
-
     import netplanner.main as main_mod
+    from netplanner.gui.qtutil import PlainMessageBox
 
     try:
         raise RuntimeError("canvas exploded")
@@ -438,7 +437,7 @@ def test_unhandled_exception_is_logged_and_shown(app, caplog):
 
     with (
         caplog.at_level(logging.CRITICAL, logger="netplanner.main"),
-        patch.object(qtw.QMessageBox, "critical") as critical,
+        patch.object(PlainMessageBox, "critical") as critical,
     ):
         main_mod._report_unhandled(*exc_info)
 

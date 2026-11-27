@@ -69,7 +69,7 @@ from netplanner.errors import ConfigImportError
 from netplanner.export.styles import link_style_for
 from netplanner.gui.config_viewer import ConfigViewerDialog
 from netplanner.gui.hardware_tab import HardwareTab
-from netplanner.gui.qtutil import mute, plain, required
+from netplanner.gui.qtutil import PlainMessageBox, mute, plain, required
 
 logger = logging.getLogger(__name__)
 
@@ -332,7 +332,7 @@ class DevicePropertiesDialog(QDialog):
         dropped = sum(1 for i in current if i.id in self._linked_ports and i.id not in kept)
         if dropped:
             plural = "s" if dropped != 1 else ""
-            answer = QMessageBox.question(
+            answer = PlainMessageBox.question(
                 self,
                 "Apply template",
                 f"{template.label} has no port matching {dropped} port{plural} that "
@@ -366,7 +366,7 @@ class DevicePropertiesDialog(QDialog):
         hardware_tab = required(self._hardware, "hardware tab")
         host = self._host()
         if host is None or host.hardware is None or host.options is None:
-            QMessageBox.information(
+            PlainMessageBox.information(
                 self,
                 "Add component",
                 "Components can be added to a server placed from a template; this "
@@ -395,7 +395,7 @@ class DevicePropertiesDialog(QDialog):
         port_ids = {i for c in taken for i in c.interface_ids}
         if not port_ids:
             return
-        answer = QMessageBox.question(
+        answer = PlainMessageBox.question(
             self,
             "Remove component",
             f"Also remove the {len(port_ids)} network port(s) the removed card(s) added?",
@@ -424,7 +424,7 @@ class DevicePropertiesDialog(QDialog):
             }
             usable = [m for m in modules_for(host.manufacturer, host.model) if slots[m.kind]]
             if not usable:
-                QMessageBox.information(
+                PlainMessageBox.information(
                     self,
                     "Add module",
                     f"Every module slot on the {host.label} is in use. Remove a "
@@ -436,7 +436,7 @@ class DevicePropertiesDialog(QDialog):
             if choice is not None:
                 self.add_module(*choice)
             return
-        QMessageBox.information(self, "Add module", reason)
+        PlainMessageBox.information(self, "Add module", reason)
 
     def add_module(self, module: ModuleTemplate, slot: str) -> None:
         """Append `module`'s ports in `slot` as new rows.
@@ -462,7 +462,7 @@ class DevicePropertiesDialog(QDialog):
         """
         parsed = parse_interfaces(config.content, config.config_format)
         if not parsed:
-            QMessageBox.information(
+            PlainMessageBox.information(
                 self,
                 "Sync interfaces",
                 f"No interface configuration was recognized in '{config.filename}'.",
@@ -470,7 +470,7 @@ class DevicePropertiesDialog(QDialog):
             return
         touched = self._interfaces.apply_parsed_interfaces(parsed)
         plural = "s" if touched != 1 else ""
-        QMessageBox.information(
+        PlainMessageBox.information(
             self,
             "Sync interfaces",
             f"Synced {touched} interface{plural} from '{config.filename}'.",
@@ -1147,7 +1147,9 @@ class _ConfigsTab(QWidget):
                 # in the tuple so this keeps working if a future caller
                 # path reads the file directly.
                 logger.warning("Config import skipped for %s: %s", path_str, exc)
-                QMessageBox.warning(self, "Import failed", f"Could not read {path_str}:\n\n{exc}")
+                PlainMessageBox.warning(
+                    self, "Import failed", f"Could not read {path_str}:\n\n{exc}"
+                )
         self._refresh_table()
 
     def _view_selected(self) -> None:
@@ -1181,14 +1183,14 @@ class _ConfigsTab(QWidget):
                     fh.write(cfg.content)
             except OSError as exc:
                 logger.exception("Config export failed writing %s", path)
-                QMessageBox.warning(self, "Save failed", f"Could not write {path}:\n\n{exc}")
+                PlainMessageBox.warning(self, "Save failed", f"Could not write {path}:\n\n{exc}")
 
     def _remove_selected(self) -> None:
         index = self._selected_index()
         if index < 0:
             return
         cfg = self._configs[index]
-        confirm = QMessageBox.question(
+        confirm = PlainMessageBox.question(
             self,
             "Remove config",
             f"Remove '{cfg.filename}' from this device?\n\n"

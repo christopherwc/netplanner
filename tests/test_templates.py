@@ -344,6 +344,8 @@ def test_applying_a_template_in_properties(app, controller):
 def test_dropping_a_cabled_port_asks_first_and_keeps_written_notes(app, controller):
     from PyQt6.QtWidgets import QMessageBox
 
+    from netplanner.gui.qtutil import PlainMessageBox
+
     switch = controller.add_device("sw1", DeviceType.SWITCH, 0, 0)
     router = controller.add_device("rtr1", DeviceType.ROUTER, 300, 0)
     # Gig0/1 (default naming) is gi0/1, which no C9200L port matches.
@@ -355,12 +357,14 @@ def test_dropping_a_cabled_port_asks_first_and_keeps_written_notes(app, controll
     template = find_template("Cisco/C9200L-48T-4G")
     before = [i.name for i in dialog.result_interfaces()]
 
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No) as ask:
+    with patch.object(
+        PlainMessageBox, "question", return_value=QMessageBox.StandardButton.No
+    ) as ask:
         assert dialog.apply_template(template) is False
     assert "1 port that has a cable" in ask.call_args.args[2]
     assert [i.name for i in dialog.result_interfaces()] == before
 
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
+    with patch.object(PlainMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
         assert dialog.apply_template(template) is True
     assert dialog.result_device_model() == "C9200L-48T-4G"
     assert dialog.result_notes() == "IDF 2, rack 4"
@@ -369,6 +373,8 @@ def test_dropping_a_cabled_port_asks_first_and_keeps_written_notes(app, controll
 def test_summary_text_reads_naturally_for_several_dropped_ports(app, controller):
     from PyQt6.QtWidgets import QMessageBox
 
+    from netplanner.gui.qtutil import PlainMessageBox
+
     switch = controller.add_device("sw1", DeviceType.SWITCH, 0, 0)
     router = controller.add_device("rtr1", DeviceType.ROUTER, 300, 0)
     for n in range(2):
@@ -376,7 +382,9 @@ def test_summary_text_reads_naturally_for_several_dropped_ports(app, controller)
                             a_interface_id=switch.interfaces[n].id,
                             b_interface_id=router.interfaces[n].id)
     dialog = _dialog_for(controller, switch)
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No) as ask:
+    with patch.object(
+        PlainMessageBox, "question", return_value=QMessageBox.StandardButton.No
+    ) as ask:
         dialog.apply_template(find_template("Cisco/C9200L-48T-4G"))
     assert re.search(r"2 ports that have a cable", ask.call_args.args[2])
 
@@ -502,12 +510,12 @@ def _props(controller, device_type, manufacturer="", model=""):
     ],
 )
 def test_add_module_explains_why_not(app, controller, dtype, manufacturer, model, expect):
-    from PyQt6.QtWidgets import QMessageBox
+    from netplanner.gui.qtutil import PlainMessageBox
 
     dialog = _props(controller, dtype, manufacturer, model)
     if model == "C9500-16X-2Q":
         dialog._interfaces.load_interfaces(find_template("Cisco/C9500-16X-2Q").build_interfaces())
-    with patch.object(QMessageBox, "information") as info:
+    with patch.object(PlainMessageBox, "information") as info:
         dialog._interfaces.add_module_btn.click()
     assert expect in info.call_args.args[2]
 

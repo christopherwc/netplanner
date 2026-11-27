@@ -1,4 +1,5 @@
-"""Narrowing the Optionals Qt hands back.
+"""Small Qt helpers: narrowing the Optionals Qt hands back, and showing
+text from the plan as written (plain(), PlainMessageBox).
 
 PyQt6 types a great many accessors as returning `T | None` — menuBar(),
 statusBar(), addMenu(), horizontalHeader() — because the C++ API can
@@ -24,7 +25,94 @@ from typing import Any
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QPalette
-from PyQt6.QtWidgets import QApplication, QLabel
+from PyQt6.QtWidgets import QApplication, QLabel, QMessageBox, QWidget
+
+_Button = QMessageBox.StandardButton
+# Every real button, in enum order: iterating the enum skips NoButton
+# and the aliases, leaving only the Default and Escape masks to drop.
+_STANDARD_BUTTONS = sorted(
+    (b for b in _Button if b.name not in ("Default", "Escape")), key=lambda b: b.value
+)
+
+
+class PlainMessageBox:
+    """QMessageBox's static helpers, showing the text as written.
+
+    The static QMessageBox.warning() and friends guess the text format,
+    and a first line holding a real tag reads as HTML: "Device
+    '<b>core</b>' has no links" showed the name bold, with every later
+    line run together. They take no format argument, so these build the
+    box themselves with plain text. Same signatures, so a call site only
+    swaps the class name, and a test patches PlainMessageBox.<method>.
+    """
+
+    @staticmethod
+    def _show(
+        icon: QMessageBox.Icon,
+        parent: QWidget | None,
+        title: str,
+        text: str,
+        buttons: _Button,
+        default: _Button,
+    ) -> _Button:
+        """Run the box the way Qt's own static helpers do.
+
+        Like them: with no default given, the first accept-role button in
+        enum order is the default; an exec() of -1 (the box closed some
+        other way) answers Cancel; and the box is gone afterwards. Built
+        with a parent, the parent owns it, so it's deleted explicitly
+        rather than piling up under a long-lived main window.
+        """
+        box = QMessageBox(icon, title, text, buttons, parent)
+        try:
+            box.setTextFormat(Qt.TextFormat.PlainText)
+            if default != _Button.NoButton:
+                box.setDefaultButton(default)
+            else:
+                for standard in _STANDARD_BUTTONS:
+                    button = box.button(standard)
+                    role = box.buttonRole(button) if button is not None else None
+                    if role is QMessageBox.ButtonRole.AcceptRole:
+                        box.setDefaultButton(standard)
+                        break
+            if box.exec() == -1:
+                return _Button.Cancel
+            return box.standardButton(box.clickedButton())
+        finally:
+            box.deleteLater()
+
+    @staticmethod
+    def information(
+        parent: QWidget | None, title: str, text: str,
+        buttons: _Button = _Button.Ok, defaultButton: _Button = _Button.NoButton,
+    ) -> _Button:
+        return PlainMessageBox._show(
+            QMessageBox.Icon.Information, parent, title, text, buttons, defaultButton)
+
+    @staticmethod
+    def warning(
+        parent: QWidget | None, title: str, text: str,
+        buttons: _Button = _Button.Ok, defaultButton: _Button = _Button.NoButton,
+    ) -> _Button:
+        return PlainMessageBox._show(
+            QMessageBox.Icon.Warning, parent, title, text, buttons, defaultButton)
+
+    @staticmethod
+    def critical(
+        parent: QWidget | None, title: str, text: str,
+        buttons: _Button = _Button.Ok, defaultButton: _Button = _Button.NoButton,
+    ) -> _Button:
+        return PlainMessageBox._show(
+            QMessageBox.Icon.Critical, parent, title, text, buttons, defaultButton)
+
+    @staticmethod
+    def question(
+        parent: QWidget | None, title: str, text: str,
+        buttons: _Button = _Button.Yes | _Button.No,
+        defaultButton: _Button = _Button.NoButton,
+    ) -> _Button:
+        return PlainMessageBox._show(
+            QMessageBox.Icon.Question, parent, title, text, buttons, defaultButton)
 
 
 def weak_call(instance: object, method_name: str, *args: Any) -> Callable[..., Any]:

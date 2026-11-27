@@ -426,11 +426,11 @@ def test_only_servers_get_a_hardware_tab(app):
 
 
 def test_components_need_a_catalog_server(app):
-    from PyQt6.QtWidgets import QMessageBox
+    from netplanner.gui.qtutil import PlainMessageBox
 
     dialog = _dialog(Device(name="srv", device_type=DeviceType.SERVER))
     assert "Nothing fitted yet." in dialog._hardware.totals.text()
-    with patch.object(QMessageBox, "information") as info:
+    with patch.object(PlainMessageBox, "information") as info:
         dialog._hardware.add_btn.click()
     assert "isn't a catalog server" in info.call_args.args[2]
 
@@ -439,6 +439,7 @@ def test_adding_and_removing_parts_in_the_dialog(app):
     from PyQt6.QtWidgets import QMessageBox
 
     from netplanner.gui.hardware_tab import ComponentPickerDialog
+    from netplanner.gui.qtutil import PlainMessageBox
 
     dialog = _dialog(Device(name="srv", device_type=DeviceType.SERVER))
     dialog.apply_template(find_template(SR630))
@@ -461,18 +462,18 @@ def test_adding_and_removing_parts_in_the_dialog(app):
 
     table = dialog._hardware.table
     table.selectRow(1)  # the NIC: keep its ports
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
+    with patch.object(PlainMessageBox, "question", return_value=QMessageBox.StandardButton.No):
         dialog._hardware.remove_btn.click()
     assert len(dialog.result_interfaces()) == before + 2
 
     dialog.add_component(nic, 1, "OCP 2")
     table.selectRow(1)  # and this time take its ports with it
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
+    with patch.object(PlainMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
         dialog._hardware.remove_btn.click()
     assert len(dialog.result_interfaces()) == before + 2  # only the first card's ports remain
 
     table.selectRow(0)  # a CPU has no ports: no question asked
-    with patch.object(QMessageBox, "question") as ask:
+    with patch.object(PlainMessageBox, "question") as ask:
         dialog._hardware.remove_btn.click()
     ask.assert_not_called()
     assert dialog.result_components() == []

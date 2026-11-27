@@ -22,7 +22,7 @@ from netplanner.app.controller import AppController
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
 from .panels import PropertiesPanel
-from .qtutil import required, running_application, weak_call
+from .qtutil import PlainMessageBox, required, running_application, weak_call
 from .recent_files import add_recent_file, load_recent_files
 from .theme import Theme, apply_theme, capture_system_defaults, load_saved_theme, save_theme
 from .underlay_import import UNDERLAY_FILTER, load_underlay
@@ -196,7 +196,7 @@ class MainWindow(QMainWindow):
                 logger.exception("Menu action '%s' failed", slot.__name__)
                 from netplanner.log import log_file_path
 
-                QMessageBox.critical(
+                PlainMessageBox.critical(
                     weak_self(),  # None is a valid (parentless) QWidget parent
                     "Error",
                     f"That action failed:\n\n{type(exc).__name__}: {exc}\n\n"
@@ -297,10 +297,10 @@ class MainWindow(QMainWindow):
     def _validate(self) -> None:
         issues = self.controller.validate_plan()
         if not issues:
-            QMessageBox.information(self, "Validation", "No issues found.")
+            PlainMessageBox.information(self, "Validation", "No issues found.")
             return
         text = "\n".join(f"[{i.severity.value}] {i.message}" for i in issues)
-        QMessageBox.warning(self, "Validation issues", text)
+        PlainMessageBox.warning(self, "Validation issues", text)
 
     def _import_project(self) -> None:
         """Open a .netplan file, replacing the current plan."""
@@ -347,7 +347,7 @@ class MainWindow(QMainWindow):
         shown = ", ".join(carriers[:5])
         if len(carriers) > 5:
             shown += f", and {len(carriers) - 5} more"
-        answer = QMessageBox.warning(
+        answer = PlainMessageBox.warning(
             self,
             "Attached configs travel with this file",
             f"{len(carriers)} device(s) carry an attached config: {shown}.\n\n"

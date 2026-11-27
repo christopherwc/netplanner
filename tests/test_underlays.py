@@ -624,7 +624,7 @@ def test_context_menu_sets_opacity(underlaid, scene):
 
 def test_context_menu_deletes_after_confirming(underlaid, scene):
     with patch.object(QMenu, "exec", pick("Delete underlay")), patch(
-        f"{CANVAS_NS}.QMessageBox.question", return_value=QMessageBox.StandardButton.Yes
+        f"{CANVAS_NS}.PlainMessageBox.question", return_value=QMessageBox.StandardButton.Yes
     ) as question:
         item_of(scene).contextMenuEvent(FakeSceneEvent())
     assert "1 underlay(s)" in question.call_args.args[2]
