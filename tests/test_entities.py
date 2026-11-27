@@ -2032,3 +2032,55 @@ def test_renamed_plan_appears_in_plan_listings(tmp_path):
     ctrl.rename_plan("Branch Office")
     ctrl.save()
     assert ("Branch Office") in [name for _, name in repo.list_plans()]
+
+
+def test_device_and_link_order_survive_a_resave(tmp_path):
+    """#123: the plan's order is the stacking order, but rows have none,
+    and a re-save updates rows in place. A device deleted and restored
+    (undo) moves to the end of the plan; it must stay there on reload."""
+    from netplanner.persistence.repository import PlanRepository
+
+    plan = NetworkPlan(name="order")
+    a, b, c = (plan.add_device(Device(name=n, device_type=DeviceType.SWITCH)) for n in "abc")
+    first = plan.add_link(Link(a_device_id=a.id, b_device_id=b.id))
+    second = plan.add_link(Link(a_device_id=b.id, b_device_id=c.id))
+    db = tmp_path / "order.db"
+    with PlanRepository(db_path=db) as repo:
+        repo.save(plan)
+    plan.remove_device(a.id)  # takes its link with it
+    plan.add_device(a)
+    plan.add_link(first)
+    with PlanRepository(db_path=db) as repo:
+        repo.save(plan)
+    with PlanRepository(db_path=db) as repo:
+        loaded = repo.load(plan.id)
+    assert [d.name for d in loaded.devices] == ["b", "c", "a"]
+    assert [ln.id for ln in loaded.links] == [second.id, first.id]
+
+
+def test_a_plan_saved_without_an_order_keeps_its_rows_order(tmp_path):
+    """Plans saved before the order was recorded, a malformed order, and a
+    row the order doesn't name all load rather than fail."""
+    from netplanner.persistence.db import PlanRow
+    from netplanner.persistence.repository import PlanRepository
+
+    plan = NetworkPlan(name="old")
+    for n in "xyz":
+        plan.add_device(Device(name=n, device_type=DeviceType.ROUTER))
+    db = tmp_path / "old.db"
+    with PlanRepository(db_path=db) as repo:
+        repo.save(plan)
+        for order in (None, "not a list", [1, 2], [plan.devices[2].id]):
+            with repo._session_factory() as session:
+                row = session.get(PlanRow, plan.id)
+                meta = dict(row.meta)
+                if order is None:
+                    meta.pop("device_order")
+                else:
+                    meta["device_order"] = order
+                row.meta = meta
+                session.commit()
+            names = [d.name for d in repo.load(plan.id).devices]
+            expected = ["z", "x", "y"] if isinstance(order, list) and order[0] != 1 else [
+                "x", "y", "z"]
+            assert names == expected, order

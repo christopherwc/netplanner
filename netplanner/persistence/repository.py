@@ -115,6 +115,11 @@ class PlanRepository:
                 "sites": [asdict(s) for s in plan.sites.values()],
                 "textboxes": [asdict(t) for t in plan.textboxes.values()],
                 "underlays": [asdict(u) for u in plan.underlays.values()],
+                # The plan's order is the order devices stack and links are
+                # drawn in; rows have no order of their own, and a re-save
+                # updates them in place (#123).
+                "device_order": [d.id for d in plan.devices],
+                "link_order": [link.id for link in plan.links],
             }
             row.devices = [
                 DeviceRow(id=d.id, payload=_device_to_dict(d)) for d in plan.devices
@@ -182,9 +187,9 @@ class PlanRepository:
             # Plans saved before underlays existed simply have none.
             for meta_underlay in meta.get("underlays", []):
                 plan.add_underlay(_underlay_from_dict(meta_underlay))
-            for d_row in row.devices:
+            for d_row in _in_order(row.devices, meta.get("device_order")):
                 plan.add_device(_device_from_dict(d_row.payload))
-            for l_row in row.links:
+            for l_row in _in_order(row.links, meta.get("link_order")):
                 plan.add_link(_link_from_dict(l_row.payload))
             return plan
 
@@ -223,6 +228,16 @@ class PlanRepository:
 
 
 # ------------------------------------------------------------- serialization
+def _in_order(rows: list, order: object) -> list:
+    """`rows` in the order saved with them (ids, in meta), any it doesn't
+    name after, as read. A plan saved before the order was recorded, or
+    an order that isn't a list of ids, keeps the rows' own order."""
+    if not isinstance(order, list) or not all(isinstance(i, str) for i in order):
+        return list(rows)
+    position = {row_id: index for index, row_id in enumerate(order)}
+    return sorted(rows, key=lambda row: position.get(row.id, len(position)))
+
+
 def _device_to_dict(d: Device, *, include_local_paths: bool = True) -> dict:
     """Serialize a Device (and its interfaces) to a JSON-safe dict.
 
