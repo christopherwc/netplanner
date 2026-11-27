@@ -203,3 +203,28 @@ def test_png_status_stripes_degenerate_size_is_noop():
     img = Image.new("RGB", (10, 10), "white")
     _draw_status_stripes(img, 0, 0, 0.0, 5.0, ["#ff0000"])  # w <= 0
     _draw_status_stripes(img, 0, 0, 5.0, 5.0, [])  # no colors
+
+
+def test_png_export_of_a_very_wide_plan_draws_smaller(tmp_path, monkeypatch, caplog):
+    """The scene is sized from where objects sit, so devices far apart
+    asked Pillow for a canvas of billions of pixels. Past the budget the
+    plan is drawn at a smaller scale, and the PNG comes out smaller."""
+    import logging
+
+    from netplanner.domain.entities import Device, DeviceType
+
+    monkeypatch.setattr(png_exporter, "MAX_CANVAS_PIXELS", 2_000_000)  # keeps the test quick
+    plan = maximal_plan()  # striped cards, notes, sites and links: every scaled path
+    plan.add_device(Device(name="far", device_type=DeviceType.ROUTER, x=20_000, y=0))
+    scene = build_scene(plan, None)
+    full = (int(scene.width), int(scene.height) + png_exporter.TITLE_OFFSET)
+    path = tmp_path / "wide.png"
+    with caplog.at_level(logging.WARNING, logger=png_exporter.__name__):
+        png_exporter.export_png(plan, path)
+
+    with Image.open(path) as img:
+        width, height = img.size
+    # The supersampled drawing fits the budget, so the PNG is a quarter of it at most.
+    assert width * height <= png_exporter.MAX_CANVAS_PIXELS // 4 + width + height
+    assert width < full[0] and abs(width / height - full[0] / full[1]) < 0.05
+    assert "too large to draw" in caplog.text

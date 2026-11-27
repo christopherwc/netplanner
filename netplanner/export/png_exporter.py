@@ -44,6 +44,13 @@ from .underlays import faded_underlay
 from .vlans import MUTED_COLOR, MUTED_TEXT
 
 SCALE = 2  # supersample factor for crisper output
+# The most pixels the supersampled drawing may have: 192 MB as RGB, and
+# an export at the cap peaks around 600 MB with the overlays and the
+# downsample. A typical plan draws about 7 million. The scene is sized from
+# where the plan's objects sit, so two devices millions of units apart
+# would otherwise ask Pillow for billions of pixels. Past this the plan
+# is drawn at a smaller scale, and the PNG comes out smaller to match.
+MAX_CANVAS_PIXELS = 64_000_000
 TEXT_COLOR = "#111111"
 MAC_COLOR = "#777777"
 # Sourced from styles so the page and annotation fills can't drift.
@@ -84,19 +91,35 @@ def export_png(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = Non
     logger.debug("PNG export complete: %s", path)
 
 
+def _render_scale(scene) -> float:
+    """SCALE, or less if the supersampled drawing would pass MAX_CANVAS_PIXELS."""
+    area = max(1, int(scene.width)) * max(1, int(scene.height) + TITLE_OFFSET)
+    if area * SCALE * SCALE <= MAX_CANVAS_PIXELS:
+        return SCALE
+    scale = math.sqrt(MAX_CANVAS_PIXELS / area)
+    logger.warning(
+        "Scene %.0fx%.0f is too large to draw at %dx; drawing at %.3fx, so the PNG is "
+        "%.0f%% of full size",
+        scene.width, scene.height, SCALE, scale, 100 * scale / SCALE,
+    )
+    return scale
+
+
 def _export_png_impl(scene, path: Path) -> None:
     """The actual Pillow drawing behind export_png()."""
-    w, h = int(scene.width) * SCALE, (int(scene.height) + TITLE_OFFSET) * SCALE
+    scale = _render_scale(scene)
+    w = max(1, int(int(scene.width) * scale))
+    h = max(1, int((int(scene.height) + TITLE_OFFSET) * scale))
     img = Image.new("RGB", (w, h), BG_COLOR)
     draw = ImageDraw.Draw(img)
 
-    draw.text((20 * SCALE, 12 * SCALE), scene.title, fill=TEXT_COLOR)
-    off = TITLE_OFFSET * SCALE  # vertical shift below the title area
+    draw.text((20 * scale, 12 * scale), scene.title, fill=TEXT_COLOR)
+    off = TITLE_OFFSET * scale  # vertical shift below the title area
 
     # Underlays at the very back: the floor plan everything sits on.
     for u in scene.underlays:
-        size = (max(1, round(u.width * SCALE)), max(1, round(u.height * SCALE)))
-        img.paste(faded_underlay(u, size), (round(u.x * SCALE), round(u.y * SCALE + off)))
+        size = (max(1, round(u.width * scale)), max(1, round(u.height * scale)))
+        img.paste(faded_underlay(u, size), (round(u.x * scale), round(u.y * scale + off)))
 
     # Sites next: they are backdrops for everything else. Their tints
     # are composited rather than drawn as solid color blended toward
@@ -105,56 +128,56 @@ def _export_png_impl(scene, path: Path) -> None:
         tints = Image.new("RGBA", img.size, (0, 0, 0, 0))
         tint_draw = ImageDraw.Draw(tints)
         for s in scene.sites:
-            left, top = s.x * SCALE, s.y * SCALE + off
-            right, bottom = left + s.width * SCALE, top + s.height * SCALE
+            left, top = s.x * scale, s.y * scale + off
+            right, bottom = left + s.width * scale, top + s.height * scale
             tint_draw.rounded_rectangle(
-                (left, top, right, bottom), radius=8 * SCALE, fill=_with_alpha(s.color, 0.08)
+                (left, top, right, bottom), radius=8 * scale, fill=_with_alpha(s.color, 0.08)
             )
             tint_draw.rectangle(
-                (left, top, right, top + 26 * SCALE), fill=_with_alpha(s.color, 0.20)
+                (left, top, right, top + 26 * scale), fill=_with_alpha(s.color, 0.20)
             )
         img = Image.alpha_composite(img.convert("RGBA"), tints).convert("RGB")
         draw = ImageDraw.Draw(img)
     for s in scene.sites:
-        left, top = s.x * SCALE, s.y * SCALE + off
-        right, bottom = left + s.width * SCALE, top + s.height * SCALE
+        left, top = s.x * scale, s.y * scale + off
+        right, bottom = left + s.width * scale, top + s.height * scale
         draw.rounded_rectangle(
-            (left, top, right, bottom), radius=8 * SCALE,
-            outline=s.color, width=max(1, int(1.5 * SCALE)),
+            (left, top, right, bottom), radius=8 * scale,
+            outline=s.color, width=max(1, int(1.5 * scale)),
         )
         draw.text(
-            (left + 10 * SCALE, top + 13 * SCALE),
+            (left + 10 * scale, top + 13 * scale),
             s.name or "(unnamed site)", fill=s.color, anchor="lm",
         )
-        ny = top + 26 * SCALE + 7 * SCALE
+        ny = top + 26 * scale + 7 * scale
         for line in s.notes_lines:
-            draw.text((left + 10 * SCALE, ny), line, fill=s.color, anchor="lm")
-            ny += 10 * SCALE
+            draw.text((left + 10 * scale, ny), line, fill=s.color, anchor="lm")
+            ny += 10 * scale
 
     # Edges first so they render under the node cards
     for e in scene.edges:
         lstyle = link_style_for_value(e.link_type)
-        p1 = (e.x1 * SCALE, e.y1 * SCALE + off)
-        p2 = (e.x2 * SCALE, e.y2 * SCALE + off)
-        width = max(1, int(lstyle.width * SCALE))
+        p1 = (e.x1 * scale, e.y1 * scale + off)
+        p2 = (e.x2 * scale, e.y2 * scale + off)
+        width = max(1, int(lstyle.width * scale))
         if lstyle.dash:
-            _dashed_line(draw, p1, p2, lstyle.color, width, [v * SCALE for v in lstyle.dash])
+            _dashed_line(draw, p1, p2, lstyle.color, width, [v * scale for v in lstyle.dash])
         else:
             draw.line((*p1, *p2), fill=lstyle.color, width=width)
         if e.label:
             mid = lift_above_line(
                 (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2,
-                p1[0], p1[1], p2[0], p2[1], 8 * SCALE,
+                p1[0], p1[1], p2[0], p2[1], 8 * scale,
             )
             draw.text(mid, e.label, fill=lstyle.color, anchor="mm")
 
     # Node cards
     for n in scene.nodes:
         card = n.card
-        left = n.x * SCALE
-        top = n.y * SCALE + off
-        right = left + card.width * SCALE
-        bottom = top + card.height * SCALE
+        left = n.x * scale
+        top = n.y * scale + off
+        right = left + card.width * scale
+        bottom = top + card.height * scale
 
         # Background + border
         # Dim devices excluded by an active VLAN filter. Pillow has no
@@ -166,173 +189,177 @@ def _export_png_impl(scene, path: Path) -> None:
             card_fill, card_stroke = _blend(card.fill, DIAGRAM_BG, 0.25), MUTED_COLOR
         draw.rounded_rectangle(
             (left, top, right, bottom),
-            radius=6 * SCALE,
+            radius=6 * scale,
             fill=card_fill,
             outline=card_stroke,
-            width=SCALE,
+            width=max(1, round(scale)),
         )
 
         if card.striped:
             _draw_status_stripes(
-                img, left, top, card.width * SCALE, card.height * SCALE, card.stripe_colors
+                img, left, top, card.width * scale, card.height * scale,
+                card.stripe_colors, scale,
             )
 
         # Header: bold-ish name (default font; Pillow has no true bold here)
         draw.text(
-            (left + 8 * SCALE, top + HEADER_H * SCALE / 2),
+            (left + 8 * scale, top + HEADER_H * scale / 2),
             card.name,
             fill=TEXT_COLOR,
             anchor="lm",
         )
 
-        y = top + HEADER_H * SCALE
+        y = top + HEADER_H * scale
 
         # Device model: small italic-ish line under the name, only when set
         if card.device_model:
             draw.text(
-                (left + 8 * SCALE, y + MODEL_H * SCALE / 2),
+                (left + 8 * scale, y + MODEL_H * scale / 2),
                 card.device_model,
                 fill="#555555",
                 anchor="lm",
             )
-            y += MODEL_H * SCALE
+            y += MODEL_H * scale
 
         # Blade systems: the bay a node sits in, or an enclosure's fill
         if card.enclosure_line:
             draw.text(
-                (left + 8 * SCALE, y + ENCLOSURE_H * SCALE / 2),
+                (left + 8 * scale, y + ENCLOSURE_H * scale / 2),
                 card.enclosure_line,
                 fill=card.stroke,
                 anchor="lm",
             )
-            y += ENCLOSURE_H * SCALE
+            y += ENCLOSURE_H * scale
 
         # Server hardware: what is fitted, under the model
         for line in card.hardware_lines:
             draw.text(
-                (left + 8 * SCALE, y + HARDWARE_H * SCALE / 2),
+                (left + 8 * scale, y + HARDWARE_H * scale / 2),
                 line,
                 fill="#555555",
                 anchor="lm",
             )
-            y += HARDWARE_H * SCALE
+            y += HARDWARE_H * scale
 
         # Type band
         draw.rectangle(
-            (left, y, right, y + TYPE_BAND_H * SCALE),
+            (left, y, right, y + TYPE_BAND_H * scale),
             fill=card.stroke,
         )
         draw.text(
-            ((left + right) / 2, y + TYPE_BAND_H * SCALE / 2),
+            ((left + right) / 2, y + TYPE_BAND_H * scale / 2),
             card.type_label.upper(),
             fill="#ffffff",
             anchor="mm",
         )
-        y += TYPE_BAND_H * SCALE
+        y += TYPE_BAND_H * scale
 
         # Native VLAN: shown for every device on the network (default VLAN 1)
         if card.native_vlan_line:
             draw.text(
-                (left + 8 * SCALE, y + NATIVE_VLAN_H * SCALE / 2),
+                (left + 8 * scale, y + NATIVE_VLAN_H * scale / 2),
                 card.native_vlan_line,
                 fill="#333333",
                 anchor="lm",
             )
-            y += NATIVE_VLAN_H * SCALE
+            y += NATIVE_VLAN_H * scale
 
         # Loopback IP: single line, only when set
         if card.loopback_line:
             draw.text(
-                (left + 8 * SCALE, y + LOOPBACK_H * SCALE / 2),
+                (left + 8 * scale, y + LOOPBACK_H * scale / 2),
                 card.loopback_line,
                 fill="#333333",
                 anchor="lm",
             )
-            y += LOOPBACK_H * SCALE
+            y += LOOPBACK_H * scale
 
         # Config attachment indicator
         if card.config_line:
             draw.text(
-                (left + 8 * SCALE, y + CONFIG_H * SCALE / 2),
+                (left + 8 * scale, y + CONFIG_H * scale / 2),
                 card.config_line,
                 fill="#7627bb",
                 anchor="lm",
             )
-            y += CONFIG_H * SCALE
+            y += CONFIG_H * scale
 
         # Interface blocks: name+IP, MAC beneath in gray, VLAN beneath that in blue
         for block in card.iface_blocks:
             if block.terminal:
                 # Field wiring: the terminal's name is all there is to show.
                 draw.text(
-                    (left + 8 * SCALE, y + block.height * SCALE / 2),
+                    (left + 8 * scale, y + block.height * scale / 2),
                     block.top,
                     fill=TEXT_COLOR,
                     anchor="lm",
                 )
-                y += block.height * SCALE
+                y += block.height * scale
                 continue
             draw.text(
-                (left + 8 * SCALE, y + IFACE_BLOCK_H * SCALE * 0.18),
+                (left + 8 * scale, y + IFACE_BLOCK_H * scale * 0.18),
                 block.top,
                 fill=TEXT_COLOR,
                 anchor="lm",
             )
             draw.text(
-                (left + 16 * SCALE, y + IFACE_BLOCK_H * SCALE * 0.5),
+                (left + 16 * scale, y + IFACE_BLOCK_H * scale * 0.5),
                 block.mac,
                 fill=MAC_COLOR,
                 anchor="lm",
             )
-            chip_x = left + 16 * SCALE
-            chip_cy = y + IFACE_BLOCK_H * SCALE * 0.82
+            chip_x = left + 16 * scale
+            chip_cy = y + IFACE_BLOCK_H * scale * 0.82
             for chip_color in block.vlan_colors:
                 fill = MUTED_COLOR if not block.matches_filter else chip_color
                 draw.rectangle(
                     (
-                        chip_x, chip_cy - VLAN_CHIP_H * SCALE / 2,
-                        chip_x + VLAN_CHIP_W * SCALE, chip_cy + VLAN_CHIP_H * SCALE / 2,
+                        chip_x, chip_cy - VLAN_CHIP_H * scale / 2,
+                        chip_x + VLAN_CHIP_W * scale, chip_cy + VLAN_CHIP_H * scale / 2,
                     ),
                     fill=fill,
                 )
-                chip_x += (VLAN_CHIP_W + VLAN_CHIP_GAP) * SCALE
-            text_x = chip_x + 3 * SCALE if block.vlan_colors else left + 16 * SCALE
+                chip_x += (VLAN_CHIP_W + VLAN_CHIP_GAP) * scale
+            text_x = chip_x + 3 * scale if block.vlan_colors else left + 16 * scale
             draw.text(
                 (text_x, chip_cy),
                 block.vlan,
                 fill=MUTED_TEXT if not block.matches_filter else "#1a56db",
                 anchor="lm",
             )
-            y += block.height * SCALE
+            y += block.height * scale
 
         if card.more_count:
             draw.text(
-                (left + 8 * SCALE, y + FOOTER_H * SCALE / 2),
+                (left + 8 * scale, y + FOOTER_H * scale / 2),
                 f"+{card.more_count} more…",
                 fill=MAC_COLOR,
                 anchor="lm",
             )
-            y += FOOTER_H * SCALE
+            y += FOOTER_H * scale
 
         # Notes: wrapped lines below a separator, only when set
         if card.notes_lines:
-            y += PAD * SCALE / 2
-            draw.line((left + 4 * SCALE, y, right - 4 * SCALE, y), fill=card.stroke, width=SCALE)
-            y += 2 * SCALE
+            y += PAD * scale / 2
+            draw.line(
+                (left + 4 * scale, y, right - 4 * scale, y),
+                fill=card.stroke, width=max(1, round(scale)),
+            )
+            y += 2 * scale
             for line in card.notes_lines:
                 draw.text(
-                    (left + 8 * SCALE, y + NOTES_LINE_H * SCALE / 2),
+                    (left + 8 * scale, y + NOTES_LINE_H * scale / 2),
                     line,
                     fill="#444444",
                     anchor="lm",
                 )
-                y += NOTES_LINE_H * SCALE
+                y += NOTES_LINE_H * scale
 
     # Port labels after the cards: anchored beside the card edge, but a
     # neighbouring card can still overlap that spot, and last drawn wins.
     for e in scene.edges:
-        ax, ay = e.x1 * SCALE, e.y1 * SCALE + off
-        bx, by = e.x2 * SCALE, e.y2 * SCALE + off
+        ax, ay = e.x1 * scale, e.y1 * scale + off
+        bx, by = e.x2 * scale, e.y2 * scale + off
         for port, (cx, cy), (tx, ty), (half_w, half_h) in (
             (e.a_port, (ax, ay), (bx, by), e.a_half),
             (e.b_port, (bx, by), (ax, ay), e.b_half),
@@ -341,31 +368,31 @@ def _export_png_impl(scene, path: Path) -> None:
                 continue
             text_w = draw.textlength(port)
             px, py = label_anchor(
-                cx, cy, tx, ty, half_w * SCALE, half_h * SCALE,
-                text_w, 7 * SCALE, gap=6 * SCALE, lift=7 * SCALE,
+                cx, cy, tx, ty, half_w * scale, half_h * scale,
+                text_w, 7 * scale, gap=6 * scale, lift=7 * scale,
             )
             draw.text((px, py), port, fill=MAC_COLOR, anchor="mm")
 
     # Text annotations last so they sit above cards if they overlap.
     for text_shape in scene.texts:
         # Light panel behind the text, matching the canvas.
-        line_h = text_shape.font_size * 1.35 * SCALE
-        panel_h = len(text_shape.lines) * line_h + 8 * SCALE
+        line_h = text_shape.font_size * 1.35 * scale
+        panel_h = len(text_shape.lines) * line_h + 8 * scale
         draw.rounded_rectangle(
             (
-                text_shape.x * SCALE - 4 * SCALE,
-                text_shape.y * SCALE + off - 4 * SCALE,
-                text_shape.x * SCALE + text_shape.width * SCALE + 4 * SCALE,
-                text_shape.y * SCALE + off + panel_h,
+                text_shape.x * scale - 4 * scale,
+                text_shape.y * scale + off - 4 * scale,
+                text_shape.x * scale + text_shape.width * scale + 4 * scale,
+                text_shape.y * scale + off + panel_h,
             ),
-            radius=3 * SCALE,
+            radius=3 * scale,
             fill=DIAGRAM_BG,
         )
-        ty = text_shape.y * SCALE + off
-        line_height = text_shape.font_size * 1.35 * SCALE
+        ty = text_shape.y * scale + off
+        line_height = text_shape.font_size * 1.35 * scale
         for line in text_shape.lines:
             draw.text(
-                (text_shape.x * SCALE, ty),
+                (text_shape.x * scale, ty),
                 line,
                 fill=text_shape.color,
                 anchor="la",
@@ -376,12 +403,14 @@ def _export_png_impl(scene, path: Path) -> None:
     # Image.Resampling.LANCZOS, not the Image.LANCZOS alias: the alias
     # still resolves at runtime but is absent from Pillow's type stubs,
     # and the enum is where the constant has actually lived since 9.1.
-    img = img.resize((w // SCALE, h // SCALE), Image.Resampling.LANCZOS)
+    out = (max(1, round(w / SCALE)), max(1, round(h / SCALE)))
+    img = img.resize(out, Image.Resampling.LANCZOS)
     img.save(path, "PNG")
 
 
 def _draw_status_stripes(
-    img: Image.Image, left: float, top: float, w: float, h: float, colors: list[str]
+    img: Image.Image, left: float, top: float, w: float, h: float, colors: list[str],
+    scale: float = SCALE,
 ) -> None:
     """Overlay diagonal stripes across a card for its status tag.
 
@@ -398,11 +427,11 @@ def _draw_status_stripes(
         return
 
     shape_mask = Image.new("L", (w_i, h_i), 0)
-    ImageDraw.Draw(shape_mask).rounded_rectangle((0, 0, w_i, h_i), radius=6 * SCALE, fill=255)
+    ImageDraw.Draw(shape_mask).rounded_rectangle((0, 0, w_i, h_i), radius=6 * scale, fill=255)
 
     span = w_i + h_i
-    step = STRIPE_SPACING * SCALE
-    width = max(1, int(STRIPE_WIDTH * SCALE))
+    step = STRIPE_SPACING * scale
+    width = max(1, int(STRIPE_WIDTH * scale))
 
     for color_index, color in enumerate(colors):
         stripe_mask = Image.new("L", (w_i, h_i), 0)
