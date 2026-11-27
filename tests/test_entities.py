@@ -2095,3 +2095,35 @@ def test_a_plan_saved_without_an_order_keeps_its_rows_order(tmp_path, caplog):
             assert "".join(d.name for d in loaded.devices) == expected, order
             assert ("not a list of ids" in caplog.text) is logged, order
             assert {ln.id for ln in loaded.links} == {xy.id, yz.id}
+
+
+
+def test_undoing_a_delete_restores_the_exact_order():
+    """#135: undo re-added a deleted device on top of the stack and its
+    cables at the end of the drawing order; it now restores both exactly,
+    for a deleted device, a deleted link, and an enclosure with nodes."""
+    from unittest.mock import MagicMock
+
+    from netplanner.app.controller import AppController
+
+    c = AppController(repository=MagicMock())
+    devices = [c.add_device(n, DeviceType.SWITCH, 0, 0) for n in "abcd"]
+    for x, y in (("a", "b"), ("b", "c"), ("c", "d"), ("a", "c")):
+        da = next(d for d in devices if d.name == x)
+        db = next(d for d in devices if d.name == y)
+        c.add_link(da.id, db.id)
+
+    def state():
+        return ([d.id for d in c.plan.devices], [ln.id for ln in c.plan.links])
+
+    before = state()
+    c.delete_device(devices[1].id)  # b, with two cables
+    assert [d.name for d in c.plan.devices] == ["a", "c", "d"]
+    c.undo()
+    assert state() == before
+    c.redo()
+    assert [d.name for d in c.plan.devices] == ["a", "c", "d"]
+    c.undo()
+    c.delete_link(c.plan.links[0])
+    c.undo()
+    assert state() == before

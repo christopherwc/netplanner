@@ -295,21 +295,14 @@ class EditDevicePropertiesCommand(Command):
 class DeleteDeviceCommand(Command):
     """Delete a device and every link attached to it, as one undo step.
 
-    networkx drops incident edges when a node is removed, so those links
-    are captured up front and re-added on undo — otherwise undoing a
-    device deletion would restore the device but silently lose its
-    cabling.
+    networkx drops incident edges when a node is removed. Undo puts back
+    the graph as it stood, so the device, its cabling and the order of
+    both (the stacking and drawing order) return exactly as they were.
     """
 
     def __init__(self, plan: NetworkPlan, device_id: str):
         self.plan = plan
         self.device = plan.get_device(device_id)
-        # Snapshot incident links before removal so undo can restore them.
-        self.removed_links: list[Link] = [
-            link
-            for link in plan.links
-            if device_id in (link.a_device_id, link.b_device_id)
-        ]
         name = self.device.name if self.device else "device"
         self.description = f"Delete device '{name}'"
         # Deleting an enclosure leaves its compute nodes on the diagram,
@@ -320,6 +313,11 @@ class DeleteDeviceCommand(Command):
 
     def execute(self) -> None:
         if self.device:
+            # The graph as it stood, for undo: re-adding the device would
+            # put it on top of the stack and its cables at the end, not
+            # where they were (#135). Undo only ever runs on the state this
+            # leaves, so putting the copy back restores exactly that order.
+            self.graph_before = self.plan.graph.copy()
             self.plan.remove_device(self.device.id)
             for node, _bay in self.seated:
                 node.enclosure_id, node.enclosure_bay = None, ""
@@ -327,15 +325,9 @@ class DeleteDeviceCommand(Command):
     def undo(self) -> None:
         if not self.device:
             return
-        self.plan.add_device(self.device)
+        self.plan.graph = self.graph_before
         for node, bay in self.seated:
             node.enclosure_id, node.enclosure_bay = self.device.id, bay
-        for link in self.removed_links:
-            # Both endpoints must exist; the far end was never removed.
-            if self.plan.get_device(link.a_device_id) and self.plan.get_device(
-                link.b_device_id
-            ):
-                self.plan.add_link(link)
 
 
 class DeleteLinkCommand(Command):
@@ -346,10 +338,13 @@ class DeleteLinkCommand(Command):
         self.description = "Delete link"
 
     def execute(self) -> None:
+        # As for a device (#135): re-adding the link would move it to the
+        # end of the drawing order; the graph as it stood keeps its place.
+        self.graph_before = self.plan.graph.copy()
         self.plan.remove_link(self.link)
 
     def undo(self) -> None:
-        self.plan.add_link(self.link)
+        self.plan.graph = self.graph_before
 
 
 class EditConfigsCommand(Command):
