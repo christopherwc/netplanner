@@ -535,8 +535,9 @@ if want("underlay"):
 if want("add-module"):
     host = find_template(MODULE_HOST_KEY)
     mods = modules_for(host.manufacturer, host.model)
-    probe = c.add_device_from_template(host, 0, 1400)
-    slots = {m.kind: free_slots(host, probe.interfaces, m.kind) for m in mods}
+    # A fresh unit's ports, without placing one in the sample plan.
+    ports = host.build_interfaces()
+    slots = {m.kind: free_slots(host, ports, m.kind) for m in mods}
     d = ModulePickerDialog(mods, slots)
     d.show()
     d.modules.setCurrentRow(0)
