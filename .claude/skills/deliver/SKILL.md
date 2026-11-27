@@ -66,17 +66,21 @@ them.
   uv run --locked ruff check .
   uv run --locked mypy netplanner
   QT_QPA_PLATFORM=offscreen uv run --locked pytest -q --cov=netplanner --cov-report=term-missing --cov-fail-under=100
+  QT_QPA_PLATFORM=offscreen uv run --locked python .github/scripts/startup_smoke.py
   ```
-- Also run semgrep, which CI runs as its own required job. It installs from
-  its hashed lock into a venv outside the repo, so it never touches the
-  project environment:
+- Also run semgrep, which CI runs as its own required job. Like CI, it
+  installs from its hashed lock into a throwaway Python 3.12 venv, so it
+  never touches the project environment and sessions never share one:
   ```
-  uv venv --clear ~/.cache/netplanner-semgrep
-  uv pip install --python ~/.cache/netplanner-semgrep --require-hashes -r .github/semgrep/requirements.txt
-  ~/.cache/netplanner-semgrep/bin/semgrep scan --config p/python --config p/security-audit --metrics=off --error .
+  SEMGREP_VENV=$(mktemp -d)
+  uv venv -q --python 3.12 "$SEMGREP_VENV"
+  uv pip install --python "$SEMGREP_VENV" --require-hashes -r .github/semgrep/requirements.txt
+  "$SEMGREP_VENV/bin/semgrep" scan --config p/python --config p/security-audit --metrics=off --error .
+  rm -rf "$SEMGREP_VENV"
   ```
-  `--clear` rebuilds the venv on each run, so a changed lock is always
-  picked up.
+  It scans the working tree, so an untracked file `.gitignore` doesn't
+  cover (a scratch script) is scanned too, though CI never sees it. Move
+  such files out of the repo rather than suppressing what they trigger.
 - When the change touches the GUI, check it in the real app with the
   `run-netplanner` skill. Screenshots stay local, never pushed.
 - Commit with a message in the repo's style: a short `Area: what changed`
@@ -209,7 +213,7 @@ gh pr checks <n> --watch --interval 30 >/dev/null; gh pr checks <n>
    - don't lower the coverage gate
    - don't add `# noqa` / `type: ignore` / `# nosemgrep` without a stated
      reason
-   - don't edit `.github/**`
+   - don't edit `.github/**` or `.semgrepignore`
 3. Run the gates and the scan, push, and watch again.
 
 You may hand a fix to a fresh `general-purpose` agent. Give it the failing
