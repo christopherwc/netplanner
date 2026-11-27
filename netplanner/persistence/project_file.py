@@ -156,13 +156,15 @@ def load_project(path: Path) -> NetworkPlan:
 
 
 def _load_project_impl(path: Path) -> NetworkPlan:
-    size = path.stat().st_size
-    if size > MAX_PROJECT_BYTES:
+    # One open, then at most one byte past the limit read: a file that
+    # grows or is swapped after a separate size check can't get past it.
+    with path.open("rb") as handle:
+        raw = handle.read(MAX_PROJECT_BYTES + 1)
+    if len(raw) > MAX_PROJECT_BYTES:
         raise ValueError(
-            f"{path} is {size} bytes, over the {MAX_PROJECT_BYTES}-byte limit "
-            f"for a project file"
+            f"{path} is over the {MAX_PROJECT_BYTES}-byte limit for a project file"
         )
-    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc = json.loads(raw.decode("utf-8"))
     # Valid JSON that is not an object at all (a list, a bare string)
     # would otherwise fail later with an AttributeError from .get().
     if not isinstance(doc, dict):

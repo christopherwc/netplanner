@@ -304,3 +304,65 @@ def test_devices_and_links_without_ids_still_load(tmp_path):
     doc["links"] = []
     path.write_text(json.dumps(doc))
     assert sorted(d.name for d in load_project(path).devices) == ["frame", "node", "sw"]
+
+
+def test_an_unknown_import_mode_fails_rather_than_overwriting(tmp_path):
+    a = _plan_a()
+    with PlanRepository(db_path=tmp_path / "p.db") as repo:
+        repo.save(a)
+        controller = AppController(repository=repo)
+        with pytest.raises(ValueError, match="unknown import mode 'Copy'"):
+            controller.adopt_plan(NetworkPlan(name="B", plan_id=a.id), "Copy")
+        assert repo.stored_name(a.id) == "A"
+
+
+def test_a_save_failure_is_reported_even_if_the_file_went_meanwhile(app, tmp_path):
+    """Open Recent drops a file that went before it could be read. A save
+    that fails after the question is a different failure: it is reported,
+    not passed off as "no longer there", even if the file went too."""
+    from PyQt6.QtCore import QSettings
+    from PyQt6.QtWidgets import QMessageBox
+
+    from netplanner.errors import PersistenceError
+    from netplanner.gui.main_window import MainWindow
+
+    a = _plan_a()
+    path = tmp_path / "a.netplan"
+    save_project(a, path)
+    settings = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
+
+    def delete_then_yes(*args, **kwargs):
+        path.unlink()
+        return QMessageBox.StandardButton.Yes
+
+    with PlanRepository(db_path=tmp_path / "p.db") as repo:
+        repo.save(a)
+        controller = AppController(repository=repo)
+        window = MainWindow(controller, settings=settings)
+        try:
+            with patch("netplanner.gui.main_window.PlainMessageBox.question",
+                       side_effect=delete_then_yes), patch.object(
+                repo, "save", side_effect=PersistenceError("database is locked")
+            ), pytest.raises(PersistenceError, match="locked"):
+                window._open_recent(path.resolve())
+        finally:
+            window.close()
+            window.deleteLater()
+
+
+def test_the_size_limit_holds_on_the_one_read(tmp_path, monkeypatch):
+    """The size is checked on what is read, not by a separate stat that a
+    file growing in between could pass."""
+    from pathlib import Path
+
+    from netplanner.errors import PersistenceError
+    from netplanner.persistence import project_file
+    from netplanner.persistence.project_file import load_project
+
+    path = tmp_path / "big.netplan"
+    save_project(_plan_a(), path)
+    monkeypatch.setattr(project_file, "MAX_PROJECT_BYTES", 100)
+    monkeypatch.setattr(Path, "stat", lambda self, **kw: (_ for _ in ()).throw(
+        AssertionError("size must not come from a separate stat")))
+    with pytest.raises(PersistenceError, match="over the 100-byte limit"):
+        load_project(path)

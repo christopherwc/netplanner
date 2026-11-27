@@ -353,10 +353,12 @@ class MainWindow(QMainWindow):
             try:
                 self._open_project_path(path)
                 return
-            except PersistenceError:
-                if is_present(path):
-                    raise  # it is there but won't open: say why
-                # ...gone between the check and the import: drop it too.
+            except PersistenceError as exc:
+                # Gone between the check and reading it: drop it too. Any
+                # other failure (the file is there but won't open, or the
+                # plan couldn't be saved) is reported as it is.
+                if is_present(path) or not isinstance(exc.__cause__, OSError):
+                    raise
         load_recent_files(self._settings)  # prunes the missing entry
         required(self.statusBar(), "status bar").showMessage(
             f"{path} is no longer there; removed from Open Recent", 5000)

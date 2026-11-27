@@ -71,6 +71,10 @@ from netplanner.persistence.repository import PlanRepository
 
 logger = logging.getLogger(__name__)
 
+# What import_project and adopt_plan do when the plan is already stored:
+# refuse so the caller can ask, save over it, or import a copy beside it.
+IMPORT_MODES = ("new", "replace", "copy")
+
 # A device running-config is kilobytes; the largest realistic export —
 # a chassis switch with full ACLs — is low single-digit megabytes. The
 # content is held in memory and copied into every undo snapshot, so the
@@ -601,6 +605,8 @@ class AppController:
         plan the error carries back here, rather than reading the file
         again: the file could have changed while the user was asked (#142).
         """
+        if mode not in IMPORT_MODES:
+            raise ValueError(f"unknown import mode {mode!r}; one of {IMPORT_MODES}")
         if mode == "copy":
             plan = plan.with_fresh_ids(new_plan_id=True)
         elif mode == "new":
