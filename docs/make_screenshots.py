@@ -121,6 +121,7 @@ from PyQt6.QtCore import QEvent, QRectF  # noqa: E402
 from PyQt6.QtGui import QPainter, QPixmap  # noqa: E402
 from PyQt6.QtWidgets import (  # noqa: E402
     QCheckBox,
+    QTableWidget,
     QTabWidget,
 )
 
@@ -330,6 +331,8 @@ def props_dialog(c, dev, tab, name, size=(1000, 520), prep=None):
     d.show()
     if prep is not None:
         prep(d)
+    for table in d.findChildren(QTableWidget):
+        table.resizeColumnsToContents()
     save(d, name)
     d.close()
 
@@ -402,10 +405,10 @@ if want("props-general"):
     props_dialog(c, o["fw"], 0, "props-general", size=(700, 500))
 
 if want("props-interfaces"):
-    props_dialog(c, o["sw"], 1, "props-interfaces", size=(1480, 560))
+    props_dialog(c, o["sw"], 1, "props-interfaces", size=(1150, 560))
 
 if want("props-terminals"):
-    props_dialog(c, o["acp"], 1, "props-terminals", size=(1480, 420))
+    props_dialog(c, o["acp"], 1, "props-terminals", size=(1150, 420))
 
 if want("props-configs"):
     props_dialog(c, o["sw"], 2, "props-configs", size=(760, 380),

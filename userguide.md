@@ -77,7 +77,7 @@ The window has five areas:
 | **VLANs** | Right dock, bottom | A legend of every VLAN in the plan, with checkboxes to highlight one or more. |
 
 The window title shows the current plan name ("NetPlanner — Head Office").
-Docks can be dragged, floated, or closed like any Qt dock widget.
+Docks can be dragged to another edge or floated as separate windows.
 
 ### The palette
 
@@ -627,8 +627,11 @@ sessions.
 
 ![The Dark theme](docs/images/dark-theme.png)
 
-Device cards, sites and text boxes keep their own colours in every theme,
-so a diagram looks the same whoever opens it.
+The canvas background follows the theme, and so do site boxes, because their
+fill is a light tint over whatever is behind them. Device cards and text
+boxes paint their own panels, so they look the same in every theme.
+**Exports are unaffected by the on-screen theme:** PDF and PNG always use a
+white page.
 
 ---
 
