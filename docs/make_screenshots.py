@@ -1,4 +1,4 @@
-"""Generate the screenshots used by userguide.md, headless.
+"""Generate the screenshots used by README.md, userguide.md and the wiki, headless.
 
 Run from the repository root:
     QT_QPA_PLATFORM=offscreen uv run python docs/make_screenshots.py docs/images [name ...]
@@ -15,7 +15,7 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 from PyQt6.QtCore import QPointF, QSettings, Qt, QTimer
 from PyQt6.QtWidgets import QApplication
 
@@ -125,7 +125,12 @@ from PyQt6.QtWidgets import (  # noqa: E402
     QTabWidget,
 )
 
-from netplanner.domain.catalog import find_template  # noqa: E402
+from netplanner.domain.catalog import (  # noqa: E402
+    find_template,
+    free_slots,
+    modules_for,
+    nodes_for,
+)
 from netplanner.gui.canvas import LinkItem, UnderlayItem  # noqa: E402
 from netplanner.gui.config_viewer import ConfigViewerDialog  # noqa: E402
 from netplanner.gui.dialogs import (  # noqa: E402
@@ -134,9 +139,15 @@ from netplanner.gui.dialogs import (  # noqa: E402
     SiteDialog,
     TextBoxDialog,
 )
-from netplanner.gui.template_picker import TemplatePickerDialog  # noqa: E402
+from netplanner.gui.template_picker import (  # noqa: E402
+    ModulePickerDialog,
+    NodePickerDialog,
+    TemplatePickerDialog,
+)
 
 SERVER_KEY = "Dell/PowerEdge R670 (10x 2.5in)"
+MODULE_HOST_KEY = "Cisco/C9300-24T"
+ENCLOSURE_KEY = "Dell/PowerEdge MX7000"
 
 
 def flush():
@@ -275,6 +286,17 @@ def save(widget, name):
     flush()
     widget.grab().save(str(OUT / f"{name}.png"))
     print("wrote", name)
+
+
+def trim(path, margin=24):
+    """Crop a canvas shot to its content plus a white margin."""
+    img = Image.open(path).convert("RGB")
+    bg = Image.new("RGB", img.size, "white")
+    box = ImageChops.difference(img, bg).getbbox()
+    if box:
+        left, top, right, bottom = box
+        img.crop((max(left - margin, 0), max(top - margin, 0),
+                  min(right + margin, img.width), min(bottom + margin, img.height))).save(path)
 
 
 def save_canvas(w, name):
@@ -474,7 +496,8 @@ if want("validation"):
 if want("menus"):
     bar = w.menuBar()
     base = w.grab()
-    for name, title in (("file-menu", "&File"), ("view-menu", "&View"), ("plan-menu", "&Plan")):
+    for name, title in (("file-menu", "&File"), ("edit-menu", "&Edit"),
+                        ("view-menu", "&View"), ("plan-menu", "&Plan")):
         act = next(a for a in bar.actions() if a.text() == title)
         menu = act.menu()
         at = bar.mapTo(w, bar.actionGeometry(act).bottomLeft())
@@ -508,6 +531,49 @@ if want("underlay"):
     und = next(i for i in w3.canvas.scene().items() if isinstance(i, UnderlayItem))
     context_menu_shot(w3, und, "underlay-context-menu", QPointF(1420, 760))
     w3.close()
+
+if want("add-module"):
+    host = find_template(MODULE_HOST_KEY)
+    mods = modules_for(host.manufacturer, host.model)
+    probe = c.add_device_from_template(host, 0, 1400)
+    slots = {m.kind: free_slots(host, probe.interfaces, m.kind) for m in mods}
+    d = ModulePickerDialog(mods, slots)
+    d.show()
+    d.modules.setCurrentRow(0)
+    save(d, "add-module")
+    d.close()
+
+if want("add-component"):
+    from netplanner.gui.hardware_tab import ComponentPickerDialog
+    host = find_template(SERVER_KEY)
+    d = ComponentPickerDialog(list(host.options.parts), host.hardware, o["srv"].components)
+    d.show()
+    # Drives: the sample server has free bays, so the picker shows the room left.
+    d.kind.setCurrentIndex(d.kind.findData("drive"))
+    first = next(i for i in range(d.parts.count()) if not d.parts.item(i).isHidden())
+    d.parts.setCurrentRow(first)
+    save(d, "add-component")
+    d.close()
+
+if want("node-picker") or want("enclosure"):
+    w4, c4, _ = make_window(plan=False)
+    enc_t = find_template(ENCLOSURE_KEY)
+    enc = c4.add_device_from_template(enc_t, 0, 0)
+    nodes = nodes_for(enc_t)
+    if want("node-picker"):
+        d = NodePickerDialog(nodes, c4.free_bays(enc.id))
+        d.show()
+        d.nodes.setCurrentRow(0)
+        save(d, "node-picker")
+        d.close()
+    if want("enclosure"):
+        for bay in c4.free_bays(enc.id)[:3]:
+            c4.add_node(enc.id, nodes[0], bay)
+        w4._refresh_all()
+        fit(w4, margin=40)
+        save_canvas(w4, "enclosure")
+        trim(OUT / "enclosure.png")
+    w4.close()
 
 if want("dark-theme"):
     w._set_theme(Theme.DARK)
