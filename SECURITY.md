@@ -86,8 +86,22 @@ SHA-256 of every artifact including transitive ones. CI installs with
 `uv sync --locked`, which fails if the lock and `pyproject.toml`
 disagree. Dependabot opens a grouped PR weekly so the pins move
 deliberately — pinning without that is worse than not pinning, because
-stale pins miss security fixes. `pip-audit` runs against the exported
-lock on every push and weekly on a schedule, and CodeQL scans the source.
+stale pins miss security fixes. `pip-audit` checks the runtime
+dependencies in the exported lock (not the dev and CI tooling) on every
+push to `main`, every pull request, and weekly on a schedule.
+
+The source is checked by ruff's `S` rules, its reimplementation of the
+flake8-bandit checks: eval, shelling out, unsafe deserialization, weak
+hashes, hardcoded temp paths and similar. They run in the required lint
+job.
+
+These are pattern rules, not dataflow analysis. They won't follow a
+path or field from an opened `.netplan` file or an imported config to
+the filesystem operation it reaches. No scanner covers path handling in
+the importers; it relies on code review.
+
+CodeQL isn't used: the repository is private, and GitHub's code scanning
+for private repositories needs a Code Security license.
 
 Container base images are pinned by digest rather than tag, and
 Dependabot's `docker` ecosystem is what moves them — a digest nobody
