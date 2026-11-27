@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import math
 from dataclasses import asdict
 from pathlib import Path
 
@@ -252,6 +251,11 @@ def _device_from_dict(data: dict) -> Device:
 
 
 _COMPONENT_TEXT_FIELDS = ("kind", "model", "slot", "detail", "form", "id")
+# Far past any real server (a few hundred drives, a few hundred cores
+# per CPU, a 1 PB drive), and small enough that the card's totals
+# (quantity x size) stay ordinary floats instead of overflowing.
+_MAX_COUNT = 100_000
+_MAX_CAPACITY_GB = 1_000_000
 
 
 def _component_from_dict(data: dict) -> Component:
@@ -269,29 +273,31 @@ def _component_from_dict(data: dict) -> Component:
     for name in _COMPONENT_TEXT_FIELDS:
         if name in data and not isinstance(data[name], str):
             raise ValueError(f"component field {name!r} is not text: {data[name]!r}")
-    _check_number(data, "quantity", integer=True, optional=False)
-    _check_number(data, "capacity_gb", integer=False, optional=True)
-    _check_number(data, "cores", integer=True, optional=True)
+    _check_number(data, "quantity", 1, _MAX_COUNT, integer=True, optional=False)
+    _check_number(data, "capacity_gb", 0, _MAX_CAPACITY_GB, integer=False, optional=True)
+    _check_number(data, "cores", 0, _MAX_COUNT, integer=True, optional=True)
     ids = data.get("interface_ids", [])
     if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
         raise ValueError(f"component field 'interface_ids' is not a list of ids: {ids!r}")
     return Component(**data)
 
 
-def _check_number(data: dict, name: str, *, integer: bool, optional: bool) -> None:
-    """A component's count or size: a finite, non-negative number (or absent).
+def _check_number(
+    data: dict, name: str, low: int, high: int, *, integer: bool, optional: bool
+) -> None:
+    """A component's count or size: a number from `low` to `high` (or absent).
 
-    bool is an int to Python, but true is not a quantity, so it's refused.
+    Plain comparisons, never a float conversion, so NaN, infinity and a
+    400-digit integer are all simply out of range. bool is an int to
+    Python, but true is not a quantity, so it's refused.
     """
     if name not in data or (optional and data[name] is None):
         return
     value = data[name]
     kinds = (int,) if integer else (int, float)
-    if isinstance(value, bool) or not isinstance(value, kinds) or not (
-        math.isfinite(value) and value >= 0
-    ):
+    if isinstance(value, bool) or not isinstance(value, kinds) or not low <= value <= high:
         kind = "a whole number" if integer else "a number"
-        raise ValueError(f"component field {name!r} is not {kind} of 0 or more: {value!r}")
+        raise ValueError(f"component field {name!r} is not {kind} from {low} to {high}: {value!r}")
 
 
 def _config_from_dict(data: dict) -> ConfigFile:

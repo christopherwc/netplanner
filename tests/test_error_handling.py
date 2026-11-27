@@ -206,6 +206,11 @@ DRIVE = {"kind": "drive", "model": "NVMe SSD", "quantity": 4, "capacity_gb": 384
     ({"capacity_gb": "3840"}, "capacity_gb"),  # the crash this guards against
     ({"capacity_gb": -1}, "capacity_gb"),
     ({"capacity_gb": float("inf")}, "capacity_gb"),
+    ({"capacity_gb": float("nan")}, "capacity_gb"),
+    ({"capacity_gb": 10**400}, "capacity_gb"),  # too big to be a float at all
+    ({"capacity_gb": 10**308}, "capacity_gb"),  # the card's totals would overflow
+    ({"quantity": 0}, "quantity"),
+    ({"quantity": 10**400}, "quantity"),
     ({"quantity": "4"}, "quantity"),
     ({"quantity": 2.5}, "quantity"),
     ({"quantity": True}, "quantity"),
@@ -236,6 +241,13 @@ def test_well_formed_components_still_load(tmp_path):
     assert load_project(_server_file(tmp_path, sparse)).devices[0].components[0].quantity == 1
     drive = load_project(_server_file(tmp_path, {**DRIVE, "capacity_gb": 960.5}))
     assert drive.devices[0].components[0].capacity_gb == 960.5
+    # The largest values allowed still make a card summary, not an OverflowError.
+    from netplanner.domain.entities import hardware_summary
+    from netplanner.persistence.repository import _MAX_CAPACITY_GB, _MAX_COUNT
+    biggest = {"quantity": _MAX_COUNT, "capacity_gb": _MAX_CAPACITY_GB}
+    for kind in ("memory", "drive"):
+        loaded = load_project(_server_file(tmp_path, {**DRIVE, **biggest, "kind": kind}))
+        assert "TB" in hardware_summary(loaded.devices[0].components)
 
 
 def test_the_database_refuses_a_malformed_component_too(tmp_path):

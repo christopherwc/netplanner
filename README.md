@@ -810,9 +810,9 @@ So:
 - **Project files are bounded on load** — 64 MiB, and nesting too deep
   for the parser is reported as a malformed file rather than crashing
   the app. Attached configs are capped at 16 MiB. A server component
-  whose fields have the wrong type (a size written as text, a numeric
-  slot) is reported the same way, instead of loading and then crashing
-  the Hardware tab.
+  with a field of the wrong type or out of range (a size written as
+  text, a numeric slot, a 400-digit quantity) is reported the same way,
+  instead of loading and then crashing the Hardware tab or the card.
 - **Exports don't carry your filesystem.** A config remembers where it
   was imported from; that path is kept locally and stripped from
   `.netplan` exports, because `/home/you/clients/acme-bank/core-sw.cfg`
