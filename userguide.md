@@ -743,7 +743,7 @@ file show up here too.
 | **Rename plan…** | Sets the plan's name, which is also the export title. |
 | **Save** (`Ctrl+S`) | Saves to your local plan database (`~/.local/share/netplanner/plans.db`). |
 | **Open project…** | Opens a `.netplan` file, replacing the current plan. |
-| **Open Recent** | The last five projects you opened, most recent first. Files that have since been moved or deleted drop off the list. |
+| **Open Recent** | The last five projects you opened, most recent first. Files that have since been moved or deleted drop off the list; click one that went while the menu was open and it drops off too, with a note in the status bar. |
 | **Export project…** | Writes the plan to a portable `.netplan` (JSON) file. |
 
 A `.netplan` file contains **everything**: devices, ports, cables,

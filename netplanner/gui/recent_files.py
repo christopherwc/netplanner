@@ -31,6 +31,17 @@ def _read_raw(settings: QSettings) -> list[str]:
     return list(raw)
 
 
+def is_present(path: Path) -> bool:
+    """Whether `path` is a file there to open. A path the user can no
+    longer reach (a folder without read permission, a share gone away)
+    counts as gone: Path.is_file() raises for those, and the menu must
+    not crash over a stale entry."""
+    try:
+        return path.is_file()
+    except OSError:
+        return False
+
+
 def load_recent_files(settings: QSettings | None = None) -> list[Path]:
     """Recently opened projects, most recent first.
 
@@ -40,7 +51,7 @@ def load_recent_files(settings: QSettings | None = None) -> list[Path]:
     """
     store = settings if settings is not None else default_settings()
     paths = [Path(p) for p in _read_raw(store)]
-    existing = [p for p in paths if p.is_file()]
+    existing = [p for p in paths if is_present(p)]
     if len(existing) != len(paths):
         store.setValue(_SETTINGS_KEY, [str(p) for p in existing])
         restrict_settings_file(store)
