@@ -39,7 +39,9 @@ names carry a {slot} placeholder, filled with the slot when the module is
 added: "TenGigabitEthernet{slot}/{n}" in slot "1/1" is TenGigabitEthernet1/1/1.
 
 Slots have a kind, written after a colon ("3/0:supervisor", "0/2:pim");
-a module of that "kind" only goes in a slot of the same kind. Plain
+a module of that "kind" only goes in a slot of the same kind. A host's
+"module_limits" caps how many slots of a kind are in use at once
+({"sm": 1}: one service module, whichever SM slot it takes). Plain
 uplink slots ("1/1") and modules without a kind are both "module".
 A slot may also be a name ("ICM 1:icm"); its module's ports are then
 named after it ("ICM 1 Q1").
@@ -105,7 +107,7 @@ class Slot:
     """A place a module goes: its numbering prefix and what it takes."""
 
     id: str  # "1/1", "3/0", "2", "0/1"
-    kind: str = "module"  # "module", "supervisor", "linecard", "nim", "pim"
+    kind: str = "module"  # "module", "supervisor", "linecard", "nim", "pim", "sm"
 
     @classmethod
     def parse(cls, text: str) -> Slot:
@@ -126,6 +128,9 @@ class DeviceTemplate:
     source: str
     checked: str
     module_slots: tuple[Slot, ...] = ()
+    # At most this many slots of a kind in use at once: a C8300 takes one
+    # service module although a 2RU model has two SM slots.
+    module_limits: tuple[tuple[str, int], ...] = ()
     # Servers only: what the chassis holds, the parts it takes, its height.
     hardware: ServerHardware | None = None
     options: ServerOptions | None = None
@@ -214,6 +219,9 @@ def _parse_vendor(doc: dict, pools: dict[str, list[dict]]) -> list[DeviceTemplat
                     source=family["source"],
                     checked=family["checked"],
                     module_slots=tuple(Slot.parse(s) for s in slots),
+                    module_limits=tuple(
+                        model.get("module_limits", family.get("module_limits", {})).items()
+                    ),
                     hardware=ServerHardware.parse(hardware) if hardware else None,
                     options=family_options,
                     rack_units=model.get("rack_units", family.get("rack_units")),
@@ -308,9 +316,14 @@ def free_slots(
             taken.update(s.id for s in host.module_slots if numbers.startswith(s.id + "/"))
         # A named slot ("ICM 1") is taken by any port named after it.
         taken.update(s.id for s in host.module_slots if iface.name.startswith(s.id + " "))
+    # A kind whose limit is reached has no free slot left (module_limits).
+    full = {
+        k for k, limit in host.module_limits
+        if sum(1 for s in host.module_slots if s.kind == k and s.id in taken) >= limit
+    }
     return [
         s.id for s in host.module_slots
-        if s.id not in taken and (kind is None or s.kind == kind)
+        if s.id not in taken and s.kind not in full and (kind is None or s.kind == kind)
     ]
 
 
