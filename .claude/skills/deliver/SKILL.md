@@ -302,15 +302,27 @@ git clone https://github.com/christopherwc/netplanner.wiki.git "$WIKI"
 If the clone says the repository is not found, skip this step and report
 it. Don't let it block anything else.
 
-Keep the wiki to these pages. Create a page if it's missing, and don't
-invent others unless the user asks:
+The wiki already has a curated structure of about 35 pages, with
+navigation in `_Sidebar.md`. **Work within it. Never regenerate,
+replace or bulk-overwrite pages.**
 
-| Page | Contents |
-|---|---|
-| `Home.md` | What NetPlanner is, current features (mirrors the README feature list), and links to the pages below. |
-| `User-Guide.md` | Kept in step with `userguide.md`. |
-| `Roadmap.md` | Kept in step with `ROADMAP.md`. |
-| `Changelog.md` | Newest first. Add one entry per merged PR: `- YYYY-MM-DD [#<n>](https://github.com/christopherwc/netplanner/pull/<n>) <title>: <one-line summary>`. |
+- **Find the pages this PR affects.** Use `_Sidebar.md` and `grep -ril`
+  across the pages. Feature behavior lives on the User Guide subpages;
+  catalog changes on the catalog pages, such as `Equipment-Catalog-Format`
+  and `Server-Hardware`; code structure on the Internals pages;
+  contributing and CI on `Development` and `Testing-and-CI`; plans on
+  `Roadmap`.
+- **Edit those pages in place**, changing only what this PR made untrue or
+  incomplete. Keep the page's own voice and headings.
+- **Add a page only for a feature area no page covers**, and link it from
+  `_Sidebar.md`, and from `Home.md` if it's a main entry point.
+- **Every merged PR gets a `Changelog.md` entry.** Add it at the top of the
+  list, newest first:
+  `- YYYY-MM-DD [#<n>](https://github.com/christopherwc/netplanner/pull/<n>) <title>. <one-line summary>`.
+- **Links to repo files** (code, docs, `docs/images/...`) must be absolute
+  URLs: `https://github.com/christopherwc/netplanner/blob/main/<path>`, or
+  `raw.githubusercontent.com/christopherwc/netplanner/main/<path>` for
+  images. Relative paths don't resolve in a wiki.
 
 Update only what this PR changed, plus the Changelog entry. Then:
 1. Run the private-data scan from step 4 on `git -C "$WIKI" diff`. The wiki
