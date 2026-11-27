@@ -7,6 +7,8 @@ objects rather than raw graph primitives.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import networkx as nx
 
 from .entities import (
@@ -93,6 +95,31 @@ class NetworkPlan:
         """Remove a device; networkx also drops its incident links."""
         if self.graph.has_node(device_id):
             self.graph.remove_node(device_id)
+
+    def with_fresh_ids(self) -> NetworkPlan:
+        """A copy whose devices and links have new ids, references kept.
+
+        Every other part (ports, sites, VLANs, subnets, annotations) is
+        shared, not copied: ids that only mean something inside one plan
+        need no change. Used when an imported plan's device or link ids
+        are already taken by another stored plan.
+        """
+        fresh = NetworkPlan(name=self.name, plan_id=self.id)
+        fresh.subnets, fresh.vlans = self.subnets, self.vlans
+        fresh.sites, fresh.textboxes, fresh.underlays = self.sites, self.textboxes, self.underlays
+        renamed = {d.id: new_id() for d in self.devices}
+        for device in self.devices:
+            fresh.add_device(replace(
+                device, id=renamed[device.id],
+                enclosure_id=renamed.get(device.enclosure_id, device.enclosure_id)
+                if device.enclosure_id else None,
+            ))
+        for link in self.links:
+            fresh.add_link(replace(
+                link, id=new_id(),
+                a_device_id=renamed[link.a_device_id], b_device_id=renamed[link.b_device_id],
+            ))
+        return fresh
 
     def get_device(self, device_id: str) -> Device | None:
         """Look up a device by id; None if it does not exist."""

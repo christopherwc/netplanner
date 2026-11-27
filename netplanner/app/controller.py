@@ -62,7 +62,7 @@ from netplanner.domain.entities import (
 from netplanner.domain.interfaces import default_interfaces
 from netplanner.domain.layout import auto_layout, seat_offsets
 from netplanner.domain.model import NetworkPlan
-from netplanner.errors import ConfigImportError
+from netplanner.errors import ConfigImportError, IdConflictError
 from netplanner.export.nodecard import build_card
 from netplanner.export.pdf_exporter import export_pdf
 from netplanner.export.png_exporter import export_png
@@ -591,7 +591,15 @@ class AppController:
         self.plan = load_project(path)
         self.commands = CommandStack()
         self.vlan_filter = set()  # the imported plan starts unfiltered
-        self.repository.save(self.plan)
+        try:
+            self.repository.save(self.plan)
+        except IdConflictError:
+            # The file's devices or links reuse ids another stored plan
+            # owns (a copy of one, or a crafted file). Give them new ids
+            # rather than take that plan's rows over.
+            logger.warning("Imported plan reuses ids of another stored plan; renumbering")
+            self.plan = self.plan.with_fresh_ids()
+            self.repository.save(self.plan)
 
     # ---------------------------------------------------------------- export
     def export_to_pdf(self, path: Path) -> None:

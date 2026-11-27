@@ -24,6 +24,14 @@ class PersistenceError(NetPlannerError):
     """Saving or loading a plan failed (SQLite or .netplan file)."""
 
 
+class IdConflictError(PersistenceError):
+    """A plan's devices or links reuse ids another stored plan owns.
+
+    Device and link rows are keyed by their own id, so saving would move
+    the other plan's rows into this one. The repository refuses instead.
+    """
+
+
 class ExportError(NetPlannerError):
     """Rendering a plan to PDF or PNG failed."""
 
