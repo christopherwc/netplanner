@@ -38,6 +38,7 @@ dev = [
     "build==1.6.1",
     "twine==7.0.0",
     "pip-audit==2.10.1",
+    "hypothesis==6.170.17",     # property-based round-trip and invariant tests (Phase 1)
 ]
 # Unpinned on purpose: nothing in netplanner imports pygraphviz, and it
 # needs system Graphviz headers to build. Pinning a package the project

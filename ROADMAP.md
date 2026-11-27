@@ -172,9 +172,11 @@ precise target.
       test that drives it the way a user would, through the controller,
       not only unit tests of its helpers.
       ([PR #113](https://github.com/christopherwc/netplanner/pull/113))
-- [ ] Round-trip guarantee: *create → save to SQLite → export `.netplan`
+- [x] Round-trip guarantee: *create → save to SQLite → export `.netplan`
       → import → export PDF/PNG* gives an identical plan, for a large
       generated corpus of plans (property-based tests with Hypothesis).
+      ([PR #120](https://github.com/christopherwc/netplanner/pull/120))
+
 - [ ] Undo/redo invariants. Any sequence of commands, undone completely,
       returns the plan to its starting state (fuzzed command sequences).
 - [ ] Clear error reporting. Every failure path explains what happened
