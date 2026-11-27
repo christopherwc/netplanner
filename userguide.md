@@ -323,7 +323,8 @@ Servers placed from a catalog template get a fourth **Hardware** tab:
 - **Add component…** offers only parts that this chassis accepts:
   processors, memory, drives, RAID/HBA controllers, boot devices, network
   cards, GPUs and power supplies. You can set the quantity and, where
-  relevant, the slot.
+  relevant, the slot. Drives are listed by size (*"3.84 TB NVMe SSD"*),
+  here and in the Hardware tab's Model column.
 
   ![The Add a component dialog filtered to memory, with 16 DIMM slots free](docs/images/add-component.png)
 
