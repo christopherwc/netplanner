@@ -239,6 +239,99 @@ def test_auto_layout_leaves_no_two_cards_overlapping(controller, algorithm):
             assert apart_x or apart_y
 
 
+def _rects_apart(a, b, gap=0.0):
+    """Two (left, top, right, bottom) boxes don't overlap, with `gap` to spare."""
+    return (a[2] + gap <= b[0] or b[2] + gap <= a[0]
+            or a[3] + gap <= b[1] or b[3] + gap <= a[1])
+
+
+def _card_rect(device, plan):
+    from netplanner.export.nodecard import build_card
+
+    card = build_card(device, plan=plan)
+    return (device.x - card.width / 2, device.y - card.height / 2,
+            device.x + card.width / 2, device.y + card.height / 2)
+
+
+@pytest.mark.parametrize("algorithm", ["spring", "circular", "kamada_kawai"])
+def test_auto_layout_keeps_each_site_with_its_devices(controller, algorithm):
+    """Membership is positional, so moving devices but not sites emptied
+    them. Each site's devices are now laid out inside it, and the site
+    moves as one block; nothing overlaps, and no site shrinks."""
+    plan = controller.plan
+    room = controller.add_site("Server Room", -100, -100, width=900, height=500)
+    lobby = controller.add_site("Lobby", 900, -100, width=300, height=300)
+    controller.add_site("Empty store", 2000, 2000, width=400, height=300)
+    inside = [controller.add_device(f"s{i}", DeviceType.SWITCH, 150 * i, 100) for i in range(4)]
+    door = [controller.add_device(f"d{i}", DeviceType.CARD_READER, 1000 + 50 * i, 50)
+            for i in range(3)]
+    outside = [controller.add_device(f"o{i}", DeviceType.ROUTER, 300 * i, 900) for i in range(5)]
+    for d in door + outside:
+        controller.add_link(inside[0].id, d.id, LinkType.ETHERNET)
+    before = {s.id: {d.id for d in plan.devices_in_site(s.id)} for s in plan.sites.values()}
+    sizes_before = {s.id: (s.width, s.height) for s in plan.sites.values()}
+
+    controller.run_auto_layout(algorithm)
+
+    after = {s.id: {d.id for d in plan.devices_in_site(s.id)} for s in plan.sites.values()}
+    assert after == before
+    assert after[room.id] == {d.id for d in inside} and after[lobby.id] == {d.id for d in door}
+    for s in plan.sites.values():
+        assert (s.width, s.height) >= sizes_before[s.id]
+    cards = [_card_rect(d, plan) for d in plan.devices]
+    for i, a in enumerate(cards):
+        assert all(_rects_apart(a, b) for b in cards[i + 1:])
+    boxes = [(s.x, s.y, s.x + s.width, s.y + s.height) for s in plan.sites.values()]
+    for i, a in enumerate(boxes):
+        assert all(_rects_apart(a, b) for b in boxes[i + 1:])
+    # And every card sits wholly inside its site, below the title band.
+    from netplanner.domain.layout import SITE_HEADER
+
+    for s in (room, lobby):
+        for d in plan.devices_in_site(s.id):
+            left, top, right, bottom = _card_rect(d, plan)
+            assert s.x <= left and right <= s.x + s.width
+            assert s.y + SITE_HEADER <= top and bottom <= s.y + s.height
+
+
+def test_a_full_site_grows_to_fit_its_devices(controller):
+    site = controller.add_site("Closet", 0, 0, width=200, height=150)
+    crowd = [controller.add_device(f"s{i}", DeviceType.SWITCH, 100, 75) for i in range(6)]
+    controller.run_auto_layout()
+    assert site.width > 200 and site.height > 150
+    assert {d.id for d in controller.plan.devices_in_site(site.id)} == {d.id for d in crowd}
+
+
+def test_auto_layout_keeps_blade_nodes_around_their_enclosure(controller):
+    from netplanner.domain.catalog import find_template, nodes_for
+
+    frame = find_template("Dell/PowerEdge MX7000")
+    enclosure = controller.add_device_from_template(frame, 0, 0)
+    nodes = [controller.add_node(enclosure.id, nodes_for(frame)[0], bay)
+             for bay in controller.free_bays(enclosure.id)[:3]]
+    loose = controller.add_device("rtr1", DeviceType.ROUTER, 0, 900)
+    controller.add_link(enclosure.id, loose.id, LinkType.ETHERNET)
+    offsets = [v for n in nodes for v in (n.x - enclosure.x, n.y - enclosure.y)]
+
+    controller.run_auto_layout()
+
+    moved = [v for n in nodes for v in (n.x - enclosure.x, n.y - enclosure.y)]
+    assert moved == pytest.approx(offsets)
+    cards = [_card_rect(d, controller.plan) for d in controller.plan.devices]
+    for i, a in enumerate(cards):
+        assert all(_rects_apart(a, b) for b in cards[i + 1:])
+
+
+def test_a_device_in_nested_sites_goes_with_the_smallest(controller):
+    from netplanner.domain.layout import _site_of
+
+    hall = controller.add_site("Hall", 0, 0, width=1000, height=1000)
+    rack = controller.add_site("Rack", 100, 100, width=300, height=300)
+    assert _site_of(controller.plan, 200, 200) is rack
+    assert _site_of(controller.plan, 800, 800) is hall
+    assert _site_of(controller.plan, 5000, 5000) is None
+
+
 def test_grid_snapping_separates_coincident_and_crowded_devices():
     """Each device takes its own cell, so nothing overlaps however many
     there are or however close the algorithm put them, and the plan stays
