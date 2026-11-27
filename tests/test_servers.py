@@ -638,6 +638,13 @@ def test_a_vendor_drive_reads_by_type_on_the_card():
     plain = Component(kind="drive", model="4XB7A93092", capacity_gb=960,
                       detail="2.5in PM897a Mixed Use SATA 6Gb HS SSD")
     assert hardware_summary([sed, plain]) == "1x 960 GB SATA SSD MU SED · 1x 960 GB SATA SSD MU"
+    # HDDs keep SED and FIPS too.
+    hdd_sed = Component(kind="drive", model="7XB7A00031", capacity_gb=600,
+                        detail="2.5in 10K SAS 12Gb Hot Swap 512n HDD SED")
+    hdd_fips = Component(kind="drive", model="4XB7A13114", capacity_gb=8000,
+                         detail="3.5in 7.2K SAS 12Gb Hot Swap 512e HDD FIPS")
+    assert hardware_summary([hdd_sed, hdd_fips]) == (
+        "1x 600 GB SAS HDD 10K SED · 1x 8 TB SAS HDD 7.2K FIPS")
     # A part number whose description names no interface keeps the number.
     bare = Component(kind="drive", model="P12345-B21", capacity_gb=480, detail="Boot device")
     assert hardware_summary([bare]) == "1x 480 GB P12345-B21"

@@ -599,14 +599,15 @@ _RPM = re.compile(r"\d+(\.\d+)?K")
 
 
 def drive_type(detail: str) -> str:
-    """A drive's kind from its description: "SAS SSD MU", "SATA HDD 7.2K".
+    """A drive's kind from its description: "SAS SSD MU", "SATA HDD 7.2K SED".
 
     Vendor drives are modelled by part number, which says nothing on a
     card, while the description does ("2.5in VA Mixed Use SAS 24Gb HS
     SSD"). Interface and medium, then an HDD's speed or an SSD's endurance
-    class and SED, so different drives of one size don't look the same.
-    Empty when the description names no interface and medium. One pass
-    over the words, so any description is cheap.
+    class, then SED or FIPS. That tells most drives of one size apart, but
+    not all: two product lines of the same class still read alike, and the
+    Hardware tab keeps the part number. Empty when the description names no
+    interface and medium. Linear in the description's length.
     """
     words = detail.split()
     interface = next((w for w in words if w in ("NVMe", "SAS", "SATA")), "")
@@ -621,8 +622,7 @@ def drive_type(detail: str) -> str:
         extra += [w for w in words if _RPM.fullmatch(w)][:1]
     else:
         extra += [short for phrase, short in _ENDURANCE if phrase in detail][:1]
-        if "SED" in words or "Self-encrypting" in words:
-            extra.append("SED")
+    extra += [w for w in ("SED", "FIPS") if w in words]
     return " ".join([interface, medium, *extra])
 
 
