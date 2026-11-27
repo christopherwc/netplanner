@@ -37,7 +37,12 @@ from netplanner.domain.catalog.hardware import (
     fits_chassis,
     free_hw_slots,
 )
-from netplanner.domain.entities import COMPONENT_KINDS, Component, hardware_summary
+from netplanner.domain.entities import (
+    COMPONENT_KINDS,
+    Component,
+    hardware_summary,
+    sized_model,
+)
 from netplanner.gui.qtutil import mute, required
 
 _COLUMNS = ["Kind", "Slot", "Model", "Qty", "Detail"]
@@ -91,7 +96,10 @@ class HardwareTab(QWidget):
         for c in self._components:
             row = self.table.rowCount()
             self.table.insertRow(row)
-            values = [KIND_LABELS.get(c.kind, c.kind), c.slot, c.model, str(c.quantity), c.detail]
+            values = [
+                KIND_LABELS.get(c.kind, c.kind), c.slot,
+                sized_model(c.kind, c.model, c.capacity_gb), str(c.quantity), c.detail,
+            ]
             for col, value in enumerate(values):
                 self.table.setItem(row, col, QTableWidgetItem(value))
         self._refresh_totals()
