@@ -37,6 +37,7 @@ from netplanner.app.commands import (
     RenameDeviceCommand,
     RenamePlanCommand,
     SetSiteGeometryCommand,
+    SetSubnetsCommand,
     SetUnderlayGeometryCommand,
     SetUnderlaysLockedCommand,
 )
@@ -52,6 +53,7 @@ from netplanner.domain.entities import (
     Link,
     LinkType,
     Site,
+    Subnet,
     TextBox,
     Underlay,
     detect_config_format,
@@ -542,6 +544,10 @@ class AppController:
         self.commands.push(
             AutoLayoutCommand(self.plan, lambda: auto_layout(self.plan, algorithm, sizes))
         )
+
+    def set_subnets(self, subnets: list[Subnet]) -> None:
+        """Replace the plan's subnets (Plan → Subnets…), as one undo step."""
+        self.commands.push(SetSubnetsCommand(self.plan, subnets))
 
     def validate_plan(self) -> list[Issue]:
         """Run all validation rules; returns found issues (possibly empty)."""

@@ -148,6 +148,7 @@ class MainWindow(QMainWindow):
                 self._action(label, None, self._weak_call("_auto_layout", algorithm))
             )
         plan_menu.addAction(self._action("&Validate", None, self._weak_call("_validate")))
+        plan_menu.addAction(self._action("&Subnets…", None, self._weak_call("_edit_subnets")))
         plan_menu.addSeparator()
         plan_menu.addAction(self._action(
             "&Unlock all underlays", None, self._weak_call("_set_underlays_locked", False)
@@ -306,6 +307,15 @@ class MainWindow(QMainWindow):
         finally:
             QApplication.restoreOverrideCursor()
         self._refresh_all()
+
+    def _edit_subnets(self) -> None:
+        from .subnets_dialog import SubnetsDialog
+
+        before = list(self.controller.plan.subnets.values())
+        dialog = SubnetsDialog(before, self)
+        if dialog.exec() and dialog.result_subnets() != before:
+            self.controller.set_subnets(dialog.result_subnets())
+            self._refresh_all()
 
     def _validate(self) -> None:
         issues = self.controller.validate_plan()

@@ -382,8 +382,8 @@ The [User Guide](userguide.md) walks through every feature with screenshots.
   all of its cabling back, interface assignments intact. Deleting a
   cable frees the ports at both ends for reuse.
 - **Validation** — Plan → Validate flags duplicate IPs, duplicate MACs
-  (typically a copy-paste typo), overlapping subnets, and devices with
-  no links.
+  (typically a copy-paste typo), overlapping subnets (entered in
+  *Plan → Subnets…*), and devices with no links.
 
   <img src="docs/images/validation.png" alt="Validation reporting a duplicate IP" width="600">
 
@@ -634,6 +634,15 @@ persistence have theirs beside their other tests. Each one checks what
 the user sees, such as the device, its card, or a single undo step. Only
 what would wait for a person is stubbed: a modal's `exec`, a message
 box, a file chooser, the catalog picker's choice.
+
+`tests/test_round_trip.py` checks the round-trip guarantee with
+[Hypothesis](https://hypothesis.readthedocs.io). It generates plans with
+every kind of device and edited ports, transceivers, configs, hardware,
+cables, sites, text boxes, underlays, VLANs, subnets and any Unicode text.
+For each one it checks that saving to SQLite, exporting a `.netplan`,
+importing it and exporting PDF and PNG gives an identical plan and
+byte-identical pictures. A failure is shrunk to the smallest plan that
+loses something.
 
 Nothing is excluded — there is no `# pragma: no cover` anywhere in the
 package. A pragma is a claim that a line cannot run, and it is worth as
