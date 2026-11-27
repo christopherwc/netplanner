@@ -25,7 +25,7 @@
     },
     {
      "model": "UDM-SE",
-     "summary": "Dream Machine SE: 8x 1G RJ45 (PoE/PoE+, 180W), 1x 2.5G RJ45 WAN, 2x 10G SFP+",
+     "summary": "Dream Machine SE: 8x 1G RJ45 (PoE/PoE+ budget 180W), 1x 2.5G RJ45 WAN, 2x 10G SFP+",
      "ports": [
       {
        "name": "Port {n}",
@@ -91,7 +91,7 @@
     },
     {
      "model": "UDR7",
-     "summary": "Dream Router 7: 4x 2.5G RJ45 (1 PoE, 15.4W), 1x 10G SFP+, built-in Wi-Fi",
+     "summary": "Dream Router 7: 4x 2.5G RJ45 (1 PoE, 15.4W), 1x 10G SFP+",
      "ports": [
       {
        "name": "Port {n}",
@@ -101,10 +101,6 @@
       {
        "name": "SFP+ 1",
        "speed": 10000
-      },
-      {
-       "name": "wlan0",
-       "speed": null
       }
      ]
     }

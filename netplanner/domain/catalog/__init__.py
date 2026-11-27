@@ -1,15 +1,17 @@
 """Vendor equipment templates: a model's real ports, ready to place.
 
 Each vendor has one JSON file in this package (cisco.json, meraki.json,
-mikrotik.json, ubiquiti.json). A file lists product families; a family lists models
-and the ports every model in it shares (console, management). Ports are
+mikrotik.json, ubiquiti.json). A file lists product families; a family
+lists models and the ports every model in it shares (console,
+management). Ports are
 written as groups, so a 48-port switch is one line rather than 48:
 
     {"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000}
 
 Names follow what the device itself calls the port (IOS-XE long form,
-RouterOS defaults, EdgeOS eth0 onward), so a running config attached later matches the
-template's ports by name when interfaces are synced from it.
+RouterOS defaults, EdgeOS eth0 onward), so a running config attached
+later matches the template's ports by name when interfaces are synced
+from it.
 
 Roles:
     data        an ordinary network port (the default)

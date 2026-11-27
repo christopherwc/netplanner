@@ -65,9 +65,10 @@ To keep the roadmap honest, here is the baseline it starts from:
   panel). The types are a hardcoded `DeviceType` enum with built-in
   default interface sets.
 - **Equipment templates** (`netplanner/domain/catalog/`): 446 current
-  models (Cisco 229, Meraki 56, MikroTik 133, Ubiquiti 28) in one JSON file per
-  vendor. Each family records its real port layout as transcribed from
-  the vendor datasheet, plus the source and the date it was checked.
+  models (Cisco 229, Meraki 56, MikroTik 133, Ubiquiti 28) in one JSON
+  file per vendor. Each family records its real port layout as
+  transcribed from the vendor datasheet, plus the source and the date
+  it was checked.
   End-of-sale models are excluded. Uplink network modules and modular
   chassis with slot kinds are merged (#55–#57). Server hardware
   components (CPUs, memory, drives, NICs, PSUs) are merged (#63).

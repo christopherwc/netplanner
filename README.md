@@ -44,8 +44,8 @@ virtualization, and an agentic AI assistant) is laid out in
   one-line spec in its notes, and every interface at its rated speed,
   including console ports (as terminals) and management ports. Port
   names follow the vendor's own (`GigabitEthernet1/0/1`, `ether1`,
-  `sfp-sfpplus1`, EdgeOS `eth0`), so *Configs → Sync* matches a real running config
-  onto them. An existing device can take a template too: *Edit
+  `sfp-sfpplus1`, EdgeOS `eth0`), so *Configs → Sync* matches a real
+  running config onto them. An existing device can take a template too: *Edit
   properties → General → Apply template…* offers models of the same
   type, keeps cables and settings on same-named ports, and asks before
   removing a port that has a cable in it. The catalog lives in
