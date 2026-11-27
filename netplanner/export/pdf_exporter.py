@@ -191,11 +191,12 @@ def _draw(c: pdf_canvas.Canvas, scene: Scene) -> None:
             y -= MODEL_H
 
         # Server hardware: what is fitted, under the model
-        if card.hardware_line:
+        if card.hardware_lines:
             c.setFillColor(HexColor("#555555"))
             c.setFont("Helvetica", 6.5)
-            c.drawString(n.x + 8, y - HARDWARE_H / 2 - 3, card.hardware_line)
-            y -= HARDWARE_H
+            for line in card.hardware_lines:
+                c.drawString(n.x + 8, y - HARDWARE_H / 2 - 3, line)
+                y -= HARDWARE_H
 
         # Type band
         c.setFillColor(HexColor(card.stroke))

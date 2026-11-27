@@ -17,6 +17,7 @@ from netplanner.domain.catalog.hardware import (
     ServerOptions,
     capacity_left,
     capacity_room,
+    compatibility_warnings,
     free_hw_slots,
 )
 from netplanner.domain.entities import (
@@ -49,12 +50,19 @@ def test_servers_declare_their_chassis_and_resolve_their_options():
         assert any(p.role == "management" for p in t.ports), "no BMC port"
         hw = t.hardware
         assert hw.cpu and hw.dimm and hw.bays
-        kinds = {s.kind for s in hw.slots}
         for part in t.options.parts:
-            if part.slot_kinds:
-                assert set(part.slot_kinds) & kinds, (t.model, part.model)
             if part.kind == "drive":
                 assert part.form and part.capacity_gb
+    # A family's layouts differ (a direct-attach NVMe chassis has no RAID
+    # slot; the Hardware tab only offers a part where a slot is free), but
+    # every positional part must fit some model of its family.
+    families: dict[str, set[str]] = {}
+    for t in servers:
+        families.setdefault(t.family, set()).update(s.kind for s in t.hardware.slots)
+    for t in servers:
+        for part in t.options.parts:
+            if part.slot_kinds:
+                assert set(part.slot_kinds) & families[t.family], (t.family, part.model)
 
 
 def test_part_pools_have_well_formed_cpus_and_dimms():
@@ -183,7 +191,7 @@ def test_cards_and_exports_show_the_hardware_line(tmp_path):
 
     device = _server_with_parts()
     card = nodecard.build_card(device)
-    assert card.hardware_line == "2x Xeon 6 6737P · 1 TB RAM"
+    assert card.hardware_lines == ["2x Xeon 6 6737P · 1 TB RAM"]
     bare = nodecard.build_card(Device(name="b", device_type=DeviceType.SERVER,
                                       manufacturer=device.manufacturer,
                                       device_model=device.device_model,
@@ -194,6 +202,181 @@ def test_cards_and_exports_show_the_hardware_line(tmp_path):
     export_png(plan, tmp_path / "p.png")
     export_pdf(plan, tmp_path / "p.pdf")
     assert (tmp_path / "p.pdf").read_bytes().startswith(b"%PDF")
+
+
+def test_a_long_hardware_line_wraps_inside_the_card():
+    from netplanner.export import nodecard
+
+    width = nodecard.HARDWARE_CHARS_PER_LINE
+    # Breaks between items, never inside one that fits a line.
+    lines = nodecard._wrap_hardware("2x Xeon 6 6737P · 1 TB RAM · 6x 3.84 TB NVMe SSD")
+    assert lines == ["2x Xeon 6 6737P · 1 TB RAM", "6x 3.84 TB NVMe SSD"]
+    # An item wider than a line is elided on its own line.
+    long_item = "2x " + "X" * 60
+    assert nodecard._wrap_hardware(long_item) == [long_item[: width - 1] + "…"]
+    # Past the cap, the last line says there is more.
+    many = " · ".join(f"{n}x 3.84 TB NVMe SSD" for n in range(1, 9))
+    lines = nodecard._wrap_hardware(many)
+    assert len(lines) == nodecard.HARDWARE_MAX_LINES
+    assert lines[-1].endswith("…")
+    assert all(len(line) <= width for line in lines)
+    assert nodecard._wrap_hardware("") == []
+
+    device = _server_with_parts()
+    device.components.append(
+        Component(kind="drive", model="NVMe SSD", quantity=6, capacity_gb=3840, form="2.5in")
+    )
+    card = nodecard.build_card(device)
+    assert len(card.hardware_lines) == 2
+    bare = nodecard.build_card(Device(name="b", device_type=DeviceType.SERVER,
+                                      manufacturer=device.manufacturer,
+                                      device_model=device.device_model,
+                                      interfaces=device.interfaces))
+    assert card.height - bare.height == 2 * nodecard.HARDWARE_H
+
+
+# ------------------------------------------------------------------ compatibility advice
+def _cpu(model: str, tdp: int | None = 270, channels: int | None = 8) -> Part:
+    return Part(kind="cpu", model=model, cores=32, tdp_w=tdp, memory_channels=channels)
+
+
+def _fitted(*rows: tuple[Part, int]) -> list[Component]:
+    return [part.to_component(qty)[0] for part, qty in rows]
+
+
+DIMM = Part(kind="memory", model="64 GB DDR5", capacity_gb=64)
+
+
+def test_matching_parts_in_a_balanced_server_draw_no_advice():
+    hw = ServerHardware(cpu=2, dimm=32, psu=2, max_cpu_tdp_w=350)
+    cpu = _cpu("A")
+    opts = ServerOptions((cpu, DIMM))
+    assert compatibility_warnings(hw, opts, _fitted((cpu, 2), (DIMM, 16))) == []
+    assert compatibility_warnings(hw, opts, []) == []
+
+
+def test_mixed_cpus_dimms_and_psus_are_flagged():
+    hw = ServerHardware(cpu=2, dimm=32, psu=2)
+    a, b = _cpu("A"), _cpu("B")
+    dimm2 = Part(kind="memory", model="32 GB DDR5", capacity_gb=32)
+    psu1, psu2 = Part(kind="psu", model="800W"), Part(kind="psu", model="1100W")
+    warnings = compatibility_warnings(
+        hw, ServerOptions((a, b, DIMM, dimm2)),
+        _fitted((a, 1), (b, 1), (DIMM, 8), (dimm2, 8), (psu1, 1), (psu2, 1)),
+    )
+    assert any("processors differ" in w for w in warnings)
+    assert any("DIMMs differ" in w for w in warnings)
+    assert any("power supplies differ" in w for w in warnings)
+
+
+def test_a_cpu_hotter_than_the_chassis_cools_is_flagged():
+    hot, unknown = _cpu("Hot", tdp=350), _cpu("Unknown", tdp=None)
+    opts = ServerOptions((hot, unknown))
+    capped = ServerHardware(cpu=1, dimm=16, max_cpu_tdp_w=270)
+    assert compatibility_warnings(capped, opts, _fitted((hot, 1))) == [
+        "Hot is 350 W; this configuration cools at most 270 W"
+    ]
+    # No stated TDP, no stated limit, or a part not in the options: not checked.
+    assert compatibility_warnings(capped, opts, _fitted((unknown, 1))) == []
+    assert compatibility_warnings(ServerHardware(cpu=1, dimm=16), opts, _fitted((hot, 1))) == []
+    assert compatibility_warnings(capped, None, _fitted((hot, 1))) == []
+
+
+def test_memory_needs_its_processors():
+    hw = ServerHardware(cpu=2, dimm=32)
+    cpu = _cpu("A")
+    opts = ServerOptions((cpu, DIMM))
+    assert compatibility_warnings(hw, opts, _fitted((DIMM, 8))) == [
+        "memory is fitted but no processor; DIMMs need a CPU to work"
+    ]
+    assert compatibility_warnings(hw, opts, _fitted((cpu, 1), (DIMM, 24)))[0] == (
+        "24 DIMMs but only 16 slots work with 1 CPU fitted"
+    )
+    # A chassis that states no sockets has nothing to share out.
+    assert compatibility_warnings(ServerHardware(dimm=8), opts, _fitted((cpu, 1), (DIMM, 8))) == []
+
+
+def test_dimm_population_rules():
+    hw = ServerHardware(cpu=2, dimm=32, dimm_mts_1dpc=6400, dimm_mts_2dpc=5200)
+    cpu = _cpu("A")
+    opts = ServerOptions((cpu, DIMM))
+    assert compatibility_warnings(hw, opts, _fitted((cpu, 2), (DIMM, 9))) == [
+        "9 DIMMs don't divide evenly over 2 processors"
+    ]
+    assert compatibility_warnings(hw, opts, _fitted((cpu, 2), (DIMM, 12))) == [
+        "6 DIMMs per CPU over 8 memory channels is unbalanced; fit 8 or 16 per CPU "
+        "for full bandwidth"
+    ]
+    assert compatibility_warnings(hw, opts, _fitted((cpu, 2), (DIMM, 32))) == [
+        "two DIMMs per channel: memory runs slower than with one (5200 MT/s instead of 6400)"
+    ]
+    # Without stated speeds the 2DPC note carries no figures.
+    plain = ServerHardware(cpu=2, dimm=32)
+    assert compatibility_warnings(plain, opts, _fitted((cpu, 2), (DIMM, 32))) == [
+        "two DIMMs per channel: memory runs slower than with one"
+    ]
+    # A CPU without a stated channel count, or not in the options: no channel rules.
+    bare = _cpu("Bare", channels=None)
+    assert compatibility_warnings(
+        hw, ServerOptions((bare, DIMM)), _fitted((bare, 2), (DIMM, 12))
+    ) == []
+    assert compatibility_warnings(hw, None, _fitted((cpu, 2), (DIMM, 12))) == []
+
+
+def test_catalog_cpus_carry_tdp_and_channels():
+    for name, channels in (("xeon6-6500p-6700p-6700e", 8), ("xeon6-6500p-6700p", 8),
+                           ("xeon-scalable-4-5gen", 8),
+                           ("epyc-9005", 12)):
+        for row in part_pools()[name]:
+            part = Part.parse(row)
+            assert part.tdp_w and part.detail.endswith(f"{part.tdp_w} W")
+            assert part.memory_channels == channels
+    single = {r["model"] for rows in part_pools().values() for r in rows if r.get("single_socket")}
+    assert {"Xeon Gold 5433N", "EPYC 9655P"} <= single
+
+
+def test_mrdimms_run_at_one_dimm_per_channel_only():
+    hw = ServerHardware(cpu=2, dimm=32, dimm_mts_1dpc=6400, dimm_mts_2dpc=5200)
+    cpu = _cpu("A")
+    mr = Part(kind="memory", model="64 GB DDR5-8800 MRDIMM", capacity_gb=64, mrdimm=True)
+    opts = ServerOptions((cpu, mr))
+    assert compatibility_warnings(hw, opts, _fitted((cpu, 2), (mr, 16))) == []
+    assert compatibility_warnings(hw, opts, _fitted((cpu, 2), (mr, 32))) == [
+        "MRDIMMs run at one DIMM per channel only; fit at most 8 per CPU"
+    ]
+    assert part_pools()["mrdimm-8800"] and all(
+        Part.parse(r).mrdimm for r in part_pools()["mrdimm-8800"]
+    )
+
+
+def test_a_single_socket_cpu_in_two_sockets_is_flagged():
+    hw = ServerHardware(cpu=2, dimm=24)
+    one_s = Part(kind="cpu", model="EPYC 9655P", tdp_w=400, single_socket=True)
+    opts = ServerOptions((one_s,))
+    assert compatibility_warnings(hw, opts, _fitted((one_s, 2))) == [
+        "EPYC 9655P is a 1-socket-only processor; fit just one"
+    ]
+    assert compatibility_warnings(hw, opts, _fitted((one_s, 1))) == []
+
+
+def test_validate_reports_server_hardware_advice():
+    from netplanner.app.validation import Severity, validate
+
+    device = _server_with_parts()  # 2x Xeon 6 6737P, 16 DIMMs: balanced
+    unknown = Device(name="custom", device_type=DeviceType.SERVER, device_model="DIY box",
+                     components=_fitted((_cpu("A"), 1), (DIMM, 3)))
+    switch = Device(name="sw", device_model="C9300-48P", manufacturer="Cisco",
+                    components=[Component(kind="psu", model="PWR-C1-715WAC")])
+    plan = NetworkPlan("p")
+    for d in (device, unknown, switch):
+        plan.add_device(d)
+    assert not [i for i in validate(plan) if i.message.startswith("Server ")]
+
+    device.components.append(_part("Xeon 6 6503P").to_component(1)[0])
+    advice = [i for i in validate(plan) if i.message.startswith("Server ")]
+    assert advice and all(i.severity is Severity.WARNING for i in advice)
+    assert advice[0].device_id == device.id
+    assert "processors differ" in advice[0].message
 
 
 # ------------------------------------------------------------------ GUI
@@ -362,3 +545,20 @@ def test_the_kind_filter_lists_only_kinds_on_offer(app):
     assert [picker.kind.itemText(i) for i in range(picker.kind.count())] == [
         "All kinds", "Processor",
     ]
+
+
+def test_parts_a_layout_cannot_take_are_not_offered():
+    from netplanner.domain.catalog.hardware import HwSlot, fits_chassis
+
+    hw = ServerHardware(cpu=2, dimm=32, bays=(("E3.S 1T", 8),),
+                        slots=(HwSlot("Slot 1", "pcie"), HwSlot("OCP", "ocp")))
+    assert not fits_chassis(hw, Part(kind="controller", model="RAID", slot_kinds=("controller",)))
+    assert fits_chassis(hw, Part(kind="nic", model="NIC", slot_kinds=("ocp",)))
+    assert not fits_chassis(hw, Part(kind="drive", model="SSD", form="2.5in", capacity_gb=960))
+    assert fits_chassis(hw, Part(kind="drive", model="SSD", form="E3.S 1T", capacity_gb=960))
+    assert fits_chassis(hw, Part(kind="cpu", model="CPU"))
+    # Every catalog server still offers something of each capacity kind.
+    for t in load_catalog():
+        if t.hardware is not None:
+            offered = [p for p in t.options.parts if fits_chassis(t.hardware, p)]
+            assert {"cpu", "memory", "drive"} <= {p.kind for p in offered}, t.model

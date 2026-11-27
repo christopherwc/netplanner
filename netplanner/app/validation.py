@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from enum import Enum
 from ipaddress import ip_interface
 
+from netplanner.domain.catalog import find_template
+from netplanner.domain.catalog.hardware import compatibility_warnings
 from netplanner.domain.entities import VlanMode
 from netplanner.domain.model import NetworkPlan
 
@@ -34,6 +36,7 @@ def validate(plan: NetworkPlan) -> list[Issue]:
     issues += _check_isolated_devices(plan)
     issues += _check_overlapping_subnets(plan)
     issues += _check_empty_trunks(plan)
+    issues += _check_server_hardware(plan)
     return issues
 
 
@@ -158,4 +161,27 @@ def _check_empty_trunks(plan: NetworkPlan) -> list[Issue]:
                         device_id=device.id,
                     )
                 )
+    return issues
+
+
+def _check_server_hardware(plan: NetworkPlan) -> list[Issue]:
+    """Advice on servers' fitted parts: CPU TDP against cooling, DIMM
+    population, matching CPUs and PSUs (see hardware.compatibility_warnings).
+
+    Only devices placed from a server template are checked; without one
+    there are no chassis limits to check against.
+    """
+    issues = []
+    for device in plan.devices:
+        if not device.components:
+            continue
+        template = find_template(f"{device.manufacturer}/{device.device_model}")
+        if template is None or template.hardware is None:
+            continue
+        for message in compatibility_warnings(
+            template.hardware, template.options, device.components
+        ):
+            issues.append(
+                Issue(Severity.WARNING, f"Server '{device.name}': {message}", device_id=device.id)
+            )
     return issues

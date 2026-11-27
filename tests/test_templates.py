@@ -91,12 +91,15 @@ def test_template_port_names_match_how_a_running_config_names_them():
         ("TwoGigabitEthernet1/0/1", "Tw1/0/1"),
         ("FiveGigabitEthernet1/0/1", "Fi1/0/1"),
         ("TwentyFiveGigE1/1/1", "Twe1/1/1"),
+        ("FiftyGigabitEthernet1/0/1", "Fif1/0/1"),
+        ("FiftyGigE1/0/1", "Fif1/0/1"),
         ("HundredGigE1/1/1", "Hu1/1/1"),
         ("FourHundredGigE1/0/29", "Fou1/0/29"),
         ("sfp-sfpplus1", "SFP-SFPPLUS1"),
     ]:
         assert interface_match_key(template_name) == interface_match_key(config_name)
     assert interface_match_key("Tw1/0/1") != interface_match_key("Twe1/0/1")
+    assert interface_match_key("Fi1/0/1") != interface_match_key("Fif1/0/1")
 
 
 def test_merging_keeps_same_named_ports_and_their_cables():

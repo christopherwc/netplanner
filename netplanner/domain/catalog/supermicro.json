@@ -163,6 +163,324 @@
      }
     }
    ]
+  },
+  {
+   "family": "Hyper X14 (2U, dual socket)",
+   "device_type": "server",
+   "source": "https://www.supermicro.com/en/products/system/datasheet/sys-222h-tn",
+   "checked": "2026-11-26",
+   "rack_units": 2,
+   "common_ports": [
+    {
+     "name": "BMC (dedicated)",
+     "speed": 1000,
+     "role": "management"
+    }
+   ],
+   "options": {
+    "pools": [
+     "xeon6-6500p-6700p-6700e",
+     "ddr5-6400-rdimm",
+     "drives-2.5in",
+     "drives-m2"
+    ],
+    "parts": [
+     {
+      "kind": "controller",
+      "model": "Intel VROC RAID key",
+      "detail": "NVMe RAID 0/1/5/10 on CPU-attached drives",
+      "slot_kinds": [
+       "controller"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA H100 NVL",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA A1000",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA A16",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA L4",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA L40S",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 4000 Blackwell",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 4500 Blackwell",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 4500 Blackwell Server Edition",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 5000 Blackwell",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX 2000 Ada",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX 4000 Ada Generation",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX 5000 Ada",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "gpu",
+      "model": "NVIDIA RTX 6000 Ada Generation",
+      "detail": "",
+      "slot_kinds": [
+       "pcie"
+      ]
+     },
+     {
+      "kind": "psu",
+      "model": "Supermicro 1200W Titanium Level (96%) power supply",
+      "detail": "redundant 1+1"
+     }
+    ]
+   },
+   "models": [
+    {
+     "model": "SYS-222H-TN (8 bays)",
+     "summary": "2U 2S Xeon 6, 32 DIMMs (4 TB at 1DPC, 8 TB at 2DPC), 8x 2.5in NVMe/SAS/SATA, 2x M.2, 4 PCIe 5.0 x16 (or 8 x8) + 2 AIOM",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "psu": 2,
+      "max_cpu_tdp_w": 350,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "AIOM 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "AIOM 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "VROC",
+        "kind": "controller"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 8
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ],
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 6000
+     }
+    },
+    {
+     "model": "SYS-222H-TN (16 bays)",
+     "summary": "2U 2S Xeon 6, 32 DIMMs (4 TB at 1DPC, 8 TB at 2DPC), 16x 2.5in NVMe/SAS/SATA, 2x M.2, 4 PCIe 5.0 x16 (or 8 x8) + 2 AIOM",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "psu": 2,
+      "max_cpu_tdp_w": 350,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "AIOM 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "AIOM 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "VROC",
+        "kind": "controller"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 16
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ],
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 6000
+     }
+    },
+    {
+     "model": "SYS-222H-TN (24 bays)",
+     "summary": "2U 2S Xeon 6, 32 DIMMs (4 TB at 1DPC, 8 TB at 2DPC), 24x 2.5in NVMe/SAS/SATA, 2x M.2, 4 PCIe 5.0 x16 (or 8 x8) + 2 AIOM",
+     "ports": [],
+     "hardware": {
+      "cpu": 2,
+      "dimm": 32,
+      "psu": 2,
+      "max_cpu_tdp_w": 350,
+      "slots": [
+       {
+        "id": "Slot 1",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 2",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 3",
+        "kind": "pcie"
+       },
+       {
+        "id": "Slot 4",
+        "kind": "pcie"
+       },
+       {
+        "id": "AIOM 1",
+        "kind": "ocp"
+       },
+       {
+        "id": "AIOM 2",
+        "kind": "ocp"
+       },
+       {
+        "id": "VROC",
+        "kind": "controller"
+       }
+      ],
+      "bays": [
+       {
+        "form": "2.5in",
+        "count": 24
+       },
+       {
+        "form": "M.2",
+        "count": 2
+       }
+      ],
+      "dimm_mts_1dpc": 6400,
+      "dimm_mts_2dpc": 6000
+     }
+    }
+   ]
   }
  ]
 }

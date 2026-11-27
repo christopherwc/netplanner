@@ -129,9 +129,11 @@ def _apply_parsed(interface: Interface, parsed: ParsedInterface) -> None:
 _CISCO_FAMILIES: dict[str, tuple[str, ...]] = {
     "gi": ("gigabitethernet", "gig", "gi"),
     # IOS-XE multigigabit and high-speed names, as Catalyst switches state
-    # them: TwoGigabitEthernet1/0/1, TwentyFiveGigE1/1/1, HundredGigE1/1/1.
+    # them: TwoGigabitEthernet1/0/1, TwentyFiveGigE1/1/1, FiftyGigabitEthernet1/0/1,
+    # HundredGigE1/1/1.
     "tw": ("twogigabitethernet", "tw"),
     "fi": ("fivegigabitethernet", "fi"),
+    "fif": ("fiftygigabitethernet", "fiftygige", "fif"),
     "twe": ("twentyfivegige", "twentyfivegigabitethernet", "twe"),
     "te": ("tengigabitethernet", "tengig", "ten", "te"),
     "fo": ("fortygigabitethernet", "forty", "fo"),
