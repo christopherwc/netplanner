@@ -249,7 +249,7 @@ def test_picker_lists_filters_and_selects(app):
     item = _model_item(dialog, "MX68")
     dialog.tree.setCurrentItem(item)
     assert dialog._ok_button().isEnabled()
-    assert "checked 2026-11-26" in dialog.source.text()
+    assert f"checked {find_template('Meraki/MX68').checked}" in dialog.source.text()
     dialog._on_double_clicked(item, 0)
     assert dialog.result() == 1
     assert dialog.selected_template().key == "Meraki/MX68"
@@ -712,3 +712,29 @@ def test_placing_a_unifi_camera_gives_a_named_camera(controller):
     assert device.device_type is DeviceType.SECURITY_CAMERA
     assert (device.manufacturer, device.device_model) == ("Ubiquiti", "UVC-G5-Bullet (G5 Bullet)")
     assert [(i.name, i.max_speed_mbps) for i in device.interfaces] == [("eth0 (PoE)", 100)]
+
+
+MERAKI_GUIDED = ("MX Security & SD-WAN Appliances", "MS130", "MS130R", "MS150")
+
+
+def test_meraki_console_and_management_ports_follow_the_install_guides():
+    """#64: the installation guides list no console port on any of these
+    models, and a dedicated management port on MX95, MX105, MX250 and MX450,
+    the 24- and 48-port MS130s and every MS150, but not on the smaller
+    MS130s or the MS130R-8P. Guides read (documentation.meraki.com, under
+    SASE_and_SD-WAN/MX/... and Switching/MS_-_Switches/...): MX67/MX68,
+    MX75, MX85, MX95/MX105, MX250, MX450, MS130, MS130R and MS150
+    Installation Guides. The MX85 keeps the management port an earlier
+    commit sourced to its guide: the guide's text lists none, but its rear
+    panel is a figure, so that one is left for whoever can read it."""
+    meraki = [t for t in load_catalog() if t.manufacturer == "Meraki"]
+    assert {t.family for t in meraki} >= set(MERAKI_GUIDED)  # renames can't hide models
+    guided = [t for t in meraki if t.family in MERAKI_GUIDED]
+    for t in guided:
+        assert not any(p.role == "console" for p in t.ports), t.model
+    managed = {t.model for t in guided if any(p.role == "management" for p in t.ports)}
+    assert {m for m in managed if m.startswith("MX")} == {
+        "MX85", "MX95", "MX105", "MX250", "MX450"}
+    unmanaged = {"MS130-8", "MS130-8P", "MS130-8P-I", "MS130-8X", "MS130-12X", "MS130R-8P"}
+    assert not managed & unmanaged
+    assert {t.model for t in guided if t.family == "MS150"} <= managed
