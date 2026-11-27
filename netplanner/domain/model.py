@@ -7,6 +7,8 @@ objects rather than raw graph primitives.
 
 from __future__ import annotations
 
+from itertools import islice
+
 import networkx as nx
 
 from .entities import (
@@ -131,18 +133,25 @@ class NetworkPlan:
             _insert_at(g._node, index, device_id, attrs)
             _insert_at(g._adj, index, device_id, g.adjlist_inner_dict_factory())
             for nbr, items in own:
+                # Every change goes through the command stack, so the far
+                # end is there; if it ever isn't, that cable is skipped
+                # rather than restored to a device that doesn't exist.
+                if nbr != device_id and nbr not in g._adj:
+                    continue
                 keys = g.edge_key_dict_factory(items)
                 g._adj[device_id][nbr] = keys
                 if nbr != device_id:
                     _insert_at(g._adj[nbr], positions[nbr], device_id, keys)
-            return
-        _, u, v, key, data, key_pos, (pos_u, pos_v) = removal
-        if v not in g._adj[u]:
-            keys = g.edge_key_dict_factory()
-            _insert_at(g._adj[u], pos_u, v, keys)
-            if u != v:
-                _insert_at(g._adj[v], pos_v, u, keys)
-        _insert_at(g._adj[u][v], key_pos, key, data)
+        else:
+            _, u, v, key, data, key_pos, (pos_u, pos_v) = removal
+            if v not in g._adj[u]:
+                keys = g.edge_key_dict_factory()
+                _insert_at(g._adj[u], pos_u, v, keys)
+                if u != v:
+                    _insert_at(g._adj[v], pos_v, u, keys)
+            _insert_at(g._adj[u][v], key_pos, key, data)
+        # What networkx's own mutating methods do after writing storage.
+        nx._clear_cache(g)
 
     def remove_device(self, device_id: str) -> None:
         """Remove a device; networkx also drops its incident links."""
@@ -314,8 +323,11 @@ class NetworkPlan:
 
 
 def _insert_at(mapping: dict, position: int, key, value) -> None:
-    """Put key: value at `position` in a dict's order (dicts keep it)."""
-    items = list(mapping.items())
-    items.insert(position, (key, value))
-    mapping.clear()
-    mapping.update(items)
+    """Put key: value at `position` in a dict's order (dicts keep it).
+
+    Only the entries after `position` move, so restoring near the end of
+    the order (the usual case) stays cheap on a large plan.
+    """
+    tail = [(k, mapping.pop(k)) for k in list(islice(mapping, position, None))]
+    mapping[key] = value
+    mapping.update(tail)

@@ -2166,3 +2166,19 @@ def test_recorded_removals_handle_a_self_loop_and_a_missing_link():
     assert plan.remove_link_recorded(gone) is None
     plan.restore(None)
     assert state() == before
+
+
+def test_undo_skips_a_cable_whose_far_end_is_gone():
+    """Every change goes through the stack, so this can't happen in the
+    app; if the far end were ever removed behind the stack's back, undo
+    would skip that cable rather than leave a half-restored graph."""
+    plan = NetworkPlan(name="gone")
+    a = plan.add_device(Device(name="a", device_type=DeviceType.SWITCH))
+    b = plan.add_device(Device(name="b", device_type=DeviceType.SWITCH))
+    plan.add_link(Link(a_device_id=a.id, b_device_id=b.id))
+    removal = plan.remove_device_recorded(a.id)
+    plan.remove_device(b.id)  # outside any command
+    plan.restore(removal)
+    assert [d.id for d in plan.devices] == [a.id]
+    assert plan.links == []
+    assert dict(plan.graph.adj[a.id]) == {}
