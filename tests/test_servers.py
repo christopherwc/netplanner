@@ -671,13 +671,20 @@ def test_a_drive_with_no_form_is_flagged():
     plan could hold 40 of them in a 10-bay server silently."""
     sr630 = find_template("Lenovo/ThinkSystem SR630 V4 (10x 2.5in)")
     bare = Component(kind="drive", model="NVMe SSD", quantity=40, capacity_gb=960, form="")
-    warnings = compatibility_warnings(sr630.hardware, sr630.options, [bare])
-    forms = ", ".join(sorted({f for f, _ in sr630.hardware.bays}))
-    assert warnings == [f"NVMe SSD has no drive form, so it isn't counted against the bays;"
-                        f" set it to one of {forms}"]
-    # A chassis with no bays (a drive-less node) has nothing to count against.
+    assert compatibility_warnings(sr630.hardware, sr630.options, [bare]) == [
+        "NVMe SSD has no drive form, so it isn't counted against the 2.5in bays;"
+        " remove it and add the drive from the catalog"]
+    # Two bay forms are both named; a form of only spaces is no form.
+    mixed = find_template("Lenovo/ThinkSystem ST250 V3 (6x 3.5in SS + 2x NVMe)")
+    spaces = Component(kind="drive", model="NVMe SSD", form="  ")
+    assert compatibility_warnings(mixed.hardware, mixed.options, [spaces]) == [
+        "NVMe SSD has no drive form, so it isn't counted against the 3.5in SS or"
+        " 3.5in SS NVMe or M.2 bays; remove it and add the drive from the catalog"]
+    # A drive-less node takes no drive, with a form or without.
     driveless = find_template("HPE/Synergy 480 Gen12 (drive-less)")
-    assert not compatibility_warnings(driveless.hardware, driveless.options, [bare])
+    sized = Component(kind="drive", model="NVMe SSD", form="2.5in")
+    assert compatibility_warnings(driveless.hardware, driveless.options, [bare, sized]) == [
+        "NVMe SSD is a drive; this chassis has no drive bays"] * 2
 
 
 def test_a_vendor_drive_reads_by_type_on_the_card():
