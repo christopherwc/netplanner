@@ -105,7 +105,7 @@ never go into public text; see the skill's step 3.
 | Commit signing | Required on `main`, so every commit on a PR branch must be signed. Check with `git log --format='%h %G?'`; it should show `G`. Never disable signing to get a commit through. |
 | Merge style | merge commits |
 | Branch names | `feat/`, `fix/`, `docs/`, `chore/`, `deps/`, `ci/` or `test/`, then a slug |
-| Commit subjects | `Area: what changed` |
+| Commit messages | Subject `Area: what changed`, at most 72 characters, no trailing period; a blank line, then a body wrapped at 72 that says why; no fixup, squash or WIP commits; signed. CI's "Commit messages" job checks every commit in a PR with `.github/scripts/check_commits.py`. See the deliver skill's step 1. |
 | Docs to keep current | `README.md`, `ROADMAP.md` (link the resolving PR on completed items), `userguide.md`, `SECURITY.md` |
 | Equipment templates | `netplanner/domain/catalog/`. One `<vendor>.json` per vendor: families, then models and port groups, each family with `source` and `checked`, listed in `VENDOR_FILES`. Shared pools live in `parts.json` (server CPUs, DIMMs and drives) and `optics.json` (cages, cable media and transceivers, see `optics.py`), and those two aren't vendor files. |
 | Wiki | `https://github.com/christopherwc/netplanner.wiki.git`, branch `master`. A curated set of pages; `_Sidebar.md` is the map. Edit the affected pages in place and add a `Changelog.md` entry per PR. Never regenerate pages. |

@@ -88,8 +88,26 @@ them.
   such files out of the repo rather than suppressing what they trigger.
 - When the change touches the GUI, check it in the real app with the
   `run-netplanner` skill. Screenshots stay local, never pushed.
-- Commit with a message in the repo's style: a short `Area: what changed`
-  subject, then a body that says why.
+- Commit with a message that follows the project's git conventions. CI
+  checks every commit in the PR ("Commit messages") and fails on any that
+  doesn't:
+  - **Subject:** `Area: what changed`. An area (a word or two naming the
+    part of the project: `Catalog`, `Tests`, `Driver`, `deps`), a colon
+    and a space, then the change. At most 72 characters, no trailing
+    period.
+  - **Body:** separated from the subject by one blank line; says why,
+    not just what. Lines wrapped at 72 characters. Only a line that can't
+    break may run longer: a URL, an indented or quoted block, a trailer.
+  - **One change per commit, no work in progress:** no `fixup!`,
+    `squash!`, `amend!` or `WIP` commits in a PR.
+  - **Signed**, as every commit on `main` must be.
+  - Check a message before committing, and the branch before pushing:
+    ```
+    python .github/scripts/check_commits.py --message <file>
+    python .github/scripts/check_commits.py origin/main HEAD
+    ```
+  - A pushed commit that fails is reworded on a **new branch** that
+    replaces the PR, never by force-pushing.
 
 ## 2. Code review agent
 
