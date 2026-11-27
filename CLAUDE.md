@@ -38,7 +38,7 @@ to ask before committing.
   branch with `git push origin --delete <branch>`, once both of these hold:
   - "CI passed" is green on that head
   - the branch is up to date (`mergeStateStatus` is `CLEAN`, or `UNSTABLE`
-    when only non-required checks such as CodeQL failed)
+    when only non-required checks failed)
 - Sessions may comment on issues the task touches, tick their checklists,
   close them, and push to the wiki repo, as the skill describes.
 
@@ -90,8 +90,9 @@ never go into public text; see the skill's step 3.
 | Setup | `uv sync --locked --extra dev` |
 | Gates (as CI runs them) | `uv run --locked ruff check .`, `uv run --locked mypy netplanner`, `QT_QPA_PLATFORM=offscreen uv run --locked pytest -q --cov=netplanner --cov-fail-under=100` |
 | Coverage | 100 % line coverage is a CI gate |
+| Security scanning | ruff `S` (flake8-bandit) rules in the lint job, plus `pip-audit`. No CodeQL: the repo is private, and code scanning there needs a Code Security license. |
 | Run or screenshot the app | the `run-netplanner` skill |
-| Branch protection on `main` | "CI passed" required (other checks such as CodeQL don't block), branch must be up to date, admins included, 0 approvals |
+| Branch protection on `main` | "CI passed" required (other checks don't block), branch must be up to date, admins included, 0 approvals |
 | Merge style | merge commits |
 | Branch names | `feat/`, `fix/`, `docs/`, `chore/`, `deps/`, `ci/` or `test/`, then a slug |
 | Commit subjects | `Area: what changed` |

@@ -87,7 +87,11 @@ SHA-256 of every artifact including transitive ones. CI installs with
 disagree. Dependabot opens a grouped PR weekly so the pins move
 deliberately — pinning without that is worse than not pinning, because
 stale pins miss security fixes. `pip-audit` runs against the exported
-lock on every push and weekly on a schedule, and CodeQL scans the source.
+lock on every push and weekly on a schedule. The source is scanned by
+ruff's `S` rules (the flake8-bandit checks: eval, shelling out, weak
+hashes, hardcoded temp paths and similar) as part of the required lint
+job. CodeQL isn't used: the repository is private, and GitHub's code
+scanning for private repositories needs a Code Security license.
 
 Container base images are pinned by digest rather than tag, and
 Dependabot's `docker` ecosystem is what moves them — a digest nobody

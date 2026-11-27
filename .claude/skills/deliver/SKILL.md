@@ -208,13 +208,12 @@ fix, run the gates, commit, push to this branch, then stop."
 - Don't push from this session while the agent is working.
 - After it finishes, run `git pull --ff-only`.
 
-A failing check that isn't required, such as CodeQL ("Analyze Python"),
-doesn't block the merge. Read its log:
-- If this change caused it (a real code-scanning alert on new code), fix
-  it.
-- If it's infrastructure, re-run it once with `gh run rerun <run-id> --failed`.
-  Examples: an upload or permission error, or "Code scanning is not
-  enabled".
+A failing check that isn't required doesn't block the merge. Read its
+log:
+- If this change caused it, fix it.
+- If it's infrastructure, re-run it once with
+  `gh run rerun <run-id> --failed`. Examples: an upload, permission or
+  runner error.
 - If it still fails, note it in the report and carry on.
 
 **The branch is behind `main`:** check with

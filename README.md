@@ -601,9 +601,11 @@ a schedule, and is called by the release workflow:
 Every job installs with `uv sync --locked`, so a lockfile that disagrees
 with `pyproject.toml` fails the run rather than resolving around it.
 
-`.github/workflows/codeql.yml` runs separately (push/PR to `main`, plus
-weekly) and is not part of the `CI passed` gate; results land in the
-repo's Security tab rather than blocking a merge.
+Security scanning of the source is part of the Lint job: ruff's `S`
+rules are the flake8-bandit checks, so they fail `CI passed` like any
+other lint error. There is no CodeQL workflow. The repository is
+private, and GitHub code scanning on a private repository needs a Code
+Security license.
 
 Tagging `vX.Y.Z` runs the same pipeline, verifies the tag matches the
 version in `pyproject.toml`, and publishes a GitHub release with the
