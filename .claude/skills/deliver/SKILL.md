@@ -131,9 +131,13 @@ PR on its own.
     the session may fix it in place, which is allowed before a push:
     - **The last commit:** `git -C <its worktree> commit --amend`.
     - **An earlier commit:** interactive rebase isn't available, so
-      rebuild the branch. Make a new branch from `origin/main`,
-      `cherry-pick -n` each commit in turn, and commit it with a
-      corrected message. Push that branch instead.
+      rebuild the branch in the same worktree. Make a new branch, named
+      by the usual rules, at the original fork point
+      (`git -C <its worktree> merge-base origin/main "$H"`), so the
+      commits replay cleanly. `cherry-pick -n` each commit in turn and
+      commit it with a corrected message. Then set `H` to the new head,
+      re-run every check above on it, delete the old local branch, and
+      push the new one in its place.
 
     Step 1's new-branch rule is only for pushed commits.
   - **Review agents** for an item read the pushed branch from their
