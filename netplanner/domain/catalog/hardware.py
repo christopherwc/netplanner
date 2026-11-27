@@ -83,7 +83,8 @@ class Part:
     cores: int | None = None
     form: str = ""  # drives: the bay form factor they need ("2.5in", "E3.S", "3.5in")
     slot_kinds: tuple[str, ...] = ()  # positional parts: slot kinds they fit
-    ports: tuple[tuple[str, int, int | None], ...] = ()  # NIC: (name with {slot}/{n}, count, Mbps)
+    # NIC: (name with {slot}/{n}, count, Mbps, cage form or None)
+    ports: tuple[tuple[str, int, int | None, str | None], ...] = ()
 
     @classmethod
     def parse(cls, data: dict) -> Part:
@@ -96,7 +97,8 @@ class Part:
             form=data.get("form", ""),
             slot_kinds=tuple(data.get("slot_kinds", [])),
             ports=tuple(
-                (g["name"], g.get("count", 1), g.get("speed")) for g in data.get("ports", [])
+                (g["name"], g.get("count", 1), g.get("speed"), g.get("form"))
+                for g in data.get("ports", [])
             ),
         )
 
@@ -107,9 +109,11 @@ class Part:
     def build_interfaces(self, slot: str) -> list[Interface]:
         return [
             Interface(
-                name=name.replace("{slot}", slot).replace("{n}", str(n)), max_speed_mbps=speed
+                name=name.replace("{slot}", slot).replace("{n}", str(n)),
+                max_speed_mbps=speed,
+                cage=form,
             )
-            for name, count, speed in self.ports
+            for name, count, speed, form in self.ports
             for n in range(1, count + 1)
         ]
 

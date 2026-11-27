@@ -18,6 +18,15 @@ Roles:
     console     a serial console. Stored as a terminal (see
                 Interface.terminal): no rate, IP, MAC or VLAN.
 
+A group may state its "form": the socket the ports are ("RJ45", "SFP+",
+"QSFP28"; see optics.json for the list). Left out, the form is unknown and
+any module is accepted. A port with optics built in -- a firewall module
+with fixed SR optics -- also names the IEEE type in "optic", and is placed
+with that module already fitted:
+
+    {"name": "Ethernet{slot}/{n}", "count": 6, "speed": 10000,
+     "form": "SFP+", "optic": "10GBASE-SR"}
+
 Every family records the source it was transcribed from and the date it
 was checked, because "currently in production" only holds as of a date.
 
@@ -40,6 +49,7 @@ from dataclasses import dataclass
 from functools import cache
 from importlib.resources import files
 
+from netplanner.domain.catalog import optics
 from netplanner.domain.catalog.hardware import ServerHardware, ServerOptions
 from netplanner.domain.config_interfaces import interface_match_key
 from netplanner.domain.entities import DeviceType, Interface
@@ -60,6 +70,20 @@ class PortSpec:
     name: str
     speed: int | None  # Mbps; None for a console or a radio
     role: str = "data"
+    form: str | None = None  # the cage: "RJ45", "SFP+"; None when unstated
+    optic: str | None = None  # IEEE type of built-in optics, e.g. "10GBASE-SR"
+
+    def build(self, name: str | None = None) -> Interface:
+        """A fresh interface for this port, under `name` if given."""
+        console = self.role == "console"
+        spec = optics.generic(self.optic) if self.optic else None
+        return Interface(
+            name=self.name if name is None else name,
+            max_speed_mbps=None if console else self.speed,
+            terminal=console,
+            cage=None if console else self.form,
+            transceiver=spec.build() if spec else None,
+        )
 
 
 @dataclass(frozen=True)
@@ -104,14 +128,7 @@ class DeviceTemplate:
 
     def build_interfaces(self) -> list[Interface]:
         """Fresh interfaces for a device placed from this template."""
-        return [
-            Interface(
-                name=port.name,
-                max_speed_mbps=None if port.role == "console" else port.speed,
-                terminal=port.role == "console",
-            )
-            for port in self.ports
-        ]
+        return [port.build() for port in self.ports]
 
 
 @dataclass(frozen=True)
@@ -133,10 +150,7 @@ class ModuleTemplate:
 
     def build_interfaces(self, slot: str) -> list[Interface]:
         """The module's ports as they appear when it sits in `slot`."""
-        return [
-            Interface(name=port.name.replace("{slot}", slot), max_speed_mbps=port.speed)
-            for port in self.ports
-        ]
+        return [port.build(port.name.replace("{slot}", slot)) for port in self.ports]
 
 
 def _expand(group: dict) -> list[PortSpec]:
@@ -146,8 +160,16 @@ def _expand(group: dict) -> list[PortSpec]:
     name = group["name"]
     if count != 1 and "{n}" not in name:
         raise ValueError(f"port group {name!r} has count {count} but no {{n}} in its name")
+    form, optic = group.get("form"), group.get("optic")
+    if form is not None and form not in optics.cages():
+        raise ValueError(f"port group {name!r} has unknown form {form!r}")
+    if optic is not None and optics.generic(optic) is None:
+        raise ValueError(f"port group {name!r} names unknown optic {optic!r}")
     return [
-        PortSpec(name.replace("{n}", str(n)), group.get("speed"), group.get("role", "data"))
+        PortSpec(
+            name.replace("{n}", str(n)), group.get("speed"), group.get("role", "data"),
+            form, optic,
+        )
         for n in range(start, start + count)
     ]
 
@@ -274,7 +296,8 @@ def merge_template_interfaces(
     A port the device already has (matched the way config sync matches
     names, so "Gig1/0/1" and "GigabitEthernet1/0/1" are the same port)
     keeps its id and with it any cable plugged into it, plus its IP and
-    VLAN settings. Every other existing port is dropped.
+    VLAN settings, and the module fitted in it when the template's cage
+    still takes that module. Every other existing port is dropped.
     """
     by_key = {interface_match_key(i.name): i for i in existing}
     merged = []
@@ -288,5 +311,11 @@ def merge_template_interfaces(
                 fresh.vlan_mode = old.vlan_mode
                 fresh.access_vlan = old.access_vlan
                 fresh.trunk_vlans = list(old.trunk_vlans)
+                if (
+                    fresh.transceiver is None
+                    and old.transceiver is not None
+                    and optics.fits(fresh.cage, old.transceiver.form)
+                ):
+                    fresh.transceiver = old.transceiver
         merged.append(fresh)
     return merged

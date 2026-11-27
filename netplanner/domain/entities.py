@@ -402,6 +402,43 @@ class ConfigFile:
 
 
 @dataclass
+class Transceiver:
+    """The pluggable module fitted in a port: an SFP, a QSFP28, a DAC.
+
+    Stored as a snapshot of the catalog entry it was picked from (see
+    domain.catalog.optics), the way a Component is: a plan states what
+    is plugged in even on a build whose catalog no longer lists that
+    part, and opens the same on any machine.
+
+    `media` is the class of cable it drives: "mmf" (multimode fiber),
+    "smf" (singlemode), "copper" (twisted pair), or "dac"/"aoc" for a
+    direct-attach or active optical cable, where module and cable are
+    one assembly. `reach_m` is its rated distance per cable type, keyed
+    by the media catalog's keys ("om3": 300, "os2": 10000).
+    """
+
+    model: str  # "SFP-10G-SR", or the standard itself for a generic part
+    standard: str  # "10GBASE-SR"
+    form: str  # "SFP+": what cage it plugs into
+    rate_mbps: int
+    media: str  # mmf, smf, copper, dac, aoc
+    manufacturer: str = ""
+    connector: str = ""  # "LC duplex", "MPO-12", "RJ45"
+    wavelength_nm: int | None = None
+    reach_m: dict[str, float] = field(default_factory=dict)
+
+    @property
+    def integral(self) -> bool:
+        """Module and cable are one assembly (DAC, AOC): no separate cable."""
+        return self.media in ("dac", "aoc")
+
+    @property
+    def label(self) -> str:
+        """"SFP-10G-SR (10GBASE-SR)", or just the standard for a generic part."""
+        return self.model if self.model == self.standard else f"{self.model} ({self.standard})"
+
+
+@dataclass
 class Interface:
     """A single port on a device.
 
@@ -428,12 +465,25 @@ class Interface:
     # has no IP, MAC or VLAN, so cards, the VLAN legend and the editor
     # leave those out.
     terminal: bool = False
+    # The physical socket: "RJ45" for fixed copper, or the cage a module
+    # plugs into ("SFP+", "QSFP28"). None when nothing has said, which
+    # accepts any module and is never flagged.
+    cage: str | None = None
+    transceiver: Transceiver | None = None  # the module fitted in the cage
     id: str = field(default_factory=new_id)
 
     @property
     def speed_mbps(self) -> int | None:
-        """The port's own rate, before the far end has any say."""
-        return self.max_speed_mbps
+        """The port's own rate, before the far end has any say.
+
+        A module slower than its cage caps it: a 1G SFP in a 10G SFP+
+        cage runs at 1G. A port with no stated rate takes the module's.
+        """
+        if self.transceiver is None:
+            return self.max_speed_mbps
+        if self.max_speed_mbps is None:
+            return self.transceiver.rate_mbps
+        return min(self.max_speed_mbps, self.transceiver.rate_mbps)
 
     @property
     def speed_label(self) -> str:
@@ -442,9 +492,10 @@ class Interface:
         A port whose rate was never established says so, rather than
         offering a figure nobody established.
         """
-        if self.max_speed_mbps is None:
+        speed = self.speed_mbps
+        if speed is None:
             return "rate unknown"
-        return format_speed_mbps(self.max_speed_mbps)
+        return format_speed_mbps(speed)
 
     def vlan_summary(self) -> str:
         """Short human-readable VLAN description for cards and menus."""
@@ -572,4 +623,9 @@ class Link:
     # real data that must never be silently overwritten.
     bandwidth_auto: bool = True
     label: str = ""
+    # The cable run itself: a media catalog key ("cat6a", "om4", "os2")
+    # and its length. Both optional; checked against the modules at
+    # either end when known (see app.validation).
+    cable: str | None = None
+    length_m: float | None = None
     id: str = field(default_factory=new_id)

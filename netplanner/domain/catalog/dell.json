@@ -73,7 +73,8 @@
        {
         "name": "{slot} Port {n}",
         "count": 2,
-        "speed": 25000
+        "speed": 25000,
+        "form": "SFP28"
        }
       ]
      },

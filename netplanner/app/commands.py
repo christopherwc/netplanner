@@ -418,7 +418,7 @@ class DeleteTextBoxCommand(Command):
 
 
 class EditLinkCommand(Command):
-    """Edit a link's label, media type and bandwidth as one undo step.
+    """Edit a link's label, media type, bandwidth and cable as one undo step.
 
     Bundled like device properties: they are edited in a single dialog,
     so one OK should be one Ctrl+Z.
@@ -432,12 +432,18 @@ class EditLinkCommand(Command):
         link_type: LinkType,
         bandwidth_mbps: int | None,
         bandwidth_auto: bool = False,
+        *,
+        cable: str | None = None,
+        length_m: float | None = None,
     ):
         self.plan, self.link_id = plan, link_id
-        self.new = (label, link_type, bandwidth_mbps, bandwidth_auto)
+        self.new = (label, link_type, bandwidth_mbps, bandwidth_auto, cable, length_m)
         link = plan.get_link(link_id)
         self.old = (
-            (link.label, link.link_type, link.bandwidth_mbps, link.bandwidth_auto)
+            (
+                link.label, link.link_type, link.bandwidth_mbps, link.bandwidth_auto,
+                link.cable, link.length_m,
+            )
             if link
             else self.new
         )
@@ -446,7 +452,10 @@ class EditLinkCommand(Command):
     def _apply(self, values) -> None:
         link = self.plan.get_link(self.link_id)
         if link:
-            link.label, link.link_type, link.bandwidth_mbps, link.bandwidth_auto = values
+            (
+                link.label, link.link_type, link.bandwidth_mbps, link.bandwidth_auto,
+                link.cable, link.length_m,
+            ) = values
 
     def execute(self) -> None:
         self._apply(self.new)

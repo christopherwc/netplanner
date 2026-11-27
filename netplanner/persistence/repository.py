@@ -23,6 +23,7 @@ from netplanner.domain.entities import (
     Site,
     Subnet,
     TextBox,
+    Transceiver,
     Underlay,
     Vlan,
     VlanMode,
@@ -291,6 +292,10 @@ def _interface_from_dict(data: dict) -> Interface:
     data["vlan_mode"] = VlanMode(data.get("vlan_mode", "access"))
     data.setdefault("access_vlan", 1)
     data.setdefault("trunk_vlans", [])
+    # The fitted module comes back as a plain dict from JSON; plans saved
+    # before modules existed have none.
+    if data.get("transceiver") is not None:
+        data["transceiver"] = Transceiver(**data["transceiver"])
     # Older plans predate MACs; omitting the key lets the dataclass
     # default generate a fresh one.
     if not data.get("mac_address"):

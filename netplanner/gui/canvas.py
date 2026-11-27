@@ -978,6 +978,8 @@ class LinkItem(QGraphicsLineItem):
                 dialog.result_link_type(),
                 dialog.result_bandwidth(),
                 dialog.result_bandwidth_auto(),
+                cable=dialog.result_cable(),
+                length_m=dialog.result_length_m(),
             )
             scene = self.scene()
             if isinstance(scene, PlanScene):

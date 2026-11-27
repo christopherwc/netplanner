@@ -1,0 +1,1193 @@
+{
+ "note": "Transceivers, cage form factors and cable media. Generic entries are the IEEE 802.3 (or MSA) type itself, with the reach the standard specifies; vendor entries are transcribed from the data sheet in 'source' as of 'checked'. reach_m is keyed by the media keys below. 'builtin' entries are the PHY of a fixed RJ45 port, never offered as a pluggable module.",
+ "cages": {
+  "RJ45": [],
+  "SFP": [
+   "SFP"
+  ],
+  "SFP+": [
+   "SFP+",
+   "SFP"
+  ],
+  "SFP28": [
+   "SFP28",
+   "SFP+",
+   "SFP"
+  ],
+  "SFP56": [
+   "SFP56",
+   "SFP28",
+   "SFP+",
+   "SFP"
+  ],
+  "QSFP+": [
+   "QSFP+"
+  ],
+  "QSFP28": [
+   "QSFP28",
+   "QSFP+"
+  ],
+  "QSFP56": [
+   "QSFP56",
+   "QSFP28",
+   "QSFP+"
+  ],
+  "QSFP112": [
+   "QSFP112",
+   "QSFP56",
+   "QSFP28",
+   "QSFP+"
+  ],
+  "QSFP-DD": [
+   "QSFP-DD",
+   "QSFP56",
+   "QSFP28",
+   "QSFP+"
+  ],
+  "OSFP": [
+   "OSFP"
+  ]
+ },
+ "media": [
+  {
+   "key": "cat5e",
+   "label": "Cat5e UTP",
+   "class": "copper",
+   "link_type": "ethernet"
+  },
+  {
+   "key": "cat6",
+   "label": "Cat6",
+   "class": "copper",
+   "link_type": "ethernet"
+  },
+  {
+   "key": "cat6a",
+   "label": "Cat6A",
+   "class": "copper",
+   "link_type": "ethernet"
+  },
+  {
+   "key": "cat8",
+   "label": "Cat8",
+   "class": "copper",
+   "link_type": "ethernet"
+  },
+  {
+   "key": "om1",
+   "label": "OM1 multimode (62.5/125)",
+   "class": "mmf",
+   "link_type": "fiber"
+  },
+  {
+   "key": "om2",
+   "label": "OM2 multimode (50/125)",
+   "class": "mmf",
+   "link_type": "fiber"
+  },
+  {
+   "key": "om3",
+   "label": "OM3 multimode (50/125, laser-optimized)",
+   "class": "mmf",
+   "link_type": "fiber"
+  },
+  {
+   "key": "om4",
+   "label": "OM4 multimode (50/125, laser-optimized)",
+   "class": "mmf",
+   "link_type": "fiber"
+  },
+  {
+   "key": "om5",
+   "label": "OM5 wideband multimode (50/125)",
+   "class": "mmf",
+   "link_type": "fiber"
+  },
+  {
+   "key": "os2",
+   "label": "OS2 singlemode (9/125)",
+   "class": "smf",
+   "link_type": "fiber"
+  },
+  {
+   "key": "dac",
+   "label": "Direct-attach copper (twinax)",
+   "class": "dac",
+   "link_type": "ethernet"
+  },
+  {
+   "key": "aoc",
+   "label": "Active optical cable",
+   "class": "aoc",
+   "link_type": "fiber"
+  }
+ ],
+ "transceivers": [
+  {
+   "model": "100BASE-TX",
+   "manufacturer": "",
+   "standard": "100BASE-TX",
+   "form": "RJ45",
+   "rate_mbps": 100,
+   "media": "copper",
+   "connector": "RJ45",
+   "wavelength_nm": null,
+   "reach_m": {
+    "cat5e": 100,
+    "cat6": 100,
+    "cat6a": 100,
+    "cat8": 100
+   },
+   "source": "IEEE Std 802.3-2022, Clause 25",
+   "checked": "",
+   "builtin": true
+  },
+  {
+   "model": "1000BASE-T",
+   "manufacturer": "",
+   "standard": "1000BASE-T",
+   "form": "RJ45",
+   "rate_mbps": 1000,
+   "media": "copper",
+   "connector": "RJ45",
+   "wavelength_nm": null,
+   "reach_m": {
+    "cat5e": 100,
+    "cat6": 100,
+    "cat6a": 100,
+    "cat8": 100
+   },
+   "source": "IEEE Std 802.3-2022, Clause 40",
+   "checked": "",
+   "builtin": true
+  },
+  {
+   "model": "2.5GBASE-T",
+   "manufacturer": "",
+   "standard": "2.5GBASE-T",
+   "form": "RJ45",
+   "rate_mbps": 2500,
+   "media": "copper",
+   "connector": "RJ45",
+   "wavelength_nm": null,
+   "reach_m": {
+    "cat5e": 100,
+    "cat6": 100,
+    "cat6a": 100,
+    "cat8": 100
+   },
+   "source": "IEEE Std 802.3-2022, Clause 126",
+   "checked": "",
+   "builtin": true
+  },
+  {
+   "model": "5GBASE-T",
+   "manufacturer": "",
+   "standard": "5GBASE-T",
+   "form": "RJ45",
+   "rate_mbps": 5000,
+   "media": "copper",
+   "connector": "RJ45",
+   "wavelength_nm": null,
+   "reach_m": {
+    "cat6": 100,
+    "cat6a": 100,
+    "cat8": 100
+   },
+   "source": "IEEE Std 802.3-2022, Clause 126",
+   "checked": "",
+   "builtin": true
+  },
+  {
+   "model": "10GBASE-T",
+   "manufacturer": "",
+   "standard": "10GBASE-T",
+   "form": "RJ45",
+   "rate_mbps": 10000,
+   "media": "copper",
+   "connector": "RJ45",
+   "wavelength_nm": null,
+   "reach_m": {
+    "cat6": 55,
+    "cat6a": 100,
+    "cat8": 100
+   },
+   "source": "IEEE Std 802.3-2022, Clause 55",
+   "checked": "",
+   "builtin": true
+  },
+  {
+   "model": "25GBASE-T",
+   "manufacturer": "",
+   "standard": "25GBASE-T",
+   "form": "RJ45",
+   "rate_mbps": 25000,
+   "media": "copper",
+   "connector": "RJ45",
+   "wavelength_nm": null,
+   "reach_m": {
+    "cat8": 30
+   },
+   "source": "IEEE Std 802.3-2022, Clause 113",
+   "checked": "",
+   "builtin": true
+  },
+  {
+   "model": "40GBASE-T",
+   "manufacturer": "",
+   "standard": "40GBASE-T",
+   "form": "RJ45",
+   "rate_mbps": 40000,
+   "media": "copper",
+   "connector": "RJ45",
+   "wavelength_nm": null,
+   "reach_m": {
+    "cat8": 30
+   },
+   "source": "IEEE Std 802.3-2022, Clause 113",
+   "checked": "",
+   "builtin": true
+  },
+  {
+   "model": "1000BASE-T SFP",
+   "manufacturer": "",
+   "standard": "1000BASE-T",
+   "form": "SFP",
+   "rate_mbps": 1000,
+   "media": "copper",
+   "connector": "RJ45",
+   "wavelength_nm": null,
+   "reach_m": {
+    "cat5e": 100,
+    "cat6": 100,
+    "cat6a": 100,
+    "cat8": 100
+   },
+   "source": "IEEE Std 802.3-2022, Clause 40",
+   "checked": ""
+  },
+  {
+   "model": "1000BASE-SX",
+   "manufacturer": "",
+   "standard": "1000BASE-SX",
+   "form": "SFP",
+   "rate_mbps": 1000,
+   "media": "mmf",
+   "connector": "LC duplex",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om1": 275,
+    "om2": 550,
+    "om3": 550,
+    "om4": 550,
+    "om5": 550
+   },
+   "source": "IEEE Std 802.3-2022, Clause 38",
+   "checked": ""
+  },
+  {
+   "model": "1000BASE-LX",
+   "manufacturer": "",
+   "standard": "1000BASE-LX",
+   "form": "SFP",
+   "rate_mbps": 1000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 5000
+   },
+   "source": "IEEE Std 802.3-2022, Clause 38",
+   "checked": ""
+  },
+  {
+   "model": "10GBASE-SR",
+   "manufacturer": "",
+   "standard": "10GBASE-SR",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "mmf",
+   "connector": "LC duplex",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om1": 33,
+    "om2": 82,
+    "om3": 300,
+    "om4": 400,
+    "om5": 400
+   },
+   "source": "IEEE Std 802.3-2022, Clause 52",
+   "checked": ""
+  },
+  {
+   "model": "10GBASE-LR",
+   "manufacturer": "",
+   "standard": "10GBASE-LR",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 10000
+   },
+   "source": "IEEE Std 802.3-2022, Clause 52",
+   "checked": ""
+  },
+  {
+   "model": "10GBASE-ER",
+   "manufacturer": "",
+   "standard": "10GBASE-ER",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1550,
+   "reach_m": {
+    "os2": 30000
+   },
+   "source": "IEEE Std 802.3-2022, Clause 52 (40 km engineered links)",
+   "checked": ""
+  },
+  {
+   "model": "10G SFP+ DAC",
+   "manufacturer": "",
+   "standard": "10GBASE-CR",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "dac",
+   "connector": "",
+   "wavelength_nm": null,
+   "reach_m": {
+    "dac": 7
+   },
+   "source": "SFF-8431 (SFP+ direct attach, passive)",
+   "checked": ""
+  },
+  {
+   "model": "25GBASE-SR",
+   "manufacturer": "",
+   "standard": "25GBASE-SR",
+   "form": "SFP28",
+   "rate_mbps": 25000,
+   "media": "mmf",
+   "connector": "LC duplex",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om3": 70,
+    "om4": 100,
+    "om5": 100
+   },
+   "source": "IEEE Std 802.3-2022, Clause 112",
+   "checked": ""
+  },
+  {
+   "model": "25GBASE-LR",
+   "manufacturer": "",
+   "standard": "25GBASE-LR",
+   "form": "SFP28",
+   "rate_mbps": 25000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 10000
+   },
+   "source": "IEEE Std 802.3-2022, Clause 114",
+   "checked": ""
+  },
+  {
+   "model": "25G SFP28 DAC",
+   "manufacturer": "",
+   "standard": "25GBASE-CR",
+   "form": "SFP28",
+   "rate_mbps": 25000,
+   "media": "dac",
+   "connector": "",
+   "wavelength_nm": null,
+   "reach_m": {
+    "dac": 5
+   },
+   "source": "IEEE Std 802.3-2022, Clause 110",
+   "checked": ""
+  },
+  {
+   "model": "50GBASE-SR",
+   "manufacturer": "",
+   "standard": "50GBASE-SR",
+   "form": "SFP56",
+   "rate_mbps": 50000,
+   "media": "mmf",
+   "connector": "LC duplex",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om3": 70,
+    "om4": 100,
+    "om5": 100
+   },
+   "source": "IEEE Std 802.3-2022, Clause 138",
+   "checked": ""
+  },
+  {
+   "model": "40GBASE-SR4",
+   "manufacturer": "",
+   "standard": "40GBASE-SR4",
+   "form": "QSFP+",
+   "rate_mbps": 40000,
+   "media": "mmf",
+   "connector": "MPO-12",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om3": 100,
+    "om4": 150,
+    "om5": 150
+   },
+   "source": "IEEE Std 802.3-2022, Clause 86",
+   "checked": ""
+  },
+  {
+   "model": "40GBASE-LR4",
+   "manufacturer": "",
+   "standard": "40GBASE-LR4",
+   "form": "QSFP+",
+   "rate_mbps": 40000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 10000
+   },
+   "source": "IEEE Std 802.3-2022, Clause 87",
+   "checked": ""
+  },
+  {
+   "model": "40G QSFP+ DAC",
+   "manufacturer": "",
+   "standard": "40GBASE-CR4",
+   "form": "QSFP+",
+   "rate_mbps": 40000,
+   "media": "dac",
+   "connector": "",
+   "wavelength_nm": null,
+   "reach_m": {
+    "dac": 7
+   },
+   "source": "IEEE Std 802.3-2022, Clause 85",
+   "checked": ""
+  },
+  {
+   "model": "100GBASE-SR4",
+   "manufacturer": "",
+   "standard": "100GBASE-SR4",
+   "form": "QSFP28",
+   "rate_mbps": 100000,
+   "media": "mmf",
+   "connector": "MPO-12",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om3": 70,
+    "om4": 100,
+    "om5": 100
+   },
+   "source": "IEEE Std 802.3-2022, Clause 95",
+   "checked": ""
+  },
+  {
+   "model": "100GBASE-LR4",
+   "manufacturer": "",
+   "standard": "100GBASE-LR4",
+   "form": "QSFP28",
+   "rate_mbps": 100000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 10000
+   },
+   "source": "IEEE Std 802.3-2022, Clause 88",
+   "checked": ""
+  },
+  {
+   "model": "100GBASE-CWDM4",
+   "manufacturer": "",
+   "standard": "100GBASE-CWDM4",
+   "form": "QSFP28",
+   "rate_mbps": 100000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 2000
+   },
+   "source": "100G CWDM4 MSA Technical Specification",
+   "checked": ""
+  },
+  {
+   "model": "100GBASE-DR",
+   "manufacturer": "",
+   "standard": "100GBASE-DR",
+   "form": "QSFP28",
+   "rate_mbps": 100000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 500
+   },
+   "source": "IEEE Std 802.3-2022, Clause 140",
+   "checked": ""
+  },
+  {
+   "model": "100GBASE-FR1",
+   "manufacturer": "",
+   "standard": "100GBASE-FR1",
+   "form": "QSFP28",
+   "rate_mbps": 100000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 2000
+   },
+   "source": "IEEE Std 802.3-2022, Clause 140",
+   "checked": ""
+  },
+  {
+   "model": "100G QSFP28 DAC",
+   "manufacturer": "",
+   "standard": "100GBASE-CR4",
+   "form": "QSFP28",
+   "rate_mbps": 100000,
+   "media": "dac",
+   "connector": "",
+   "wavelength_nm": null,
+   "reach_m": {
+    "dac": 5
+   },
+   "source": "IEEE Std 802.3-2022, Clause 92",
+   "checked": ""
+  },
+  {
+   "model": "200GBASE-SR4",
+   "manufacturer": "",
+   "standard": "200GBASE-SR4",
+   "form": "QSFP56",
+   "rate_mbps": 200000,
+   "media": "mmf",
+   "connector": "MPO-12",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om3": 70,
+    "om4": 100,
+    "om5": 100
+   },
+   "source": "IEEE Std 802.3-2022, Clause 138",
+   "checked": ""
+  },
+  {
+   "model": "200GBASE-FR4",
+   "manufacturer": "",
+   "standard": "200GBASE-FR4",
+   "form": "QSFP56",
+   "rate_mbps": 200000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 2000
+   },
+   "source": "IEEE Std 802.3-2022, Clause 122",
+   "checked": ""
+  },
+  {
+   "model": "400GBASE-SR8",
+   "manufacturer": "",
+   "standard": "400GBASE-SR8",
+   "form": "QSFP-DD",
+   "rate_mbps": 400000,
+   "media": "mmf",
+   "connector": "MPO-16",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om3": 70,
+    "om4": 100,
+    "om5": 100
+   },
+   "source": "IEEE Std 802.3-2022, Clause 138",
+   "checked": ""
+  },
+  {
+   "model": "400GBASE-DR4",
+   "manufacturer": "",
+   "standard": "400GBASE-DR4",
+   "form": "QSFP-DD",
+   "rate_mbps": 400000,
+   "media": "smf",
+   "connector": "MPO-12",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 500
+   },
+   "source": "IEEE Std 802.3-2022, Clause 124",
+   "checked": ""
+  },
+  {
+   "model": "400GBASE-FR4",
+   "manufacturer": "",
+   "standard": "400GBASE-FR4",
+   "form": "QSFP-DD",
+   "rate_mbps": 400000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 2000
+   },
+   "source": "IEEE Std 802.3-2022, Clause 151",
+   "checked": ""
+  },
+  {
+   "model": "400GBASE-LR4-6",
+   "manufacturer": "",
+   "standard": "400GBASE-LR4-6",
+   "form": "QSFP-DD",
+   "rate_mbps": 400000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 6000
+   },
+   "source": "IEEE Std 802.3-2022, Clause 151",
+   "checked": ""
+  },
+  {
+   "model": "SFP-10G-SR",
+   "manufacturer": "Cisco",
+   "standard": "10GBASE-SR",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "mmf",
+   "connector": "LC duplex",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om3": 300,
+    "om4": 400,
+    "om5": 400
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "SFP-10G-SR-S",
+   "manufacturer": "Cisco",
+   "standard": "10GBASE-SR",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "mmf",
+   "connector": "LC duplex",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om3": 300,
+    "om4": 400,
+    "om5": 400
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "SFP-10G-LR",
+   "manufacturer": "Cisco",
+   "standard": "10GBASE-LR",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 10000
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "SFP-10G-LR-S",
+   "manufacturer": "Cisco",
+   "standard": "10GBASE-LR",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 10000
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "SFP-10G-ER",
+   "manufacturer": "Cisco",
+   "standard": "10GBASE-ER",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1550,
+   "reach_m": {
+    "os2": 40000
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "SFP-10G-T-X",
+   "manufacturer": "Cisco",
+   "standard": "10GBASE-T",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "copper",
+   "connector": "RJ45",
+   "wavelength_nm": null,
+   "reach_m": {
+    "cat6a": 30,
+    "cat8": 30
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "SFP-H10GB-CU1M",
+   "manufacturer": "Cisco",
+   "standard": "10GBASE-CR",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "dac",
+   "connector": "",
+   "wavelength_nm": null,
+   "reach_m": {
+    "dac": 1
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "SFP-H10GB-CU3M",
+   "manufacturer": "Cisco",
+   "standard": "10GBASE-CR",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "dac",
+   "connector": "",
+   "wavelength_nm": null,
+   "reach_m": {
+    "dac": 3
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "SFP-10G-AOC3M",
+   "manufacturer": "Cisco",
+   "standard": "10G AOC",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "aoc",
+   "connector": "",
+   "wavelength_nm": null,
+   "reach_m": {
+    "aoc": 3
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "SFP-25G-SR-S",
+   "manufacturer": "Cisco",
+   "standard": "25GBASE-SR",
+   "form": "SFP28",
+   "rate_mbps": 25000,
+   "media": "mmf",
+   "connector": "LC duplex",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om3": 70,
+    "om4": 100,
+    "om5": 100
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736950.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "SFP-10/25G-LR-S",
+   "manufacturer": "Cisco",
+   "standard": "25GBASE-LR",
+   "form": "SFP28",
+   "rate_mbps": 25000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 10000
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736950.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "SFP-H25G-CU3M",
+   "manufacturer": "Cisco",
+   "standard": "25GBASE-CR",
+   "form": "SFP28",
+   "rate_mbps": 25000,
+   "media": "dac",
+   "connector": "",
+   "wavelength_nm": null,
+   "reach_m": {
+    "dac": 3
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736950.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "QSFP-40G-SR4",
+   "manufacturer": "Cisco",
+   "standard": "40GBASE-SR4",
+   "form": "QSFP+",
+   "rate_mbps": 40000,
+   "media": "mmf",
+   "connector": "MPO-12",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om2": 30,
+    "om3": 100,
+    "om4": 150,
+    "om5": 150
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-660083.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "QSFP-40G-SR-BD",
+   "manufacturer": "Cisco",
+   "standard": "40GBASE-SR-BiDi",
+   "form": "QSFP+",
+   "rate_mbps": 40000,
+   "media": "mmf",
+   "connector": "LC duplex",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om3": 100,
+    "om4": 150,
+    "om5": 150
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-660083.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "QSFP-40G-LR4",
+   "manufacturer": "Cisco",
+   "standard": "40GBASE-LR4",
+   "form": "QSFP+",
+   "rate_mbps": 40000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 10000
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-660083.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "QSFP-H40G-CU3M",
+   "manufacturer": "Cisco",
+   "standard": "40GBASE-CR4",
+   "form": "QSFP+",
+   "rate_mbps": 40000,
+   "media": "dac",
+   "connector": "",
+   "wavelength_nm": null,
+   "reach_m": {
+    "dac": 3
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-660083.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "QSFP-100G-SR4-S",
+   "manufacturer": "Cisco",
+   "standard": "100GBASE-SR4",
+   "form": "QSFP28",
+   "rate_mbps": 100000,
+   "media": "mmf",
+   "connector": "MPO-12",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om3": 70,
+    "om4": 100,
+    "om5": 100
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736282.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "QSFP-100G-LR4-S",
+   "manufacturer": "Cisco",
+   "standard": "100GBASE-LR4",
+   "form": "QSFP28",
+   "rate_mbps": 100000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 10000
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736282.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "QSFP-100G-CWDM4-S",
+   "manufacturer": "Cisco",
+   "standard": "100GBASE-CWDM4",
+   "form": "QSFP28",
+   "rate_mbps": 100000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 2000
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736282.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "QSFP-100G-DR-S",
+   "manufacturer": "Cisco",
+   "standard": "100GBASE-DR",
+   "form": "QSFP28",
+   "rate_mbps": 100000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 500
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736282.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "QSFP-100G-FR-S",
+   "manufacturer": "Cisco",
+   "standard": "100GBASE-FR1",
+   "form": "QSFP28",
+   "rate_mbps": 100000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 2000
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736282.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "QSFP-100G-CU3M",
+   "manufacturer": "Cisco",
+   "standard": "100GBASE-CR4",
+   "form": "QSFP28",
+   "rate_mbps": 100000,
+   "media": "dac",
+   "connector": "",
+   "wavelength_nm": null,
+   "reach_m": {
+    "dac": 3
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-736282.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "QDD-400G-SR8-S",
+   "manufacturer": "Cisco",
+   "standard": "400GBASE-SR8",
+   "form": "QSFP-DD",
+   "rate_mbps": 400000,
+   "media": "mmf",
+   "connector": "MPO-16",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om3": 70,
+    "om4": 100
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-743172.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "QDD-400G-DR4-S",
+   "manufacturer": "Cisco",
+   "standard": "400GBASE-DR4",
+   "form": "QSFP-DD",
+   "rate_mbps": 400000,
+   "media": "smf",
+   "connector": "MPO-12",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 500
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-743172.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "QDD-400G-FR4-S",
+   "manufacturer": "Cisco",
+   "standard": "400GBASE-FR4",
+   "form": "QSFP-DD",
+   "rate_mbps": 400000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 2000
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-743172.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "QDD-400G-LR4-S",
+   "manufacturer": "Cisco",
+   "standard": "400GBASE-LR4-10",
+   "form": "QSFP-DD",
+   "rate_mbps": 400000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 10000
+   },
+   "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-743172.html",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "S-RJ01",
+   "manufacturer": "MikroTik",
+   "standard": "1000BASE-T",
+   "form": "SFP",
+   "rate_mbps": 1000,
+   "media": "copper",
+   "connector": "RJ45",
+   "wavelength_nm": null,
+   "reach_m": {
+    "cat5e": 100,
+    "cat6": 100,
+    "cat6a": 100
+   },
+   "source": "https://mikrotik.com/product/S-RJ01",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "S-31DLC20D",
+   "manufacturer": "MikroTik",
+   "standard": "1000BASE-LX",
+   "form": "SFP",
+   "rate_mbps": 1000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 20000
+   },
+   "source": "https://mikrotik.com/product/S-31DLC20D-181",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "S+85DLC03D",
+   "manufacturer": "MikroTik",
+   "standard": "10GBASE-SR",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "mmf",
+   "connector": "LC duplex",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om3": 300
+   },
+   "source": "https://mikrotik.com/product/Splus85DLC03D",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "S+31DLC10D",
+   "manufacturer": "MikroTik",
+   "standard": "10GBASE-LR",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 10000
+   },
+   "source": "https://mikrotik.com/product/s_31dlc10d",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "S+RJ10",
+   "manufacturer": "MikroTik",
+   "standard": "10GBASE-T",
+   "form": "SFP+",
+   "rate_mbps": 10000,
+   "media": "copper",
+   "connector": "RJ45",
+   "wavelength_nm": null,
+   "reach_m": {
+    "cat6": 30,
+    "cat6a": 30
+   },
+   "source": "https://mikrotik.com/product/s_rj10",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "XS+85LC01D",
+   "manufacturer": "MikroTik",
+   "standard": "25GBASE-SR",
+   "form": "SFP28",
+   "rate_mbps": 25000,
+   "media": "mmf",
+   "connector": "LC duplex",
+   "wavelength_nm": 850,
+   "reach_m": {
+    "om3": 100
+   },
+   "source": "https://mikrotik.com/product/xs_85lc01d",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "XS+31LC10D",
+   "manufacturer": "MikroTik",
+   "standard": "25GBASE-LR",
+   "form": "SFP28",
+   "rate_mbps": 25000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 10000
+   },
+   "source": "https://mikrotik.com/product/xs_31lc10d",
+   "checked": "2026-11-26"
+  },
+  {
+   "model": "XQ+31LC10D",
+   "manufacturer": "MikroTik",
+   "standard": "100GBASE-LR4",
+   "form": "QSFP28",
+   "rate_mbps": 100000,
+   "media": "smf",
+   "connector": "LC duplex",
+   "wavelength_nm": 1310,
+   "reach_m": {
+    "os2": 10000
+   },
+   "source": "https://mikrotik.com/product/xq_31lc10d",
+   "checked": "2026-11-26"
+  }
+ ]
+}

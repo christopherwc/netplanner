@@ -234,7 +234,7 @@ def test_the_columns_read_left_to_right_as_rate_unit_negotiated(app):
 
     assert _COLUMN_LABELS == [
         "Name", "Terminal", "Maximum Interface Speed", "Unit", "Negotiated",
-        "IP address (CIDR)", "MAC address", "VLAN mode", "VLAN(s)",
+        "Cage", "Module", "IP address (CIDR)", "MAC address", "VLAN mode", "VLAN(s)",
     ]
 
 

@@ -13,12 +13,14 @@
      "ports": [
       {
        "name": "Internet 1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n}",
        "count": 4,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -28,12 +30,14 @@
      "ports": [
       {
        "name": "Internet 1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n}",
        "count": 4,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -44,12 +48,14 @@
       {
        "name": "Internet {n}",
        "count": 2,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n}",
        "count": 10,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -60,12 +66,14 @@
       {
        "name": "Internet {n}",
        "count": 2,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n}",
        "count": 10,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -76,16 +84,19 @@
       {
        "name": "Internet {n}",
        "count": 2,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Internet 3 (SFP)",
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "LAN {n}",
        "count": 10,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -96,24 +107,28 @@
       {
        "name": "Internet {n}",
        "count": 2,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "Internet {n} (SFP+)",
        "count": 2,
        "start": 3,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "LAN {n}",
        "count": 4,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n} (SFP+)",
        "count": 2,
        "start": 5,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -124,24 +139,28 @@
       {
        "name": "Internet {n}",
        "count": 2,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "Internet {n} (SFP+)",
        "count": 2,
        "start": 3,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "LAN {n}",
        "count": 4,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n} (SFP+)",
        "count": 2,
        "start": 5,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -152,24 +171,28 @@
       {
        "name": "Internet {n} (SFP+)",
        "count": 2,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "LAN {n}",
        "count": 8,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n} (SFP)",
        "count": 8,
        "start": 9,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "LAN {n} (SFP+)",
        "count": 8,
        "start": 17,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -180,24 +203,28 @@
       {
        "name": "Internet {n} (SFP+)",
        "count": 2,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "LAN {n}",
        "count": 8,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n} (SFP)",
        "count": 8,
        "start": 9,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "LAN {n} (SFP+)",
        "count": 8,
        "start": 17,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -207,37 +234,45 @@
      "ports": [
       {
        "name": "Internet 1 (SFP)",
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "Internet 2 (SFP)",
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "Internet 3",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Internet 4",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n}",
        "count": 8,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN 9 (SFP)",
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "LAN 10 (SFP)",
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     }
@@ -255,16 +290,19 @@
      "ports": [
       {
        "name": "Internet 1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN/WAN 1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n}",
        "count": 4,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -275,16 +313,19 @@
       {
        "name": "Internet {n}",
        "count": 2,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "LAN/WAN 1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n}",
        "count": 4,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -295,16 +336,19 @@
       {
        "name": "Internet {n}",
        "count": 2,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "LAN/WAN 1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n}",
        "count": 4,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Cellular (5G/LTE)",
@@ -319,16 +363,19 @@
       {
        "name": "Internet {n}",
        "count": 2,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "LAN/WAN 1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n}",
        "count": 10,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -339,16 +386,19 @@
       {
        "name": "Internet {n}",
        "count": 2,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "LAN/WAN 1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n}",
        "count": 10,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -359,16 +409,19 @@
       {
        "name": "Internet {n}",
        "count": 2,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "LAN/WAN 1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n}",
        "count": 10,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Cellular (5G/LTE)",
@@ -383,17 +436,20 @@
       {
        "name": "Internet {n} (SFP+)",
        "count": 2,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "LAN/WAN {n}",
        "count": 2,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n}",
        "count": 6,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       }
      ]
     },
@@ -404,23 +460,27 @@
       {
        "name": "Internet {n} (SFP+)",
        "count": 2,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "LAN/WAN {n}",
        "count": 2,
-       "speed": 10000
+       "speed": 10000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n}",
        "count": 4,
-       "speed": 5000
+       "speed": 5000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n}",
        "count": 2,
        "start": 5,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -431,17 +491,20 @@
       {
        "name": "Internet {n} (SFP28)",
        "count": 2,
-       "speed": 25000
+       "speed": 25000,
+       "form": "SFP28"
       },
       {
        "name": "LAN/WAN {n}",
        "count": 3,
-       "speed": 10000
+       "speed": 10000,
+       "form": "RJ45"
       },
       {
        "name": "LAN {n} (SFP)",
        "count": 8,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       }
      ]
     }
@@ -462,18 +525,21 @@
        "name": "Port {n}",
        "count": 24,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP)",
        "count": 4,
        "start": 25,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -485,18 +551,21 @@
        "name": "Port {n}",
        "count": 24,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP)",
        "count": 4,
        "start": 25,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -508,18 +577,21 @@
        "name": "Port {n}",
        "count": 24,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP+)",
        "count": 4,
        "start": 25,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -531,18 +603,21 @@
        "name": "Port {n}",
        "count": 24,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP+)",
        "count": 4,
        "start": 25,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -554,24 +629,28 @@
        "name": "Port {n}",
        "count": 16,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n}",
        "count": 8,
        "start": 17,
-       "speed": 5000
+       "speed": 5000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP+)",
        "count": 4,
        "start": 25,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -583,18 +662,21 @@
        "name": "Port {n}",
        "count": 48,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP)",
        "count": 4,
        "start": 49,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -606,18 +688,21 @@
        "name": "Port {n}",
        "count": 48,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP)",
        "count": 4,
        "start": 49,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -629,18 +714,21 @@
        "name": "Port {n}",
        "count": 48,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP)",
        "count": 4,
        "start": 49,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -652,18 +740,21 @@
        "name": "Port {n}",
        "count": 48,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP+)",
        "count": 4,
        "start": 49,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -675,18 +766,21 @@
        "name": "Port {n}",
        "count": 48,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP+)",
        "count": 4,
        "start": 49,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -698,18 +792,21 @@
        "name": "Port {n}",
        "count": 48,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP+)",
        "count": 4,
        "start": 49,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -721,24 +818,28 @@
        "name": "Port {n}",
        "count": 32,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n}",
        "count": 16,
        "start": 33,
-       "speed": 5000
+       "speed": 5000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP+)",
        "count": 4,
        "start": 49,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     }
@@ -759,13 +860,15 @@
        "name": "Port {n}",
        "count": 8,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP)",
        "count": 2,
        "start": 9,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       }
      ]
     },
@@ -777,13 +880,15 @@
        "name": "Port {n}",
        "count": 8,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP)",
        "count": 2,
        "start": 9,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       }
      ]
     },
@@ -795,13 +900,15 @@
        "name": "Port {n}",
        "count": 8,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP)",
        "count": 2,
        "start": 9,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       }
      ]
     },
@@ -813,19 +920,22 @@
        "name": "Port {n}",
        "count": 6,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n}",
        "count": 2,
        "start": 7,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP+)",
        "count": 2,
        "start": 9,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -837,19 +947,22 @@
        "name": "Port {n}",
        "count": 8,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n}",
        "count": 4,
        "start": 9,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP+)",
        "count": 2,
        "start": 13,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -861,18 +974,21 @@
        "name": "Port {n}",
        "count": 24,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP)",
        "count": 4,
        "start": 25,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -884,18 +1000,21 @@
        "name": "Port {n}",
        "count": 24,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP)",
        "count": 4,
        "start": 25,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -907,24 +1026,28 @@
        "name": "Port {n}",
        "count": 18,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n}",
        "count": 6,
        "start": 19,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP+)",
        "count": 4,
        "start": 25,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -936,18 +1059,21 @@
        "name": "Port {n}",
        "count": 48,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP)",
        "count": 4,
        "start": 49,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -959,18 +1085,21 @@
        "name": "Port {n}",
        "count": 48,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP)",
        "count": 4,
        "start": 49,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     },
@@ -982,24 +1111,28 @@
        "name": "Port {n}",
        "count": 40,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n}",
        "count": 8,
        "start": 41,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP+)",
        "count": 4,
        "start": 49,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "Management",
        "speed": null,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       }
      ]
     }
@@ -1020,13 +1153,15 @@
        "name": "Port {n}",
        "count": 8,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Port {n} (SFP)",
        "count": 2,
        "start": 9,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       }
      ]
     }
@@ -1045,7 +1180,8 @@
      "ports": [
       {
        "name": "Ethernet 0",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -1055,7 +1191,8 @@
      "ports": [
       {
        "name": "Ethernet 0",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -1065,19 +1202,23 @@
      "ports": [
       {
        "name": "Ethernet 0",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Ethernet 1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Ethernet 2",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Ethernet 3",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -1087,7 +1228,8 @@
      "ports": [
       {
        "name": "Ethernet 0",
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       }
      ]
     },
@@ -1097,7 +1239,8 @@
      "ports": [
       {
        "name": "Ethernet 0",
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       }
      ]
     },
@@ -1107,7 +1250,8 @@
      "ports": [
       {
        "name": "Ethernet 0",
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       }
      ]
     },
@@ -1117,11 +1261,13 @@
      "ports": [
       {
        "name": "Ethernet 0",
-       "speed": 5000
+       "speed": 5000,
+       "form": "RJ45"
       },
       {
        "name": "Ethernet 1",
-       "speed": 5000
+       "speed": 5000,
+       "form": "RJ45"
       }
      ]
     },
@@ -1131,7 +1277,8 @@
      "ports": [
       {
        "name": "Ethernet 0",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -1141,7 +1288,8 @@
      "ports": [
       {
        "name": "Ethernet 0",
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       }
      ]
     }
@@ -1162,7 +1310,8 @@
        "name": "Port {n}",
        "count": 2,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Cellular (LTE)",
@@ -1178,7 +1327,8 @@
        "name": "Port {n}",
        "count": 2,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "Cellular (LTE)",
@@ -1194,7 +1344,8 @@
        "name": "Port {n}",
        "count": 2,
        "start": 1,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "Cellular (5G)",
@@ -1210,7 +1361,8 @@
        "name": "Port {n}",
        "count": 2,
        "start": 1,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "Cellular (5G)",
