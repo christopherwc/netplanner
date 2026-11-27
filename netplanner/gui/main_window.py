@@ -241,16 +241,20 @@ class MainWindow(QMainWindow):
     def _populate_recent_menu(self) -> None:
         """Rebuild Open Recent right before it's shown, from the current
         saved list — connected to aboutToShow instead of maintained
-        incrementally, so it never goes stale between menu openings."""
+        incrementally, so it never goes stale between menu openings.
+
+        Each entry is owned by the menu, so clear() deletes the last
+        opening's entries rather than leaving them on the window (#125).
+        """
         self._recent_menu.clear()
         paths = load_recent_files(self._settings)
         if not paths:
-            empty = QAction("(No recent projects)", self)
+            empty = QAction("(No recent projects)", self._recent_menu)
             empty.setEnabled(False)
             self._recent_menu.addAction(empty)
             return
         for path in paths:
-            action = QAction(str(path), self)
+            action = QAction(str(path), self._recent_menu)
             action.triggered.connect(self._guarded(self._weak_call("_open_project_path", path)))
             self._recent_menu.addAction(action)
 
