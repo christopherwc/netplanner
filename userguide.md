@@ -335,6 +335,8 @@ Servers placed from a catalog template get a fourth **Hardware** tab:
   256 GB RAM · 4x 960 GB NVMe SSD"*), and shows what's used against the
   chassis capacity (*"sockets 2/2, DIMM slots 16/32, 2.5in bays 4/10,
   PSUs 2/2"*). NetPlanner won't let you fit more than the chassis holds.
+  A drive that fits no bay, for example from an edited plan file, is
+  counted as *"1 drive in no bay"*, and *Plan → Validate* says how to fix it.
 - **Network cards bring their ports with them.** Fitting the OCP NIC
   above added `OCP Port 1` and `OCP Port 2` to the server's interfaces,
   ready to cable.

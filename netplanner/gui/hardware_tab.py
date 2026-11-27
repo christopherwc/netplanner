@@ -36,6 +36,7 @@ from netplanner.domain.catalog.hardware import (
     capacity_room,
     fits_chassis,
     free_hw_slots,
+    unplaced_drives,
 )
 from netplanner.domain.entities import (
     COMPONENT_KINDS,
@@ -127,6 +128,8 @@ class HardwareTab(QWidget):
             usage += [f"{form} bays {n - left[f'bay:{form}']}/{n}" for form, n in hw.bays]
             if hw.psu:
                 usage.append(f"PSUs {hw.psu - left['psu']}/{hw.psu}")
+            if unplaced := unplaced_drives(hw, self._components):
+                usage.append(f"{unplaced} drive{'s' if unplaced != 1 else ''} in no bay")
             text += "\nUsed: " + ", ".join(usage)
         self.totals.setText(text)
 

@@ -190,6 +190,18 @@ def capacity_left(hw: ServerHardware, components: list[Component]) -> dict[str, 
     return left
 
 
+def unplaced_drives(hw: ServerHardware, components: list[Component]) -> int:
+    """How many fitted drives have no bay of their form (#105).
+
+    capacity_left can't count them against any bay, since which bay they
+    would take is unknown; Validate says what to fix (see
+    compatibility_warnings).
+    """
+    forms = {form for form, _count in hw.bays}
+    return sum(c.quantity for c in components
+               if c.kind == "drive" and c.form.strip() not in forms)
+
+
 def free_hw_slots(
     hw: ServerHardware, components: list[Component], kinds: tuple[str, ...]
 ) -> list[str]:
