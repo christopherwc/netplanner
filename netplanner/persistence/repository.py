@@ -346,10 +346,14 @@ def _underlay_from_dict(data: object) -> Underlay:
 def _config_from_dict(data: dict) -> ConfigFile:
     """Rebuild a ConfigFile, defaulting unknown/absent formats to plain text.
 
-    source_path may be null: exported project files strip it.
+    source_path may be null: exported project files strip it. It reads
+    back as "", the field's own "none recorded", so an imported plan
+    matches the one exported (found by the round-trip test, #58).
     """
     data = require_object("config", data)
     check_text("config", data, "filename", "content", "id", optional=("source_path",))
+    if data.get("source_path") is None:
+        data["source_path"] = ""
     try:
         data["config_format"] = ConfigFormat(data.get("config_format", "text"))
     except ValueError:

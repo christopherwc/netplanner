@@ -635,6 +635,15 @@ the user sees, such as the device, its card, or a single undo step. Only
 what would wait for a person is stubbed: a modal's `exec`, a message
 box, a file chooser, the catalog picker's choice.
 
+`tests/test_round_trip.py` checks the round-trip guarantee with
+[Hypothesis](https://hypothesis.readthedocs.io). It generates plans with
+every kind of device and edited ports, transceivers, configs, hardware,
+cables, sites, text boxes, underlays, VLANs, subnets and any Unicode text.
+For each one it checks that saving to SQLite, exporting a `.netplan`,
+importing it and exporting PDF and PNG gives an identical plan and
+byte-identical pictures. A failure is shrunk to the smallest plan that
+loses something.
+
 Nothing is excluded — there is no `# pragma: no cover` anywhere in the
 package. A pragma is a claim that a line cannot run, and it is worth as
 much as the reasoning behind it, which is to say it should be a test or
