@@ -641,7 +641,10 @@ Zoom is limited to 25%–400%. Use the scroll bars to pan.
 
 **Plan → Auto layout** repositions every device using a force-directed
 (spring) layout. It's useful for untangling an imported or hand-sketched
-plan.
+plan. The layout is spread just far enough that no two cards overlap.
+Sites and text boxes stay where they are.
+
+![The sample plan after Auto layout: no two cards overlap](docs/images/auto-layout.png)
 
 > **Caution:** auto layout is **not** on the undo stack, so **Ctrl+Z**
 > won't restore your arrangement. **Save** (or **Export project…**) first
