@@ -639,7 +639,7 @@ def test_labels_show_plan_text_as_written(app):
     from netplanner.domain.entities import Component
     from netplanner.gui.hardware_tab import HardwareTab
 
-    ends = "R&D <lab> Gig0/1  ↔  <b>core</b> Gig0/2"
+    ends = "<b>core</b> Gig0/2  ↔  R&D <lab> Gig0/1"  # opens with a real tag
     dialog = LinkPropertiesDialog(Link(a_device_id="a", b_device_id="b"), endpoints=ends)
     [header] = [lb for lb in dialog.findChildren(QLabel) if lb.text() == ends]
     assert header.textFormat() is Qt.TextFormat.PlainText
@@ -650,9 +650,10 @@ def test_labels_show_plan_text_as_written(app):
     assert "<b>Xeon</b>" in tab.totals.text()
     tab.deleteLater()
 
-    # The viewer's header is rich text for its bold name, so the name is escaped.
-    viewer = ConfigViewerDialog(ConfigFile(filename="R&D <lab>.cfg", content="x"), "sw1")
-    texts = [lb.text() for lb in viewer.findChildren(QLabel)]
-    assert any("<b>R&amp;D &lt;lab&gt;.cfg</b>" in t for t in texts)
+    # The viewer shows the file name in a plain label of its own.
+    name = "<b>core</b>  R&D.cfg"  # a real tag, and two spaces
+    viewer = ConfigViewerDialog(ConfigFile(filename=name, content="x"), "sw1")
+    [shown] = [lb for lb in viewer.findChildren(QLabel) if lb.text() == name]
+    assert shown.textFormat() is Qt.TextFormat.PlainText
     assert viewer.status.textFormat() is Qt.TextFormat.PlainText
     viewer.deleteLater()

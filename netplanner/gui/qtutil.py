@@ -64,10 +64,11 @@ def weak_call(instance: object, method_name: str, *args: Any) -> Callable[..., A
 def plain(label: QLabel) -> QLabel:
     """Show `label`'s text exactly as written, never as rich text.
 
-    A QLabel guesses: text that looks like it holds a tag is rendered as
-    HTML. For a label that shows names from the plan, that guess turns
-    "R&D <lab>" into "R&D " and a model named "<b>X</b>" into bold. Text
-    from the plan is never markup, so labels that show it say so.
+    A QLabel guesses: text that opens with a real HTML tag is rendered
+    as HTML. For a label that shows names from the plan, that guess
+    turns a device named "<b>core</b>" bold, and then drops the "<lab>"
+    in a later "R&D <lab>" as an unknown tag. Text from the plan is
+    never markup, so labels that show it say so.
     """
     label.setTextFormat(Qt.TextFormat.PlainText)
     return label

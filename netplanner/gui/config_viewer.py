@@ -9,7 +9,6 @@ describes. Import a fresh copy to update one.
 
 from __future__ import annotations
 
-import html
 import re
 
 from PyQt6.QtCore import QRect, QSize, Qt
@@ -220,13 +219,21 @@ class ConfigViewerDialog(QDialog):
 
         layout = QVBoxLayout(self)
 
-        header = QLabel(
-            # Rich text for the bold name; the name itself is escaped,
-            # so one with & or < in it shows as written.
-            f"<b>{html.escape(config.filename)}</b> &nbsp;·&nbsp; {config.config_format.label}"
-            f" &nbsp;·&nbsp; {config.line_count} lines &nbsp;·&nbsp; {config.size_label}"
-        )
-        layout.addWidget(header)
+        # Two plain labels rather than one rich-text one, so the file name
+        # shows exactly as written: no markup, and no spaces collapsed.
+        name = plain(QLabel(config.filename))
+        font = name.font()
+        font.setBold(True)
+        name.setFont(font)
+        details = plain(QLabel(
+            f"·  {config.config_format.label}  ·  {config.line_count} lines"
+            f"  ·  {config.size_label}"
+        ))
+        header = QHBoxLayout()
+        header.addWidget(name)
+        header.addWidget(details)
+        header.addStretch()
+        layout.addLayout(header)
 
         search_row = QHBoxLayout()
         self.search_edit = QLineEdit()
