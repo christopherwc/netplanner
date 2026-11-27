@@ -135,8 +135,7 @@
    "reach_m": {
     "cat5e": 100,
     "cat6": 100,
-    "cat6a": 100,
-    "cat8": 100
+    "cat6a": 100
    },
    "source": "IEEE Std 802.3-2022, Clause 25",
    "checked": "",
@@ -154,8 +153,7 @@
    "reach_m": {
     "cat5e": 100,
     "cat6": 100,
-    "cat6a": 100,
-    "cat8": 100
+    "cat6a": 100
    },
    "source": "IEEE Std 802.3-2022, Clause 40",
    "checked": "",
@@ -173,8 +171,7 @@
    "reach_m": {
     "cat5e": 100,
     "cat6": 100,
-    "cat6a": 100,
-    "cat8": 100
+    "cat6a": 100
    },
    "source": "IEEE Std 802.3-2022, Clause 126",
    "checked": "",
@@ -191,8 +188,7 @@
    "wavelength_nm": null,
    "reach_m": {
     "cat6": 100,
-    "cat6a": 100,
-    "cat8": 100
+    "cat6a": 100
    },
    "source": "IEEE Std 802.3-2022, Clause 126",
    "checked": "",
@@ -209,8 +205,7 @@
    "wavelength_nm": null,
    "reach_m": {
     "cat6": 55,
-    "cat6a": 100,
-    "cat8": 100
+    "cat6a": 100
    },
    "source": "IEEE Std 802.3-2022, Clause 55",
    "checked": "",
@@ -260,8 +255,7 @@
    "reach_m": {
     "cat5e": 100,
     "cat6": 100,
-    "cat6a": 100,
-    "cat8": 100
+    "cat6a": 100
    },
    "source": "IEEE Std 802.3-2022, Clause 40",
    "checked": ""
@@ -750,8 +744,7 @@
    "connector": "RJ45",
    "wavelength_nm": null,
    "reach_m": {
-    "cat6a": 30,
-    "cat8": 30
+    "cat6a": 30
    },
    "source": "https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html",
    "checked": "2026-11-26"

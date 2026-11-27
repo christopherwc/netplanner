@@ -182,7 +182,7 @@ def cable_problems(phy: Transceiver, link: Link) -> list[str]:
             f"is {phy.label}, which needs {_CLASS_NAMES[phy.media]}, "
             f"but the cable is {media.label}"
         ]
-    reach = phy.reach_m.get(media.key)
+    reach = _rated_reach(phy, media)
     if reach is None:
         return [f"is {phy.label}, which is not rated for {media.label}"]
     if link.length_m is not None and link.length_m > reach:
@@ -191,6 +191,17 @@ def cable_problems(phy: Transceiver, link: Link) -> list[str]:
             f"but the run is {link.length_m:g} m"
         ]
     return []
+
+
+def _rated_reach(phy: Transceiver, media: Media) -> float | None:
+    """The module's reach over `media`, or over the best lower grade it is
+    rated for: a part rated on OM3 reaches at least that far on OM4.
+    Load order is grade order within a class (OM1 < ... < OM5)."""
+    same_class = [m.key for m in load_media() if m.media_class == media.media_class]
+    for key in reversed(same_class[: same_class.index(media.key) + 1]):
+        if key in phy.reach_m:
+            return phy.reach_m[key]
+    return None
 
 
 _CLASS_NAMES = {

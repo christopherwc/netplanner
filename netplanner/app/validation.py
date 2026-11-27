@@ -250,7 +250,7 @@ def _check_ends_match(
             Issue(
                 Severity.WARNING,
                 f"The link between {where} has {a_phy.standard} at one end and "
-                f"{b_phy.standard} at the other, which do not interoperate",
+                f"{b_phy.standard} at the other, which may not interoperate",
                 device_id=a_dev.id,
             )
         ]

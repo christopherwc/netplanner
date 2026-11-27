@@ -247,6 +247,40 @@ def test_reapplying_a_template_keeps_a_module_its_cage_still_takes():
     assert merged[qsfp.id].transceiver is None
 
 
+def test_reapplying_a_template_keeps_a_cage_set_by_hand():
+    template = find_template("Cisco/C9200L-24T-4X")
+    existing = template.build_interfaces()
+    uplink = next(i for i in existing if i.name == "TenGigabitEthernet1/1/1")
+    assert uplink.cage is None  # Cisco fixed ports state no cage
+    uplink.cage, uplink.transceiver = "SFP+", module(LR)
+    merged = {i.id: i for i in merge_template_interfaces(existing, template)}
+    assert merged[uplink.id].cage == "SFP+"
+    assert merged[uplink.id].transceiver == module(LR)
+
+
+def test_fitting_a_slower_module_moves_an_auto_tracked_link():
+    from dataclasses import replace
+
+    from netplanner.domain.entities import DeviceStatus
+
+    ctrl = AppController(repository=MagicMock())
+    a = ctrl.add_device("a", DeviceType.SWITCH, 0, 0)
+    b = ctrl.add_device("b", DeviceType.SWITCH, 300, 0)
+    pa = next(i for i in a.interfaces if i.max_speed_mbps == 10_000)
+    pb = next(i for i in b.interfaces if i.max_speed_mbps == 10_000)
+    link = ctrl.add_link(a.id, b.id, LinkType.FIBER, a_interface_id=pa.id, b_interface_id=pb.id)
+    assert link.bandwidth_mbps == 10_000
+
+    edited = [
+        replace(i, transceiver=module("/1000BASE-SX")) if i.id == pa.id else replace(i)
+        for i in a.interfaces
+    ]
+    ctrl.edit_device_properties(a.id, "", None, "", 1, DeviceStatus.ACTIVE, edited)
+    assert link.bandwidth_mbps == 1_000
+    ctrl.undo()
+    assert link.bandwidth_mbps == 10_000
+
+
 def test_config_sync_keeps_fitted_modules():
     port = Interface(name="TenGigabitEthernet1/1/1", cage="SFP+", transceiver=module(SR))
     synced = mirror_interfaces([port], [ParsedInterface(name="Te1/1/1", ip_address="10.0.0.1/30")])
@@ -328,7 +362,7 @@ def test_mismatched_standards_do_not_interoperate():
         Interface(name="b", transceiver=module("/10GBASE-ER")),
     )
     (message,) = _messages(plan)
-    assert "10GBASE-LR at one end and 10GBASE-ER at the other" in message
+    assert "10GBASE-LR at one end and 10GBASE-ER at the other, which may not" in message
 
 
 def test_different_media_classes_are_flagged():
@@ -368,6 +402,19 @@ def test_a_cable_the_module_is_not_rated_for_is_flagged():
     )
     (message,) = _messages(plan)
     assert "not rated for OM1" in message
+
+
+def test_better_cable_inherits_the_reach_of_a_lower_grade():
+    # The MikroTik SR part is only rated on OM3; OM4 reaches at least as far.
+    plan = _pair(
+        Interface(name="a", transceiver=module("MikroTik/S+85DLC03D")),
+        Interface(name="b"),
+        link_type=LinkType.FIBER, cable="om4", length_m=300,
+    )
+    assert _messages(plan) == []
+    plan.links[0].length_m = 301
+    (message,) = _messages(plan)
+    assert "rated for 300 m over OM4" in message
 
 
 def test_a_run_longer_than_the_reach_is_flagged():

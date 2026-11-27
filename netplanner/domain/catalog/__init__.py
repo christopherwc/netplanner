@@ -311,6 +311,10 @@ def merge_template_interfaces(
                 fresh.vlan_mode = old.vlan_mode
                 fresh.access_vlan = old.access_vlan
                 fresh.trunk_vlans = list(old.trunk_vlans)
+                # A cage the template leaves unstated (Cisco fixed ports)
+                # but someone set by hand is real data: keep it.
+                if fresh.cage is None:
+                    fresh.cage = old.cage
                 if (
                     fresh.transceiver is None
                     and old.transceiver is not None
