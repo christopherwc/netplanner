@@ -337,6 +337,8 @@ Servers placed from a catalog template get a fourth **Hardware** tab:
   PSUs 2/2"*). NetPlanner won't let you fit more than the chassis holds.
   A drive that fits no bay, for example from an edited plan file, is
   counted as *"1 drive in no bay"*, and *Plan → Validate* says how to fix it.
+  Bays that take NVMe drives only read *"2.5in NVMe-only bays"*, and
+  *Add component…* offers only NVMe drives for them.
 - **Network cards bring their ports with them.** Fitting the OCP NIC
   above added `OCP Port 1` and `OCP Port 2` to the server's interfaces,
   ready to cable.

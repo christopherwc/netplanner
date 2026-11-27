@@ -125,7 +125,8 @@ class HardwareTab(QWidget):
             hw = self._hardware
             usage = [f"sockets {hw.cpu - left['cpu']}/{hw.cpu}",
                      f"DIMM slots {hw.dimm - left['dimm']}/{hw.dimm}"]
-            usage += [f"{form} bays {n - left[f'bay:{form}']}/{n}" for form, n in hw.bays]
+            usage += [f"{hw.bay_label(form)} bays {n - left[f'bay:{form}']}/{n}"
+                      for form, n in hw.bays]
             if hw.psu:
                 usage.append(f"PSUs {hw.psu - left['psu']}/{hw.psu}")
             if unplaced := unplaced_drives(hw, self._components):
