@@ -643,14 +643,19 @@ Zoom is limited to 25%–400%. Use the scroll bars to pan.
 (spring) layout. It's useful for untangling an imported or hand-sketched
 plan. Devices are placed on a grid sized to the largest card, each as
 near as possible to where the layout wants it, so no two cards overlap.
-Sites and text boxes stay where they are, so a device can end up outside
-the site it was in; move it back, or resize the site.
 
-![The sample plan after Auto layout: no two cards overlap](docs/images/auto-layout.png)
+- **Sites keep their devices.** Each site's devices are laid out inside
+  it, and the site moves with them as one block. A site too small for its
+  devices grows to fit; a site never shrinks.
+- **Blade nodes stay with their enclosure**, in the places they were
+  seated.
+- **Text boxes and underlays don't move.**
+
+![The sample plan after Auto layout: each site keeps its devices](docs/images/auto-layout.png)
 
 > **Caution:** auto layout is **not** on the undo stack, so **Ctrl+Z**
-> won't restore your arrangement. **Save** (or **Export project…**) first
-> if you might want the old positions back.
+> won't restore your arrangement, or your sites' positions and sizes.
+> **Save** (or **Export project…**) first if you might want them back.
 
 ### Themes
 
