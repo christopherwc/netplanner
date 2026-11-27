@@ -263,6 +263,32 @@ def test_grid_snapping_separates_coincident_and_crowded_devices():
     assert placed["d0"][0] > 0 > placed[f"d{n // 2}"][0]
 
 
+def test_grid_rings_keep_proportions_and_stay_quick():
+    import time
+
+    from netplanner.domain.layout import _ring, _snap_to_grid
+
+    assert _ring(0, 0, 0) == [(0, 0)]
+    for r in (1, 2, 5):
+        cells = _ring(3, -2, r)
+        assert len(cells) == len(set(cells)) == 8 * r
+        assert all(max(abs(x - 3), abs(y + 2)) == r for x, y in cells)
+
+    # Cards much taller than wide: a circle stays round, not stretched tall.
+    n, card = 24, (190.0, 400.0)
+    pos = {f"d{i}": (math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n))
+           for i in range(n)}
+    placed = _snap_to_grid(pos, dict.fromkeys(pos, card))
+    xs, ys = [p[0] for p in placed.values()], [p[1] for p in placed.values()]
+    assert 0.6 < (max(xs) - min(xs)) / (max(ys) - min(ys)) < 1.7
+
+    # Thousands crowded at one spot, which a full-square scan made crawl.
+    start = time.perf_counter()
+    crowd = _snap_to_grid({f"c{i}": (0.0, 0.0) for i in range(2000)}, {})
+    assert len(set(crowd.values())) == 2000
+    assert time.perf_counter() - start < 10
+
+
 def test_nearest_free_cell_prefers_the_closest():
     from netplanner.domain.layout import _nearest_free
 

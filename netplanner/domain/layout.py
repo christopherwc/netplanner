@@ -97,46 +97,67 @@ def _snap_to_grid(
     cell_w = max((w for w, _ in sizes.values()), default=0.0) + CARD_GAP
     cell_h = max((h for _, h in sizes.values()), default=0.0) + CARD_GAP
     reach = max(1, math.ceil(math.sqrt(len(pos))))
+    # Cells aren't square, so each axis gets its own factor: that keeps
+    # the layout's proportions, where one factor would stretch it along
+    # the longer side. Distances are weighed the same way.
+    unit = min(cell_w, cell_h)
+    weight = (cell_w / unit, cell_h / unit)
     taken: set[tuple[int, int]] = set()
     placed: dict[str, tuple[float, float]] = {}
     order = sorted(pos, key=lambda n: (math.hypot(*map(float, pos[n])), str(n)))
     for node in order:
-        fx, fy = float(pos[node][0]) * reach, float(pos[node][1]) * reach
-        cell = _nearest_free(fx, fy, taken)
+        # Where the device wants to be, measured in cells of each axis.
+        fx = float(pos[node][0]) * reach * unit / cell_w
+        fy = float(pos[node][1]) * reach * unit / cell_h
+        cell = _nearest_free(fx, fy, taken, weight)
         taken.add(cell)
         placed[node] = (cell[0] * cell_w, cell[1] * cell_h)
     return placed
 
 
-def _nearest_free(fx: float, fy: float, taken: set[tuple[int, int]]) -> tuple[int, int]:
+def _nearest_free(
+    fx: float, fy: float, taken: set[tuple[int, int]], weight: tuple[float, float] = (1.0, 1.0)
+) -> tuple[int, int]:
     """The free cell nearest the point (fx, fy), searching ring by ring.
 
-    Rings are squares of cells around the cell holding the point. The
-    point is within half a cell of that cell's centre, so every cell in
-    ring r + 1 is at least r + 0.5 away: once the best cell found is no
-    further than that, no later ring can beat it.
+    Distance counts a cell step as `weight` (its width and height over
+    the smaller of the two, so at least 1). Rings are squares of cells
+    around the cell holding the point, which is within half a cell of
+    its centre, so every cell in ring r + 1 is at least r + 0.5 away:
+    once the best cell found is nearer than that, no later ring can
+    beat or tie it. Only a ring's edge cells are visited, so a search
+    out to ring R costs about R², not R³.
     """
     cx, cy = round(fx), round(fy)
     best: tuple[float, tuple[int, int]] | None = None
     ring = 0
-    while best is None or best[0] > ring - 0.5:
-        for gx in range(cx - ring, cx + ring + 1):
-            for gy in range(cy - ring, cy + ring + 1):
-                if max(abs(gx - cx), abs(gy - cy)) != ring or (gx, gy) in taken:
-                    continue
-                score = (math.hypot(gx - fx, gy - fy), (gx, gy))
-                if best is None or score < best:
-                    best = score
+    while best is None or best[0] >= ring - 0.5:
+        for gx, gy in _ring(cx, cy, ring):
+            if (gx, gy) in taken:
+                continue
+            score = (math.hypot((gx - fx) * weight[0], (gy - fy) * weight[1]), (gx, gy))
+            if best is None or score < best:
+                best = score
         ring += 1
     return best[1]
+
+
+def _ring(cx: int, cy: int, r: int) -> list[tuple[int, int]]:
+    """The cells exactly r steps (Chebyshev) from (cx, cy): a square's edge."""
+    if r == 0:
+        return [(cx, cy)]
+    top_bottom = [(gx, gy) for gx in range(cx - r, cx + r + 1) for gy in (cy - r, cy + r)]
+    sides = [(gx, gy) for gy in range(cy - r + 1, cy + r) for gx in (cx - r, cx + r)]
+    return top_bottom + sides
 
 
 def _fallback_circle_layout(plan: NetworkPlan) -> dict[str, tuple[float, float]]:
     """Evenly space all devices on a unit circle, no numpy required.
 
     Matches networkx's convention of normalized coordinates in roughly
-    [-1, 1] so the CANVAS_SCALE multiplication behaves the same as for
-    the real algorithms. A single device sits at the origin.
+    [-1, 1], so the grid snapping (or the CANVAS_SCALE multiplication,
+    without card sizes) treats it like the real algorithms. A single
+    device sits at the origin.
     """
     node_ids = list(plan.graph.nodes)
     count = len(node_ids)
