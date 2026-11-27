@@ -38,8 +38,8 @@ class PlanExistsError(PersistenceError):
     Importing would replace that plan; the caller asks first.
     """
 
-    def __init__(self, plan_id: str, stored_name: str):
-        self.plan_id = plan_id
+    def __init__(self, plan, stored_name: str):
+        self.plan = plan  # the plan as read: adopt this one, not a re-read
         self.stored_name = stored_name
         super().__init__(f"A plan with this id is already saved, as '{stored_name}'")
 

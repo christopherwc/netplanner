@@ -593,14 +593,21 @@ class AppController:
         as a new plan, with new plan, device and link ids.
         """
         logger.info("Importing project from %s", path)
-        plan = load_project(path)
+        self.adopt_plan(load_project(path), mode)
+
+    def adopt_plan(self, plan: NetworkPlan, mode: str = "new") -> None:
+        """Store an imported `plan` and make it the current one; `mode` as
+        for import_project. After a PlanExistsError the caller passes the
+        plan the error carries back here, rather than reading the file
+        again: the file could have changed while the user was asked (#142).
+        """
         if mode == "copy":
             plan = plan.with_fresh_ids(new_plan_id=True)
         elif mode == "new":
             stored = self.repository.stored_name(plan.id)
             # A real repository answers str or None; a test double may not.
             if isinstance(stored, str):
-                raise PlanExistsError(plan.id, stored)
+                raise PlanExistsError(plan, stored)
         try:
             self.repository.save(plan)
         except IdConflictError:

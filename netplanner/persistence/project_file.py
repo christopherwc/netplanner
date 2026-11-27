@@ -175,7 +175,9 @@ def _load_project_impl(path: Path) -> NetworkPlan:
     if plan_id is not None and (not isinstance(plan_id, str) or not plan_id.strip()):
         raise ValueError("the plan's id is not a non-empty string")
     for kind in ("devices", "links"):
-        ids = [item.get("id") for item in doc.get(kind, []) if isinstance(item, dict)]
+        # An entry without an id is given a fresh one; only given ids count.
+        ids = [item["id"] for item in doc.get(kind, [])
+               if isinstance(item, dict) and item.get("id") is not None]
         if len(ids) != len(set(map(str, ids))):
             # Two devices (or links) with one id would silently become
             # one when the plan is built or saved.

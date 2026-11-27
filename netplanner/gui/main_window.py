@@ -385,7 +385,8 @@ class MainWindow(QMainWindow):
             if answer == QMessageBox.StandardButton.Cancel:
                 return
             mode = "replace" if answer == QMessageBox.StandardButton.Yes else "copy"
-            self.controller.import_project(path, mode=mode)
+            # The plan the question was about, not the file read again.
+            self.controller.adopt_plan(exists.plan, mode)
         add_recent_file(path, self._settings)
         # Same refresh as _new_plan: the plan object was replaced, so
         # the canvas, panels and title are all describing something that

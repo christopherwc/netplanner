@@ -195,18 +195,26 @@ def test_with_fresh_ids_keeps_everything_but_device_and_link_ids():
 
 
 
-def test_the_window_asks_and_honours_each_answer(tmp_path):
-    """Open project on a file that is a saved plan: Cancel changes nothing,
-    No imports it as a copy beside the saved plan."""
+@pytest.fixture(scope="module")
+def app():
+    """One QApplication for the module's window tests, kept alive between
+    them: Qt aborts if a second one is built after the first is collected."""
     import os
 
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PyQt6.QtWidgets import QApplication
+
+    yield QApplication.instance() or QApplication([])
+
+
+def test_the_window_asks_and_honours_each_answer(app, tmp_path):
+    """Open project on a file that is a saved plan: Cancel changes nothing,
+    No imports it as a copy beside the saved plan."""
     from PyQt6.QtCore import QSettings
-    from PyQt6.QtWidgets import QApplication, QMessageBox
+    from PyQt6.QtWidgets import QMessageBox
 
     from netplanner.gui.main_window import MainWindow
 
-    app = QApplication.instance() or QApplication([])
     a = _plan_a()
     path = tmp_path / "a.netplan"
     save_project(a, path)
@@ -240,3 +248,59 @@ def test_a_database_error_looking_up_a_stored_plan_is_reported(tmp_path):
         repo, "_session_factory", side_effect=OperationalError("SELECT", {}, Exception("locked"))
     ), pytest.raises(PersistenceError, match="Could not read"):
         repo.stored_name("any")
+
+
+def test_replacing_uses_the_plan_the_question_was_about(app, tmp_path):
+    """The file is read once: if it changes while the user is asked (a
+    sync folder, a share), Yes still replaces only the plan it named."""
+    import json
+
+    from PyQt6.QtCore import QSettings
+    from PyQt6.QtWidgets import QMessageBox
+
+    from netplanner.gui.main_window import MainWindow
+
+    lab, prod = _plan_a(), NetworkPlan(name="Production")
+    prod.add_device(Device(name="core", device_type=DeviceType.ROUTER))
+    path = tmp_path / "lab.netplan"
+    save_project(lab, path)
+    settings = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
+
+    def swap_then_yes(*args, **kwargs):
+        doc = json.loads(path.read_text())
+        doc.update(id=prod.id, name="swapped", devices=[], links=[])
+        path.write_text(json.dumps(doc))
+        return QMessageBox.StandardButton.Yes
+
+    with PlanRepository(db_path=tmp_path / "p.db") as repo:
+        repo.save(lab)
+        repo.save(prod)
+        controller = AppController(repository=repo)
+        window = MainWindow(controller, settings=settings)
+        try:
+            with patch("netplanner.gui.main_window.PlainMessageBox.question",
+                       side_effect=swap_then_yes):
+                window._open_project_path(path)
+            assert [d.name for d in repo.load(prod.id).devices] == ["core"]
+            assert controller.plan.id == lab.id and _summary(controller.plan) == _summary(lab)
+        finally:
+            window.close()
+            window.deleteLater()
+
+
+def test_devices_and_links_without_ids_still_load(tmp_path):
+    """An entry without an id gets a fresh one; two such entries are not
+    "sharing" an id."""
+    import json
+
+    from netplanner.persistence.project_file import load_project
+
+    path = tmp_path / "hand.netplan"
+    save_project(_plan_a(), path)
+    doc = json.loads(path.read_text())
+    for device in doc["devices"]:
+        if device["name"] != "frame":
+            device.pop("id")
+    doc["links"] = []
+    path.write_text(json.dumps(doc))
+    assert sorted(d.name for d in load_project(path).devices) == ["frame", "node", "sw"]
