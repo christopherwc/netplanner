@@ -859,3 +859,105 @@ def test_reopening_an_empty_open_recent_keeps_one_placeholder(app, controller, r
     finally:
         window.close()
         window.deleteLater()
+
+
+def test_a_recent_file_removed_after_the_menu_opened_drops_out_quietly(
+        app, controller, recent_settings, tmp_path):
+    """#130: a file deleted between building Open Recent and clicking its
+    entry raised a failed-import error; it is now dropped, with a note in
+    the status bar, and the plan on screen is left alone."""
+    from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.recent_files import add_recent_file, load_recent_files
+
+    kept, gone = tmp_path / "kept.netplan", tmp_path / "gone.netplan"
+    for path in (kept, gone):
+        controller.export_project(path)
+        add_recent_file(path, recent_settings)
+    controller.add_device("on-screen", DeviceType.SWITCH, 0, 0)
+    window = MainWindow(controller, settings=recent_settings)
+    try:
+        window._recent_menu.aboutToShow.emit()
+        entry = next(a for a in window._recent_menu.actions()
+                     if a.data() == str(gone.resolve()))
+        gone.unlink()
+        with patch("netplanner.gui.main_window.PlainMessageBox.critical") as critical:
+            entry.trigger()
+        critical.assert_not_called()
+        assert load_recent_files(recent_settings) == [kept.resolve()]
+        assert "no longer there" in window.statusBar().currentMessage()
+        assert [d.name for d in controller.plan.devices] == ["on-screen"]
+    finally:
+        window.close()
+        window.deleteLater()
+
+
+
+def test_a_recent_path_that_cant_be_reached_counts_as_gone(recent_settings, tmp_path):
+    """Path.is_file() raises for a path under a folder the user can't read;
+    the list treats that as gone rather than letting the menu crash."""
+    from pathlib import Path
+
+    from netplanner.gui.recent_files import add_recent_file, is_present, load_recent_files
+
+    path = tmp_path / "plan.netplan"
+    path.write_text("{}")
+    add_recent_file(path, recent_settings)
+    with patch.object(Path, "is_file", side_effect=PermissionError("denied")):
+        assert not is_present(path)
+        assert load_recent_files(recent_settings) == []
+
+
+def test_a_recent_file_gone_mid_open_drops_quietly_but_a_bad_one_reports(
+        app, controller, recent_settings, tmp_path):
+    """The file can vanish between the check and the import: dropped as if
+    it had already gone. One that is there but won't open still says why."""
+    from netplanner.errors import PersistenceError
+    from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.recent_files import add_recent_file, load_recent_files
+
+    racing, broken = tmp_path / "racing.netplan", tmp_path / "broken.netplan"
+    controller.export_project(racing)
+    broken.write_text("not a plan")
+    for path in (racing, broken):
+        add_recent_file(path, recent_settings)
+    window = MainWindow(controller, settings=recent_settings)
+
+    def vanish(path):
+        path.unlink()
+        raise PersistenceError("Could not read project file")
+
+    try:
+        with patch.object(MainWindow, "_open_project_path", side_effect=vanish), patch(
+            "netplanner.gui.main_window.PlainMessageBox.critical"
+        ) as critical:
+            window._open_recent(racing.resolve())
+        critical.assert_not_called()
+        assert "no longer there" in window.statusBar().currentMessage()
+        assert load_recent_files(recent_settings) == [broken.resolve()]
+
+        window._recent_menu.aboutToShow.emit()
+        (entry,) = window._recent_menu.actions()
+        with patch("netplanner.gui.main_window.PlainMessageBox.critical") as critical:
+            entry.trigger()
+        critical.assert_called_once()  # there, but not a plan: reported
+    finally:
+        window.close()
+        window.deleteLater()
+
+
+def test_a_failure_building_open_recent_is_reported_not_fatal(app, controller, recent_settings):
+    """The menu's aboutToShow slot is guarded like every action: an error
+    there reaches the user as a message rather than aborting Qt."""
+    from netplanner.gui.main_window import MainWindow
+
+    window = MainWindow(controller, settings=recent_settings)
+    try:
+        with patch("netplanner.gui.main_window.load_recent_files",
+                   side_effect=OSError("share unreachable")), patch(
+            "netplanner.gui.main_window.PlainMessageBox.critical"
+        ) as critical:
+            window._recent_menu.aboutToShow.emit()
+        critical.assert_called_once()
+    finally:
+        window.close()
+        window.deleteLater()

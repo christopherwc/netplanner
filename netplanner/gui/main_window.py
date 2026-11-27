@@ -19,13 +19,13 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
-from netplanner.errors import PlanExistsError
+from netplanner.errors import PersistenceError, PlanExistsError
 
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
 from .panels import PropertiesPanel
 from .qtutil import PlainMessageBox, required, running_application, weak_call
-from .recent_files import add_recent_file, load_recent_files
+from .recent_files import add_recent_file, is_present, load_recent_files
 from .theme import Theme, apply_theme, capture_system_defaults, load_saved_theme, save_theme
 from .underlay_import import UNDERLAY_FILTER, load_underlay
 from .vlan_panel import VlanPanel
@@ -91,7 +91,9 @@ class MainWindow(QMainWindow):
             "&Open project…", None, self._weak_call("_import_project")
         ))
         recent_menu = required(file_menu.addMenu("Open &Recent"), "Open Recent menu")
-        recent_menu.aboutToShow.connect(self._weak_call("_populate_recent_menu"))
+        # Guarded like every action: an error building the list must be
+        # reported, not left to escape a Qt slot and abort the app.
+        recent_menu.aboutToShow.connect(self._guarded(self._weak_call("_populate_recent_menu")))
         self._recent_menu = recent_menu
         file_menu.addAction(self._action(
             "E&xport project…", None, self._weak_call("_export_project")
@@ -260,7 +262,7 @@ class MainWindow(QMainWindow):
             # (#129). The path itself rides along as the action's data.
             action = QAction(str(path).replace("&", "&&"), self._recent_menu)
             action.setData(str(path))
-            action.triggered.connect(self._guarded(self._weak_call("_open_project_path", path)))
+            action.triggered.connect(self._guarded(self._weak_call("_open_recent", path)))
             self._recent_menu.addAction(action)
 
     # --------------------------------------------------------------- handlers
@@ -342,6 +344,22 @@ class MainWindow(QMainWindow):
         if not path:
             return
         self._open_project_path(Path(path))
+
+    def _open_recent(self, path: Path) -> None:
+        """Open an Open Recent entry. A file moved or deleted since the
+        menu was built is dropped from the list, quietly, as the README
+        promises, rather than reported as a failed import (#130)."""
+        if is_present(path):
+            try:
+                self._open_project_path(path)
+                return
+            except PersistenceError:
+                if is_present(path):
+                    raise  # it is there but won't open: say why
+                # ...gone between the check and the import: drop it too.
+        load_recent_files(self._settings)  # prunes the missing entry
+        required(self.statusBar(), "status bar").showMessage(
+            f"{path} is no longer there; removed from Open Recent", 5000)
 
     def _open_project_path(self, path: Path) -> None:
         """Import `path`, replacing the current plan, and remember it.
