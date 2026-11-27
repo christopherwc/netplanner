@@ -29,8 +29,9 @@ from netplanner.domain.entities import (
 )
 
 NETWORK_VENDORS = {"Cisco", "Meraki", "MikroTik"}
+RADIO_VENDORS = {"Ubiquiti", "Siklu", "Aviat"}
 SERVER_VENDORS = {"Dell", "HPE", "Lenovo", "Supermicro", "IEIT Systems"}
-MANUFACTURERS = NETWORK_VENDORS | SERVER_VENDORS
+MANUFACTURERS = NETWORK_VENDORS | RADIO_VENDORS | SERVER_VENDORS
 SPEEDS = {100, 1000, 2500, 5000, 10000, 25000, 40000, 50000, 100000, 200000, 400000}
 
 
@@ -56,6 +57,28 @@ def test_every_template_is_well_formed(template: DeviceTemplate):
             assert port.speed is None
         else:
             assert port.speed is None or port.speed in SPEEDS, port
+
+
+RADIO_TYPES = {DeviceType.DISH_RADIO, DeviceType.AP_RADIO}
+
+
+@pytest.mark.parametrize(
+    "template",
+    [t for t in load_catalog() if t.device_type in RADIO_TYPES],
+    ids=lambda t: t.key,
+)
+def test_every_radio_has_an_air_side_and_a_wired_side(template: DeviceTemplate):
+    """A radio template is only useful on a diagram if it can be cabled
+    to the network and linked over the air: at least one wired port
+    with a rate, and at least one radio interface, which has none."""
+    network = [p for p in template.ports if p.role != "console"]
+    assert any(p.speed is None for p in network), "no radio interface"
+    assert any(p.speed is not None for p in network), "no wired port"
+
+
+def test_every_radio_vendor_ships_radios():
+    radios = {t.manufacturer for t in load_catalog() if t.device_type in RADIO_TYPES}
+    assert RADIO_VENDORS | {"MikroTik"} <= radios
 
 
 def test_models_are_unique_within_a_vendor_and_every_vendor_ships():

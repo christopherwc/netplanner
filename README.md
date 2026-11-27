@@ -48,6 +48,12 @@ virtualization, and an agentic AI assistant) is laid out in
   removing a port that has a cable in it. The catalog lives in
   `netplanner/domain/catalog/*.json`, one file per vendor, each family
   recording the datasheet it came from and the date it was checked.
+  Fixed-wireless radios are covered too: about 85 current Ubiquiti
+  (airMAX, LTU, airFiber, Wave), Siklu (EtherHaul, MultiHaul TG), Aviat
+  (WTM 4000/4800, CTR, Pasolink) and MikroTik (5 and 60 GHz) PtP links,
+  CPEs and base stations, as Dish Radio or AP Radio devices. Each has
+  its wired ports at their rated speed plus one radio interface per
+  radio, with no fixed rate.
   Switches with modular uplinks (Catalyst 9200, 9300, 9300X, 9350, and
   the 9500-16X) take a network module: *Edit properties → Interfaces →
   Add module…* lists the free slots and the modules that fit that model
