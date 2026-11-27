@@ -408,13 +408,14 @@ def test_exporting_a_plan_with_configs_asks_first(app, controller, tmp_path):
     from PyQt6.QtWidgets import QFileDialog, QMessageBox
 
     from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.qtutil import PlainMessageBox
 
     _plan_with_a_config(controller)
     window = MainWindow(controller)
     target = tmp_path / "plan.netplan"
 
     with patch.object(
-        QMessageBox, "warning", return_value=QMessageBox.StandardButton.Cancel
+        PlainMessageBox, "warning", return_value=QMessageBox.StandardButton.Cancel
     ) as asked, patch.object(QFileDialog, "getSaveFileName") as chooser:
         window._export_project()
 
@@ -423,7 +424,7 @@ def test_exporting_a_plan_with_configs_asks_first(app, controller, tmp_path):
     assert not target.exists()
 
     with patch.object(
-        QMessageBox, "warning", return_value=QMessageBox.StandardButton.Ok
+        PlainMessageBox, "warning", return_value=QMessageBox.StandardButton.Ok
     ), patch.object(QFileDialog, "getSaveFileName", return_value=(str(target), "")):
         window._export_project()
 
@@ -433,15 +434,16 @@ def test_exporting_a_plan_with_configs_asks_first(app, controller, tmp_path):
 
 def test_exporting_a_plan_with_no_configs_asks_nothing(app, controller, tmp_path):
     """Nothing is being disclosed, so there is nothing to confirm."""
-    from PyQt6.QtWidgets import QFileDialog, QMessageBox
+    from PyQt6.QtWidgets import QFileDialog
 
     from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.qtutil import PlainMessageBox
 
     controller.add_device("sw1", DeviceType.SWITCH, 0, 0)
     window = MainWindow(controller)
     target = tmp_path / "bare.netplan"
 
-    with patch.object(QMessageBox, "warning") as asked, patch.object(
+    with patch.object(PlainMessageBox, "warning") as asked, patch.object(
         QFileDialog, "getSaveFileName", return_value=(str(target), "")
     ):
         window._export_project()
@@ -457,10 +459,11 @@ def test_the_warning_names_the_devices_and_caps_the_list(app, controller):
     from PyQt6.QtWidgets import QMessageBox
 
     from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.qtutil import PlainMessageBox
 
     window = MainWindow(controller)
     with patch.object(
-        QMessageBox, "warning", return_value=QMessageBox.StandardButton.Ok
+        PlainMessageBox, "warning", return_value=QMessageBox.StandardButton.Ok
     ) as asked:
         window._confirm_config_disclosure([f"sw{n}" for n in range(8)])
 
@@ -510,12 +513,13 @@ def test_cancelling_the_save_dialog_writes_nothing(app, controller):
     from PyQt6.QtWidgets import QFileDialog, QMessageBox
 
     from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.qtutil import PlainMessageBox
 
     _plan_with_a_config(controller)
     window = MainWindow(controller)
 
     with patch.object(
-        QMessageBox, "warning", return_value=QMessageBox.StandardButton.Ok
+        PlainMessageBox, "warning", return_value=QMessageBox.StandardButton.Ok
     ), patch.object(QFileDialog, "getSaveFileName", return_value=("", "")) as chooser:
         window._export_project()
 

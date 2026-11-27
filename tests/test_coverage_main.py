@@ -118,7 +118,7 @@ def test_auto_layout_handler(window):
 
 def test_validate_no_issues(window):
     with patch.object(window.controller, "validate_plan", return_value=[]), patch(
-        "netplanner.gui.main_window.QMessageBox.information"
+        "netplanner.gui.main_window.PlainMessageBox.information"
     ) as info:
         window._validate()
     info.assert_called_once()
@@ -127,7 +127,7 @@ def test_validate_no_issues(window):
 def test_validate_with_issues(window):
     # An isolated second device guarantees at least one warning.
     window.controller.add_device("lonely", DeviceType.SERVER, 900, 900)
-    with patch("netplanner.gui.main_window.QMessageBox.warning") as warn:
+    with patch("netplanner.gui.main_window.PlainMessageBox.warning") as warn:
         window._validate()
     warn.assert_called_once()
 
@@ -176,7 +176,7 @@ def test_guarded_slot_reports_errors(window):
         raise RuntimeError("kaboom")
 
     wrapped = window._guarded(exploding)
-    with patch("netplanner.gui.main_window.QMessageBox.critical") as crit:
+    with patch("netplanner.gui.main_window.PlainMessageBox.critical") as crit:
         wrapped()  # swallowed, reported, no crash
     crit.assert_called_once()
     assert "kaboom" in crit.call_args.args[2]

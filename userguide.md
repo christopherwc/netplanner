@@ -527,6 +527,8 @@ access and trunk membership, then applies them to the Interfaces tab:
 - An interface the config doesn't mention is left alone. One the config
   mentions that the device lacks is added.
 - **MAC addresses and speeds are never touched.**
+- VLAN IDs outside 1–4094 (0 and 4095 are reserved) are skipped, and a
+  range like `4000-4095` stops at 4094.
 - The sync edits the dialog's working copy, so **Cancel** discards it and
   **OK** commits it as one undo step.
 
@@ -639,7 +641,12 @@ Zoom is limited to 25%–400%. Use the scroll bars to pan.
 
 **Plan → Auto layout** repositions every device using a force-directed
 (spring) layout. It's useful for untangling an imported or hand-sketched
-plan.
+plan. Devices are placed on a grid sized to the largest card, each as
+near as possible to where the layout wants it, so no two cards overlap.
+Sites and text boxes stay where they are, so a device can end up outside
+the site it was in; move it back, or resize the site.
+
+![The sample plan after Auto layout: no two cards overlap](docs/images/auto-layout.png)
 
 > **Caution:** auto layout is **not** on the undo stack, so **Ctrl+Z**
 > won't restore your arrangement. **Save** (or **Export project…**) first
@@ -715,12 +722,16 @@ is the sample plan exported to PNG:
 
 ![The sample plan exported to PNG](docs/images/export-png.png)
 
-Two tips:
+Three tips:
 
 - **Export a filtered view.** Tick VLANs in the VLANs dock first, and the
   export shows exactly that highlight.
 - **Exports always use full cards.** Cards show IPs, MACs and VLANs even
   if you've unticked *View → Show device details* on screen.
+- **A very large plan exports to a smaller PNG.** Past about 8 million
+  output pixels (roughly 2800 × 2800), the PNG is drawn at a smaller
+  scale, text included, so it fits in memory. The log file says by how
+  much.
 
 ---
 

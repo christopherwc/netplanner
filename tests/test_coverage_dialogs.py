@@ -169,7 +169,7 @@ def test_configs_tab_import_view_rename_export_remove(app, device, tmp_path):
     ), patch(
         "netplanner.app.controller.AppController.read_config_file",
         side_effect=OSError("no such file"),
-    ), patch("netplanner.gui.dialogs.QMessageBox.warning") as warn:
+    ), patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warn:
         tab._import_configs()
     warn.assert_called_once()
 
@@ -217,7 +217,7 @@ def test_configs_tab_import_view_rename_export_remove(app, device, tmp_path):
     with patch(
         "netplanner.gui.dialogs.QFileDialog.getSaveFileName",
         return_value=(str(blocked), ""),
-    ), patch("netplanner.gui.dialogs.QMessageBox.warning") as warn:
+    ), patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warn:
         tab.table.selectRow(0)
         tab._export_selected()
     warn.assert_called_once()
@@ -225,14 +225,14 @@ def test_configs_tab_import_view_rename_export_remove(app, device, tmp_path):
     # Remove: declined, then confirmed.
     count = len(tab._configs)
     with patch(
-        "netplanner.gui.dialogs.QMessageBox.question",
+        "netplanner.gui.dialogs.PlainMessageBox.question",
         return_value=QMessageBox.StandardButton.No,
     ):
         tab.table.selectRow(0)
         tab._remove_selected()
     assert len(tab._configs) == count
     with patch(
-        "netplanner.gui.dialogs.QMessageBox.question",
+        "netplanner.gui.dialogs.PlainMessageBox.question",
         return_value=QMessageBox.StandardButton.Yes,
     ):
         tab.table.selectRow(0)
@@ -264,7 +264,7 @@ def test_configs_tab_sync_requested_emits_the_selected_config(app, device):
     tab.table.clearSelection()
     received = []
     tab.sync_requested.connect(received.append)
-    with patch("netplanner.gui.dialogs.QMessageBox.information"):
+    with patch("netplanner.gui.dialogs.PlainMessageBox.information"):
         tab._sync_interfaces_from_selected()
         assert received == []  # nothing selected: no signal
 
@@ -289,7 +289,7 @@ def test_sync_interfaces_from_config_merges_into_the_interfaces_tab(app, device)
     dialog = DevicePropertiesDialog(device)
     cisco_config = next(c for c in dialog._configs._configs if c.filename == "sw1-run.cfg")
 
-    with patch("netplanner.gui.dialogs.QMessageBox.information") as info:
+    with patch("netplanner.gui.dialogs.PlainMessageBox.information") as info:
         dialog._sync_interfaces_from_config(cisco_config)
     assert info.call_count == 1
     assert "Synced 2 interfaces" in info.call_args[0][2]
@@ -313,7 +313,7 @@ def test_sync_interfaces_reports_when_nothing_is_recognized(app, device):
     dialog = DevicePropertiesDialog(device)
     before = dialog.result_interfaces()
 
-    with patch("netplanner.gui.dialogs.QMessageBox.information") as info:
+    with patch("netplanner.gui.dialogs.PlainMessageBox.information") as info:
         dialog._sync_interfaces_from_config(plain_config)
     assert info.call_count == 1
     assert "No interface configuration was recognized" in info.call_args[0][2]
@@ -657,3 +657,51 @@ def test_labels_show_plan_text_as_written(app):
     assert shown.textFormat() is Qt.TextFormat.PlainText
     assert viewer.status.textFormat() is Qt.TextFormat.PlainText
     viewer.deleteLater()
+
+
+def test_message_boxes_show_their_text_as_written(app):
+    """The static QMessageBox helpers read a first line with a real tag as
+    HTML, so "Device '<b>core</b>' has no links" showed the name bold."""
+    from PyQt6.QtCore import QEvent, Qt
+    from PyQt6.QtWidgets import QWidget
+
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    Icon, Button = QMessageBox.Icon, QMessageBox.StandardButton
+    seen = []  # (icon, format, text, default button) per box
+    clicks = []  # the button each box's user presses; None closes it another way
+
+    def fake_exec(box):
+        default = box.defaultButton()
+        seen.append((box.icon(), box.textFormat(), box.text(),
+                     box.standardButton(default) if default else None))
+        press = clicks.pop(0)
+        if press is None:
+            return -1
+        box.button(press).click()
+        return 0
+
+    text = "Device '<b>core</b>' has no links"
+    parent = QWidget()
+    clicks[:] = [Button.Ok, Button.Cancel, Button.Ok, Button.No, None]
+    with patch.object(QMessageBox, "exec", fake_exec):
+        assert PlainMessageBox.information(parent, "t", text) is Button.Ok
+        assert PlainMessageBox.warning(
+            parent, "t", text, Button.Ok | Button.Cancel) is Button.Cancel
+        assert PlainMessageBox.critical(parent, "t", text) is Button.Ok
+        assert PlainMessageBox.question(parent, "t", text) is Button.No
+        # Closed without a button (Esc, the window's close box): Cancel, as Qt does.
+        assert PlainMessageBox.warning(
+            parent, "t", text, Button.Ok | Button.Cancel, Button.Cancel) is Button.Cancel
+
+    assert [s[0] for s in seen] == [
+        Icon.Information, Icon.Warning, Icon.Critical, Icon.Question, Icon.Warning,
+    ]
+    assert all(fmt is Qt.TextFormat.PlainText and shown == text for _, fmt, shown, _ in seen)
+    # Defaults as Qt's helpers pick them: the first accept-role button (Ok),
+    # none for Yes/No, and an explicit one when given.
+    assert [s[3] for s in seen] == [Button.Ok, Button.Ok, Button.Ok, None, Button.Cancel]
+    # The boxes don't pile up under their parent.
+    app.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+    assert parent.findChildren(QMessageBox) == []
+    parent.deleteLater()

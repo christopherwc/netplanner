@@ -26,12 +26,11 @@ def _report_unhandled(
     in place; this is the net under everything else, chiefly canvas and
     dialog event handlers.
     """
-    from PyQt6.QtWidgets import QMessageBox
-
+    from netplanner.gui.qtutil import PlainMessageBox
     from netplanner.log import log_file_path
 
     logger.critical("Unhandled exception", exc_info=(exc_type, exc, tb))
-    QMessageBox.critical(
+    PlainMessageBox.critical(
         None,
         "NetPlanner",
         f"An unexpected error occurred:\n\n{exc_type.__name__}: {exc}\n\n"
@@ -43,10 +42,11 @@ def main() -> int:
     """Start the GUI, with logging configured before anything else runs."""
     import platform
 
-    from PyQt6.QtWidgets import QApplication, QMessageBox
+    from PyQt6.QtWidgets import QApplication
 
     from netplanner.app.controller import AppController
     from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.qtutil import PlainMessageBox
     from netplanner.log import log_file_path, setup_logging
 
     setup_logging()
@@ -68,7 +68,7 @@ def main() -> int:
         window = MainWindow(controller)
     except Exception as exc:
         logger.exception("Startup failed")
-        QMessageBox.critical(
+        PlainMessageBox.critical(
             None,
             "NetPlanner could not start",
             f"{type(exc).__name__}: {exc}\n\n"

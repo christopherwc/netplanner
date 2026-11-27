@@ -359,6 +359,145 @@ def test_the_database_refuses_a_malformed_site_too(tmp_path):
     assert "cannot read" in str(excinfo.value) and "'color'" in str(excinfo.value)
 
 
+def _networked_file(tmp_path, where, change) -> Path:
+    """A .netplan with two cabled switches (one port fitted with a
+    module, one with a config), a VLAN and a subnet. `where` picks the
+    object `change` is merged into."""
+    from netplanner.domain.entities import (
+        ConfigFile,
+        Interface,
+        Link,
+        Subnet,
+        Transceiver,
+        Vlan,
+    )
+
+    module = Transceiver(model="SFP-10G-SR", standard="10GBASE-SR", form="SFP+",
+                         rate_mbps=10_000, media="mmf", reach_m={"om4": 400.0})
+    a = Device(name="sw1", device_type=DeviceType.SWITCH, interfaces=[
+        Interface(name="Te1/1", cage="SFP+", transceiver=module, trunk_vlans=[10, 20])])
+    b = Device(name="sw2", device_type=DeviceType.SWITCH,
+               interfaces=[Interface(name="Te1/1")],
+               configs=[ConfigFile(filename="sw2.cfg", content="hostname sw2")])
+    plan = NetworkPlan("Networked")
+    plan.add_device(a)
+    plan.add_device(b)
+    plan.add_link(Link(a_device_id=a.id, b_device_id=b.id, a_interface_id=a.interfaces[0].id,
+                       b_interface_id=b.interfaces[0].id, bandwidth_mbps=10_000))
+    plan.add_vlan(Vlan(vlan_id=10, name="Users"))
+    plan.add_subnet(Subnet(cidr="10.10.10.0/24", name="Users"))
+    path = tmp_path / "networked.netplan"
+    save_project(plan, path)
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    target = {
+        "port": lambda: doc["devices"][0]["interfaces"][0],
+        "module": lambda: doc["devices"][0]["interfaces"][0]["transceiver"],
+        "config": lambda: doc["devices"][1]["configs"][0],
+        "link": lambda: doc["links"][0],
+        "VLAN": lambda: doc["vlans"][0],
+        "subnet": lambda: doc["subnets"][0],
+    }[where]()
+    target.update(change)
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize(("where", "change", "field"), [
+    ("port", {"access_vlan": "10"}, "access_vlan"),  # the crash this guards against
+    ("port", {"access_vlan": 0}, "access_vlan"),
+    ("port", {"trunk_vlans": "10,20"}, "trunk_vlans"),
+    ("port", {"trunk_vlans": [10, 5000]}, "trunk_vlans"),
+    ("port", {"max_speed_mbps": "1000"}, "max_speed_mbps"),
+    ("port", {"max_speed_mbps": 10**400}, "max_speed_mbps"),
+    ("port", {"terminal": "no"}, "terminal"),
+    ("port", {"ip_address": 10}, "ip_address"),
+    ("port", {"mac_address": 0x0011}, "mac_address"),
+    ("module", {"rate_mbps": "10G"}, "rate_mbps"),
+    ("module", {"reach_m": [400]}, "reach_m"),
+    ("module", {"reach_m": {"om4": "400 m"}}, "reach_m"),
+    ("module", {"wavelength_nm": 850.5}, "wavelength_nm"),
+    ("config", {"content": None}, "content"),
+    ("config", {"filename": 7}, "filename"),
+    ("link", {"bandwidth_mbps": "fast"}, "bandwidth_mbps"),
+    ("link", {"length_m": -3}, "length_m"),
+    ("link", {"bandwidth_auto": "yes"}, "bandwidth_auto"),
+    ("link", {"a_device_id": None}, "a_device_id"),
+    ("VLAN", {"vlan_id": "10"}, "vlan_id"),
+    ("VLAN", {"vlan_id": 4095}, "vlan_id"),
+    ("subnet", {"cidr": 10}, "cidr"),
+])
+def test_a_network_object_with_a_wrong_field_is_reported_on_load(tmp_path, where, change, field):
+    """Such a file used to load, then fail where the field was used."""
+    with pytest.raises(PersistenceError) as excinfo:
+        load_project(_networked_file(tmp_path, where, change))
+    assert "does not look like a NetPlanner plan" in str(excinfo.value)
+    assert repr(field) in str(excinfo.value)
+
+
+def test_a_rejected_value_is_quoted_short(tmp_path):
+    """The error reaches the log and the user, and a corrupt field can
+    hold a whole running-config, so the value it quotes is cut short."""
+    lines = ["enable secret 5 $1$placeholder$"] * 5000
+    with pytest.raises(PersistenceError) as excinfo:
+        load_project(_networked_file(tmp_path, "config", {"content": lines}))
+    message = str(excinfo.value)
+    assert "'content'" in message and "…" in message
+    assert message.count("enable secret") < 5 and len(message) < 600  # not 5000
+
+
+@pytest.mark.parametrize(("key", "pick"), [
+    ("port", lambda d: d["devices"][0]["interfaces"]),
+    ("config", lambda d: d["devices"][1]["configs"]),
+    ("link", lambda d: d["links"]),
+    ("VLAN", lambda d: d["vlans"]),
+    ("subnet", lambda d: d["subnets"]),
+])
+def test_a_network_object_that_is_not_an_object_is_reported_on_load(tmp_path, key, pick):
+    path = _networked_file(tmp_path, "subnet", {})
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    pick(doc)[0] = "Te1/1"
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    with pytest.raises(PersistenceError) as excinfo:
+        load_project(path)
+    assert f"a {key} is a str, not an object" in str(excinfo.value)
+
+
+def test_well_formed_network_objects_still_load(tmp_path):
+    # An exported config's source path is null, a speed may be fractional,
+    # and a module needn't state a wavelength.
+    path = _networked_file(tmp_path, "port", {"max_speed_mbps": 1.5})
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc["devices"][1]["configs"][0]["source_path"] = None
+    doc["devices"][0]["interfaces"][0]["transceiver"]["wavelength_nm"] = None
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    plan = load_project(path)
+    port = next(d for d in plan.devices if d.name == "sw1").interfaces[0]
+    assert port.max_speed_mbps == 1.5 and port.transceiver.reach_m == {"om4": 400.0}
+    assert port.trunk_vlans == [10, 20]
+    assert [v.vlan_id for v in plan.vlans.values()] == [10]
+
+    # The port editor's top speed (1,000,000 Gbps) saves, so it loads; a
+    # config format from a newer build opens as plain text; a link that
+    # doesn't state its type is Ethernet, the Link default.
+    from netplanner.domain.entities import ConfigFormat, LinkType
+
+    doc["devices"][0]["interfaces"][0]["max_speed_mbps"] = 1_000_000_000
+    doc["devices"][1]["configs"][0]["config_format"] = "juniper"
+    del doc["links"][0]["link_type"]
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    plan = load_project(path)
+    assert [c.config_format for d in plan.devices for c in d.configs] == [
+        ConfigFormat.PLAIN_TEXT]
+    assert [link.link_type for link in plan.links] == [LinkType.ETHERNET]
+
+    # A module saved before reaches were recorded has none.
+    del doc["devices"][0]["interfaces"][0]["transceiver"]["reach_m"]
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    plan = load_project(path)
+    port = next(d for d in plan.devices if d.name == "sw1").interfaces[0]
+    assert port.transceiver.reach_m == {}
+
+
 def test_project_file_roundtrip_survives_non_ascii(tmp_path):
     """UTF-8 is pinned on both sides, so this no longer depends on locale."""
     plan = NetworkPlan("Zürich ↔ København")
@@ -372,9 +511,8 @@ def test_project_file_roundtrip_survives_non_ascii(tmp_path):
 def test_config_import_failure_reaches_the_user(app, tmp_path):
     """Regression: the handler caught OSError, but the controller raises
     ConfigImportError, so a failed import escaped uncaught."""
-    from PyQt6.QtWidgets import QMessageBox
-
     from netplanner.gui.dialogs import _ConfigsTab
+    from netplanner.gui.qtutil import PlainMessageBox
 
     tab = _ConfigsTab(Device(name="sw1", device_type=DeviceType.SWITCH))
     missing = str(tmp_path / "gone.cfg")
@@ -388,7 +526,7 @@ def test_config_import_failure_reaches_the_user(app, tmp_path):
             "netplanner.app.controller.AppController.read_config_file",
             side_effect=ConfigImportError(f"Could not read config file {missing}"),
         ),
-        patch.object(QMessageBox, "warning") as warning,
+        patch.object(PlainMessageBox, "warning") as warning,
     ):
         tab._import_configs()
 
@@ -404,6 +542,7 @@ def test_startup_failure_shows_a_dialog_instead_of_a_traceback(app, monkeypatch,
     import PyQt6.QtWidgets as qtw
 
     import netplanner.main as main_mod
+    from netplanner.gui.qtutil import PlainMessageBox
 
     monkeypatch.setenv("NETPLANNER_LOG_DIR", str(tmp_path / "logs"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
@@ -415,7 +554,7 @@ def test_startup_failure_shows_a_dialog_instead_of_a_traceback(app, monkeypatch,
         "netplanner.app.controller.AppController",
         MagicMock(side_effect=PersistenceError("Could not open the database /nowhere")),
     )
-    with patch.object(qtw.QMessageBox, "critical") as critical:
+    with patch.object(PlainMessageBox, "critical") as critical:
         assert main_mod.main() == 1
 
     critical.assert_called_once()
@@ -427,9 +566,8 @@ def test_unhandled_exception_is_logged_and_shown(app, caplog):
     """Qt aborts after this hook returns, so it is the only chance to speak."""
     import logging
 
-    import PyQt6.QtWidgets as qtw
-
     import netplanner.main as main_mod
+    from netplanner.gui.qtutil import PlainMessageBox
 
     try:
         raise RuntimeError("canvas exploded")
@@ -438,7 +576,7 @@ def test_unhandled_exception_is_logged_and_shown(app, caplog):
 
     with (
         caplog.at_level(logging.CRITICAL, logger="netplanner.main"),
-        patch.object(qtw.QMessageBox, "critical") as critical,
+        patch.object(PlainMessageBox, "critical") as critical,
     ):
         main_mod._report_unhandled(*exc_info)
 

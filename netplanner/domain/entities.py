@@ -117,6 +117,9 @@ MBPS = 1
 # itself the same way it did before the rate became a field.
 DEFAULT_MAX_SPEED_MBPS = 1_000
 
+# The usable 802.1Q VLAN IDs: 0 and 4095 are reserved.
+VLAN_ID_MIN, VLAN_ID_MAX = 1, 4094
+
 
 def negotiated_speed_mbps(a: Interface | None, b: Interface | None) -> int | None:
     """The usable rate of a link between two interfaces: the slower end.

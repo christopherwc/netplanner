@@ -63,7 +63,7 @@ from netplanner.gui.dialogs import (
     TextBoxDialog,
 )
 from netplanner.gui.palette import SITE_TOOL, TEXT_TOOL
-from netplanner.gui.qtutil import required
+from netplanner.gui.qtutil import PlainMessageBox, required
 
 # Compact node size used when View -> "Show device details" is off.
 # Detailed-card metrics come from export.nodecard so the GUI and the
@@ -521,7 +521,7 @@ class DeviceItem(QGraphicsItem):
                 if isinstance(scene, PlanScene):
                     scene.rebuild()
             return
-        QMessageBox.information(None, "Add node", reason)
+        PlainMessageBox.information(None, "Add node", reason)
 
     def _rename(self) -> None:
         """Prompt for a new device name and apply it (undoable)."""
@@ -1474,7 +1474,7 @@ class PlanScene(QGraphicsScene):
         if not device.interfaces:
             return None  # device has no port list; allow untyped connection
         if not free:
-            QMessageBox.warning(
+            PlainMessageBox.warning(
                 None,
                 "No free interfaces",
                 f"All interfaces on '{device.name}' are in use.\n"
@@ -1556,7 +1556,7 @@ class PlanScene(QGraphicsScene):
                 "link(s). This can be undone with Ctrl+Z."
             )
 
-        confirm = QMessageBox.question(
+        confirm = PlainMessageBox.question(
             None,
             "Confirm delete",
             message,

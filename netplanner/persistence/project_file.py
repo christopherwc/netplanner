@@ -10,7 +10,6 @@ import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
-from netplanner.domain.entities import Subnet, Vlan
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import PersistenceError
 
@@ -20,8 +19,10 @@ from .repository import (
     _link_from_dict,
     _link_to_dict,
     _site_from_dict,
+    _subnet_from_dict,
     _textbox_from_dict,
     _underlay_from_dict,
+    _vlan_from_dict,
 )
 
 logger = logging.getLogger(__name__)
@@ -170,9 +171,9 @@ def _load_project_impl(path: Path) -> NetworkPlan:
         raise ValueError(f"{path} is not a .netplan project file")
     plan = NetworkPlan(name=doc["name"], plan_id=doc.get("id"))
     for s in doc.get("subnets", []):
-        plan.add_subnet(Subnet(**s))
+        plan.add_subnet(_subnet_from_dict(s))
     for v in doc.get("vlans", []):
-        plan.add_vlan(Vlan(**v))
+        plan.add_vlan(_vlan_from_dict(v))
     for s in doc.get("sites", []):
         plan.add_site(_site_from_dict(s))
     # Files written before annotations existed simply have none.

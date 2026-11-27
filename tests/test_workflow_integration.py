@@ -78,7 +78,7 @@ def test_plan_survives_save_export_and_reimport_through_a_real_database(app, tmp
 
     project_path = tmp_path / "lab.netplan"
     with patch(
-        "netplanner.gui.main_window.QMessageBox.warning",
+        "netplanner.gui.main_window.PlainMessageBox.warning",
         return_value=QMessageBox.StandardButton.Ok,
     ), patch(
         "netplanner.gui.main_window.QFileDialog.getSaveFileName",

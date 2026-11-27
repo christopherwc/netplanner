@@ -27,7 +27,7 @@ import ipaddress
 import re
 from dataclasses import dataclass, replace
 
-from .entities import ConfigFormat, Interface, VlanMode
+from .entities import VLAN_ID_MAX, VLAN_ID_MIN, ConfigFormat, Interface, VlanMode
 
 
 @dataclass(frozen=True)
@@ -246,14 +246,25 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
         access_match = _CISCO_ACCESS_VLAN_RE.match(line)
         if access_match:
             vlan_mode = VlanMode.ACCESS
-            access_vlan = int(access_match.group(1))
+            if _is_vlan_id(int(access_match.group(1))):
+                access_vlan = int(access_match.group(1))
             continue
     flush()
     return interfaces
 
 
+def _is_vlan_id(n: int) -> bool:
+    """A usable 802.1Q ID. A config can name 0 or 4095, or a typo can,
+    but no port carries them, and a plan holding one wouldn't load."""
+    return VLAN_ID_MIN <= n <= VLAN_ID_MAX
+
+
 def _parse_vlan_ranges(raw: str) -> list[int]:
-    """"10,20,30" or "10-12,20" -> [10, 20, 30] / [10, 11, 12, 20]."""
+    """"10,20,30" or "10-12,20" -> [10, 20, 30] / [10, 11, 12, 20].
+
+    IDs outside 1-4094 are dropped, and a range is clipped to it, so
+    "0-10" gives 1 to 10 and "1-999999999" stops at 4094.
+    """
     vlans: list[int] = []
     for part in raw.split(","):
         part = part.strip()
@@ -265,13 +276,16 @@ def _parse_vlan_ranges(raw: str) -> list[int]:
                 start, end = int(start_str), int(end_str)
             except ValueError:
                 continue
+            start, end = max(start, VLAN_ID_MIN), min(end, VLAN_ID_MAX)
             if start <= end:
                 vlans.extend(range(start, end + 1))
         else:
             try:
-                vlans.append(int(part))
+                vlan = int(part)
             except ValueError:
                 continue
+            if _is_vlan_id(vlan):
+                vlans.append(vlan)
     return vlans
 
 
@@ -348,7 +362,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
                 # Cisco `interface X` stanza with nothing else in it —
                 # even when there's no pvid to say anything about VLANs.
                 note(name)
-                if pvid and pvid.isdigit():
+                if pvid and pvid.isdigit() and _is_vlan_id(int(pvid)):
                     pvid_by_name[name] = int(pvid)
         elif current_path == "interface bridge vlan":
             vlan_ids = _parse_vlan_ranges(fields.get("vlan-ids", ""))
@@ -361,7 +375,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
                 note(port)
         elif current_path == "interface vlan":
             parent, vlan_id = fields.get("interface"), fields.get("vlan-id")
-            if parent and vlan_id and vlan_id.isdigit():
+            if parent and vlan_id and vlan_id.isdigit() and _is_vlan_id(int(vlan_id)):
                 trunk_vlans_by_name.setdefault(parent, set()).add(int(vlan_id))
                 note(parent)
 

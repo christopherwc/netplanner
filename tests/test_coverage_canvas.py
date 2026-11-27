@@ -308,7 +308,7 @@ def test_device_context_menu_delete(populated, scene):
     with patch.object(
         QMenu, "exec", lambda self, *a: pick_action(self, "Delete device")
     ), patch(
-        f"{CANVAS_NS}.QMessageBox.question",
+        f"{CANVAS_NS}.PlainMessageBox.question",
         return_value=QMessageBox.StandardButton.Yes,
     ):
         item.contextMenuEvent(ctx_event())
@@ -431,7 +431,7 @@ def test_site_context_menu_edit_and_delete(populated, scene):
     with patch.object(
         QMenu, "exec", lambda self, *a: pick_action(self, "Delete site")
     ), patch(
-        f"{CANVAS_NS}.QMessageBox.question",
+        f"{CANVAS_NS}.PlainMessageBox.question",
         return_value=QMessageBox.StandardButton.Yes,
     ):
         item.contextMenuEvent(ctx_event())
@@ -533,7 +533,7 @@ def test_textbox_context_menu_edit_and_delete(populated, scene):
     with patch.object(
         QMenu, "exec", lambda self, *a: pick_action(self, "Delete text box")
     ), patch(
-        f"{CANVAS_NS}.QMessageBox.question",
+        f"{CANVAS_NS}.PlainMessageBox.question",
         return_value=QMessageBox.StandardButton.Yes,
     ):
         item.contextMenuEvent(ctx_event())
@@ -680,7 +680,7 @@ def test_pick_interface_special_cases(populated, canvas, scene):
 
     # All ports in use: warning + canceled.
     with patch.object(populated, "free_interfaces", return_value=[]), patch(
-        f"{CANVAS_NS}.QMessageBox.warning"
+        f"{CANVAS_NS}.PlainMessageBox.warning"
     ) as warn:
         assert scene._pick_interface(item) is _CANCELLED
     warn.assert_called_once()
@@ -703,7 +703,7 @@ def test_delete_selection_confirmed_with_cascade(populated, scene):
     link_item.setSelected(True)
 
     with patch(
-        f"{CANVAS_NS}.QMessageBox.question",
+        f"{CANVAS_NS}.PlainMessageBox.question",
         return_value=QMessageBox.StandardButton.Yes,
     ) as question:
         scene.delete_selection()
@@ -720,7 +720,7 @@ def test_delete_declined_keeps_everything(populated, scene):
     sw = populated.plan.devices[0]
     scene._device_items[sw.id].setSelected(True)
     with patch(
-        f"{CANVAS_NS}.QMessageBox.question",
+        f"{CANVAS_NS}.PlainMessageBox.question",
         return_value=QMessageBox.StandardButton.No,
     ):
         scene.delete_selection()

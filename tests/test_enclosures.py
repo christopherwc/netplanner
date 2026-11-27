@@ -263,7 +263,7 @@ def test_add_node_explains_why_it_cannot(app, case):
         patch("netplanner.gui.canvas.nodes_for", return_value=[])
         if case == "no nodes" else nullcontext()
     )
-    with no_nodes, patch("netplanner.gui.canvas.QMessageBox.information") as told:
+    with no_nodes, patch("netplanner.gui.canvas.PlainMessageBox.information") as told:
         item.add_node()
     reason = told.call_args.args[2]
     assert {"no template": "placed from a template", "no nodes": "No compute nodes",
