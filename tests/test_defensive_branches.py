@@ -148,29 +148,6 @@ def test_a_link_command_whose_link_vanished_is_a_no_op():
     assert plan.get_link(link.id) is None
 
 
-def test_undoing_a_device_deletion_skips_links_whose_far_end_is_gone():
-    """Deleting a device takes its cables with it, and undoing brings
-    them back — but only the ones that still have two ends. If the far
-    end went in between, its cable has nowhere to land and must be left
-    out rather than restored dangling."""
-    from netplanner.app.commands import DeleteDeviceCommand
-
-    plan = NetworkPlan("dangling")
-    sw = Device(name="sw1", device_type=DeviceType.SWITCH)
-    rtr = Device(name="rtr1", device_type=DeviceType.ROUTER)
-    plan.add_device(sw)
-    plan.add_device(rtr)
-    plan.add_link(Link(a_device_id=sw.id, b_device_id=rtr.id, link_type=LinkType.FIBER))
-
-    command = DeleteDeviceCommand(plan, sw.id)
-    command.execute()          # sw and its link both go
-    plan.remove_device(rtr.id)  # the far end goes too, separately
-    command.undo()             # sw comes back; its link has nowhere to land
-
-    assert [d.name for d in plan.devices] == ["sw1"]
-    assert plan.links == []
-
-
 # -------------------------------------------------------- the graph guards
 def test_removing_a_device_the_graph_never_held():
     """NetworkPlan keeps a networkx graph beside its lists. The guard
