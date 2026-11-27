@@ -3281,7 +3281,8 @@
       "bays": [
        {
         "form": "2.5in",
-        "count": 4
+        "count": 4,
+        "nvme_only": true
        }
       ],
       "slots": [
@@ -3573,7 +3574,8 @@
       "bays": [
        {
         "form": "2.5in",
-        "count": 4
+        "count": 4,
+        "nvme_only": true
        }
       ],
       "slots": [

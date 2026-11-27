@@ -688,6 +688,39 @@ def test_a_drive_that_fits_no_bay_is_flagged():
     assert not compatibility_warnings(ss.hardware, ss.options, [fits])
 
 
+def test_nvme_only_bays_take_nvme_drives_only():
+    """#103: a direct-connect NVMe backplane has no SAS/SATA lanes. The
+    layouts whose summary says so offer only NVMe drives for those bays,
+    and Validate flags anything else fitted there."""
+    flagged = {t.manufacturer + "/" + t.model for t in load_catalog()
+               if t.hardware and t.hardware.nvme_only}
+    assert flagged == {"HPE/Synergy 480 Gen12 (4 SFF NVMe)",
+                       "HPE/Synergy 480 Gen11 (4 SFF NVMe)",
+                       "Dell/PowerEdge T560 (8x 3.5in + 8x 2.5in NVMe)"}
+    for key in flagged:
+        t = find_template(key)
+        offered = [p for p in t.options.parts
+                   if p.kind == "drive" and fits_chassis(t.hardware, p)]
+        nvme_forms = [p for p in offered if p.form in t.hardware.nvme_only]
+        assert nvme_forms and all("NVMe" in f"{p.model} {p.detail}".split()
+                                  for p in nvme_forms), key
+    # The T560's 3.5in bays still take SAS/SATA.
+    t560 = find_template("Dell/PowerEdge T560 (8x 3.5in + 8x 2.5in NVMe)")
+    assert any(p.form == "3.5in" and "NVMe" not in p.model
+               for p in t560.options.parts if fits_chassis(t560.hardware, p))
+    # A SAS drive fitted to an NVMe-only bay, from an edited plan, is flagged.
+    syn = find_template("HPE/Synergy 480 Gen12 (4 SFF NVMe)")
+    sas = Component(kind="drive", model="P28618-B21", form="2.5in",
+                    detail="SAS 12G Mission Critical 10K SFF BC 3yr Wty 512e FIPS 140-2"
+                    " TAA-compliant HDD")
+    nvme = Component(kind="drive", model="NVMe SSD", form="2.5in")
+    assert compatibility_warnings(syn.hardware, syn.options, [sas, nvme]) == [
+        "P28618-B21 isn't an NVMe drive; this chassis's 2.5in bays take NVMe only"]
+    # Elsewhere a SAS SFF drive is fine.
+    tri = find_template("HPE/Synergy 480 Gen12 (4 SFF OCP)")
+    assert not compatibility_warnings(tri.hardware, tri.options, [sas])
+
+
 def test_a_drive_with_no_form_is_flagged():
     """#101: a drive with an empty form is counted against no bay, so a
     plan could hold 40 of them in a 10-bay server silently."""
