@@ -185,9 +185,23 @@ def capacity_left(hw: ServerHardware, components: list[Component]) -> dict[str, 
             left[c.kind] -= c.quantity
         elif c.kind == "memory":
             left["dimm"] -= c.quantity
-        elif c.kind == "drive" and f"bay:{c.form}" in left:
-            left[f"bay:{c.form}"] -= c.quantity
+        elif c.kind == "drive" and f"bay:{c.form.strip()}" in left:
+            # Stripped as unplaced_drives and Validate do, so an edited
+            # plan's " 2.5in" counts in one place, not none.
+            left[f"bay:{c.form.strip()}"] -= c.quantity
     return left
+
+
+def unplaced_drives(hw: ServerHardware, components: list[Component]) -> int:
+    """How many fitted drives have no bay of their form (#105).
+
+    capacity_left can't count them against any bay, since which bay they
+    would take is unknown; Validate says what to fix (see
+    compatibility_warnings).
+    """
+    forms = {form for form, _count in hw.bays}
+    return sum(c.quantity for c in components
+               if c.kind == "drive" and c.form.strip() not in forms)
 
 
 def free_hw_slots(

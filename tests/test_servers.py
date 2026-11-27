@@ -551,6 +551,28 @@ def test_totals_skip_psus_on_a_chassis_without_them(app):
     assert "PSUs" not in tab.totals.text() and "sockets 0/1" in tab.totals.text()
 
 
+def test_totals_name_drives_in_no_bay(app):
+    """#105: a drive with no form, or one whose form the chassis has no bay
+    for, is counted against no bay; the Used line says how many there are."""
+    from netplanner.gui.hardware_tab import HardwareTab
+
+    hw = ServerHardware.parse({"cpu": 1, "dimm": 4, "bays": [{"form": "2.5in", "count": 10}]})
+    placed = Component(kind="drive", model="NVMe SSD", quantity=2, form="2.5in")
+    tab = HardwareTab([placed])
+    tab.set_hardware(hw)
+    assert "2.5in bays 2/10" in tab.totals.text() and "no bay" not in tab.totals.text()
+    bare = Component(kind="drive", model="NVMe SSD", quantity=40, form="")
+    lff = Component(kind="drive", model="SAS HDD", quantity=1, form="3.5in")
+    tab.load([placed, bare])
+    assert "2.5in bays 2/10, 40 drives in no bay" in tab.totals.text()
+    tab.load([placed, lff])
+    assert "1 drive in no bay" in tab.totals.text()
+    # A padded form, from an edited plan, still counts against its bay.
+    padded = Component(kind="drive", model="NVMe SSD", quantity=3, form=" 2.5in ")
+    tab.load([placed, padded])
+    assert "2.5in bays 5/10" in tab.totals.text() and "no bay" not in tab.totals.text()
+
+
 def test_the_kind_filter_lists_only_kinds_on_offer(app):
     from netplanner.gui.hardware_tab import ComponentPickerDialog
 
