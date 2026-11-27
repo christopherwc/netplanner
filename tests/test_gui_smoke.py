@@ -637,9 +637,36 @@ def test_opening_a_project_adds_it_to_open_recent(app, controller, recent_settin
         window._import_project()
     window._populate_recent_menu()
 
-    labels = [a.text() for a in window._recent_menu.actions()]
+    labels = [a.data() for a in window._recent_menu.actions()]
     assert labels == [str(path.resolve())]
     window.deleteLater()
+
+
+def test_a_recent_path_with_an_ampersand_shows_it_and_opens_it(
+        app, controller, recent_settings, tmp_path):
+    """#129: Qt reads "&" in a label as a shortcut marker, so "R&D" showed
+    as "RD" with an underlined D. The label escapes it; the path opens."""
+    from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.recent_files import add_recent_file
+
+    folder = tmp_path / "R&D"
+    folder.mkdir()
+    path = folder / "core.netplan"
+    controller.add_device("core-sw", DeviceType.SWITCH, 0, 0)
+    controller.export_project(path)
+    add_recent_file(path, recent_settings)
+    controller.new_plan("other")
+    window = MainWindow(controller, settings=recent_settings)
+    try:
+        window._recent_menu.aboutToShow.emit()
+        (action,) = window._recent_menu.actions()
+        assert action.text() == str(path.resolve()).replace("&", "&&")  # shows a single "&"
+        assert action.data() == str(path.resolve())
+        action.trigger()
+        assert [d.name for d in controller.plan.devices] == ["core-sw"]
+    finally:
+        window.close()
+        window.deleteLater()
 
 
 def test_clicking_a_recent_entry_reopens_that_project(app, controller, recent_settings, tmp_path):

@@ -327,12 +327,12 @@ class Driver(QObject):
             shown = [a for a in actions if a.text() and a.isVisible()]
             # Path entries (Open Recent) are shown as stored, '&' and all,
             # so one copied from the list matches.
-            choices = ", ".join(repr(a.text() if a.text().startswith("/") else _plain(a.text()))
+            choices = ", ".join(repr(_label(a) if _label(a).startswith("/") else _plain(a.text()))
                                 for a in shown) or "(empty)"
-            exact = [a for a in shown if rest == a.text() or rest.startswith(a.text() + "/")]
+            exact = [a for a in shown if rest == _label(a) or rest.startswith(_label(a) + "/")]
             if exact:
-                act = max(exact, key=lambda a: len(a.text()))
-                rest = rest[len(act.text()):]
+                act = max(exact, key=lambda a: len(_label(a)))
+                rest = rest[len(_label(act)):]
             else:
                 part, _, after = rest.partition("/")
                 key = part.strip().rstrip("…").lower()
@@ -365,7 +365,7 @@ class Driver(QObject):
             # A submenu's own entry does nothing when triggered (#114).
             act.menu().aboutToShow.emit()
             entries = ", ".join(
-                repr(a.text() if a.text().startswith("/") else _plain(a.text()))
+                repr(_label(a) if _label(a).startswith("/") else _plain(a.text()))
                 for a in act.menu().actions() if a.text() and a.isVisible()) or "(empty)"
             raise ValueError(f"{path!r} is a submenu; pick one of {entries}")
         act.trigger()
@@ -443,6 +443,13 @@ class Driver(QObject):
     def cmd_quit(self) -> None:
         self.quitting.set()  # before the loop exits, so the feeder sees it in time
         self.app.quit()  # aboutToQuit then closes the database (see __init__)
+
+
+def _label(action) -> str:
+    """An entry's own name: an Open Recent entry's path, which its data
+    holds ('&' escaped as '&&' in the shown text), or else its text."""
+    data = action.data()
+    return data if isinstance(data, str) else action.text()
 
 
 def _plain(text: str) -> str:

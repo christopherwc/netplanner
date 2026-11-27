@@ -254,7 +254,11 @@ class MainWindow(QMainWindow):
             self._recent_menu.addAction(empty)
             return
         for path in paths:
-            action = QAction(str(path), self._recent_menu)
+            # Qt reads "&" in a label as a shortcut marker, so a path
+            # with one would lose it and gain a shortcut; "&&" shows "&"
+            # (#129). The path itself rides along as the action's data.
+            action = QAction(str(path).replace("&", "&&"), self._recent_menu)
+            action.setData(str(path))
             action.triggered.connect(self._guarded(self._weak_call("_open_project_path", path)))
             self._recent_menu.addAction(action)
 
