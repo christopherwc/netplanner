@@ -21,10 +21,11 @@ and runs it in order:
     exception: they stay private.
 
 **Parallel items:** when a task has several items, run the ones that
-can't conflict at merge (no file in common) at the same time, each in
-its own worktree, branch and PR, and merge them one at a time. Items
-that share a file run in sequence. The skill's "Running items in
-parallel" section has the details.
+can't conflict at merge at the same time, each in its own worktree,
+branch and PR, and merge them one at a time. Items that share a file
+run in sequence; the top-level docs are the one exception, handled
+one `Docs:` commit at a time. The skill's "Running items in parallel"
+section has the details.
 
 **Stop points:**
 - **Hold or don't merge:** run steps 1–6, then stop at a green, open PR.
@@ -45,8 +46,8 @@ to ask before committing.
 - Sessions may commit, push feature branches, and open PRs without asking.
 - Sessions may spawn the review agents, CI-fix agents and item agents
   the workflow calls for. An item agent implements one parallel item
-  in its own worktree and pushes its branch; it opens no PR and merges
-  nothing.
+  in its own worktree and commits; it pushes nothing, opens no PR and
+  merges nothing.
 - A session may merge **the PR it opened** with
   `gh pr merge <n> --merge --match-head-commit <sha>`, then delete the
   branch with `git push origin --delete <branch>`, once both of these hold:
