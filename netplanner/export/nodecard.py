@@ -50,6 +50,8 @@ from typing import TYPE_CHECKING
 from netplanner.domain.catalog import find_template
 from netplanner.domain.entities import Device, DeviceStatus, DeviceType, hardware_summary
 
+from .labels import one_line
+
 if TYPE_CHECKING:
     from netplanner.domain.model import NetworkPlan
 
@@ -248,7 +250,7 @@ def build_card(
         if iface.terminal:
             blocks.append(
                 IfaceBlock(
-                    top=iface.name, mac="", vlan="",
+                    top=one_line(iface.name), mac="", vlan="",
                     matches_filter=interface_matches_filter(iface, vlan_filter),
                     terminal=True,
                 )
@@ -258,9 +260,9 @@ def build_card(
         carried = sorted(interface_vlans(iface))
         blocks.append(
             IfaceBlock(
-                top=f"{iface.name}{ip}",
-                mac=iface.mac_address,
-                vlan=iface.vlan_summary(),
+                top=one_line(f"{iface.name}{ip}"),
+                mac=one_line(iface.mac_address),
+                vlan=one_line(iface.vlan_summary()),
                 # Cap the chips: a trunk allowing 30 VLANs would otherwise
                 # draw a stripe wider than the card.
                 vlan_colors=[vlan_color(v) for v in carried[:MAX_VLAN_CHIPS]],
@@ -314,7 +316,7 @@ def build_card(
     return NodeCard(
         width=NODE_W,
         height=height,
-        name=device.name,
+        name=one_line(device.name),
         type_label=device.device_type.value.replace("_", " "),
         glyph=style.glyph,
         fill=style.fill,
@@ -322,11 +324,11 @@ def build_card(
         status=device.status,
         matches_filter=device_matches_filter(device, vlan_filter),
         stripe_colors=stripe_colors,
-        device_model=model_line,
-        enclosure_line=enclosure_line,
-        hardware_lines=hardware_lines,
+        device_model=one_line(model_line),
+        enclosure_line=one_line(enclosure_line),
+        hardware_lines=[one_line(line) for line in hardware_lines],
         native_vlan_line=native_vlan_line,
-        loopback_line=loopback_line,
+        loopback_line=one_line(loopback_line),
         config_line=config_line,
         iface_blocks=blocks,
         more_count=more,
