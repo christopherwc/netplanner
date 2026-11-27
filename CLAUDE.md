@@ -91,7 +91,7 @@ never go into public text; see the skill's step 3.
 | Setup | `uv sync --locked --extra dev` |
 | Gates (as CI runs them) | `uv run --locked ruff check .`, `uv run --locked mypy netplanner`, `QT_QPA_PLATFORM=offscreen uv run --locked pytest -q --cov=netplanner --cov-fail-under=100` |
 | Coverage | 100 % line coverage is a CI gate |
-| Security scanning | ruff `S` (flake8-bandit) rules in the lint job, plus `pip-audit`. These are pattern rules, not dataflow analysis, so review path handling in importers by hand. No CodeQL: the repo is private, and code scanning there needs a Code Security license. |
+| Security scanning | ruff `S` (flake8-bandit) rules in the lint job, semgrep's `p/python` and `p/security-audit` rulesets in the static analysis job, plus `pip-audit`. These are pattern rules, not dataflow analysis, so review path handling in importers by hand. No CodeQL: the repo is private, and code scanning there needs a Code Security license. |
 | Run or screenshot the app | the `run-netplanner` skill |
 | Branch protection on `main` | The repository ruleset `main` (id 22285783, must stay **active**): "CI passed" required (other checks don't block), branch must be up to date, **signed commits**, no force-push, no deletion, 0 approvals, no bypass actors (admins included). Check it with `gh api repos/christopherwc/netplanner/rules/branches/main`. If it comes back empty, the protection has lapsed: report `needs input:` and don't merge. |
 | Commit signing | Required on `main`, so every commit on a PR branch must be signed. Check with `git log --format='%h %G?'`; it should show `G`. Never disable signing to get a commit through. |

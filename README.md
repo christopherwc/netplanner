@@ -594,6 +594,7 @@ a schedule, and is called by the release workflow:
 | Tests | Python 3.12–3.15, gated at 100% line and branch coverage |
 | Startup smoke | launches the real entry point; catches import errors a green suite misses |
 | Dependency audit | pip-audit against the dependencies exported from `uv.lock` |
+| Static analysis | semgrep's `p/python` and `p/security-audit` rulesets, a broader pattern set than ruff's bandit rules |
 | Container image | builds and hardening-checks both Docker images (see below) |
 | Build and verify distributions | `uv build`, installs the wheel clean, checks the console script |
 | CI passed | aggregate gate — fails if any job above failed or was canceled; this is the one branch protection requires |

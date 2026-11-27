@@ -97,8 +97,14 @@ job.
 
 These are pattern rules, not dataflow analysis. They won't follow a
 path or field from an opened `.netplan` file or an imported config to
-the filesystem operation it reaches. No scanner covers path handling in
-the importers; it relies on code review.
+the filesystem operation it reaches.
+
+Semgrep's `p/python` and `p/security-audit` rulesets run in the required
+static analysis job. They cover more patterns than the `S` rules, but
+they're pattern rules too: the registry's taint rules start from web
+request objects, so they don't trace a value read from a project or
+config file either. Path handling in the importers relies on code
+review.
 
 CodeQL isn't used: the repository is private, and GitHub's code scanning
 for private repositories needs a Code Security license.
