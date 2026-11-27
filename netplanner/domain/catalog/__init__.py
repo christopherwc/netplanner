@@ -105,7 +105,7 @@ class Slot:
     """A place a module goes: its numbering prefix and what it takes."""
 
     id: str  # "1/1", "3/0", "2", "0/1"
-    kind: str = "module"  # "module", "supervisor", "linecard", "nim", "pim"
+    kind: str = "module"  # "module", "supervisor", "linecard", "nim", "pim", "sm"
 
     @classmethod
     def parse(cls, text: str) -> Slot:

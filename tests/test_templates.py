@@ -615,6 +615,31 @@ def test_router_nims_and_pims_use_their_subslots():
     assert "C-NIM-4X" not in {m.model for m in modules_for("Cisco", "C8200-1N-4T")}
 
 
+def test_c8300_switching_sm_uses_its_sm_slot():
+    """#64: the C-SM-16P4M2X's ports, as the configuration guide's examples
+    name them (Gi2/0/0-15, Tw2/0/16-19, Te2/0/20); 1RU models have SM slot
+    1/0, 2RU models 1/0 and 2/0."""
+    from netplanner.domain.catalog import free_slots, modules_for
+
+    sm = _module("C-SM-16P4M2X")
+    ports = sm.build_interfaces("1/0")
+    pairs = [(p.name, p.max_speed_mbps) for p in ports]
+    assert len(ports) == 22
+    assert pairs[0] == ("GigabitEthernet1/0/0", 1000)
+    assert pairs[15] == ("GigabitEthernet1/0/15", 1000)
+    assert pairs[16:20] == [(f"TwoGigabitEthernet1/0/{n}", 2500) for n in range(16, 20)]
+    assert [p.name for p in ports][-2:] == ["TenGigabitEthernet1/0/20", "TenGigabitEthernet1/0/21"]
+    assert ports[-1].cage == "SFP+" and ports[-1].max_speed_mbps == 10000
+    one_ru = find_template("Cisco/C8300-1N1S-6T")
+    two_ru = find_template("Cisco/C8300-2N2S-4T2X")
+    assert free_slots(one_ru, one_ru.build_interfaces(), "sm") == ["1/0"]
+    assert free_slots(two_ru, two_ru.build_interfaces(), "sm") == ["1/0", "2/0"]
+    assert free_slots(one_ru, one_ru.build_interfaces() + ports, "sm") == []
+    # The NIM and PIM slots are unchanged, and the 8200 takes no SM.
+    assert free_slots(one_ru, one_ru.build_interfaces(), "nim") == ["0/1"]
+    assert "C-SM-16P4M2X" not in {m.model for m in modules_for("Cisco", "C8200-1N-4T")}
+
+
 def test_module_picker_offers_only_slots_of_the_picked_kind(app):
     from netplanner.gui.template_picker import ModulePickerDialog
 
