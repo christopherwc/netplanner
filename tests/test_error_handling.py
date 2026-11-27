@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -184,6 +185,71 @@ def test_project_file_holding_json_that_is_not_an_object(tmp_path):
     with pytest.raises(PersistenceError) as excinfo:
         load_project(path)
     assert "does not look like a NetPlanner plan" in str(excinfo.value)
+
+
+def _server_file(tmp_path, component) -> Path:
+    """A .netplan holding one server fitted with `component`."""
+    plan = NetworkPlan("Hardware")
+    plan.add_device(Device(name="srv1", device_type=DeviceType.SERVER))
+    path = tmp_path / "server.netplan"
+    save_project(plan, path)
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc["devices"][0]["components"] = [component]
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    return path
+
+
+DRIVE = {"kind": "drive", "model": "NVMe SSD", "quantity": 4, "capacity_gb": 3840}
+
+
+@pytest.mark.parametrize(("change", "field"), [
+    ({"capacity_gb": "3840"}, "capacity_gb"),  # the crash this guards against
+    ({"capacity_gb": -1}, "capacity_gb"),
+    ({"capacity_gb": float("inf")}, "capacity_gb"),
+    ({"quantity": "4"}, "quantity"),
+    ({"quantity": 2.5}, "quantity"),
+    ({"quantity": True}, "quantity"),
+    ({"quantity": None}, "quantity"),
+    ({"cores": "32"}, "cores"),
+    ({"slot": 3}, "slot"),
+    ({"model": None}, "model"),
+    ({"interface_ids": "eth0"}, "interface_ids"),
+    ({"interface_ids": [1]}, "interface_ids"),
+])
+def test_a_component_with_a_wrong_field_is_reported_on_load(tmp_path, change, field):
+    """Such a file used to load, then crash the Hardware tab when it opened."""
+    with pytest.raises(PersistenceError) as excinfo:
+        load_project(_server_file(tmp_path, {**DRIVE, **change}))
+    assert "does not look like a NetPlanner plan" in str(excinfo.value)
+    assert repr(field) in str(excinfo.value)
+
+
+def test_a_component_that_is_not_an_object_is_reported_on_load(tmp_path):
+    with pytest.raises(PersistenceError) as excinfo:
+        load_project(_server_file(tmp_path, "NVMe SSD"))
+    assert "not an object" in str(excinfo.value)
+
+
+def test_well_formed_components_still_load(tmp_path):
+    # Optional fields may be absent or null, and a whole-number size is fine.
+    sparse = {"kind": "psu", "model": "800W PSU", "capacity_gb": None, "cores": None}
+    assert load_project(_server_file(tmp_path, sparse)).devices[0].components[0].quantity == 1
+    drive = load_project(_server_file(tmp_path, {**DRIVE, "capacity_gb": 960.5}))
+    assert drive.devices[0].components[0].capacity_gb == 960.5
+
+
+def test_the_database_refuses_a_malformed_component_too(tmp_path):
+    repo = PlanRepository(db_path=tmp_path / "plans.db")
+    plan, device = _plan_with_device()
+    repo.save(plan)
+    with repo._session_factory() as session:
+        row = session.get(DeviceRow, device.id)
+        row.payload = {**row.payload, "components": [{**DRIVE, "capacity_gb": "3840"}]}
+        session.commit()
+
+    with pytest.raises(PersistenceError) as excinfo:
+        repo.load(plan.id)
+    assert "cannot read" in str(excinfo.value) and "'capacity_gb'" in str(excinfo.value)
 
 
 def test_project_file_roundtrip_survives_non_ascii(tmp_path):
