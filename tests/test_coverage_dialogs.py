@@ -627,3 +627,33 @@ def test_a_hand_added_port_can_be_made_a_terminal(app, device):
     added = tab.result_interfaces()[-1]
     assert (added.name, added.terminal, added.max_speed_mbps) == ("in5", True, None)
     assert added.id not in {i.id for i in device.interfaces}  # a fresh port, fresh id
+
+
+# ------------------------------------------------------ text from the plan
+def test_labels_show_plan_text_as_written(app):
+    """A QLabel renders text that looks like it holds a tag as HTML, so
+    a name with < or & in it lost characters or turned bold."""
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtWidgets import QLabel
+
+    from netplanner.domain.entities import Component
+    from netplanner.gui.hardware_tab import HardwareTab
+
+    ends = "<b>core</b> Gig0/2  ↔  R&D <lab> Gig0/1"  # opens with a real tag
+    dialog = LinkPropertiesDialog(Link(a_device_id="a", b_device_id="b"), endpoints=ends)
+    [header] = [lb for lb in dialog.findChildren(QLabel) if lb.text() == ends]
+    assert header.textFormat() is Qt.TextFormat.PlainText
+    dialog.deleteLater()
+
+    tab = HardwareTab([Component(kind="cpu", model="<b>Xeon</b>", quantity=2)])
+    assert tab.totals.textFormat() is Qt.TextFormat.PlainText
+    assert "<b>Xeon</b>" in tab.totals.text()
+    tab.deleteLater()
+
+    # The viewer shows the file name in a plain label of its own.
+    name = "<b>core</b>  R&D.cfg"  # a real tag, and two spaces
+    viewer = ConfigViewerDialog(ConfigFile(filename=name, content="x"), "sw1")
+    [shown] = [lb for lb in viewer.findChildren(QLabel) if lb.text() == name]
+    assert shown.textFormat() is Qt.TextFormat.PlainText
+    assert viewer.status.textFormat() is Qt.TextFormat.PlainText
+    viewer.deleteLater()

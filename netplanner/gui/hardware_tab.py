@@ -43,7 +43,7 @@ from netplanner.domain.entities import (
     hardware_summary,
     sized_model,
 )
-from netplanner.gui.qtutil import mute, required
+from netplanner.gui.qtutil import mute, plain, required
 
 _COLUMNS = ["Kind", "Slot", "Model", "Qty", "Detail"]
 _PART_ROLE = Qt.ItemDataRole.UserRole
@@ -71,7 +71,7 @@ class HardwareTab(QWidget):
         )
         layout.addWidget(self.table)
 
-        self.totals = mute(QLabel(""))
+        self.totals = plain(mute(QLabel("")))
         self.totals.setWordWrap(True)
         layout.addWidget(self.totals)
 
