@@ -2525,6 +2525,63 @@
    ]
   },
   {
+   "family": "60 GHz links",
+   "device_type": "dish_radio",
+   "source": "https://mikrotik.com/products/group/60-ghz-products",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "Cube 60Pro ac (CubeG-5ac60ay)",
+     "summary": "60 GHz 802.11ay PtP CPE with 5 GHz Wi-Fi 5 backup, GPS, 1x 1G (PoE-in)",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan60-{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "Wireless Wire Cube Pro (CubeG-5ac60aypair)",
+     "summary": "60 GHz 802.11ay PtP link with 5 GHz Wi-Fi 5 backup, sold as a pair (template is one unit), 1x 1G (PoE-in)",
+     "ports": [
+      {
+       "name": "ether{n}",
+       "count": 1,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "wlan60-{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "wlan{n}",
+       "count": 1,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
    "family": "LTE/5G",
    "device_type": "router",
    "source": "https://mikrotik.com/products/group/lte-5g-products",

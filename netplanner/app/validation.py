@@ -10,7 +10,8 @@ from dataclasses import dataclass
 from enum import Enum
 from ipaddress import ip_interface
 
-from netplanner.domain.catalog import optics
+from netplanner.domain.catalog import find_template, optics
+from netplanner.domain.catalog.hardware import compatibility_warnings
 from netplanner.domain.entities import Device, Interface, Link, LinkType, Transceiver, VlanMode
 from netplanner.domain.model import NetworkPlan
 
@@ -37,6 +38,8 @@ def validate(plan: NetworkPlan) -> list[Issue]:
     issues += _check_empty_trunks(plan)
     issues += _check_module_fit(plan)
     issues += _check_link_media(plan)
+    issues += _check_server_hardware(plan)
+    issues += _check_enclosure_bays(plan)
     return issues
 
 
@@ -276,3 +279,62 @@ def _check_drawn_media(device: Device, link: Link) -> list[Issue]:
             device_id=device.id,
         )
     ]
+
+
+def _check_server_hardware(plan: NetworkPlan) -> list[Issue]:
+    """Advice on servers' fitted parts: CPU TDP against cooling, DIMM
+    population, matching CPUs and PSUs (see hardware.compatibility_warnings).
+
+    Only devices placed from a server template are checked; without one
+    there are no chassis limits to check against.
+    """
+    issues = []
+    for device in plan.devices:
+        if not device.components:
+            continue
+        template = find_template(f"{device.manufacturer}/{device.device_model}")
+        if template is None or template.hardware is None:
+            continue
+        for message in compatibility_warnings(
+            template.hardware, template.options, device.components
+        ):
+            issues.append(
+                Issue(Severity.WARNING, f"Server '{device.name}': {message}", device_id=device.id)
+            )
+    return issues
+
+
+def _check_enclosure_bays(plan: NetworkPlan) -> list[Issue]:
+    """A compute node must sit in a real bay of an enclosure it fits,
+    alone. Enclosures placed without a template have no bays to check."""
+    issues = []
+    for enclosure in plan.devices:
+        nodes = plan.nodes_in(enclosure.id)
+        if not nodes:
+            continue
+        host = find_template(f"{enclosure.manufacturer}/{enclosure.device_model}")
+        seen: dict[str, str] = {}
+        for node in nodes:
+            where = f"'{node.name}' in {node.enclosure_bay or 'no bay'} of '{enclosure.name}'"
+            if node.enclosure_bay in seen:
+                issues.append(Issue(
+                    Severity.ERROR,
+                    f"{where} shares the bay with '{seen[node.enclosure_bay]}'",
+                    device_id=node.id,
+                ))
+            seen.setdefault(node.enclosure_bay, node.name)
+            if host is None:
+                continue
+            if node.enclosure_bay not in host.node_bays:
+                issues.append(Issue(
+                    Severity.ERROR, f"{where}: the {host.label} has no such bay",
+                    device_id=node.id,
+                ))
+            template = find_template(f"{node.manufacturer}/{node.device_model}")
+            if template is not None and host.model not in template.fits:
+                issues.append(Issue(
+                    Severity.WARNING,
+                    f"{where}: the {template.label} isn't listed for this enclosure",
+                    device_id=node.id,
+                ))
+    return issues

@@ -1,0 +1,376 @@
+{
+ "manufacturer": "Aviat",
+ "families": [
+  {
+   "family": "WTM 4000",
+   "device_type": "dish_radio",
+   "source": "https://aviatnetworks.com/products/wtm-4000/",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "WTM 4100",
+     "summary": "5-42 GHz all-outdoor, single transceiver (2nd channel via A2C+), 2x 1G RJ45 (one PoE-in), 2x 10G SFP+, USB console",
+     "ports": [
+      {
+       "name": "GE Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "Radio 1",
+       "speed": null
+      },
+      {
+       "name": "USB Console",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "WTM 4200",
+     "summary": "5-42 GHz all-outdoor, dual transceiver (2 carriers), 2x 1G RJ45 (one PoE-in), 2x 10G SFP+, USB console",
+     "ports": [
+      {
+       "name": "GE Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "Radio {n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "USB Console",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "WTM 4500",
+     "summary": "6-11 GHz long-haul all-outdoor, dual transceiver with space diversity, 2x 1G RJ45 (one PoE-in), 2x 10G SFP+, USB console",
+     "ports": [
+      {
+       "name": "GE Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "Radio {n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "USB Console",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "WTM 4800",
+   "device_type": "dish_radio",
+   "source": "https://aviatnetworks.com/products/wtm-4000/",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "WTM 4800",
+     "summary": "71-86 GHz E-band all-outdoor, single channel up to 10 Gbit/s, 2x 1G RJ45 (one PoE-in), 2x 10G SFP+, USB console",
+     "ports": [
+      {
+       "name": "GE Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "Radio 1",
+       "speed": null
+      },
+      {
+       "name": "USB Console",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "WTM 4880",
+     "summary": "71-86 GHz E-band all-outdoor, dual channel up to 20 Gbit/s, 2x 1G RJ45 (one PoE-in), 2x 10G SFP+, USB console",
+     "ports": [
+      {
+       "name": "GE Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "Radio {n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "USB Console",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "WTM 4800 MB",
+     "summary": "Multi-Band all-outdoor: E-band + 11-23 GHz microwave transceiver (up to 3 channels with A2C+), 2x 1G RJ45 (one PoE-in), 2x 10G SFP+, USB console",
+     "ports": [
+      {
+       "name": "GE Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 10000
+      },
+      {
+       "name": "Radio {n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "USB Console",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "CTR 8000",
+   "device_type": "dish_radio",
+   "source": "https://aviatnetworks.com/products/ctr-8000/",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "CTR 8540",
+     "summary": "1RU microwave router/IDU, 8x 1G RJ45 (4 base + 4 licensed), 4x 1G SFP, 16x T1/E1, 2x RACx2 slots for up to 4 IF-connected ODU 600/IRU 600 radios, RJ45 V.24 maintenance port",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 8,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP {n}",
+       "count": 4,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Radio {n}",
+       "count": 4,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "Maintenance",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "CTR 8300",
+   "device_type": "dish_radio",
+   "source": "https://aviatnetworks.com/products/eclipse-ctr-8300/",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "CTR 8311",
+     "summary": "Compact passively cooled IDU, 2x 1G RJ45 + 2x 1G SFP, 16x T1/E1, 1x IF port for ODU 600/IRU 600, RJ45 serial + micro-USB console",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Radio 1",
+       "speed": null
+      },
+      {
+       "name": "Console",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "CTR 8312",
+     "summary": "Compact passively cooled IDU, 2x 1G RJ45 + 2x 1G SFP, 16x T1/E1, 2x IF ports for ODU 600/IRU 600, RJ45 serial + micro-USB console",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "SFP {n}",
+       "count": 2,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "Radio {n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      },
+      {
+       "name": "Console",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Pasolink",
+   "device_type": "dish_radio",
+   "source": "https://aviatnetworks.com/products/pasolink-ixa-exa/",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "Pasolink iX Advanced",
+     "summary": "6-42 GHz all-outdoor (MDU + ODU), 1 carrier, 1x 1G RJ45, 2x 1/10G SFP+, 10/100 LCT/NMS port",
+     "ports": [
+      {
+       "name": "P1",
+       "speed": 1000
+      },
+      {
+       "name": "P{n}",
+       "count": 2,
+       "start": 2,
+       "speed": 10000
+      },
+      {
+       "name": "Radio 1",
+       "speed": null
+      },
+      {
+       "name": "LCT",
+       "speed": 100,
+       "role": "management"
+      }
+     ]
+    },
+    {
+     "model": "Pasolink EX Advanced",
+     "summary": "71-86 GHz E-band all-outdoor, 1 carrier up to 10 Gbit/s, 1x 1G RJ45 DCN (PoE-in, traffic or WebLCT/NMS), 2x 1/10G SFP+ (P2, P3)",
+     "ports": [
+      {
+       "name": "DCN",
+       "speed": 1000
+      },
+      {
+       "name": "P{n}",
+       "count": 2,
+       "start": 2,
+       "speed": 10000
+      },
+      {
+       "name": "Radio 1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "Pasolink EX Advanced Dual",
+     "summary": "71-86 GHz E-band all-outdoor, 2 carriers up to 20 Gbit/s, 1x 1G RJ45 DCN/P1, 2x 1/10G SFP+ (P2, P3), 1x 25G SFP28 (P4)",
+     "ports": [
+      {
+       "name": "DCN/P1",
+       "speed": 1000
+      },
+      {
+       "name": "P{n}",
+       "count": 2,
+       "start": 2,
+       "speed": 10000
+      },
+      {
+       "name": "P4",
+       "speed": 25000
+      },
+      {
+       "name": "Radio {n}",
+       "count": 2,
+       "start": 1,
+       "speed": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

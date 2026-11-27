@@ -40,7 +40,7 @@ from netplanner.app.commands import (
     SetUnderlaysLockedCommand,
 )
 from netplanner.app.validation import Issue, validate
-from netplanner.domain.catalog import DeviceTemplate
+from netplanner.domain.catalog import DeviceTemplate, find_template
 from netplanner.domain.entities import (
     Component,
     ConfigFile,
@@ -60,6 +60,7 @@ from netplanner.domain.interfaces import default_interfaces
 from netplanner.domain.layout import auto_layout
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ConfigImportError
+from netplanner.export.nodecard import NODE_W, build_card
 from netplanner.export.pdf_exporter import export_pdf
 from netplanner.export.png_exporter import export_png
 from netplanner.persistence.project_file import load_project, save_project
@@ -120,6 +121,50 @@ class AppController:
         )
         self.commands.push(AddDeviceCommand(self.plan, device))
         return device
+
+    def add_node(self, enclosure_id: str, template: DeviceTemplate, bay: str) -> Device:
+        """Seat a compute node from `template` in an enclosure's `bay` (undoable).
+
+        The node is a device of its own, placed in a row under its
+        enclosure in bay order so a full frame reads left to right.
+        """
+        enclosure = self.plan.get_device(enclosure_id)
+        if enclosure is None:
+            raise ValueError(f"no enclosure with id {enclosure_id}")
+        host = find_template(f"{enclosure.manufacturer}/{enclosure.device_model}")
+        bays = list(host.node_bays) if host else []
+        index = bays.index(bay) if bay in bays else len(self.plan.nodes_in(enclosure_id))
+        per_row = 4
+        x = enclosure.x + (index % per_row - (per_row - 1) / 2) * (NODE_W + 20)
+        y = enclosure.y + build_card(enclosure).height / 2 + 160 + (index // per_row) * 260
+        device = Device(
+            name=self.next_device_name(template.device_type),
+            device_type=template.device_type,
+            x=x,
+            y=y,
+            manufacturer=template.manufacturer,
+            device_model=template.model,
+            notes=template.summary,
+            interfaces=template.build_interfaces(),
+            enclosure_id=enclosure_id,
+            enclosure_bay=bay,
+        )
+        logger.info("Seating '%s' (%s) in %s of '%s'",
+                    device.name, template.key, bay, enclosure.name)
+        self.commands.push(AddDeviceCommand(self.plan, device))
+        return device
+
+    def free_bays(self, enclosure_id: str) -> list[str]:
+        """An enclosure's bays that no node occupies, in order."""
+        enclosure = self.plan.get_device(enclosure_id)
+        host = (
+            find_template(f"{enclosure.manufacturer}/{enclosure.device_model}")
+            if enclosure else None
+        )
+        if host is None:
+            return []
+        used = {d.enclosure_bay for d in self.plan.nodes_in(enclosure_id)}
+        return [b for b in host.node_bays if b not in used]
 
     def next_device_name(self, device_type: DeviceType) -> str:
         """Generate the next free auto-name for a type (rtr1, sw2, fw1, ...)."""

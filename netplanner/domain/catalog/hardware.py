@@ -18,6 +18,13 @@ one neutral convention serves every vendor.
 The parts a family takes are its "options": names of shared pools in
 parts.json (CPU families, DIMMs, drives), plus the vendor's own parts
 (RAID and boot controllers, NICs, PSUs) listed with the family.
+
+Counts are hard limits: the Hardware tab never offers a 33rd DIMM. The
+finer rules -- a CPU's TDP against what the chassis can cool, how DIMMs
+spread over memory channels -- are only advice, reported by
+compatibility_warnings() when the plan is validated. A chassis that
+states no limit ("max_cpu_tdp_w", "dimm_mts_1dpc"/"dimm_mts_2dpc" in its
+hardware) is simply not checked against one.
 """
 
 from __future__ import annotations
@@ -45,6 +52,10 @@ class ServerHardware:
     psu: int = 0
     bays: tuple[tuple[str, int], ...] = ()  # (form factor, count)
     slots: tuple[HwSlot, ...] = ()
+    # Advisory limits, only where the vendor states them (see the docstring).
+    max_cpu_tdp_w: int | None = None  # hottest CPU this configuration can cool
+    dimm_mts_1dpc: int | None = None  # memory speed with one DIMM per channel
+    dimm_mts_2dpc: int | None = None  # ... and with two
 
     @classmethod
     def parse(cls, data: dict) -> ServerHardware:
@@ -54,6 +65,9 @@ class ServerHardware:
             psu=data.get("psu", 0),
             bays=tuple((b["form"], b["count"]) for b in data.get("bays", [])),
             slots=tuple(HwSlot(s["id"], s["kind"]) for s in data.get("slots", [])),
+            max_cpu_tdp_w=data.get("max_cpu_tdp_w"),
+            dimm_mts_1dpc=data.get("dimm_mts_1dpc"),
+            dimm_mts_2dpc=data.get("dimm_mts_2dpc"),
         )
 
     def summary(self) -> str:
@@ -81,6 +95,10 @@ class Part:
     detail: str = ""
     capacity_gb: float | None = None
     cores: int | None = None
+    tdp_w: int | None = None  # CPUs: thermal design power
+    memory_channels: int | None = None  # CPUs: DDR channels per socket
+    single_socket: bool = False  # CPUs: a 1-socket-only SKU (no UPI/xGMI links)
+    mrdimm: bool = False  # memory: an MRDIMM, which runs at one DIMM per channel only
     form: str = ""  # drives: the bay form factor they need ("2.5in", "E3.S", "3.5in")
     slot_kinds: tuple[str, ...] = ()  # positional parts: slot kinds they fit
     # NIC: (name with {slot}/{n}, count, Mbps, cage form or None)
@@ -94,6 +112,10 @@ class Part:
             detail=data.get("detail", ""),
             capacity_gb=data.get("capacity_gb"),
             cores=data.get("cores"),
+            tdp_w=data.get("tdp_w"),
+            memory_channels=data.get("memory_channels"),
+            single_socket=data.get("single_socket", False),
+            mrdimm=data.get("mrdimm", False),
             form=data.get("form", ""),
             slot_kinds=tuple(data.get("slot_kinds", [])),
             ports=tuple(
@@ -174,8 +196,106 @@ def free_hw_slots(
     return [s.id for s in hw.slots if s.kind in kinds and s.id not in used]
 
 
+def fits_chassis(hw: ServerHardware, part: Part) -> bool:
+    """Whether this chassis has anywhere for `part` at all, used or not.
+
+    A family's layouts differ: a direct-attach NVMe model has no RAID
+    controller slot, an all-E3.S model no 2.5in bays. Parts that can never
+    go in are not offered rather than shown with "no free slot".
+    """
+    if part.slot_kinds:
+        return any(s.kind in part.slot_kinds for s in hw.slots)
+    if part.kind == "drive":
+        return any(form == part.form for form, _ in hw.bays)
+    return True
+
+
 def capacity_room(hw: ServerHardware, components: list[Component], part: Part) -> int:
     """How many more of a capacity part (CPU, DIMM, drive, PSU) fit."""
     left = capacity_left(hw, components)
     key = f"bay:{part.form}" if part.kind == "drive" else CAPACITY_KINDS[part.kind]
     return max(0, left.get(key, 0))
+
+
+def compatibility_warnings(
+    hw: ServerHardware, options: ServerOptions | None, components: list[Component]
+) -> list[str]:
+    """Advice on a server's fitted parts that counts alone don't catch.
+
+    Each rule runs only on data the catalog states: a CPU without a TDP
+    is not checked against the cooling limit, a chassis without stated
+    memory speeds gets no figures in its 2DPC note.
+    """
+    known = {(p.kind, p.model): p for p in options.parts} if options else {}
+    cpus = [c for c in components if c.kind == "cpu"]
+    sockets = sum(c.quantity for c in cpus)
+    dimms = sum(c.quantity for c in components if c.kind == "memory")
+    warnings: list[str] = []
+
+    if len({c.model for c in cpus}) > 1:
+        warnings.append("processors differ; every socket needs the same CPU model")
+    if len({c.model for c in components if c.kind == "memory"}) > 1:
+        warnings.append("DIMMs differ; mixing memory types or sizes is unsupported or slower")
+    if len({c.model for c in components if c.kind == "psu"}) > 1:
+        warnings.append("power supplies differ; redundant PSUs must be the same model")
+
+    for c in cpus:
+        part = known.get(("cpu", c.model))
+        if part and part.single_socket and sockets > 1:
+            warnings.append(f"{c.model} is a 1-socket-only processor; fit just one")
+        tdp = part.tdp_w if part else None
+        if tdp and hw.max_cpu_tdp_w and tdp > hw.max_cpu_tdp_w:
+            warnings.append(
+                f"{c.model} is {tdp} W; this configuration cools at most {hw.max_cpu_tdp_w} W"
+            )
+
+    if dimms and not sockets:
+        warnings.append("memory is fitted but no processor; DIMMs need a CPU to work")
+    elif dimms and hw.cpu:
+        # Each socket drives its own share of the DIMM slots.
+        usable = hw.dimm * sockets // hw.cpu
+        if dimms > usable:
+            plural = "s" if sockets != 1 else ""
+            warnings.append(
+                f"{dimms} DIMMs but only {usable} slots work with {sockets} CPU{plural} fitted"
+            )
+        mrdimm = any(
+            (p := known.get(("memory", c.model))) and p.mrdimm
+            for c in components if c.kind == "memory"
+        )
+        warnings += _population_warnings(hw, known, cpus, sockets, dimms, mrdimm=mrdimm)
+    return warnings
+
+
+def _population_warnings(
+    hw: ServerHardware,
+    known: dict[tuple[str, str], Part],
+    cpus: list[Component],
+    sockets: int,
+    dimms: int,
+    *,
+    mrdimm: bool = False,
+) -> list[str]:
+    """Memory spread: even over sockets, every channel filled, 2DPC speed."""
+    if dimms % sockets:
+        return [f"{dimms} DIMMs don't divide evenly over {sockets} processors"]
+    per_cpu = dimms // sockets
+    parts = [known[("cpu", c.model)] for c in cpus if ("cpu", c.model) in known]
+    channels = next((p.memory_channels for p in parts if p.memory_channels), None)
+    if not channels:
+        return []
+    if per_cpu % channels:
+        return [
+            f"{per_cpu} DIMMs per CPU over {channels} memory channels is unbalanced; "
+            f"fit {channels} or {2 * channels} per CPU for full bandwidth"
+        ]
+    if per_cpu > channels and mrdimm:
+        return [f"MRDIMMs run at one DIMM per channel only; fit at most {channels} per CPU"]
+    if per_cpu > channels:
+        speeds = (
+            f" ({hw.dimm_mts_2dpc} MT/s instead of {hw.dimm_mts_1dpc})"
+            if hw.dimm_mts_1dpc and hw.dimm_mts_2dpc
+            else ""
+        )
+        return [f"two DIMMs per channel: memory runs slower than with one{speeds}"]
+    return []

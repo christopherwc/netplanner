@@ -266,15 +266,24 @@ class DeleteDeviceCommand(Command):
         ]
         name = self.device.name if self.device else "device"
         self.description = f"Delete device '{name}'"
+        # Deleting an enclosure leaves its compute nodes on the diagram,
+        # unseated; undo puts each back in its bay.
+        self.seated: list[tuple[Device, str]] = [
+            (d, d.enclosure_bay) for d in plan.nodes_in(device_id)
+        ]
 
     def execute(self) -> None:
         if self.device:
             self.plan.remove_device(self.device.id)
+            for node, _bay in self.seated:
+                node.enclosure_id, node.enclosure_bay = None, ""
 
     def undo(self) -> None:
         if not self.device:
             return
         self.plan.add_device(self.device)
+        for node, bay in self.seated:
+            node.enclosure_id, node.enclosure_bay = self.device.id, bay
         for link in self.removed_links:
             # Both endpoints must exist; the far end was never removed.
             if self.plan.get_device(link.a_device_id) and self.plan.get_device(

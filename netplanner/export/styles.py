@@ -34,6 +34,7 @@ STYLES: dict[DeviceType, TypeStyle] = {
     DeviceType.SWITCH:       TypeStyle("#e6f4ea", "#137333", "⇉", "sw"),
     DeviceType.FIREWALL:     TypeStyle("#fce8e6", "#c5221f", "▣", "fw"),
     DeviceType.SERVER:       TypeStyle("#f3e8fd", "#7627bb", "☰", "srv"),
+    DeviceType.ENCLOSURE:    TypeStyle("#ede7f6", "#4527a0", "▦", "enc"),
     DeviceType.ACCESS_POINT: TypeStyle("#fef7e0", "#b06000", "📶", "ap"),
     DeviceType.DISH_RADIO:   TypeStyle("#e9eef6", "#3c5a99", "⌔", "dish"),
     DeviceType.AP_RADIO:     TypeStyle("#eef6ee", "#2f6f4f", "⛯", "apr"),

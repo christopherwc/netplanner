@@ -1371,6 +1371,49 @@
      ]
     }
    ]
+  },
+  {
+   "family": "Z-Series Teleworker Gateways",
+   "device_type": "firewall",
+   "source": "https://documentation.meraki.com/SASE_and_SD-WAN/Z-Series_Teleworker_Gateways/Install_and_Get_Started/Z4_Installation_Guide",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "Z4",
+     "summary": "1x 1G WAN, 4x 1G LAN (LAN 4 PoE+ 802.3at), Wi-Fi 6 2x2; no console",
+     "ports": [
+      {
+       "name": "Internet 1",
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 4,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "Z4C",
+     "summary": "1x 1G WAN, 4x 1G LAN (1x PoE+ 802.3at), Cat 12 LTE (Z4C datasheet); no console",
+     "ports": [
+      {
+       "name": "Internet 1",
+       "speed": 1000
+      },
+      {
+       "name": "LAN {n}",
+       "count": 4,
+       "speed": 1000
+      },
+      {
+       "name": "Cellular (LTE)",
+       "speed": null
+      }
+     ]
+    }
+   ]
   }
  ]
 }
