@@ -264,6 +264,101 @@ def test_the_database_refuses_a_malformed_component_too(tmp_path):
     assert "cannot read" in str(excinfo.value) and "'capacity_gb'" in str(excinfo.value)
 
 
+def _annotated_file(tmp_path, key, change) -> Path:
+    """A .netplan with one site, text box, underlay and device; `change`
+    is merged into the first object under `key`."""
+    from netplanner.domain.entities import Site, TextBox, Underlay
+
+    plan = NetworkPlan("Annotated")
+    plan.add_site(Site(name="Server Room"))
+    plan.add_textbox(TextBox(text="DMZ"))
+    plan.add_underlay(Underlay(image_png_b64="iVBORw0KGgo=", name="floor.png"))
+    plan.add_device(Device(name="sw1", device_type=DeviceType.SWITCH))
+    path = tmp_path / "annotated.netplan"
+    save_project(plan, path)
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc[key][0] = {**doc[key][0], **change}
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize(("key", "change", "field"), [
+    ("sites", {"x": "10"}, "x"),
+    ("sites", {"width": -1}, "width"),
+    ("sites", {"height": 10**400}, "height"),
+    ("sites", {"color": "red"}, "color"),  # the PNG exporter reads #rrggbb only
+    ("sites", {"color": None}, "color"),
+    ("sites", {"name": 7}, "name"),
+    ("textboxes", {"font_size": 0}, "font_size"),  # it divides the wrap width
+    ("textboxes", {"font_size": "11"}, "font_size"),
+    ("textboxes", {"y": float("nan")}, "y"),
+    ("textboxes", {"bold": "yes"}, "bold"),
+    ("textboxes", {"text": None}, "text"),
+    ("underlays", {"opacity": 2}, "opacity"),
+    ("underlays", {"locked": 1}, "locked"),
+    ("underlays", {"width": 0}, "width"),  # resizing scales by the starting width
+    ("underlays", {"image_png_b64": 12}, "image_png_b64"),
+    ("devices", {"x": [1]}, "x"),
+    ("devices", {"y": float("inf")}, "y"),
+    ("devices", {"native_vlan": 5000}, "native_vlan"),
+    ("devices", {"native_vlan": "10"}, "native_vlan"),
+    ("devices", {"name": None}, "name"),
+    ("devices", {"site_id": 3}, "site_id"),
+])
+def test_a_plan_object_with_a_wrong_field_is_reported_on_load(tmp_path, key, change, field):
+    """Such a file used to load, then crash the canvas, a card or an export."""
+    with pytest.raises(PersistenceError) as excinfo:
+        load_project(_annotated_file(tmp_path, key, change))
+    assert "does not look like a NetPlanner plan" in str(excinfo.value)
+    assert repr(field) in str(excinfo.value)
+
+
+@pytest.mark.parametrize("key", ["sites", "textboxes", "underlays", "devices"])
+def test_a_plan_object_that_is_not_an_object_is_reported_on_load(tmp_path, key):
+    path = _annotated_file(tmp_path, key, {})
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc[key][0] = "Server Room"
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    with pytest.raises(PersistenceError) as excinfo:
+        load_project(path)
+    assert "not an object" in str(excinfo.value)
+
+
+def test_well_formed_plan_objects_still_load(tmp_path):
+    # Optional fields may be null, whole numbers are fine as coordinates,
+    # and a device outside any site keeps site_id null.
+    plan = load_project(_annotated_file(tmp_path, "devices", {"x": 120, "site_id": None}))
+    assert plan.devices[0].x == 120 and plan.devices[0].site_id is None
+    [site], [box], [underlay] = (list(d.values()) for d in (
+        plan.sites, plan.textboxes, plan.underlays))
+    assert site.color == "#1a73e8" and box.text == "DMZ" and underlay.name == "floor.png"
+
+
+def test_a_damaged_underlay_picture_still_opens_the_plan(tmp_path):
+    """The canvas draws a placeholder for it, so the user can delete it;
+    refusing the plan would lock them out of everything else in it."""
+    plan = load_project(_annotated_file(tmp_path, "underlays", {"image_png_b64": "!!!"}))
+    assert [u.image_png_b64 for u in plan.underlays.values()] == ["!!!"]
+    assert plan.devices[0].name == "sw1"
+
+
+def test_the_database_refuses_a_malformed_site_too(tmp_path):
+    from netplanner.domain.entities import Site
+
+    repo = PlanRepository(db_path=tmp_path / "plans.db")
+    plan, _device = _plan_with_device()
+    plan.add_site(Site(name="Server Room"))
+    repo.save(plan)
+    with repo._session_factory() as session:
+        row = session.get(PlanRow, plan.id)
+        row.meta = {**row.meta, "sites": [{**row.meta["sites"][0], "color": "red"}]}
+        session.commit()
+
+    with pytest.raises(PersistenceError) as excinfo:
+        repo.load(plan.id)
+    assert "cannot read" in str(excinfo.value) and "'color'" in str(excinfo.value)
+
+
 def test_project_file_roundtrip_survives_non_ascii(tmp_path):
     """UTF-8 is pinned on both sides, so this no longer depends on locale."""
     plan = NetworkPlan("Zürich ↔ København")

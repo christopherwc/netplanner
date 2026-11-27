@@ -31,6 +31,15 @@ from netplanner.domain.entities import (
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import PersistenceError
 
+from .checks import (
+    MAX_COORD,
+    check_bool,
+    check_color,
+    check_number,
+    check_position,
+    check_text,
+    require_object,
+)
 from .db import DeviceRow, LinkRow, PlanRow, default_db_path, make_engine
 
 logger = logging.getLogger(__name__)
@@ -161,13 +170,13 @@ class PlanRepository:
             for meta_vlan in meta.get("vlans", []):
                 plan.add_vlan(Vlan(**meta_vlan))
             for meta_site in meta.get("sites", []):
-                plan.add_site(Site(**meta_site))
+                plan.add_site(_site_from_dict(meta_site))
             # Plans saved before annotations existed simply have none.
             for meta_box in meta.get("textboxes", []):
-                plan.add_textbox(TextBox(**meta_box))
+                plan.add_textbox(_textbox_from_dict(meta_box))
             # Plans saved before underlays existed simply have none.
             for meta_underlay in meta.get("underlays", []):
-                plan.add_underlay(Underlay(**meta_underlay))
+                plan.add_underlay(_underlay_from_dict(meta_underlay))
             for d_row in row.devices:
                 plan.add_device(_device_from_dict(d_row.payload))
             for l_row in row.links:
@@ -239,7 +248,14 @@ def _device_from_dict(data: dict) -> Device:
     default to Active. See _interface_from_dict for how a port's rate is
     recovered from the older shapes it was stored in.
     """
-    data = dict(data)
+    data = require_object("device", data)
+    # The device's own fields. Its parts are checked by
+    # _component_from_dict; its ports and configs are rebuilt by their
+    # own builders, which don't check field types yet.
+    check_text("device", data, "name", "notes", "device_model", "manufacturer",
+               "enclosure_bay", "id", optional=("site_id", "loopback_ip", "enclosure_id"))
+    check_position("device", data, "x", "y")
+    check_number("device", data, "native_vlan", 1, 4094, integer=True)  # 802.1Q IDs
     data["device_type"] = DeviceType(data["device_type"])
     data["status"] = DeviceStatus(data.get("status", "active"))
     data["interfaces"] = [_interface_from_dict(i) for i in data.get("interfaces", [])]
@@ -250,7 +266,6 @@ def _device_from_dict(data: dict) -> Device:
     return Device(**data)
 
 
-_COMPONENT_TEXT_FIELDS = ("kind", "model", "slot", "detail", "form", "id")
 # Far past any real server (a few hundred drives, a few hundred cores
 # per CPU, a 1 PB drive), and small enough that the card's totals
 # (quantity x size) stay ordinary floats instead of overflowing.
@@ -267,37 +282,61 @@ def _component_from_dict(data: dict) -> Component:
     tab when it opened. A ValueError here makes the load report the file
     as malformed instead, naming the field.
     """
-    if not isinstance(data, dict):
-        raise ValueError(f"a component is a {type(data).__name__}, not an object")
-    data = dict(data)
-    for name in _COMPONENT_TEXT_FIELDS:
-        if name in data and not isinstance(data[name], str):
-            raise ValueError(f"component field {name!r} is not text: {data[name]!r}")
-    _check_number(data, "quantity", 1, _MAX_COUNT, integer=True, optional=False)
-    _check_number(data, "capacity_gb", 0, _MAX_CAPACITY_GB, integer=False, optional=True)
-    _check_number(data, "cores", 0, _MAX_COUNT, integer=True, optional=True)
+    data = require_object("component", data)
+    check_text("component", data, "kind", "model", "slot", "detail", "form", "id")
+    check_number("component", data, "quantity", 1, _MAX_COUNT, integer=True)
+    check_number("component", data, "capacity_gb", 0, _MAX_CAPACITY_GB, optional=True)
+    check_number("component", data, "cores", 0, _MAX_COUNT, integer=True, optional=True)
     ids = data.get("interface_ids", [])
     if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
         raise ValueError(f"component field 'interface_ids' is not a list of ids: {ids!r}")
     return Component(**data)
 
 
-def _check_number(
-    data: dict, name: str, low: int, high: int, *, integer: bool, optional: bool
-) -> None:
-    """A component's count or size: a number from `low` to `high` (or absent).
+def _site_from_dict(data: object) -> Site:
+    """Rebuild a Site, refusing fields of the wrong type or out of range."""
+    data = require_object("site", data)
+    check_text("site", data, "name", "notes", "id")
+    check_position("site", data, "x", "y")
+    for name in ("width", "height"):
+        check_number("site", data, name, 0, MAX_COORD)
+    check_color("site", data)
+    return Site(**data)
 
-    Plain comparisons, never a float conversion, so NaN, infinity and a
-    400-digit integer are all simply out of range. bool is an int to
-    Python, but true is not a quantity, so it's refused.
+
+def _textbox_from_dict(data: object) -> TextBox:
+    """Rebuild a TextBox, refusing fields of the wrong type or out of range.
+
+    The font size divides the wrap width when the box lays out its
+    lines, so it must be positive; the dialog offers 6 to 48.
     """
-    if name not in data or (optional and data[name] is None):
-        return
-    value = data[name]
-    kinds = (int,) if integer else (int, float)
-    if isinstance(value, bool) or not isinstance(value, kinds) or not low <= value <= high:
-        kind = "a whole number" if integer else "a number"
-        raise ValueError(f"component field {name!r} is not {kind} from {low} to {high}: {value!r}")
+    data = require_object("text box", data)
+    check_text("text box", data, "text", "id")
+    check_position("text box", data, "x", "y")
+    check_number("text box", data, "width", 0, MAX_COORD)
+    check_number("text box", data, "font_size", 1, 1000)
+    check_bool("text box", data, "bold")
+    check_color("text box", data)
+    return TextBox(**data)
+
+
+def _underlay_from_dict(data: object) -> Underlay:
+    """Rebuild an Underlay, refusing fields of the wrong type or out of range.
+
+    The picture is only checked to be text. One that doesn't decode is
+    drawn as a labelled placeholder (see the canvas's _pixmap_for), so
+    the plan still opens and the user can delete it; refusing the whole
+    plan over it would lock them out of everything else in it. Width
+    and height start at 1 because resizing scales by the starting size.
+    """
+    data = require_object("underlay", data)
+    check_text("underlay", data, "image_png_b64", "name", "id")
+    check_position("underlay", data, "x", "y")
+    for name in ("width", "height"):
+        check_number("underlay", data, name, 1, MAX_COORD)
+    check_number("underlay", data, "opacity", 0, 1)
+    check_bool("underlay", data, "locked")
+    return Underlay(**data)
 
 
 def _config_from_dict(data: dict) -> ConfigFile:

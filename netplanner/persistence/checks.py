@@ -1,0 +1,85 @@
+"""Field checks for plan objects read back from storage.
+
+A plan comes back from JSON, in a .netplan file or the database, as
+plain dicts. Building an entity with Entity(**data) checks nothing, so a
+hand-edited or corrupt file with "x": "10" or "color": "red" loaded
+cleanly and then crashed whatever first did arithmetic with the field:
+the canvas, a card, the Hardware tab, the PNG exporter.
+
+These checks run as each object is rebuilt. Each raises ValueError
+naming the object and the field, and both loaders already report a
+ValueError as a malformed plan rather than letting it escape. Numbers
+are checked with plain comparisons, never a float conversion, so NaN,
+infinity and a 400-digit integer are simply out of range rather than an
+OverflowError.
+"""
+from __future__ import annotations
+
+import re
+
+# Far past anything drawn on a canvas, and small enough that sums of
+# coordinates and sizes stay ordinary floats.
+MAX_COORD = 10_000_000
+
+_HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
+
+
+def require_object(what: str, data: object) -> dict:
+    """A copy of `data`, which must be a JSON object."""
+    if not isinstance(data, dict):
+        raise ValueError(f"a {what} is a {type(data).__name__}, not an object")
+    return dict(data)
+
+
+def check_text(what: str, data: dict, *names: str, optional: tuple[str, ...] = ()) -> None:
+    """Each named field, if present, is text; those in `optional` may be null."""
+    for name in (*names, *optional):
+        if name not in data or (name in optional and data[name] is None):
+            continue
+        if not isinstance(data[name], str):
+            raise ValueError(f"{what} field {name!r} is not text: {data[name]!r}")
+
+
+def check_bool(what: str, data: dict, *names: str) -> None:
+    """Each named field, if present, is true or false."""
+    for name in names:
+        if name in data and not isinstance(data[name], bool):
+            raise ValueError(f"{what} field {name!r} is not true or false: {data[name]!r}")
+
+
+def check_number(
+    what: str,
+    data: dict,
+    name: str,
+    low: float,
+    high: float,
+    *,
+    integer: bool = False,
+    optional: bool = False,
+) -> None:
+    """The field, if present, is a number from `low` to `high`.
+
+    With `optional` it may also be null. bool is an int to Python, but
+    true is not a quantity or a coordinate, so it's refused.
+    """
+    if name not in data or (optional and data[name] is None):
+        return
+    value = data[name]
+    kinds = (int,) if integer else (int, float)
+    if isinstance(value, bool) or not isinstance(value, kinds) or not low <= value <= high:
+        kind = "a whole number" if integer else "a number"
+        raise ValueError(f"{what} field {name!r} is not {kind} from {low} to {high}: {value!r}")
+
+
+def check_position(what: str, data: dict, *names: str) -> None:
+    """Coordinates: any number within the canvas's reach."""
+    for name in names:
+        check_number(what, data, name, -MAX_COORD, MAX_COORD)
+
+
+def check_color(what: str, data: dict, name: str = "color") -> None:
+    """A #rrggbb color, the only form the canvas and every exporter read."""
+    if name in data and not (
+        isinstance(data[name], str) and _HEX_COLOR.fullmatch(data[name])
+    ):
+        raise ValueError(f"{what} field {name!r} is not a #rrggbb color: {data[name]!r}")

@@ -10,7 +10,7 @@ import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
-from netplanner.domain.entities import Site, Subnet, TextBox, Underlay, Vlan
+from netplanner.domain.entities import Subnet, Vlan
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import PersistenceError
 
@@ -19,6 +19,9 @@ from .repository import (
     _device_to_dict,
     _link_from_dict,
     _link_to_dict,
+    _site_from_dict,
+    _textbox_from_dict,
+    _underlay_from_dict,
 )
 
 logger = logging.getLogger(__name__)
@@ -171,12 +174,12 @@ def _load_project_impl(path: Path) -> NetworkPlan:
     for v in doc.get("vlans", []):
         plan.add_vlan(Vlan(**v))
     for s in doc.get("sites", []):
-        plan.add_site(Site(**s))
+        plan.add_site(_site_from_dict(s))
     # Files written before annotations existed simply have none.
     for box in doc.get("textboxes", []):
-        plan.add_textbox(TextBox(**box))
+        plan.add_textbox(_textbox_from_dict(box))
     for underlay in doc.get("underlays", []):
-        plan.add_underlay(Underlay(**underlay))
+        plan.add_underlay(_underlay_from_dict(underlay))
     for d in doc.get("devices", []):
         plan.add_device(_device_from_dict(d))
     for link in doc.get("links", []):
