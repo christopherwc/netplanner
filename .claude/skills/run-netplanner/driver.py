@@ -23,6 +23,7 @@ Run `help` for the command list.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shlex
 import sys
@@ -72,7 +73,8 @@ commands (one per line; '#' starts a comment; quote args with spaces):
                               media = ethernet (default), fiber, wireless, serial, wan
   answer <text>               queue an answer for the next popup/dialog: a menu entry
                               prefix, a button label (OK, Cancel, Yes...), or 'close'
-  menu <Top/Item>             trigger a menu action, e.g. menu 'Plan/Validate'
+  menu <Top/Item[/Sub]>       trigger a menu action, e.g. menu 'Plan/Validate',
+                              menu 'Plan/Auto layout/Circular'
   ss [name]                   screenshot the window -> $NP_SHOTS/<name>.png
   ss-canvas [name]            screenshot just the canvas viewport
   devices                     list devices, their ports, and links
@@ -98,6 +100,15 @@ class Driver(QObject):
         self.answers: list[str] = []
         self.modal_count = 0
         self.done = threading.Event()
+        # Set once the app is quitting, so the feeder stops sending lines:
+        # by cmd_quit before it asks Qt to quit (quit, Quit, 'quit'), and
+        # when the last window closes (menu File/Quit). aboutToQuit comes
+        # only once the loop has exited, too late for the feeder, but it is
+        # where the database handles are released, whichever way the app
+        # quits; close() is safe to call twice.
+        self.quitting = threading.Event()
+        app.lastWindowClosed.connect(self.quitting.set)
+        app.aboutToQuit.connect(self.ctl.close)
         self.line_ready.connect(self.run_line)
         # The watcher: answers popups/modals that open inside nested event loops.
         self.watch = QTimer(self)
@@ -293,19 +304,70 @@ class Driver(QObject):
     def cmd_answer(self, *text: str) -> None:
         self.answers.append(" ".join(text))
 
-    def cmd_menu(self, path: str) -> None:
-        parts = [p.strip().lower() for p in path.split("/")]
+    def cmd_menu(self, *words: str) -> None:
+        """Trigger the menu entry at a path like 'Plan/Auto layout/Circular'.
+
+        At each level an entry's exact text is tried first, so an Open
+        Recent entry (an absolute path: slashes, any case, '&') works as
+        the last part when given in full. Otherwise one '/'-separated part
+        is matched, ignoring case, the spaces around it and a trailing '…'
+        (not '...'): a whole name first, then a prefix that fits exactly one
+        entry. A recent file must be given as stored: its resolved absolute
+        path. Each submenu is
+        opened (aboutToShow) before it is read, since some fill themselves
+        only then. Hidden entries are skipped. A path that ends at a
+        submenu, runs through a plain action, has an empty part, or reaches
+        a disabled entry is an error, never a silent ok.
+        """
+        path = " ".join(words).strip()
+        rest = path
         actions = self.win.menuBar().actions()
-        act = None
-        for i, part in enumerate(parts):
-            act = next((a for a in actions
-                        if _plain(a.text()).lower().rstrip("…") == part.rstrip("…")
-                        or _plain(a.text()).lower().startswith(part)), None)
-            if act is None:
-                raise ValueError(f"no menu entry {part!r} among "
-                                 + ", ".join(repr(_plain(a.text())) for a in actions if a.text()))
-            if i < len(parts) - 1:
-                actions = act.menu().actions()
+        in_recent = False
+        while True:
+            shown = [a for a in actions if a.text() and a.isVisible()]
+            # Path entries (Open Recent) are shown as stored, '&' and all,
+            # so one copied from the list matches.
+            choices = ", ".join(repr(a.text() if a.text().startswith("/") else _plain(a.text()))
+                                for a in shown) or "(empty)"
+            exact = [a for a in shown if rest == a.text() or rest.startswith(a.text() + "/")]
+            if exact:
+                act = max(exact, key=lambda a: len(a.text()))
+                rest = rest[len(act.text()):]
+            else:
+                part, _, after = rest.partition("/")
+                key = part.strip().rstrip("…").lower()
+                if not key:
+                    # A leading '/' names a file in Open Recent; anywhere
+                    # else it is an empty part ('Plan//Validate').
+                    if in_recent and rest.strip():
+                        raise ValueError(f"no recent file {rest.strip()!r} among {choices}")
+                    raise ValueError(f"empty part in menu path {path!r}")
+                names = [(_plain(a.text()).rstrip("…").lower(), a) for a in shown]
+                hits = ([a for n, a in names if n == key]
+                        or [a for n, a in names if n.startswith(key)])
+                if len(hits) != 1:
+                    raise ValueError(
+                        f"{'ambiguous' if hits else 'no'} menu entry {part.strip()!r} "
+                        f"among {choices}")
+                act, rest = hits[0], ("/" + after if _ else "")
+            if not act.isEnabled():
+                raise ValueError(f"{_plain(act.text())!r} is disabled")
+            if not rest:
+                break
+            sub = act.menu()
+            if sub is None:
+                raise ValueError(f"{_plain(act.text())!r} is an action, not a menu")
+            rest = rest[1:].lstrip(" ")  # the '/' after this entry, and any spaces
+            in_recent = sub is self.win._recent_menu
+            sub.aboutToShow.emit()  # Open Recent lists its files only when opened
+            actions = sub.actions()
+        if act.menu() is not None:
+            # A submenu's own entry does nothing when triggered (#114).
+            act.menu().aboutToShow.emit()
+            entries = ", ".join(
+                repr(a.text() if a.text().startswith("/") else _plain(a.text()))
+                for a in act.menu().actions() if a.text() and a.isVisible()) or "(empty)"
+            raise ValueError(f"{path!r} is a submenu; pick one of {entries}")
         act.trigger()
 
     def cmd_ss(self, name: str = "window") -> None:
@@ -379,8 +441,8 @@ class Driver(QObject):
         QTest.qWait(int(ms))
 
     def cmd_quit(self) -> None:
-        self.ctl.close()
-        self.app.quit()
+        self.quitting.set()  # before the loop exits, so the feeder sees it in time
+        self.app.quit()  # aboutToQuit then closes the database (see __init__)
 
 
 def _plain(text: str) -> str:
@@ -398,26 +460,36 @@ def main() -> int:
     print(f"netplanner driver ready (platform={app.platformName()}, shots={SHOTS}, home={_HOME})")
     sys.stdout.flush()
 
-    def pump(stream) -> None:
+    def pump(stream) -> bool:
+        """Feed `stream` line by line; True once the app is quitting."""
         while True:
             if interactive:
                 print("np> ", end="", flush=True)
             line = stream.readline()
             if not line:
-                return
+                return False
             driver.done.clear()
-            driver.line_ready.emit(line)
+            try:
+                driver.line_ready.emit(line)
+            except RuntimeError:  # the app has quit and Qt deleted the driver
+                return True
             driver.done.wait()  # one command at a time, even across nested loops
+            if driver.quitting.is_set():
+                return True  # the app is closing; feed nothing more
 
     def feed() -> None:
         if source == "-":
-            pump(sys.stdin)
+            quit_sent = pump(sys.stdin)
         else:
             with open(source, encoding="utf-8") as stream:
-                pump(stream)
+                quit_sent = pump(stream)
+        if quit_sent or driver.quitting.is_set():
+            return  # emitting again would reach a driver Qt has already deleted
         # A QTimer started on this thread would never fire (no event loop
         # here), so quit goes through the same queued signal as commands.
-        driver.line_ready.emit("quit")
+        # The app may quit between the check and here: nothing left to stop.
+        with contextlib.suppress(RuntimeError):
+            driver.line_ready.emit("quit")
 
     threading.Thread(target=feed, daemon=True).start()
     return app.exec()
