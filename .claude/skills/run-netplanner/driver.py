@@ -32,6 +32,7 @@ import tempfile
 import threading
 import traceback
 from pathlib import Path
+from typing import NoReturn
 
 # ---------------------------------------------------------------- isolation
 # Must happen before netplanner is imported: paths are read at import/startup.
@@ -101,6 +102,9 @@ class Driver(QObject):
         self.answers: list[str] = []
         self.modal_count = 0
         self.failed = 0  # commands that reported an error; the exit code says so
+        # What went wrong inside the running command without raising: an
+        # error dialog the app showed, or a queued answer nothing matched.
+        self.problems: list[str] = []
         self.done = threading.Event()
         # Set once the app is quitting, so the feeder stops sending lines:
         # by cmd_quit before it asks Qt to quit (quit, Quit, 'quit'), and
@@ -180,6 +184,7 @@ class Driver(QObject):
                     print(f"  popup: chose {_plain(act.text())!r}")
                     return
             print(f"  popup: no entry starts with {want!r}; dismissed")
+            self.problems.append(f"no popup entry starts with {want!r}")
         else:
             print("  popup: no answer queued; dismissed")
         print("  popup entries: " + ", ".join(repr(_plain(a.text())) for a in entries))
@@ -193,6 +198,11 @@ class Driver(QObject):
         print(f"  modal: {type(modal).__name__} {title!r} -> {shot}")
         if body:
             print("  modal text: " + body.replace("\n", " | "))
+        # The app reports a failed action with a critical message box
+        # (MainWindow._guarded and the import errors): the command failed.
+        if isinstance(modal, QMessageBox) and modal.icon() == QMessageBox.Icon.Critical:
+            first = body.splitlines()[0] if body else title
+            self.problems.append(f"the app showed an error: {first}")
         want = self.answers.pop(0) if self.answers else "close"
         filler = getattr(self, f"_fill_{type(modal).__name__}", None)
         if filler is not None and want.startswith("tpl:"):
@@ -204,6 +214,8 @@ class Driver(QObject):
                 btn.click()
                 return
         print(f"  modal: closed ({want!r})")
+        if want != "close":  # a queued answer that named no button here
+            self.problems.append(f"no button {want!r} in {title!r}")
         if isinstance(modal, QDialog):
             modal.reject()
         else:
@@ -213,6 +225,7 @@ class Driver(QObject):
         template = find_template(key)
         if template is None:
             print(f"  template: {key!r} not in catalog; cancelled")
+            self.problems.append(f"template {key!r} not in catalog")
             dialog.reject()
             return
         dialog.search.setText(template.model)
@@ -243,8 +256,11 @@ class Driver(QObject):
             handler = getattr(self, f"cmd_{cmd}", None)
             if handler is None:
                 raise ValueError(f"unknown command {cmd!r} (try 'help')")
+            self.problems.clear()
             handler(*rest)
             self.app.processEvents()
+            if self.problems:
+                raise RuntimeError("; ".join(self.problems))
             print("ok")
         except SystemExit:
             raise
@@ -468,7 +484,7 @@ def _plain(text: str) -> str:
     return text.lstrip("⧉🗨▭— ").strip()
 
 
-def main() -> int:
+def main() -> NoReturn:
     setup_logging()
     app = QApplication(sys.argv[:1])
     driver = Driver(app)
@@ -498,8 +514,16 @@ def main() -> int:
         if source == "-":
             quit_sent = pump(sys.stdin)
         else:
-            with open(source, encoding="utf-8") as stream:
-                quit_sent = pump(stream)
+            try:
+                stream = open(source, encoding="utf-8")  # noqa: SIM115 - the with below closes it
+            except OSError as exc:
+                # Raised here, the thread would die and the app wait forever.
+                print(f"error: cannot read script: {exc}", flush=True)
+                driver.failed += 1
+                quit_sent = False
+            else:
+                with stream:
+                    quit_sent = pump(stream)
         if quit_sent or driver.quitting.is_set():
             return  # emitting again would reach a driver Qt has already deleted
         # A QTimer started on this thread would never fire (no event loop

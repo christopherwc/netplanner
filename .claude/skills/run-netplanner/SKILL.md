@@ -27,8 +27,10 @@ directory, and without it `uv run pytest` fails with
 
 Script mode runs one command per line and exits when the script ends.
 A failed command prints `error: ...` and the script carries on; the run
-then exits 1 instead of 0, so the exit code tells you whether every
-command worked:
+then exits 1 instead of 0. A command counts as failed when it raises,
+when the app shows an error dialog while it runs, or when an answer you
+queued (`answer`, a `link` port, a `template`) matches nothing. A
+dialog closed with no answer queued is not a failure:
 
 ```bash
 NP_SHOTS=/tmp/np-shots uv run python .claude/skills/run-netplanner/driver.py \
