@@ -3,7 +3,7 @@
 A server template's "hardware" says how much it takes:
 
     {"cpu": 2, "dimm": 32, "psu": 2,
-     "bays": [{"form": "2.5in", "count": 10}],
+     "bays": [{"form": "2.5in", "count": 10}],   # "nvme_only": true for NVMe-only bays
      "slots": [{"id": "Slot 1", "kind": "pcie"}, {"id": "OCP", "kind": "ocp"},
                {"id": "Front RAID", "kind": "controller"}, {"id": "BOSS", "kind": "boot"}]}
 
@@ -29,6 +29,7 @@ hardware) is simply not checked against one.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from netplanner.domain.entities import Component, Interface, sized_model
@@ -51,6 +52,10 @@ class ServerHardware:
     dimm: int = 0
     psu: int = 0
     bays: tuple[tuple[str, int], ...] = ()  # (form factor, count)
+    # Bay forms that take NVMe drives only: a direct-connect NVMe backplane
+    # has no SAS/SATA lanes (#103). Bays are counted by form, so a chassis
+    # has at most one kind of bay per form.
+    nvme_only: frozenset[str] = frozenset()
     slots: tuple[HwSlot, ...] = ()
     # Advisory limits, only where the vendor states them (see the docstring).
     max_cpu_tdp_w: int | None = None  # hottest CPU this configuration can cool
@@ -64,11 +69,18 @@ class ServerHardware:
             dimm=data.get("dimm", 0),
             psu=data.get("psu", 0),
             bays=tuple((b["form"], b["count"]) for b in data.get("bays", [])),
+            nvme_only=frozenset(
+                b["form"] for b in data.get("bays", []) if b.get("nvme_only") is True
+            ),
             slots=tuple(HwSlot(s["id"], s["kind"]) for s in data.get("slots", [])),
             max_cpu_tdp_w=data.get("max_cpu_tdp_w"),
             dimm_mts_1dpc=data.get("dimm_mts_1dpc"),
             dimm_mts_2dpc=data.get("dimm_mts_2dpc"),
         )
+
+    def bay_label(self, form: str) -> str:
+        """"2.5in", or "2.5in NVMe-only" for bays that take NVMe drives only."""
+        return f"{form} NVMe-only" if form in self.nvme_only else form
 
     def summary(self) -> str:
         """"2 sockets, 32 DIMM slots, 10x 2.5in bays, 3 PCIe + OCP"."""
@@ -77,7 +89,7 @@ class ServerHardware:
             bits.append(f"{self.cpu} socket{'s' if self.cpu != 1 else ''}")
         if self.dimm:
             bits.append(f"{self.dimm} DIMM slots")
-        bits += [f"{n}x {form} bays" for form, n in self.bays]
+        bits += [f"{n}x {self.bay_label(form)} bays" for form, n in self.bays]
         pcie = sum(1 for s in self.slots if s.kind == "pcie")
         if pcie:
             bits.append(f"{pcie} PCIe")
@@ -222,8 +234,19 @@ def fits_chassis(hw: ServerHardware, part: Part) -> bool:
     if part.slot_kinds:
         return any(s.kind in part.slot_kinds for s in hw.slots)
     if part.kind == "drive":
+        if part.form in hw.nvme_only and not is_nvme(part.model, part.detail):
+            return False
         return any(form == part.form for form, _ in hw.bays)
     return True
+
+
+_NVME = re.compile(r"(?<![a-z0-9])nvme(?![a-z0-9])", re.IGNORECASE)
+
+
+def is_nvme(model: str, detail: str) -> bool:
+    """Whether a drive is NVMe: its model ("NVMe SSD") or description says
+    so, in any case and next to any punctuation ("SAS/NVMe", "(NVME)")."""
+    return bool(_NVME.search(model) or _NVME.search(detail))
 
 
 def capacity_room(hw: ServerHardware, components: list[Component], part: Part) -> int:
@@ -281,6 +304,9 @@ def compatibility_warnings(
             warnings.append(f"{c.model} is a drive; this chassis has no drive bays")
         elif form and form not in bay_forms:
             warnings.append(f"{c.model} is a {form} drive; this chassis has no {form} bay")
+        elif form in hw.nvme_only and not is_nvme(c.model, c.detail):
+            warnings.append(f"{c.model} isn't an NVMe drive; this chassis's {form} bays"
+                            " take NVMe only")
         elif not form:
             kinds = " or ".join(sorted(bay_forms))
             warnings.append(

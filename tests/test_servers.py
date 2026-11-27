@@ -21,6 +21,7 @@ from netplanner.domain.catalog.hardware import (
     compatibility_warnings,
     fits_chassis,
     free_hw_slots,
+    is_nvme,
 )
 from netplanner.domain.entities import (
     Component,
@@ -686,6 +687,68 @@ def test_a_drive_that_fits_no_bay_is_flagged():
     assert "SATA SSD is a 3.5in drive; this chassis has no 3.5in bay" in warnings
     fits = Component(kind="drive", model="4XB7A17111", quantity=1, form="3.5in SS")
     assert not compatibility_warnings(ss.hardware, ss.options, [fits])
+
+
+def test_nvme_only_bays_take_nvme_drives_only():
+    """#103: a direct-connect NVMe backplane has no SAS/SATA lanes. The
+    layouts whose summary says so offer only NVMe drives for those bays,
+    and Validate flags anything else fitted there."""
+    flagged = {t.manufacturer + "/" + t.model for t in load_catalog()
+               if t.hardware and t.hardware.nvme_only}
+    assert flagged == {"HPE/Synergy 480 Gen12 (4 SFF NVMe)",
+                       "HPE/Synergy 480 Gen11 (4 SFF NVMe)",
+                       "Dell/PowerEdge T560 (8x 3.5in + 8x 2.5in NVMe)"}
+    for key in flagged:
+        t = find_template(key)
+        offered = [p for p in t.options.parts
+                   if p.kind == "drive" and fits_chassis(t.hardware, p)]
+        nvme_forms = [p for p in offered if p.form in t.hardware.nvme_only]
+        assert nvme_forms and all("NVMe" in f"{p.model} {p.detail}".split()
+                                  for p in nvme_forms), key
+    # The family offers SAS/SATA SFF drives, which these bays turn away.
+    syn_family = find_template("HPE/Synergy 480 Gen12 (4 SFF NVMe)")
+    sas_parts = [p for p in syn_family.options.parts
+                 if p.kind == "drive" and p.form == "2.5in" and not is_nvme(p.model, p.detail)]
+    assert sas_parts and not any(fits_chassis(syn_family.hardware, p) for p in sas_parts)
+    assert syn_family.hardware.summary().count("4x 2.5in NVMe-only bays") == 1
+    # The T560's 3.5in bays still take SAS/SATA.
+    t560 = find_template("Dell/PowerEdge T560 (8x 3.5in + 8x 2.5in NVMe)")
+    assert any(p.form == "3.5in" and "NVMe" not in p.model
+               for p in t560.options.parts if fits_chassis(t560.hardware, p))
+    # A SAS drive fitted to an NVMe-only bay, from an edited plan, is flagged.
+    syn = find_template("HPE/Synergy 480 Gen12 (4 SFF NVMe)")
+    sas = Component(kind="drive", model="P28618-B21", form="2.5in",
+                    detail="SAS 12G Mission Critical 10K SFF BC 3yr Wty 512e FIPS 140-2"
+                    " TAA-compliant HDD")
+    nvme = Component(kind="drive", model="NVMe SSD", form="2.5in")
+    assert compatibility_warnings(syn.hardware, syn.options, [sas, nvme]) == [
+        "P28618-B21 isn't an NVMe drive; this chassis's 2.5in bays take NVMe only"]
+    # Elsewhere a SAS SFF drive is fine.
+    tri = find_template("HPE/Synergy 480 Gen12 (4 SFF OCP)")
+    assert not compatibility_warnings(tri.hardware, tri.options, [sas])
+
+
+def test_is_nvme_reads_any_spelling():
+    assert is_nvme("NVMe SSD", "")
+    assert is_nvme("P12345-B21", "U.2 NVME SSD")
+    assert is_nvme("X", "Gen4 NVMe, U.3") and is_nvme("X", "SAS/NVMe") and is_nvme("X", "(nvme)")
+    assert not is_nvme("SAS SSD", "2.5in SAS 12Gb HS SSD")
+    assert not is_nvme("X", "NVMeX controller")
+
+
+def test_no_template_repeats_a_bay_form():
+    """Bays are counted, and marked NVMe-only, per form, so two bay groups
+    of one form would merge (#103)."""
+    for t in load_catalog():
+        if t.hardware:
+            forms = [f for f, _ in t.hardware.bays]
+            assert len(forms) == len(set(forms)), t.model
+
+
+def test_nvme_only_must_be_literally_true():
+    hw = ServerHardware.parse({"bays": [{"form": "2.5in", "count": 4, "nvme_only": "false"},
+                                        {"form": "E1.S", "count": 2, "nvme_only": True}]})
+    assert hw.nvme_only == frozenset({"E1.S"})
 
 
 def test_a_drive_with_no_form_is_flagged():

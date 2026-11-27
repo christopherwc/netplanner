@@ -3136,7 +3136,8 @@
        },
        {
         "form": "2.5in",
-        "count": 8
+        "count": 8,
+        "nvme_only": true
        }
       ]
      }
