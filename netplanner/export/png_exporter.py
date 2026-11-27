@@ -20,7 +20,7 @@ from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ExportError
 
 from .geometry import label_anchor, lift_above_line
-from .labels import one_line
+from .labels import one_line, site_title
 from .nodecard import (
     CONFIG_H,
     ENCLOSURE_H,
@@ -191,7 +191,7 @@ def _export_png_impl(scene, path: Path) -> None:
         )
         draw.text(
             (left + 10 * scale, top + 13 * scale),
-            s.name or "(unnamed site)", fill=s.color, anchor="lm",
+            site_title(s.name), fill=s.color, anchor="lm",
         )
         ny = top + 26 * scale + 7 * scale
         for line in s.notes_lines:

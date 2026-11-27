@@ -55,6 +55,7 @@ from netplanner.export.geometry import (
     offset_endpoints,
     parallel_link_offsets,
 )
+from netplanner.export.labels import one_line, site_title
 from netplanner.export.styles import DIAGRAM_BG, link_style_for
 from netplanner.gui.dialogs import (
     DevicePropertiesDialog,
@@ -434,8 +435,13 @@ class DeviceItem(QGraphicsItem):
         painter.drawText(
             text_rect,
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            f"{self.device.name}\n{self.device.device_type.value.replace('_', ' ')}",
+            self.compact_label(),
         )
+
+    def compact_label(self) -> str:
+        """The compact node's two lines: name, then type. That break is the
+        layout; one in the name itself is drawn as a space (#122)."""
+        return f"{one_line(self.device.name)}\n{self.device.device_type.value.replace('_', ' ')}"
 
     def mouseReleaseEvent(self, event) -> None:
         """End of a drag: record the move as an undoable command."""
@@ -645,7 +651,7 @@ class SiteItem(QGraphicsItem):
         painter.drawText(
             header.adjusted(10, 0, -10, 0),
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            self.site.name or "(unnamed site)",
+            site_title(self.site.name),
         )
 
         # Notes under the header, in the site color but muted.
@@ -833,7 +839,7 @@ class UnderlayItem(QGraphicsItem):
             painter.drawRect(rect)
             painter.drawText(
                 rect, Qt.AlignmentFlag.AlignCenter,
-                f"Underlay '{self.underlay.name}' could not be read",
+                f"Underlay '{one_line(self.underlay.name)}' could not be read",
             )
             return
         painter.save()
@@ -1038,8 +1044,8 @@ class LinkItem(QGraphicsLineItem):
         b_dev = plan.get_device(self.link.b_device_id)
         a_port = self.controller.interface_name(self.link.a_device_id, self.link.a_interface_id)
         b_port = self.controller.interface_name(self.link.b_device_id, self.link.b_interface_id)
-        a = f"{a_dev.name if a_dev else '?'} {a_port}".strip()
-        b = f"{b_dev.name if b_dev else '?'} {b_port}".strip()
+        a = one_line(f"{a_dev.name if a_dev else '?'} {a_port}").strip()
+        b = one_line(f"{b_dev.name if b_dev else '?'} {b_port}").strip()
         return f"{a}  ↔  {b}"
 
 
@@ -1292,7 +1298,7 @@ class PlanScene(QGraphicsScene):
             self.addItem(line)
             self._link_items.append(line)
             if link.label:
-                text = required(self.addSimpleText(link.label), "link label item")
+                text = required(self.addSimpleText(one_line(link.label)), "link label item")
                 text.setBrush(QBrush(QColor(lstyle.color)))
                 label_rect = text.boundingRect()
                 mx, my = lift_above_line(
@@ -1314,7 +1320,7 @@ class PlanScene(QGraphicsScene):
                 port = self.controller.interface_name(dev_id, iface_id)
                 if not port:
                     continue
-                ptext = required(self.addSimpleText(port), "port label item")
+                ptext = required(self.addSimpleText(one_line(port)), "port label item")
                 ptext.setFont(port_font)
                 ptext.setBrush(QBrush(QColor("#666666")))
                 bounds = item.boundingRect()
@@ -1477,7 +1483,7 @@ class PlanScene(QGraphicsScene):
             PlainMessageBox.warning(
                 None,
                 "No free interfaces",
-                f"All interfaces on '{device.name}' are in use.\n"
+                f"All interfaces on '{one_line(device.name)}' are in use.\n"
                 "Free one up or add more via right-click → Edit interfaces.",
             )
             return _CANCELLED
@@ -1487,7 +1493,8 @@ class PlanScene(QGraphicsScene):
             # here, so the picker shows it beside the name. A terminal
             # has no rate to show, and "rate unknown" would suggest it
             # has one nobody has measured.
-            menu.addAction(i.name if i.terminal else f"{i.name}  ({i.speed_label})"): i.id
+            menu.addAction(one_line(i.name) if i.terminal
+                           else f"{one_line(i.name)}  ({i.speed_label})"): i.id
             for i in free
         }
         chosen = menu.exec(QCursor.pos())

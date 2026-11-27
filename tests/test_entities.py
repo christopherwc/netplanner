@@ -2032,3 +2032,66 @@ def test_renamed_plan_appears_in_plan_listings(tmp_path):
     ctrl.rename_plan("Branch Office")
     ctrl.save()
     assert ("Branch Office") in [name for _, name in repo.list_plans()]
+
+
+def test_device_and_link_order_survive_a_resave(tmp_path):
+    """#123: the plan's order is the stacking order, but rows have none,
+    and a re-save updates rows in place. A device deleted and restored
+    (undo) moves to the end of the plan; it must stay there on reload."""
+    from netplanner.persistence.repository import PlanRepository
+
+    plan = NetworkPlan(name="order")
+    a, b, c = (plan.add_device(Device(name=n, device_type=DeviceType.SWITCH)) for n in "abc")
+    first = plan.add_link(Link(a_device_id=a.id, b_device_id=b.id))
+    second = plan.add_link(Link(a_device_id=b.id, b_device_id=c.id))
+    db = tmp_path / "order.db"
+    with PlanRepository(db_path=db) as repo:
+        repo.save(plan)
+    plan.remove_device(a.id)  # takes its link with it
+    plan.add_device(a)
+    plan.add_link(first)
+    with PlanRepository(db_path=db) as repo:
+        repo.save(plan)
+    with PlanRepository(db_path=db) as repo:
+        loaded = repo.load(plan.id)
+    assert [d.name for d in loaded.devices] == ["b", "c", "a"]
+    assert [ln.id for ln in loaded.links] == [second.id, first.id]
+
+
+def test_a_plan_saved_without_an_order_keeps_its_rows_order(tmp_path, caplog):
+    """Plans saved before the order was recorded, a malformed order, a
+    repeated id, and a row the order doesn't name all load, in the order
+    each case promises; a malformed order is logged."""
+    from netplanner.persistence.db import PlanRow
+    from netplanner.persistence.repository import PlanRepository
+
+    plan = NetworkPlan(name="old")
+    x, y, z = (plan.add_device(Device(name=n, device_type=DeviceType.ROUTER)) for n in "xyz")
+    xy = plan.add_link(Link(a_device_id=x.id, b_device_id=y.id))
+    yz = plan.add_link(Link(a_device_id=y.id, b_device_id=z.id))
+    db = tmp_path / "old.db"
+    cases = [
+        ("missing", "xyz", False),
+        ("not a list", "xyz", True),
+        ([1, 2], "xyz", True),
+        ([z.id], "zxy", False),  # z first; x and y, unnamed, after in row order
+        ([y.id, y.id, x.id], "yxz", False),  # a repeated id doesn't push z ahead of x
+    ]
+    with PlanRepository(db_path=db) as repo:
+        repo.save(plan)
+        for order, expected, logged in cases:
+            caplog.clear()
+            with repo._session_factory() as session:
+                row = session.get(PlanRow, plan.id)
+                meta = dict(row.meta)
+                if order == "missing":
+                    meta.pop("device_order")
+                    meta.pop("link_order")
+                else:
+                    meta["device_order"] = order
+                row.meta = meta
+                session.commit()
+            loaded = repo.load(plan.id)
+            assert "".join(d.name for d in loaded.devices) == expected, order
+            assert ("not a list of ids" in caplog.text) is logged, order
+            assert {ln.id for ln in loaded.links} == {xy.id, yz.id}
