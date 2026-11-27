@@ -99,7 +99,8 @@ To keep the roadmap honest, here is the baseline it starts from:
   `.netplan` JSON (`FORMAT_VERSION = 1`), and PDF and PNG exports that
   match the canvas.
 - **Engineering**: 1,000+ tests, ruff, blocking mypy, CI on Python
-  3.12–3.15, CodeQL, pinned and hashed dependencies, and a Docker image.
+  3.12–3.15, bandit-style security lint (ruff `S`) and `pip-audit`,
+  pinned and hashed dependencies, and a Docker image.
 
 ---
 
@@ -332,7 +333,8 @@ carry its threat model over to the new codebase.
   - `go vet` and a linter (e.g. golangci-lint)
   - tests with the race detector
   - `govulncheck`
-  - CodeQL for Go
+  - a Go security linter (`gosec`, through golangci-lint). CodeQL needs a
+    public repository or a Code Security license.
   - pinned `go.sum` and pinned actions
   - Dependabot for Go modules
 - [ ] Release artifacts for **AppImage**, **Flatpak** (Flathub),
