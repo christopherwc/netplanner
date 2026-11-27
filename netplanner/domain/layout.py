@@ -20,13 +20,28 @@ from .model import NetworkPlan
 logger = logging.getLogger(__name__)
 
 CANVAS_SCALE = 400.0  # spread normalized coords across the canvas
+CARD_GAP = 40.0  # the least space left between two cards, in scene units
+# The most a layout is spread: enough for hundreds of cards, and it keeps
+# one nearly coincident pair from flinging the plan across the canvas.
+MAX_LAYOUT_SCALE = 20_000.0
 
 #: Algorithms accepted by auto_layout, for callers building menus.
 ALGORITHMS = ("spring", "circular", "kamada_kawai")
 
 
-def auto_layout(plan: NetworkPlan, algorithm: str = "spring") -> None:
+def auto_layout(
+    plan: NetworkPlan,
+    algorithm: str = "spring",
+    sizes: dict[str, tuple[float, float]] | None = None,
+) -> None:
     """Assign x/y positions to every device in-place.
+
+    The algorithms place devices in roughly [-1, 1]. Given `sizes` (each
+    device's card width and height, by id), that is spread just far
+    enough that no two cards overlap, with CARD_GAP between them; a fixed
+    CANVAS_SCALE squeezed every plan into about 800 units whatever its
+    size, piling the cards on top of each other. Without sizes it keeps
+    to CANVAS_SCALE. Positions are card centres.
 
     Falls back to a pure-Python circle layout if the chosen networkx
     algorithm's numeric dependencies (numpy/scipy) are missing, so this
@@ -59,10 +74,35 @@ def auto_layout(plan: NetworkPlan, algorithm: str = "spring") -> None:
         )
         pos = _fallback_circle_layout(plan)
 
+    scale = _spread(pos, sizes) if sizes else CANVAS_SCALE
     for node_id, (x, y) in pos.items():
         device = plan.graph.nodes[node_id]["device"]
-        device.x = float(x) * CANVAS_SCALE
-        device.y = float(y) * CANVAS_SCALE
+        device.x = float(x) * scale
+        device.y = float(y) * scale
+
+
+def _spread(pos: dict, sizes: dict[str, tuple[float, float]]) -> float:
+    """The least scale at which no two cards overlap.
+
+    Two cards are clear of each other once they are apart on either
+    axis by half their summed sizes plus CARD_GAP, so each pair needs the
+    smaller of the scales that separate it horizontally or vertically;
+    the layout needs the largest of those. Pairs at the same point can't
+    be separated by scaling and are left alone.
+    """
+    scale = CANVAS_SCALE
+    items = [(float(x), float(y), *sizes.get(node, (0.0, 0.0))) for node, (x, y) in pos.items()]
+    for i, (xi, yi, wi, hi) in enumerate(items):
+        for xj, yj, wj, hj in items[i + 1:]:
+            dx, dy = abs(xi - xj), abs(yi - yj)
+            options = [
+                ((wi + wj) / 2 + CARD_GAP) / dx if dx else math.inf,
+                ((hi + hj) / 2 + CARD_GAP) / dy if dy else math.inf,
+            ]
+            need = min(options)
+            if need != math.inf:
+                scale = max(scale, need)
+    return min(scale, MAX_LAYOUT_SCALE)
 
 
 def _fallback_circle_layout(plan: NetworkPlan) -> dict[str, tuple[float, float]]:

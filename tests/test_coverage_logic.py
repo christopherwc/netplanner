@@ -212,6 +212,43 @@ def test_auto_layout_alternate_algorithms(controller, pair, algorithm):
     assert (a.x, a.y) != (b.x, b.y)
 
 
+@pytest.mark.parametrize("algorithm", ["spring", "circular", "kamada_kawai"])
+def test_auto_layout_leaves_no_two_cards_overlapping(controller, algorithm):
+    """A fixed scale squeezed every plan into about 800 units, piling the
+    cards on top of each other. The layout now spreads just far enough."""
+    from netplanner.domain.layout import CARD_GAP
+    from netplanner.export.nodecard import build_card
+
+    kinds = [DeviceType.ROUTER, DeviceType.SWITCH, DeviceType.FIREWALL, DeviceType.SERVER,
+             DeviceType.ACCESS_POINT, DeviceType.WORKSTATION]
+    devices = [controller.add_device(f"d{i}", kinds[i % len(kinds)], 0, 0) for i in range(12)]
+    for i in range(1, 12):  # a hub and a chain, so the layout has structure
+        controller.add_link(devices[0 if i % 3 else i - 1].id, devices[i].id, LinkType.ETHERNET)
+    controller.run_auto_layout(algorithm)
+
+    boxes = []
+    for d in devices:
+        card = build_card(d, plan=controller.plan)
+        boxes.append((d.x - card.width / 2, d.y - card.height / 2,
+                      d.x + card.width / 2, d.y + card.height / 2))
+    for i, (l1, t1, r1, b1) in enumerate(boxes):
+        for l2, t2, r2, b2 in boxes[i + 1:]:
+            apart_x = l2 >= r1 + CARD_GAP - 1e-6 or l1 >= r2 + CARD_GAP - 1e-6
+            apart_y = t2 >= b1 + CARD_GAP - 1e-6 or t1 >= b2 + CARD_GAP - 1e-6
+            assert apart_x or apart_y
+
+
+def test_layout_spread_skips_coincident_pairs_and_is_capped():
+    from netplanner.domain.layout import CANVAS_SCALE, MAX_LAYOUT_SCALE, _spread
+
+    big = (200.0, 300.0)
+    # Two devices at one point can't be separated by scaling: left alone.
+    assert _spread({"a": (0.0, 0.0), "b": (0.0, 0.0)}, {"a": big, "b": big}) == CANVAS_SCALE
+    # Nearly coincident: the spread stops at the cap.
+    near = {"a": (0.0, 0.0), "b": (1e-9, 1e-9)}
+    assert _spread(near, {"a": big, "b": big}) == MAX_LAYOUT_SCALE
+
+
 # --------------------------------------------------------------- geometry
 def test_parallel_link_offsets_ignores_self_loops():
     loop = Link(a_device_id="x", b_device_id="x")

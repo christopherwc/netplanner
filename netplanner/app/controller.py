@@ -528,8 +528,13 @@ class AppController:
         self.commands.redo()
 
     def run_auto_layout(self, algorithm: str = "spring") -> None:
-        """Recompute all device positions with the chosen layout algorithm."""
-        auto_layout(self.plan, algorithm)
+        """Recompute all device positions with the chosen layout algorithm,
+        spread so that no two cards overlap."""
+        sizes = {}
+        for device in self.plan.devices:
+            card = build_card(device, plan=self.plan)
+            sizes[device.id] = (card.width, card.height)
+        auto_layout(self.plan, algorithm, sizes)
 
     def validate_plan(self) -> list[Issue]:
         """Run all validation rules; returns found issues (possibly empty)."""
