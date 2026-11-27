@@ -20,6 +20,7 @@ from netplanner.errors import ExportError
 from .geometry import label_anchor, lift_above_line
 from .nodecard import (
     CONFIG_H,
+    ENCLOSURE_H,
     FOOTER_H,
     HARDWARE_H,
     HEADER_H,
@@ -196,11 +197,21 @@ def _export_png_impl(scene, path: Path) -> None:
             )
             y += MODEL_H * SCALE
 
+        # Blade systems: the bay a node sits in, or an enclosure's fill
+        if card.enclosure_line:
+            draw.text(
+                (left + 8 * SCALE, y + ENCLOSURE_H * SCALE / 2),
+                card.enclosure_line,
+                fill=card.stroke,
+                anchor="lm",
+            )
+            y += ENCLOSURE_H * SCALE
+
         # Server hardware: what is fitted, under the model
-        if card.hardware_line:
+        for line in card.hardware_lines:
             draw.text(
                 (left + 8 * SCALE, y + HARDWARE_H * SCALE / 2),
-                card.hardware_line,
+                line,
                 fill="#555555",
                 anchor="lm",
             )

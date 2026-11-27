@@ -35,6 +35,9 @@ class DeviceType(Enum):
     SWITCH = "switch"
     FIREWALL = "firewall"
     SERVER = "server"
+    # A blade frame or modular chassis: compute nodes (servers) sit in
+    # its bays; see Device.enclosure_id.
+    ENCLOSURE = "enclosure"
     ACCESS_POINT = "access_point"
     DISH_RADIO = "dish_radio"
     AP_RADIO = "ap_radio"
@@ -538,6 +541,10 @@ class Device:
     status: DeviceStatus = DeviceStatus.ACTIVE  # deployment tag, shown on the card
     configs: list[ConfigFile] = field(default_factory=list)  # attached config files
     components: list[Component] = field(default_factory=list)  # CPUs, RAM, drives...
+    # A compute node seated in a blade enclosure: the enclosure device's
+    # id and the bay it occupies ("Bay 3"). None for a free-standing box.
+    enclosure_id: str | None = None
+    enclosure_bay: str = ""
     id: str = field(default_factory=new_id)
 
     def interface_by_name(self, name: str) -> Interface | None:

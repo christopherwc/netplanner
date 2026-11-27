@@ -215,3 +215,47 @@ class ModulePickerDialog(QDialog):
         if item is None:
             return None
         return item.data(_KEY_ROLE), self.slot.currentText()
+
+
+class NodePickerDialog(QDialog):
+    """Pick a compute node model and the enclosure bay it goes in."""
+
+    def __init__(self, nodes: list[DeviceTemplate], bays: list[str], parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Add a compute node")
+        self.resize(560, 380)
+        layout = QVBoxLayout(self)
+        form = QFormLayout()
+        self.bay = QComboBox()
+        self.bay.addItems(bays)
+        form.addRow("Bay:", self.bay)
+        layout.addLayout(form)
+
+        self.nodes = QListWidget()
+        for node in nodes:
+            item = QListWidgetItem(f"{node.model}  —  {node.summary}")
+            item.setData(_KEY_ROLE, node)
+            self.nodes.addItem(item)
+        self.nodes.currentItemChanged.connect(self._on_current_changed)
+        self.nodes.itemDoubleClicked.connect(lambda _item: self.accept())
+        layout.addWidget(self.nodes, 1)
+
+        self.buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        self.buttons.accepted.connect(self.accept)
+        self.buttons.rejected.connect(self.reject)
+        self._ok_button().setEnabled(False)
+        layout.addWidget(self.buttons)
+
+    def _ok_button(self):
+        return required(self.buttons.button(QDialogButtonBox.StandardButton.Ok), "OK button")
+
+    def _on_current_changed(self, current, _previous) -> None:
+        self._ok_button().setEnabled(current is not None)
+
+    def selection(self) -> tuple[DeviceTemplate, str] | None:
+        item = self.nodes.currentItem()
+        if item is None:
+            return None
+        return item.data(_KEY_ROLE), self.bay.currentText()

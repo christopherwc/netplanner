@@ -31,6 +31,14 @@ added: "TenGigabitEthernet{slot}/{n}" in slot "1/1" is TenGigabitEthernet1/1/1.
 Slots have a kind, written after a colon ("3/0:supervisor", "0/2:pim");
 a module of that "kind" only goes in a slot of the same kind. Plain
 uplink slots ("1/1") and modules without a kind are both "module".
+A slot may also be a name ("ICM 1:icm"); its module's ports are then
+named after it ("ICM 1 Q1").
+
+Blade and modular systems are two templates. An enclosure family
+(device_type "enclosure") gives each model its "node_bays", a port
+group without speed ({"name": "Bay {n}", "count": 12}). A compute node
+family is an ordinary server family that "fits" those enclosure models;
+a node is placed into a free bay as its own device (Device.enclosure_id).
 """
 
 from __future__ import annotations
@@ -95,6 +103,9 @@ class DeviceTemplate:
     hardware: ServerHardware | None = None
     options: ServerOptions | None = None
     rack_units: int | None = None
+    # Blade systems: an enclosure's bays, and the enclosures a node fits.
+    node_bays: tuple[str, ...] = ()
+    fits: tuple[str, ...] = ()
 
     @property
     def key(self) -> str:
@@ -181,6 +192,10 @@ def _parse_vendor(doc: dict, pools: dict[str, list[dict]]) -> list[DeviceTemplat
                     hardware=ServerHardware.parse(hardware) if hardware else None,
                     options=family_options,
                     rack_units=model.get("rack_units", family.get("rack_units")),
+                    node_bays=tuple(
+                        p.name for p in _expand(model["node_bays"])
+                    ) if "node_bays" in model else (),
+                    fits=tuple(model.get("fits", family.get("fits", []))),
                 )
             )
     return templates
@@ -234,6 +249,14 @@ def load_modules() -> tuple[ModuleTemplate, ...]:
     return tuple(m for doc in _vendor_docs() for m in _parse_modules(doc))
 
 
+def nodes_for(enclosure: DeviceTemplate) -> list[DeviceTemplate]:
+    """Compute nodes that fit an enclosure model."""
+    return [
+        t for t in load_catalog()
+        if t.manufacturer == enclosure.manufacturer and enclosure.model in t.fits
+    ]
+
+
 def modules_for(manufacturer: str, model: str) -> list[ModuleTemplate]:
     """Modules that fit a host model."""
     return [m for m in load_modules() if m.manufacturer == manufacturer and model in m.fits]
@@ -258,6 +281,8 @@ def free_slots(
         if match:
             numbers = match.group(1)
             taken.update(s.id for s in host.module_slots if numbers.startswith(s.id + "/"))
+        # A named slot ("ICM 1") is taken by any port named after it.
+        taken.update(s.id for s in host.module_slots if iface.name.startswith(s.id + " "))
     return [
         s.id for s in host.module_slots
         if s.id not in taken and (kind is None or s.kind == kind)

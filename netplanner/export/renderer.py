@@ -115,7 +115,7 @@ def build_scene(plan: NetworkPlan, vlan_filter: set[int] | None = None) -> Scene
     # cards vary in height (interfaces, notes, etc.) and can be wider
     # than the margin, so normalizing by device *center* alone would
     # clip whichever card sticks out furthest past its center.
-    cards = {d.id: build_card(d, vlan_filter) for d in devices}
+    cards = {d.id: build_card(d, vlan_filter, plan) for d in devices}
 
     # Every element's box as (left, top, right, bottom) in canvas
     # coordinates. Annotations, sites and underlays use top-left
