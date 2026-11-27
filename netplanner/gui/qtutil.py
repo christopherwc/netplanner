@@ -24,7 +24,59 @@ from typing import Any
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QPalette
-from PyQt6.QtWidgets import QApplication, QLabel
+from PyQt6.QtWidgets import QApplication, QLabel, QMessageBox, QWidget
+
+_Button = QMessageBox.StandardButton
+
+
+class PlainMessageBox:
+    """QMessageBox's static helpers, showing the text as written.
+
+    The static QMessageBox.warning() and friends guess the text format,
+    and a first line holding a real tag reads as HTML: "Device
+    '<b>core</b>' has no links" showed the name bold, with every later
+    line run together. They take no format argument, so these build the
+    box themselves with plain text. Same signatures, so a call site only
+    swaps the class name, and a test patches PlainMessageBox.<method>.
+    """
+
+    @staticmethod
+    def _show(
+        icon: QMessageBox.Icon,
+        parent: QWidget | None,
+        title: str,
+        text: str,
+        buttons: _Button,
+        default: _Button,
+    ) -> _Button:
+        box = QMessageBox(icon, title, text, buttons, parent)
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        if default != _Button.NoButton:
+            box.setDefaultButton(default)
+        return _Button(box.exec())
+
+    @staticmethod
+    def information(parent, title, text, buttons=_Button.Ok, defaultButton=_Button.NoButton):
+        return PlainMessageBox._show(
+            QMessageBox.Icon.Information, parent, title, text, buttons, defaultButton)
+
+    @staticmethod
+    def warning(parent, title, text, buttons=_Button.Ok, defaultButton=_Button.NoButton):
+        return PlainMessageBox._show(
+            QMessageBox.Icon.Warning, parent, title, text, buttons, defaultButton)
+
+    @staticmethod
+    def critical(parent, title, text, buttons=_Button.Ok, defaultButton=_Button.NoButton):
+        return PlainMessageBox._show(
+            QMessageBox.Icon.Critical, parent, title, text, buttons, defaultButton)
+
+    @staticmethod
+    def question(
+        parent, title, text,
+        buttons=_Button.Yes | _Button.No, defaultButton=_Button.NoButton,
+    ):
+        return PlainMessageBox._show(
+            QMessageBox.Icon.Question, parent, title, text, buttons, defaultButton)
 
 
 def weak_call(instance: object, method_name: str, *args: Any) -> Callable[..., Any]:
