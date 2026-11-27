@@ -742,10 +742,13 @@ def test_meraki_console_and_management_ports_follow_the_install_guides():
 
 def test_cisco_branch_routers_have_no_out_of_band_management_port():
     """#64: no dedicated management Ethernet port on these, per Cisco:
-    - Catalyst 8200/8300 Edge: the Catalyst 8000 FAQ (recorded in #67);
+    - Catalyst 8200/8300 Edge: Cisco's Catalyst 8200 and 8300 Series Edge
+      Platforms FAQs (recorded in #67, as "no out-of-band mgmt port");
     - 8100 Series Secure Routers: the Hardware Installation Guide's chassis
-      views and slots-and-interfaces pages (only WAN/LAN ports, an RJ-45
-      console and USB-C), and the data sheet's front-panel tables;
+      views and slots-and-interfaces pages, and the data sheet's front-panel
+      tables: WAN/LAN ports, an RJ-45 console and a USB Type-C 3.0 port.
+      (The data sheet's Storage row reads "1 x USB Type C 3.0 OOB Mgmt";
+      no page calls it a console or an Ethernet port, so it isn't modelled.)
     - ISR 1000 C1109, C1121 and C1131: the Cisco 1000 Series ISR Hardware
       Installation Guide's chassis views and slots-and-interfaces table.
     The C1161 isn't in that guide, so it isn't asserted here."""
@@ -755,6 +758,9 @@ def test_cisco_branch_routers_have_no_out_of_band_management_port():
     assert {t.family for t in routers} == set(families)  # renames can't hide models
     checked = [t for t in routers if not t.model.startswith("C1161")]
     assert {t.model[:5] for t in checked if t.family == "ISR 1000"} == {"C1109", "C1121", "C1131"}
+    # The out-of-band port is GigabitEthernet0 itself, not GigabitEthernet0/0/0.
+    mgmt_name = re.compile(r"^(GigabitEthernet0|Mgmt|Management)(\s|$)", re.IGNORECASE)
     for t in checked:
         assert not any(p.role == "management" for p in t.ports), t.model
+        assert not any(mgmt_name.match(p.name) for p in t.ports), t.model
         assert any(p.role == "console" for p in t.ports), t.model
