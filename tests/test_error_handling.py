@@ -434,6 +434,17 @@ def test_a_network_object_with_a_wrong_field_is_reported_on_load(tmp_path, where
     assert repr(field) in str(excinfo.value)
 
 
+def test_a_rejected_value_is_quoted_short(tmp_path):
+    """The error reaches the log and the user, and a corrupt field can
+    hold a whole running-config, so the value it quotes is cut short."""
+    lines = ["enable secret 5 $1$placeholder$"] * 5000
+    with pytest.raises(PersistenceError) as excinfo:
+        load_project(_networked_file(tmp_path, "config", {"content": lines}))
+    message = str(excinfo.value)
+    assert "'content'" in message and "…" in message
+    assert message.count("enable secret") < 5 and len(message) < 600  # not 5000
+
+
 @pytest.mark.parametrize(("key", "pick"), [
     ("port", lambda d: d["devices"][0]["interfaces"]),
     ("config", lambda d: d["devices"][1]["configs"]),
@@ -464,6 +475,20 @@ def test_well_formed_network_objects_still_load(tmp_path):
     assert port.max_speed_mbps == 1.5 and port.transceiver.reach_m == {"om4": 400.0}
     assert port.trunk_vlans == [10, 20]
     assert [v.vlan_id for v in plan.vlans.values()] == [10]
+
+    # The port editor's top speed (1,000,000 Gbps) saves, so it loads; a
+    # config format from a newer build opens as plain text; a link that
+    # doesn't state its type is Ethernet, the Link default.
+    from netplanner.domain.entities import ConfigFormat, LinkType
+
+    doc["devices"][0]["interfaces"][0]["max_speed_mbps"] = 1_000_000_000
+    doc["devices"][1]["configs"][0]["config_format"] = "juniper"
+    del doc["links"][0]["link_type"]
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    plan = load_project(path)
+    assert [c.config_format for d in plan.devices for c in d.configs] == [
+        ConfigFormat.PLAIN_TEXT]
+    assert [link.link_type for link in plan.links] == [LinkType.ETHERNET]
 
     # A module saved before reaches were recorded has none.
     del doc["devices"][0]["interfaces"][0]["transceiver"]["reach_m"]

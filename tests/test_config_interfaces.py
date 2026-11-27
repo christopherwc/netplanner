@@ -745,3 +745,34 @@ def test_syncing_through_the_real_controller_is_a_single_undoable_step():
     redone = controller.plan.get_device(device.id)
     assert redone is not None
     assert any(i.name == "Vlan10" for i in redone.interfaces)
+
+
+# ------------------------------------------------------- VLAN IDs in range
+def test_vlan_ids_outside_802_1q_are_dropped():
+    """0 and 4095 are reserved, and a plan holding one wouldn't load, so
+    an imported config's out-of-range IDs never reach a port. A range
+    is clipped, which also stops "1-999999999" building a huge list."""
+    cisco = """
+interface GigabitEthernet0/1
+ switchport mode trunk
+ switchport trunk allowed vlan 0-3,4093-4095,5000,abc,7
+interface GigabitEthernet0/2
+ switchport access vlan 4095
+interface GigabitEthernet0/3
+ switchport trunk allowed vlan 1-999999999
+"""
+    parsed = {p.name: p for p in parse_interfaces(cisco, ConfigFormat.CISCO_IOS)}
+    assert parsed["GigabitEthernet0/1"].trunk_vlans == (1, 2, 3, 4093, 4094, 7)
+    assert parsed["GigabitEthernet0/2"].access_vlan is None
+    assert len(parsed["GigabitEthernet0/3"].trunk_vlans) == 4094
+
+    mikrotik = """
+/interface bridge port
+add bridge=bridge1 interface=ether1 pvid=4095
+/interface vlan
+add interface=ether2 name=v0 vlan-id=0
+add interface=ether2 name=v30 vlan-id=30
+"""
+    parsed = {p.name: p for p in parse_interfaces(mikrotik, ConfigFormat.MIKROTIK)}
+    assert parsed["ether1"].access_vlan is None
+    assert parsed["ether2"].trunk_vlans == (30,)

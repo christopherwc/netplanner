@@ -24,6 +24,16 @@ MAX_COORD = 10_000_000
 _HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
+def shown(value: object, limit: int = 80) -> str:
+    """A rejected value as an error message quotes it: its repr, cut short.
+
+    The message goes to the log and to the user, and a corrupt field can
+    hold anything, up to a whole running-config with its secrets in it.
+    """
+    text = repr(value)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
 def require_object(what: str, data: object) -> dict:
     """A copy of `data`, which must be a JSON object."""
     if not isinstance(data, dict):
@@ -37,14 +47,14 @@ def check_text(what: str, data: dict, *names: str, optional: tuple[str, ...] = (
         if name not in data or (name in optional and data[name] is None):
             continue
         if not isinstance(data[name], str):
-            raise ValueError(f"{what} field {name!r} is not text: {data[name]!r}")
+            raise ValueError(f"{what} field {name!r} is not text: {shown(data[name])}")
 
 
 def check_bool(what: str, data: dict, *names: str) -> None:
     """Each named field, if present, is true or false."""
     for name in names:
         if name in data and not isinstance(data[name], bool):
-            raise ValueError(f"{what} field {name!r} is not true or false: {data[name]!r}")
+            raise ValueError(f"{what} field {name!r} is not true or false: {shown(data[name])}")
 
 
 def check_number(
@@ -68,7 +78,9 @@ def check_number(
     kinds = (int,) if integer else (int, float)
     if isinstance(value, bool) or not isinstance(value, kinds) or not low <= value <= high:
         kind = "a whole number" if integer else "a number"
-        raise ValueError(f"{what} field {name!r} is not {kind} from {low} to {high}: {value!r}")
+        raise ValueError(
+            f"{what} field {name!r} is not {kind} from {low} to {high}: {shown(value)}"
+        )
 
 
 def check_position(what: str, data: dict, *names: str) -> None:
@@ -82,7 +94,7 @@ def check_color(what: str, data: dict, name: str = "color") -> None:
     if name in data and not (
         isinstance(data[name], str) and _HEX_COLOR.fullmatch(data[name])
     ):
-        raise ValueError(f"{what} field {name!r} is not a #rrggbb color: {data[name]!r}")
+        raise ValueError(f"{what} field {name!r} is not a #rrggbb color: {shown(data[name])}")
 
 
 def check_number_list(
@@ -93,7 +105,7 @@ def check_number_list(
         return
     values = data[name]
     if not isinstance(values, list):
-        raise ValueError(f"{what} field {name!r} is not a list: {values!r}")
+        raise ValueError(f"{what} field {name!r} is not a list: {shown(values)}")
     for value in values:
         check_number(what, {name: value}, name, low, high, integer=integer)
 
@@ -104,6 +116,8 @@ def check_number_map(what: str, data: dict, name: str, low: float, high: float) 
         return
     mapping = data[name]
     if not isinstance(mapping, dict) or not all(isinstance(k, str) for k in mapping):
-        raise ValueError(f"{what} field {name!r} is not a map of names to numbers: {mapping!r}")
+        raise ValueError(
+            f"{what} field {name!r} is not a map of names to numbers: {shown(mapping)}"
+        )
     for value in mapping.values():
         check_number(what, {name: value}, name, low, high)

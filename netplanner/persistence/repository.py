@@ -11,6 +11,8 @@ from sqlalchemy.orm import sessionmaker
 
 from netplanner.domain.entities import (
     DEFAULT_MAX_SPEED_MBPS,
+    VLAN_ID_MAX,
+    VLAN_ID_MIN,
     Component,
     ConfigFile,
     ConfigFormat,
@@ -41,6 +43,7 @@ from .checks import (
     check_position,
     check_text,
     require_object,
+    shown,
 )
 from .db import DeviceRow, LinkRow, PlanRow, default_db_path, make_engine
 
@@ -256,7 +259,7 @@ def _device_from_dict(data: dict) -> Device:
     check_text("device", data, "name", "notes", "device_model", "manufacturer",
                "enclosure_bay", "id", optional=("site_id", "loopback_ip", "enclosure_id"))
     check_position("device", data, "x", "y")
-    check_number("device", data, "native_vlan", 1, 4094, integer=True)  # 802.1Q IDs
+    check_number("device", data, "native_vlan", VLAN_ID_MIN, VLAN_ID_MAX, integer=True)
     data["device_type"] = DeviceType(data["device_type"])
     data["status"] = DeviceStatus(data.get("status", "active"))
     data["interfaces"] = [_interface_from_dict(i) for i in data.get("interfaces", [])]
@@ -290,7 +293,7 @@ def _component_from_dict(data: dict) -> Component:
     check_number("component", data, "cores", 0, _MAX_COUNT, integer=True, optional=True)
     ids = data.get("interface_ids", [])
     if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
-        raise ValueError(f"component field 'interface_ids' is not a list of ids: {ids!r}")
+        raise ValueError(f"component field 'interface_ids' is not a list of ids: {shown(ids)}")
     return Component(**data)
 
 
@@ -347,14 +350,19 @@ def _config_from_dict(data: dict) -> ConfigFile:
     """
     data = require_object("config", data)
     check_text("config", data, "filename", "content", "id", optional=("source_path",))
-    data["config_format"] = ConfigFormat(data.get("config_format", "text"))
+    try:
+        data["config_format"] = ConfigFormat(data.get("config_format", "text"))
+    except ValueError:
+        # A format from a newer build: the text is still worth having,
+        # so it opens as plain text rather than failing the whole plan.
+        data["config_format"] = ConfigFormat.PLAIN_TEXT
     return ConfigFile(**data)
 
 
 def _vlan_from_dict(data: object) -> Vlan:
     """Rebuild a VLAN from the plan's catalog, refusing wrong-typed fields."""
     data = require_object("VLAN", data)
-    check_number("VLAN", data, "vlan_id", 1, 4094, integer=True)  # 802.1Q IDs
+    check_number("VLAN", data, "vlan_id", VLAN_ID_MIN, VLAN_ID_MAX, integer=True)
     check_text("VLAN", data, "name", "id")
     return Vlan(**data)
 
@@ -394,8 +402,8 @@ def _interface_from_dict(data: dict) -> Interface:
     check_text("port", data, "name", "id",
                optional=("ip_address", "subnet_id", "cage", "mac_address"))
     check_bool("port", data, "terminal")
-    check_number("port", data, "access_vlan", 1, 4094, integer=True)  # 802.1Q IDs
-    check_number_list("port", data, "trunk_vlans", 1, 4094, integer=True)
+    check_number("port", data, "access_vlan", VLAN_ID_MIN, VLAN_ID_MAX, integer=True)
+    check_number_list("port", data, "trunk_vlans", VLAN_ID_MIN, VLAN_ID_MAX, integer=True)
     # Plans written before the rate became a field of its own carried it
     # as "speed_mbps_override": a figure only for ports the media class
     # did not cover, with everything else falling back to that class.
@@ -426,9 +434,10 @@ def _interface_from_dict(data: dict) -> Interface:
     return Interface(**data)
 
 
-# Far past any port or circuit (the fastest Ethernet is 1.6 Tb/s), and
-# small enough that sums over a plan stay ordinary floats.
-_MAX_SPEED_MBPS = 100_000_000
+# The port editor's ceiling: it takes up to 1,000,000 in Gbps. Anything
+# the app lets you save has to load again, so the check can't be any
+# tighter; it is still small enough that sums stay ordinary floats.
+_MAX_SPEED_MBPS = 1_000_000_000
 # The Link dialog offers up to 200 km; this leaves room for older plans.
 _MAX_LENGTH_M = 1_000_000
 
@@ -461,7 +470,8 @@ def _link_from_dict(data: dict) -> Link:
     check_number("link", data, "bandwidth_mbps", 0, _MAX_SPEED_MBPS, optional=True)
     check_number("link", data, "length_m", 0, _MAX_LENGTH_M, optional=True)
     check_bool("link", data, "bandwidth_auto")
-    data["link_type"] = LinkType(data["link_type"])
+    # Absent: the Link default, Ethernet, rather than a malformed plan.
+    data["link_type"] = LinkType(data.get("link_type", LinkType.ETHERNET.value))
     # Plans saved before speed auto-tracking existed: treat an already
     # recorded bandwidth as deliberate rather than silently starting to
     # overwrite it, and let links with no figure begin tracking.
