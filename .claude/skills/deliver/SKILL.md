@@ -325,8 +325,10 @@ replace or bulk-overwrite pages.**
   images. Relative paths don't resolve in a wiki.
 
 Update only what this PR changed, plus the Changelog entry. Then:
-1. Run the private-data scan from step 4 on `git -C "$WIKI" diff`. The wiki
-   is public and unreviewed.
+1. Stage everything with `git -C "$WIKI" add -A`. Then run the
+   private-data scan from step 4 on `git -C "$WIKI" diff --cached`, which
+   also covers new pages; plain `git diff` misses them. The wiki is public
+   and unreviewed.
 2. Commit with `Wiki: #<n> <title>`.
 3. Push to the wiki's default branch, `master`.
 
