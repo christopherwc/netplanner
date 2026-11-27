@@ -10,9 +10,9 @@ from dataclasses import dataclass
 from enum import Enum
 from ipaddress import ip_interface
 
-from netplanner.domain.catalog import find_template
+from netplanner.domain.catalog import find_template, optics
 from netplanner.domain.catalog.hardware import compatibility_warnings
-from netplanner.domain.entities import VlanMode
+from netplanner.domain.entities import Device, Interface, Link, LinkType, Transceiver, VlanMode
 from netplanner.domain.model import NetworkPlan
 
 
@@ -36,6 +36,8 @@ def validate(plan: NetworkPlan) -> list[Issue]:
     issues += _check_isolated_devices(plan)
     issues += _check_overlapping_subnets(plan)
     issues += _check_empty_trunks(plan)
+    issues += _check_module_fit(plan)
+    issues += _check_link_media(plan)
     issues += _check_server_hardware(plan)
     issues += _check_enclosure_bays(plan)
     return issues
@@ -163,6 +165,120 @@ def _check_empty_trunks(plan: NetworkPlan) -> list[Issue]:
                     )
                 )
     return issues
+
+
+def _check_module_fit(plan: NetworkPlan) -> list[Issue]:
+    """Flag a module fitted in a cage that does not take it.
+
+    A warning, not an error: some platforms take a module the cage was
+    not built for (1G in an SFP28), and the catalog cannot know which.
+    An unstated cage takes anything and is never flagged.
+    """
+    issues = []
+    for device in plan.devices:
+        for iface in device.interfaces:
+            module = iface.transceiver
+            if module is not None and not optics.fits(iface.cage, module.form):
+                issues.append(
+                    Issue(
+                        Severity.WARNING,
+                        f"Interface '{iface.name}' on '{device.name}' is a {iface.cage} "
+                        f"port, but has a {module.form} module fitted ({module.label})",
+                        device_id=device.id,
+                    )
+                )
+    return issues
+
+
+def _check_link_media(plan: NetworkPlan) -> list[Issue]:
+    """Flag cables and modules that cannot work together on a link.
+
+    Checks what is known and skips the rest: a link whose ports state
+    no cage, carry no module and name no cable produces nothing.
+    """
+    issues = []
+    # A link only exists between two devices on the plan (add_link
+    # refuses otherwise), so its ends always resolve to a device. Its
+    # ports may not: a link drawn device-to-device names none.
+    devices = {d.id: d for d in plan.devices}
+    for link in plan.links:
+        known: list[tuple[Device, Interface, Transceiver]] = []
+        for device_id, iface_id in (
+            (link.a_device_id, link.a_interface_id),
+            (link.b_device_id, link.b_interface_id),
+        ):
+            iface = plan.interface_for(device_id, iface_id)
+            phy = optics.port_phy(iface) if iface is not None else None
+            if iface is not None and phy is not None:
+                known.append((devices[device_id], iface, phy))
+        for device, iface, phy in known:
+            issues += [
+                Issue(
+                    Severity.WARNING,
+                    f"Interface '{iface.name}' on '{device.name}' {problem}",
+                    device_id=device.id,
+                )
+                for problem in optics.cable_problems(phy, link)
+            ]
+        if len(known) == 2:
+            issues += _check_ends_match(link, known[0], known[1])
+        issues += _check_drawn_media(devices[link.a_device_id], link)
+    return issues
+
+
+def _check_ends_match(
+    link: Link,
+    a: tuple[Device, Interface, Transceiver],
+    b: tuple[Device, Interface, Transceiver],
+) -> list[Issue]:
+    """The two ends of a run must speak the same optical standard.
+
+    10GBASE-SR at one end and 10GBASE-LR at the other never light up,
+    nor does a DAC plugged in at one end only. Copper BASE-T ends of
+    different rates are fine: they negotiate down.
+    """
+    (a_dev, a_if, a_phy), (b_dev, b_if, b_phy) = a, b
+    where = f"'{a_if.name}' on '{a_dev.name}' and '{b_if.name}' on '{b_dev.name}'"
+    if a_phy.media != b_phy.media:
+        return [
+            Issue(
+                Severity.WARNING,
+                f"The link between {where} joins a {a_phy.label} end to a "
+                f"{b_phy.label} end, which drive different media",
+                device_id=a_dev.id,
+            )
+        ]
+    if a_phy.media != "copper" and a_phy.standard != b_phy.standard:
+        return [
+            Issue(
+                Severity.WARNING,
+                f"The link between {where} has {a_phy.standard} at one end and "
+                f"{b_phy.standard} at the other, which may not interoperate",
+                device_id=a_dev.id,
+            )
+        ]
+    return []
+
+
+def _check_drawn_media(device: Device, link: Link) -> list[Issue]:
+    """A link drawn as Ethernet but run in fiber (or the reverse) misleads.
+
+    Only the two wired line styles are compared: a WAN or serial link
+    says what the circuit is, not what it is cabled in.
+    """
+    media = optics.find_media(link.cable)
+    if media is None or link.link_type not in (LinkType.ETHERNET, LinkType.FIBER):
+        return []
+    if media.link_type is link.link_type:
+        return []
+    return [
+        Issue(
+            Severity.INFO,
+            f"A link from '{device.name}' is drawn as {link.link_type.value} but its cable is "
+            f"{media.label}",
+            device_id=device.id,
+        )
+    ]
 
 
 def _check_server_hardware(plan: NetworkPlan) -> list[Issue]:

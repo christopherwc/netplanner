@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import ClassVar
+from typing import ClassVar, cast
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QDoubleValidator
@@ -39,6 +39,7 @@ from netplanner.domain.catalog import (
     load_catalog,
     merge_template_interfaces,
     modules_for,
+    optics,
 )
 from netplanner.domain.catalog.hardware import Part
 from netplanner.domain.config_interfaces import ParsedInterface, mirror_interfaces, parse_interfaces
@@ -56,6 +57,7 @@ from netplanner.domain.entities import (
     LinkType,
     Site,
     TextBox,
+    Transceiver,
     VlanMode,
     best_unit_for,
     blank_mac,
@@ -80,10 +82,12 @@ COL_TERMINAL = 1
 COL_MAX_SPEED = 2
 COL_UNIT = 3
 COL_NEGOTIATED = 4
-COL_IP = 5
-COL_MAC = 6
-COL_VLAN_MODE = 7
-COL_VLANS = 8
+COL_CAGE = 5
+COL_MODULE = 6
+COL_IP = 7
+COL_MAC = 8
+COL_VLAN_MODE = 9
+COL_VLANS = 10
 
 _COLUMN_LABELS = [
     "Name",
@@ -91,6 +95,8 @@ _COLUMN_LABELS = [
     "Maximum Interface Speed",
     "Unit",
     "Negotiated",
+    "Cage",
+    "Module",
     "IP address (CIDR)",
     "MAC address",
     "VLAN mode",
@@ -549,6 +555,8 @@ class _InterfacesTab(QWidget):
         self.table = QTableWidget(0, len(_COLUMN_LABELS))
         self.table.setHorizontalHeaderLabels(_COLUMN_LABELS)
         required(self.table.horizontalHeader(), "table header").setStretchLastSection(True)
+        # Wide enough for a part and its standard: "Cisco QSFP-100G-LR4-S (100GBASE-LR4)".
+        self.table.setColumnWidth(COL_MODULE, 260)
         layout.addWidget(self.table)
         # Ticking or unticking a row's Terminal box locks or reopens its
         # network cells. _append_row blocks the table's signals while it
@@ -561,6 +569,7 @@ class _InterfacesTab(QWidget):
                 iface.name, iface.max_speed_mbps, iface.ip_address or "",
                 iface.mac_address, iface.vlan_mode, _vlans_to_text(iface),
                 iface.id, terminal=iface.terminal,
+                cage=iface.cage, transceiver=iface.transceiver,
             )
 
         buttons_row = QHBoxLayout()
@@ -600,6 +609,8 @@ class _InterfacesTab(QWidget):
         iface_id: str | None,
         *,
         terminal: bool = False,
+        cage: str | None = None,
+        transceiver: Transceiver | None = None,
     ) -> None:
         """Add one editable row; iface_id is stashed in UserRole for reuse.
 
@@ -616,7 +627,8 @@ class _InterfacesTab(QWidget):
         was_blocked = self.table.blockSignals(True)
         try:
             self._build_row(
-                name, max_speed_mbps, ip, mac, vlan_mode, vlans_text, iface_id, terminal
+                name, max_speed_mbps, ip, mac, vlan_mode, vlans_text, iface_id, terminal,
+                cage, transceiver,
             )
         finally:
             self.table.blockSignals(was_blocked)
@@ -631,6 +643,8 @@ class _InterfacesTab(QWidget):
         vlans_text: str,
         iface_id: str | None,
         terminal: bool,
+        cage: str | None = None,
+        transceiver: Transceiver | None = None,
     ) -> None:
         row = self.table.rowCount()
         self.table.insertRow(row)
@@ -693,6 +707,33 @@ class _InterfacesTab(QWidget):
             lambda _index, w=unit_combo: self._on_unit_changed(w)
         )
 
+        cage_combo = QComboBox()
+        cage_combo.addItem("—", None)
+        for form in optics.cages():
+            cage_combo.addItem(form, form)
+        cage_combo.setCurrentIndex(max(0, cage_combo.findData(cage)))
+        cage_combo.setToolTip(
+            "The port's socket: RJ45 for fixed copper, or the cage a module "
+            "plugs into. — when not known, which accepts any module."
+        )
+        self.table.setCellWidget(row, COL_CAGE, cage_combo)
+
+        module_combo = QComboBox()
+        module_combo.setToolTip(
+            "The transceiver fitted in the cage: an optic, a copper module or "
+            "a DAC/AOC. A module slower than the port caps its rate."
+        )
+        self.table.setCellWidget(row, COL_MODULE, module_combo)
+        _fill_modules(module_combo, cage, transceiver)
+        cage_combo.currentIndexChanged.connect(
+            lambda _index, w=cage_combo: self._on_cage_changed(w)
+        )
+        module_combo.currentIndexChanged.connect(
+            lambda _index, w=module_combo: self._refresh_negotiated(
+                self._row_of(w, COL_MODULE)
+            )
+        )
+
         self.table.setItem(row, COL_IP, QTableWidgetItem(ip))
         self.table.setItem(row, COL_MAC, QTableWidgetItem(mac))
 
@@ -728,7 +769,7 @@ class _InterfacesTab(QWidget):
         new row gets (no IP, placeholder MAC, VLAN 1): whatever they
         held before the row became a terminal was discarded with it.
         """
-        for col in (COL_MAX_SPEED, COL_UNIT, COL_VLAN_MODE):
+        for col in (COL_MAX_SPEED, COL_UNIT, COL_CAGE, COL_MODULE, COL_VLAN_MODE):
             required(self.table.cellWidget(row, col), "interface cell widget").setEnabled(
                 not terminal
             )
@@ -752,6 +793,21 @@ class _InterfacesTab(QWidget):
             if self.table.cellWidget(row, column) is widget:
                 return row
         return -1
+
+    def _on_cage_changed(self, cage_combo: QComboBox) -> None:
+        """Offer the modules the newly chosen cage takes, keeping the fitted one."""
+        row = self._row_of(cage_combo, COL_CAGE)
+        # Always a combo: _build_row fills this column and nothing else does.
+        module_combo = cast(QComboBox, self.table.cellWidget(row, COL_MODULE))
+        _fill_modules(module_combo, cage_combo.currentData(), module_combo.currentData())
+
+    def _row_cage(self, row: int) -> str | None:
+        combo = self.table.cellWidget(row, COL_CAGE)
+        return combo.currentData() if isinstance(combo, QComboBox) else None
+
+    def _row_module(self, row: int) -> Transceiver | None:
+        combo = self.table.cellWidget(row, COL_MODULE)
+        return combo.currentData() if isinstance(combo, QComboBox) else None
 
     def _remove_selected(self) -> None:
         rows = sorted({i.row() for i in self.table.selectedIndexes()}, reverse=True)
@@ -804,7 +860,11 @@ class _InterfacesTab(QWidget):
             item.setText("—")  # a terminal runs at no rate at all
             return
         iface_id = name_item.data(Qt.ItemDataRole.UserRole)
-        own = self._row_rate_mbps(row)
+        # The same rule Interface.speed_mbps applies, over the row's cells.
+        own = Interface(
+            name="", max_speed_mbps=self._row_rate_mbps(row),
+            transceiver=self._row_module(row),
+        ).speed_mbps
         peer = self._peer_speeds.get(iface_id)
         negotiated = negotiate_rates(own, peer)
 
@@ -875,6 +935,8 @@ class _InterfacesTab(QWidget):
                 vlan_mode=vlan_mode,
                 access_vlan=access_vlan,
                 trunk_vlans=trunk_vlans,
+                cage=self._row_cage(row),
+                transceiver=self._row_module(row),
             )
             # An id only exists for a row that came from a saved port;
             # a row the user just added gets the one Interface made.
@@ -911,7 +973,38 @@ class _InterfacesTab(QWidget):
                 iface.name, iface.max_speed_mbps, iface.ip_address or "",
                 iface.mac_address, iface.vlan_mode, _vlans_to_text(iface),
                 iface.id, terminal=iface.terminal,
+                cage=iface.cage, transceiver=iface.transceiver,
             )
+
+
+def _fill_modules(
+    combo: QComboBox, cage: str | None, current: Transceiver | None
+) -> None:
+    """List the modules `cage` takes, with `current` selected.
+
+    A fitted module the cage does not take stays in the list, marked, so
+    changing the cage never silently unplugs it; validation reports it.
+    """
+    was_blocked = combo.blockSignals(True)
+    try:
+        combo.clear()
+        combo.addItem("None", None)
+        for spec in optics.transceivers_for(cage):
+            combo.addItem(spec.label, spec.build())
+        if current is not None:
+            # Compared by value: each listed module is a fresh snapshot,
+            # so the fitted one is never the same object as its entry.
+            index = next(
+                (i for i in range(combo.count()) if combo.itemData(i) == current), -1
+            )
+            if index < 0:
+                note = "" if optics.fits(cage, current.form) else " — does not fit"
+                maker = f"{current.manufacturer} " if current.manufacturer else ""
+                combo.addItem(f"{maker}{current.label}{note}", current)
+                index = combo.count() - 1
+            combo.setCurrentIndex(index)
+    finally:
+        combo.blockSignals(was_blocked)
 
 
 def _vlans_to_text(iface: Interface) -> str:
@@ -1232,7 +1325,7 @@ class LinkPropertiesDialog(QDialog):
     ):
         super().__init__(parent)
         self.setWindowTitle("Link properties")
-        self.resize(420, 200)
+        self.resize(420, 260)
 
         layout = QVBoxLayout(self)
 
@@ -1259,6 +1352,28 @@ class LinkPropertiesDialog(QDialog):
         if link.link_type in self.LINK_TYPE_CHOICES:
             self.type_combo.setCurrentIndex(self.LINK_TYPE_CHOICES.index(link.link_type))
         form.addRow("Media:", self.type_combo)
+
+        # The cable run: what it is and how long. Both optional, and
+        # checked against the modules at either end by validation.
+        self.cable_combo = QComboBox()
+        self.cable_combo.addItem("Not stated", None)
+        for media in optics.load_media():
+            self.cable_combo.addItem(media.label, media.key)
+        self.cable_combo.setCurrentIndex(max(0, self.cable_combo.findData(link.cable)))
+        self.cable_combo.setToolTip(
+            "The cable type. Checked against the optics at both ends: their "
+            "media, and their rated reach over this cable."
+        )
+        self.cable_combo.currentIndexChanged.connect(self._on_cable_changed)
+        form.addRow("Cable:", self.cable_combo)
+
+        self.length_spin = QDoubleSpinBox()
+        self.length_spin.setDecimals(1)
+        self.length_spin.setRange(0, 200_000)
+        self.length_spin.setSuffix(" m")
+        self.length_spin.setSpecialValueText("not set")  # 0, as for bandwidth
+        self.length_spin.setValue(link.length_m or 0)
+        form.addRow("Length:", self.length_spin)
 
         # Bandwidth is stored in Mbps but entered in whichever unit suits
         # the number: 500 Mbps and 100 Gbps are both natural to type, and
@@ -1329,6 +1444,22 @@ class LinkPropertiesDialog(QDialog):
 
     def result_link_type(self) -> LinkType:
         return self.type_combo.currentData()
+
+    def result_cable(self) -> str | None:
+        return self.cable_combo.currentData()
+
+    def result_length_m(self) -> float | None:
+        return self.length_spin.value() or None
+
+    def _on_cable_changed(self, _index: int) -> None:
+        """Draw a wired link in the style of the cable just chosen.
+
+        Only between Ethernet and Fiber: a WAN, serial or wireless link
+        says what the circuit is, and keeps saying it.
+        """
+        media = optics.find_media(self.result_cable())
+        if media is not None and self.result_link_type() in (LinkType.ETHERNET, LinkType.FIBER):
+            self.type_combo.setCurrentIndex(self.LINK_TYPE_CHOICES.index(media.link_type))
 
     # ------------------------------------------------------------ bandwidth
     def _apply_unit(self, index: int, mbps: int | None) -> None:

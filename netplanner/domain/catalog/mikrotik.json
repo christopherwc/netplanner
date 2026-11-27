@@ -14,7 +14,8 @@
       {
        "name": "ether{n}",
        "count": 5,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       }
      ]
     },
@@ -25,7 +26,8 @@
       {
        "name": "ether{n}",
        "count": 5,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       }
      ]
     },
@@ -36,7 +38,8 @@
       {
        "name": "ether{n}",
        "count": 5,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -47,7 +50,8 @@
       {
        "name": "ether{n}",
        "count": 5,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       }
      ]
     },
@@ -58,11 +62,13 @@
       {
        "name": "ether{n}",
        "count": 5,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       }
      ]
     },
@@ -73,11 +79,13 @@
       {
        "name": "ether{n}",
        "count": 5,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp1",
-       "speed": 2500
+       "speed": 2500,
+       "form": "SFP"
       }
      ]
     },
@@ -88,11 +96,13 @@
       {
        "name": "ether{n}",
        "count": 5,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       }
      ]
     },
@@ -103,11 +113,13 @@
       {
        "name": "ether{n}",
        "count": 5,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       }
      ]
     }
@@ -125,17 +137,20 @@
      "ports": [
       {
        "name": "ether1",
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "ether{n}",
        "count": 7,
        "start": 2,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus1",
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -145,17 +160,20 @@
      "ports": [
       {
        "name": "ether1",
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "ether{n}",
        "count": 7,
        "start": 2,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus1",
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -165,17 +183,20 @@
      "ports": [
       {
        "name": "ether1",
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "ether{n}",
        "count": 7,
        "start": 2,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus1",
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -186,11 +207,13 @@
       {
        "name": "ether{n}",
        "count": 8,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp1",
-       "speed": 2500
+       "speed": 2500,
+       "form": "SFP"
       },
       {
        "name": "serial0",
@@ -205,11 +228,13 @@
       {
        "name": "ether{n}",
        "count": 10,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus1",
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "serial0",
@@ -224,7 +249,8 @@
       {
        "name": "ether{n}",
        "count": 13,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "serial0",
@@ -239,7 +265,8 @@
       {
        "name": "ether{n}",
        "count": 13,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "serial0",
@@ -262,12 +289,14 @@
       {
        "name": "ether{n}",
        "count": 16,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 2,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "serial0",
@@ -282,12 +311,14 @@
       {
        "name": "ether{n}",
        "count": 16,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 2,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "serial0",
@@ -301,17 +332,20 @@
      "ports": [
       {
        "name": "ether1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 12,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "sfp28-{n}",
        "count": 2,
-       "speed": 25000
+       "speed": 25000,
+       "form": "SFP28"
       },
       {
        "name": "serial0",
@@ -326,12 +360,14 @@
       {
        "name": "ether1",
        "speed": 1000,
-       "role": "management"
+       "role": "management",
+       "form": "RJ45"
       },
       {
        "name": "sfp28-{n}",
        "count": 2,
-       "speed": 25000
+       "speed": 25000,
+       "form": "SFP28"
       }
      ]
     },
@@ -342,12 +378,14 @@
       {
        "name": "ether{n}",
        "count": 13,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 4,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "serial0",
@@ -361,17 +399,20 @@
      "ports": [
       {
        "name": "ether1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp28-{n}",
        "count": 12,
-       "speed": 25000
+       "speed": 25000,
+       "form": "SFP28"
       },
       {
        "name": "qsfp28-{n}-1",
        "count": 2,
-       "speed": 100000
+       "speed": 100000,
+       "form": "QSFP28"
       },
       {
        "name": "serial0",
@@ -393,28 +434,33 @@
      "ports": [
       {
        "name": "ether1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "ether{n}",
        "count": 2,
        "start": 2,
-       "speed": 10000
+       "speed": 10000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 4,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "sfp28-{n}",
        "count": 4,
-       "speed": 25000
+       "speed": 25000,
+       "form": "SFP28"
       },
       {
        "name": "qsfp28-{n}-1",
        "count": 2,
-       "speed": 100000
+       "speed": 100000,
+       "form": "QSFP28"
       },
       {
        "name": "serial0",
@@ -439,13 +485,15 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "ether{n}",
        "count": 4,
        "start": 2,
-       "speed": 10000
+       "speed": 10000,
+       "form": "RJ45"
       }
      ]
     },
@@ -457,13 +505,15 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 4,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -475,13 +525,15 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "ether{n}",
        "count": 8,
        "start": 2,
-       "speed": 10000
+       "speed": 10000,
+       "form": "RJ45"
       },
       {
        "name": "combo{n}",
@@ -504,13 +556,15 @@
        "name": "ether{n}",
        "count": 17,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 4,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "serial0",
@@ -527,13 +581,15 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 16,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "serial0",
@@ -550,13 +606,15 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 8,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "serial0",
@@ -573,19 +631,22 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp{n}",
        "count": 5,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 4,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "serial0",
@@ -602,13 +663,15 @@
        "name": "ether{n}",
        "count": 8,
        "start": 1,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 2,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -620,13 +683,15 @@
        "name": "ether{n}",
        "count": 24,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 2,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "serial0",
@@ -643,13 +708,15 @@
        "name": "ether{n}",
        "count": 24,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 2,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "serial0",
@@ -666,19 +733,22 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 24,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "qsfpplus{n}-1",
        "count": 2,
        "start": 1,
-       "speed": 40000
+       "speed": 40000,
+       "form": "QSFP+"
       },
       {
        "name": "serial0",
@@ -695,13 +765,15 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "ether{n}",
        "count": 20,
        "start": 2,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "combo{n}",
@@ -713,7 +785,8 @@
        "name": "qsfpplus{n}-1",
        "count": 2,
        "start": 1,
-       "speed": 40000
+       "speed": 40000,
+       "form": "QSFP+"
       },
       {
        "name": "serial0",
@@ -730,13 +803,15 @@
        "name": "ether{n}",
        "count": 24,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 4,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "serial0",
@@ -759,13 +834,15 @@
        "name": "sfp{n}",
        "count": 20,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 4,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "serial0",
@@ -782,25 +859,29 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "ether{n}",
        "count": 48,
        "start": 2,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 4,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "qsfpplus{n}-1",
        "count": 2,
        "start": 1,
-       "speed": 40000
+       "speed": 40000,
+       "form": "QSFP+"
       },
       {
        "name": "serial0",
@@ -817,25 +898,29 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "ether{n}",
        "count": 48,
        "start": 2,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 4,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "qsfpplus{n}-1",
        "count": 2,
        "start": 1,
-       "speed": 40000
+       "speed": 40000,
+       "form": "QSFP+"
       },
       {
        "name": "serial0",
@@ -852,13 +937,15 @@
        "name": "ether{n}",
        "count": 8,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp{n}",
        "count": 4,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "serial0",
@@ -881,7 +968,8 @@
        "name": "sfp{n}",
        "count": 5,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "serial0",
@@ -898,13 +986,15 @@
        "name": "ether{n}",
        "count": 17,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 2,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "serial0",
@@ -921,13 +1011,15 @@
        "name": "ether{n}",
        "count": 17,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 2,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "wifi{n}",
@@ -959,13 +1051,15 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "qsfp28-{n}-1",
        "count": 4,
        "start": 1,
-       "speed": 100000
+       "speed": 100000,
+       "form": "QSFP28"
       },
       {
        "name": "serial0",
@@ -982,13 +1076,15 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "qsfp28-{n}-1",
        "count": 4,
        "start": 1,
-       "speed": 100000
+       "speed": 100000,
+       "form": "QSFP28"
       },
       {
        "name": "serial0",
@@ -1005,19 +1101,22 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "sfp28-{n}",
        "count": 8,
        "start": 1,
-       "speed": 25000
+       "speed": 25000,
+       "form": "SFP28"
       },
       {
        "name": "qsfp28-{n}-1",
        "count": 2,
        "start": 1,
-       "speed": 100000
+       "speed": 100000,
+       "form": "QSFP28"
       },
       {
        "name": "serial0",
@@ -1034,19 +1133,22 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "sfp28-{n}",
        "count": 16,
        "start": 1,
-       "speed": 25000
+       "speed": 25000,
+       "form": "SFP28"
       },
       {
        "name": "qsfp28-{n}-1",
        "count": 2,
        "start": 1,
-       "speed": 100000
+       "speed": 100000,
+       "form": "QSFP28"
       },
       {
        "name": "serial0",
@@ -1063,19 +1165,22 @@
        "name": "ether{n}",
        "count": 2,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "RJ45"
       },
       {
        "name": "sfp28-{n}",
        "count": 4,
        "start": 1,
-       "speed": 25000
+       "speed": 25000,
+       "form": "SFP28"
       },
       {
        "name": "qsfp28-{n}-1",
        "count": 16,
        "start": 1,
-       "speed": 100000
+       "speed": 100000,
+       "form": "QSFP28"
       },
       {
        "name": "serial0",
@@ -1092,25 +1197,29 @@
        "name": "ether{n}",
        "count": 2,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "RJ45"
       },
       {
        "name": "sfp56-{n}",
        "count": 8,
        "start": 1,
-       "speed": 50000
+       "speed": 50000,
+       "form": "SFP56"
       },
       {
        "name": "qsfp56-{n}-1",
        "count": 2,
        "start": 1,
-       "speed": 200000
+       "speed": 200000,
+       "form": "QSFP56"
       },
       {
        "name": "qsfp56-dd-{n}-1",
        "count": 2,
        "start": 1,
-       "speed": 400000
+       "speed": 400000,
+       "form": "QSFP-DD"
       },
       {
        "name": "serial0",
@@ -1127,13 +1236,15 @@
        "name": "ether{n}",
        "count": 2,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "RJ45"
       },
       {
        "name": "qsfp56-dd-{n}-1",
        "count": 4,
        "start": 1,
-       "speed": 400000
+       "speed": 400000,
+       "form": "QSFP-DD"
       },
       {
        "name": "serial0",
@@ -1159,13 +1270,15 @@
        "name": "Port {n}",
        "count": 16,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "SFP+ {n}",
        "count": 2,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -1177,13 +1290,15 @@
        "name": "Port {n}",
        "count": 24,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "SFP+ {n}",
        "count": 2,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -1195,11 +1310,13 @@
        "name": "Port {n}",
        "count": 5,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "SFP 1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       }
      ]
     },
@@ -1211,11 +1328,13 @@
        "name": "Port {n}",
        "count": 5,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "SFP 1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       }
      ]
     },
@@ -1227,13 +1346,15 @@
        "name": "Port {n}",
        "count": 8,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "SFP+ {n}",
        "count": 2,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -1245,13 +1366,15 @@
        "name": "Port {n}",
        "count": 8,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "SFP+ {n}",
        "count": 2,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     }
@@ -1272,13 +1395,15 @@
        "name": "ether{n}",
        "count": 16,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 2,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -1290,13 +1415,15 @@
        "name": "ether{n}",
        "count": 16,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "sfp{n}",
        "count": 2,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       }
      ]
     },
@@ -1308,19 +1435,22 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp{n}",
        "count": 5,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 4,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "serial0",
@@ -1337,13 +1467,15 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus{n}",
        "count": 4,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "serial0",
@@ -1360,13 +1492,15 @@
        "name": "Port {n}",
        "count": 8,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "SFP+ {n}",
        "count": 2,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -1378,13 +1512,15 @@
        "name": "Port {n}",
        "count": 8,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "SFP+ {n}",
        "count": 2,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     },
@@ -1396,13 +1532,15 @@
        "name": "Port {n}",
        "count": 3,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "SFP+ {n}",
        "count": 3,
        "start": 1,
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       }
      ]
     }
@@ -1423,13 +1561,15 @@
        "name": "ether{n}",
        "count": 3,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "ether{n}",
        "count": 1,
        "start": 4,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -1447,11 +1587,13 @@
        "name": "ether{n}",
        "count": 5,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp1",
-       "speed": 2500
+       "speed": 2500,
+       "form": "SFP"
       },
       {
        "name": "wifi{n}",
@@ -1469,7 +1611,8 @@
        "name": "ether{n}",
        "count": 5,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -1487,13 +1630,15 @@
        "name": "ether{n}",
        "count": 4,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "ether{n}",
        "count": 1,
        "start": 5,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -1511,11 +1656,13 @@
        "name": "ether{n}",
        "count": 8,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp1",
-       "speed": 2500
+       "speed": 2500,
+       "form": "SFP"
       },
       {
        "name": "wifi{n}",
@@ -1538,11 +1685,13 @@
        "name": "ether{n}",
        "count": 10,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp-sfpplus1",
-       "speed": 10000
+       "speed": 10000,
+       "form": "SFP+"
       },
       {
        "name": "wlan{n}",
@@ -1565,7 +1714,8 @@
        "name": "ether{n}",
        "count": 2,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -1584,7 +1734,8 @@
        "name": "ether{n}",
        "count": 4,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -1602,7 +1753,8 @@
        "name": "ether{n}",
        "count": 4,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1620,7 +1772,8 @@
        "name": "ether{n}",
        "count": 4,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1638,7 +1791,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1657,7 +1811,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1676,7 +1831,8 @@
        "name": "ether{n}",
        "count": 2,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1695,7 +1851,8 @@
        "name": "ether{n}",
        "count": 5,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1713,7 +1870,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1732,7 +1890,8 @@
        "name": "ether{n}",
        "count": 5,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1750,7 +1909,8 @@
        "name": "ether{n}",
        "count": 5,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1768,7 +1928,8 @@
        "name": "ether{n}",
        "count": 5,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1786,7 +1947,8 @@
        "name": "ether{n}",
        "count": 5,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1804,7 +1966,8 @@
        "name": "ether{n}",
        "count": 2,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1823,7 +1986,8 @@
        "name": "ether{n}",
        "count": 2,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1842,7 +2006,8 @@
        "name": "ether{n}",
        "count": 5,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1860,11 +2025,13 @@
        "name": "ether{n}",
        "count": 5,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "wlan{n}",
@@ -1882,7 +2049,8 @@
        "name": "ether{n}",
        "count": 2,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -1901,7 +2069,8 @@
        "name": "ether{n}",
        "count": 5,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -1919,7 +2088,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1947,7 +2117,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -1965,7 +2136,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -1983,7 +2155,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2001,7 +2174,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2019,7 +2193,8 @@
        "name": "ether{n}",
        "count": 5,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2037,7 +2212,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2055,11 +2231,13 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp1",
-       "speed": 2500
+       "speed": 2500,
+       "form": "SFP"
       },
       {
        "name": "wifi{n}",
@@ -2077,11 +2255,13 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp1",
-       "speed": 1000
+       "speed": 1000,
+       "form": "SFP"
       },
       {
        "name": "wlan{n}",
@@ -2108,7 +2288,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -2126,7 +2307,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -2144,7 +2326,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -2162,7 +2345,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2180,7 +2364,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2198,7 +2383,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2216,7 +2402,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2234,7 +2421,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2252,7 +2440,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2279,7 +2468,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2297,7 +2487,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2315,11 +2506,13 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "sfp1",
-       "speed": 2500
+       "speed": 2500,
+       "form": "SFP"
       },
       {
        "name": "wifi{n}",
@@ -2403,7 +2596,8 @@
        "name": "ether{n}",
        "count": 3,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -2431,7 +2625,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "lte1",
@@ -2447,7 +2642,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "lte1",
@@ -2464,7 +2660,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "lte1",
@@ -2481,13 +2678,15 @@
        "name": "ether{n}",
        "count": 4,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "ether{n}",
        "count": 1,
        "start": 5,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -2509,7 +2708,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "lte1",
@@ -2526,7 +2726,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "lte1",
@@ -2542,7 +2743,8 @@
        "name": "ether{n}",
        "count": 2,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2564,7 +2766,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "lte1",
@@ -2580,7 +2783,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "lte1",
@@ -2597,7 +2801,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "lte1",
@@ -2614,7 +2819,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2638,7 +2844,8 @@
        "name": "ether{n}",
        "count": 2,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2665,7 +2872,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2688,7 +2896,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2716,7 +2925,8 @@
        "name": "ether{n}",
        "count": 2,
        "start": 1,
-       "speed": 100
+       "speed": 100,
+       "form": "RJ45"
       },
       {
        "name": "lte1",
@@ -2733,7 +2943,8 @@
        "name": "ether{n}",
        "count": 5,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2755,7 +2966,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2783,13 +2995,15 @@
        "name": "ether{n}",
        "count": 4,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "ether{n}",
        "count": 1,
        "start": 5,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -2811,7 +3025,8 @@
        "name": "ether{n}",
        "count": 2,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -2834,7 +3049,8 @@
        "name": "ether{n}",
        "count": 1,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "lte1",
@@ -2851,7 +3067,8 @@
        "name": "ether{n}",
        "count": 5,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2873,7 +3090,8 @@
        "name": "ether{n}",
        "count": 5,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wlan{n}",
@@ -2895,7 +3113,8 @@
        "name": "ether{n}",
        "count": 2,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",
@@ -2918,13 +3137,15 @@
        "name": "ether{n}",
        "count": 4,
        "start": 1,
-       "speed": 1000
+       "speed": 1000,
+       "form": "RJ45"
       },
       {
        "name": "ether{n}",
        "count": 1,
        "start": 5,
-       "speed": 2500
+       "speed": 2500,
+       "form": "RJ45"
       },
       {
        "name": "wifi{n}",

@@ -480,20 +480,24 @@ class AppController:
         link_type: LinkType,
         bandwidth_mbps: int | None,
         bandwidth_auto: bool = False,
+        *,
+        cable: str | None = None,
+        length_m: float | None = None,
     ) -> None:
-        """Update a link's label, media type and bandwidth (one undo step).
+        """Update a link's label, media type, bandwidth and cable run (one undo step).
 
         `bandwidth_auto` records whether the speed should keep tracking
         the interfaces. Editing the figure by hand clears it, so a
         later port change can't overwrite a real measured rate.
         """
         logger.info(
-            "Editing link id=%s (label=%r, type=%s, auto_speed=%s)",
-            link_id, label, link_type.value, bandwidth_auto,
+            "Editing link id=%s (label=%r, type=%s, auto_speed=%s, cable=%s, length=%s)",
+            link_id, label, link_type.value, bandwidth_auto, cable, length_m,
         )
         self.commands.push(
             EditLinkCommand(
-                self.plan, link_id, label, link_type, bandwidth_mbps, bandwidth_auto
+                self.plan, link_id, label, link_type, bandwidth_mbps, bandwidth_auto,
+                cable=cable, length_m=length_m,
             )
         )
 
