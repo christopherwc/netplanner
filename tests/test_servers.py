@@ -46,8 +46,9 @@ def test_servers_declare_their_chassis_and_resolve_their_options():
     for t in servers:
         assert t.device_type is DeviceType.SERVER
         assert t.options is not None and t.options.parts
-        assert t.rack_units
-        assert any(p.role == "management" for p in t.ports), "no BMC port"
+        assert t.rack_units or t.fits  # a blade node takes its enclosure's height
+        # Blade nodes may be managed through their enclosure instead.
+        assert t.fits or any(p.role == "management" for p in t.ports), "no BMC port"
         hw = t.hardware
         assert hw.cpu and hw.dimm and hw.bays
         for part in t.options.parts:

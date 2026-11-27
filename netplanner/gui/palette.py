@@ -30,6 +30,7 @@ PALETTE_DEVICE_TYPES = [
     DeviceType.SWITCH,
     DeviceType.FIREWALL,
     DeviceType.SERVER,
+    DeviceType.ENCLOSURE,
     DeviceType.ACCESS_POINT,
     DeviceType.DISH_RADIO,
     DeviceType.AP_RADIO,

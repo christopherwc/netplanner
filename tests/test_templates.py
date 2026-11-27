@@ -46,7 +46,9 @@ def test_every_template_is_well_formed(template: DeviceTemplate):
 
     names = [p.name for p in template.ports]
     assert len(names) == len(set(names)), "duplicate port names"
-    assert any(p.role != "console" for p in template.ports), "no network port"
+    # A modular enclosure may have no ports of its own: its nodes carry them.
+    if template.device_type is not DeviceType.ENCLOSURE:
+        assert any(p.role != "console" for p in template.ports), "no network port"
     for port in template.ports:
         assert port.role in ROLES
         if port.role == "console":
@@ -425,7 +427,7 @@ def test_every_module_fits_real_hosts_and_expands_cleanly():
         from netplanner.domain.catalog import free_slots
 
         for host_model in module.fits:
-            host = find_template(f"Cisco/{host_model}")
+            host = find_template(f"{module.manufacturer}/{host_model}")
             if free_slots(host, host.build_interfaces()):
                 fixed = {p.name for p in host.ports}
                 assert not fixed & set(names), (module.model, host_model)
