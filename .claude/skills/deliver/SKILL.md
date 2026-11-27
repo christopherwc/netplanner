@@ -45,6 +45,47 @@ them.
 - **Nothing found is dropped.** A problem turned up along the way and
   not fixed on this PR gets an issue and its own follow-up PR (step 10).
   Security findings are the exception: they stay private (step 3).
+- **Parallel items.** When a task has several items (a checklist, a set
+  of follow-up issues), run them at the same time when they won't
+  conflict at merge; otherwise run them in sequence. See "Running items
+  in parallel" below.
+
+## Running items in parallel
+
+Each item is still its own run of this workflow: its own branch, PR,
+reviews, CI and merge.
+
+- **When two items can run together.** List the files each one will
+  change before starting. They can run in parallel only if no file is
+  on both lists. If an item turns out to need a file another running
+  item changes, finish the first one and merge it before going on with
+  the second. These shared files count as shared even when the
+  sections differ:
+  - `README.md`, `ROADMAP.md` and `userguide.md`
+  - `VENDOR_FILES` and the catalog files
+  - test files that both items extend
+
+  A `Docs:` commit that touches a doc another open PR also touches
+  waits until that PR merges.
+- **One worktree per item.** A worktree holds one branch at a time, so
+  each parallel item gets its own:
+  ```
+  git fetch origin
+  git worktree add .claude/worktrees/<slug> -b <branch> origin/main
+  ```
+  - Remove the worktree after the merge with
+    `git worktree remove .claude/worktrees/<slug>`.
+  - Hand a whole item to an agent only with its own worktree. The
+    session that spawned it still does the merge (step 7).
+- **Merge one at a time.** After a merge, every other open PR from the
+  task is behind `main`. Bring each one up to date (step 6), let CI run
+  again, then merge the next. The step 6 cap on rounds of falling
+  behind applies to each PR.
+- **The wiki.** Parallel PRs each add their own `Changelog.md` entry.
+  On a rejected push, keep both entries (step 9).
+- **Order still matters.** Items with dependencies, or that the user
+  asked to run in sequence, run in sequence, even when their files are
+  disjoint.
 
 ## 0. Isolate
 

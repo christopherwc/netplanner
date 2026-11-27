@@ -20,6 +20,12 @@ and runs it in order:
     Security findings, and anything that might be one, are the
     exception: they stay private.
 
+**Parallel items:** when a task has several items, run the ones that
+can't conflict at merge (no file in common) at the same time, each in
+its own worktree, branch and PR, and merge them one at a time. Items
+that share a file run in sequence. The skill's "Running items in
+parallel" section has the details.
+
 **Stop points:**
 - **Hold or don't merge:** run steps 1–6, then stop at a green, open PR.
 - **Draft:** run steps 1–5, with the PR opened as a draft.
