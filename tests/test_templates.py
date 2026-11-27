@@ -635,6 +635,12 @@ def test_c8300_switching_sm_uses_its_sm_slot():
     assert free_slots(one_ru, one_ru.build_interfaces(), "sm") == ["1/0"]
     assert free_slots(two_ru, two_ru.build_interfaces(), "sm") == ["1/0", "2/0"]
     assert free_slots(one_ru, one_ru.build_interfaces() + ports, "sm") == []
+    # One service module per chassis: once 1/0 or 2/0 holds one, the other
+    # isn't offered.
+    assert free_slots(two_ru, two_ru.build_interfaces() + ports, "sm") == []
+    in_two = sm.build_interfaces("2/0")
+    assert free_slots(two_ru, two_ru.build_interfaces() + in_two, "sm") == []
+    assert free_slots(two_ru, two_ru.build_interfaces() + in_two, "nim") == ["0/1"]
     # The NIM and PIM slots are unchanged, and the 8200 takes no SM.
     assert free_slots(one_ru, one_ru.build_interfaces(), "nim") == ["0/1"]
     assert "C-SM-16P4M2X" not in {m.model for m in modules_for("Cisco", "C8200-1N-4T")}

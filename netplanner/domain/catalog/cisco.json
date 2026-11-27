@@ -2524,8 +2524,8 @@
   {
    "family": "Catalyst 8300 Edge",
    "device_type": "router",
-   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html",
-   "checked": "2026-11-26",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html ; SM slots: https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html, one service module per chassis: https://www.cisco.com/c/en/us/td/docs/routers/cloud_edge/c8300/hardware_installation/b-catalyst-8300-series-edge-platforms-hig/m_c_sm.html",
+   "checked": "2026-11-27",
    "common_ports": [
     {
      "name": "Console (RJ-45)",
@@ -2622,10 +2622,9 @@
      ]
     }
    ],
-   "module_slots": [
-    "0/1:nim",
-    "0/2:pim"
-   ]
+   "module_limits": {
+    "sm": 1
+   }
   },
   {
    "family": "8100 Series Secure Routers",
@@ -6797,7 +6796,7 @@
   },
   {
    "model": "C-SM-16P4M2X",
-   "summary": "22-port L2 switch SM, single wide: 16x 1G RJ-45, 4x 2.5G mGig RJ-45, 2x 1G/10G SFP+; PoE/PoE+/UPOE on the copper ports (up to 8 UPOE). One service module per chassis.",
+   "summary": "22-port L2 switch SM, single wide: 16x 1G RJ-45, 4x 2.5G mGig RJ-45, 2x 1G/10G SFP+; PoE/PoE+/UPOE on the copper ports (up to 8 UPOE).",
    "fits": [
     "C8300-1N1S-4T2X",
     "C8300-1N1S-6T",
