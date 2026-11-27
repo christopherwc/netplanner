@@ -31,7 +31,7 @@ from netplanner.domain.entities import (
     VlanMode,
 )
 from netplanner.domain.model import NetworkPlan
-from netplanner.errors import PersistenceError
+from netplanner.errors import IdConflictError, PersistenceError
 
 from .checks import (
     MAX_COORD,
@@ -107,6 +107,15 @@ class PlanRepository:
     def _save_impl(self, plan: NetworkPlan) -> None:
         """The actual upsert; separated so save() stays a guarded shell."""
         with self._session_factory() as session:
+            # Rows are keyed by the device's or link's own id, so a plan
+            # reusing another plan's ids would take that plan's rows over
+            # (an imported file can carry any ids). Refuse, naming them.
+            taken = self._ids_owned_elsewhere(session, plan)
+            if taken:
+                raise IdConflictError(
+                    f"Plan '{plan.name}' reuses {len(taken)} device or link id(s) another "
+                    f"stored plan owns; saving would take them from it"
+                )
             row = session.get(PlanRow, plan.id) or PlanRow(id=plan.id)
             row.name = plan.name
             row.meta = {
@@ -129,6 +138,31 @@ class PlanRepository:
             ]
             session.merge(row)
             session.commit()
+
+    def stored_name(self, plan_id: str) -> str | None:
+        """The name of the stored plan with `plan_id`, or None if none is."""
+        try:
+            with self._session_factory() as session:
+                row = session.get(PlanRow, plan_id)
+                return row.name if row is not None else None
+        except (SQLAlchemyError, OSError) as exc:
+            raise PersistenceError(
+                f"Could not read {self.db_path}: {type(exc).__name__}: {exc}"
+            ) from exc
+
+    @staticmethod
+    def _ids_owned_elsewhere(session, plan: NetworkPlan) -> set[str]:
+        """Device and link ids of `plan` stored under a different plan."""
+        taken: set[str] = set()
+        for row_type, ids in ((DeviceRow, [d.id for d in plan.devices]),
+                              (LinkRow, [link.id for link in plan.links])):
+            for start in range(0, len(ids), 500):  # under SQLite's variable limit
+                chunk = ids[start:start + 500]
+                taken.update(
+                    row_id for (row_id,) in session.query(row_type.id)
+                    .filter(row_type.id.in_(chunk), row_type.plan_id != plan.id)
+                )
+        return taken
 
     # ------------------------------------------------------------------- load
     def load(self, plan_id: str) -> NetworkPlan:
