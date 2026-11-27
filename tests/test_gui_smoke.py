@@ -812,3 +812,23 @@ def test_reopening_open_recent_leaves_no_old_entries_behind(app, controller, rec
     finally:
         window.close()
         window.deleteLater()
+
+
+def test_reopening_an_empty_open_recent_keeps_one_placeholder(app, controller, recent_settings):
+    """#125, the empty case: the "(No recent projects)" placeholder had the
+    same owner, and so the same leak, as the file entries."""
+    from PyQt6.QtGui import QAction
+
+    from netplanner.gui.main_window import MainWindow
+
+    window = MainWindow(controller, settings=recent_settings)
+    try:
+        for _ in range(5):
+            window._recent_menu.aboutToShow.emit()
+            app.processEvents()
+        placeholders = [a for a in window.findChildren(QAction)
+                        if a.text() == "(No recent projects)"]
+        assert len(placeholders) == 1 and not placeholders[0].isEnabled()
+    finally:
+        window.close()
+        window.deleteLater()
