@@ -264,9 +264,9 @@ Status renders the same way on screen, in PDF and in PNG.
 
 ### Undo and redo
 
-Almost every change can be undone: placing, moving, renaming, cabling,
-property edits, deletions, sites, text boxes and underlays. The one
-exception is **Plan → Auto layout**. Use **Edit → Undo**
+Every change can be undone: placing, moving, renaming, cabling,
+property edits, deletions, sites, text boxes, underlays and
+**Plan → Auto layout**. Use **Edit → Undo**
 (`Ctrl+Z`) and **Edit → Redo** (`Ctrl+Shift+Z`). An *Edit properties…*
 session counts as a single step, however many fields you changed.
 
@@ -656,9 +656,8 @@ near as possible to where the layout wants it, so no two cards overlap.
 
 ![The sample plan after Auto layout: each site keeps its devices](docs/images/auto-layout.png)
 
-> **Caution:** auto layout is **not** on the undo stack, so **Ctrl+Z**
-> won't restore your arrangement, or your sites' positions and sizes.
-> **Save** (or **Export project…**) first if you might want them back.
+Auto layout is one step on the undo stack: **Ctrl+Z** puts every device
+and every site back where it was, sizes included.
 
 ### Themes
 
