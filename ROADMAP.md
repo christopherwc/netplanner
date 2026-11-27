@@ -1,15 +1,16 @@
 # NetPlanner Roadmap
 
-This is where NetPlanner is going and in what order. There are five
+This is where NetPlanner is going and in what order. There are six
 phases, and each one builds on the one before:
 
 | Phase | Theme | In one sentence |
 |---|---|---|
 | **1** | [Solid foundation](#phase-1--solid-foundation) | Make the current program work correctly, and record exactly how it behaves so a rewrite can be checked against it. |
 | **2** | [Go rewrite & database](#phase-2--go-rewrite--database) | Rebuild NetPlanner in Go on a real database that holds both plans and an equipment catalog users can add to. |
-| **3** | [Comprehensive vendor catalog](#phase-3--comprehensive-vendor-catalog) | Cover as many kinds of equipment, makes and models as possible: networking, radios, IoT, access control, security, fire, servers and more. |
-| **4** | [Virtualization & compute](#phase-4--virtualization--compute) | Show the VMs, containers, clusters and virtual networks inside servers, and keep their configurations. |
-| **5** | [Agentic AI assistant](#phase-5--agentic-ai-assistant) | An AI assistant built into the app that reads and understands plans, edits them, answers questions, and pulls or pushes configurations on real networks. |
+| **3** | [GUI rehaul](#phase-3--gui-rehaul) | Make the user interface cleaner: less clutter, consistent controls and wording, and the common tasks in fewer steps. |
+| **4** | [Comprehensive vendor catalog](#phase-4--comprehensive-vendor-catalog) | Cover as many kinds of equipment, makes and models as possible: networking, radios, IoT, access control, security, fire, servers and more. |
+| **5** | [Virtualization & compute](#phase-5--virtualization--compute) | Show the VMs, containers, clusters and virtual networks inside servers, and keep their configurations. |
+| **6** | [Agentic AI assistant](#phase-6--agentic-ai-assistant) | An AI assistant built into the app that reads and understands plans, edits them, answers questions, and pulls or pushes configurations on real networks. |
 
 ### Why the Go rewrite is Phase 2
 
@@ -20,13 +21,19 @@ that grows the program:
   Python app correct and turns its behaviour into a test corpus, the
   *conformance corpus*. The Go app must pass that corpus before it
   replaces the Python one.
-- **Then Go, before anything grows.** Phases 3–5 add thousands of
+- **Then Go, before anything grows.** Phases 4–6 add thousands of
   catalog entries, a virtualization model, live-network code and an AI
   tool layer. Doing any of that in Python first means writing it twice.
-- **The database comes with the rewrite.** Phase 3 needs a catalog that
+- **The database comes with the rewrite.** Phase 4 needs a catalog that
   users can extend without waiting for a release. That is the same
   database work as moving the shipped JSON catalog files and the plans
   onto one versioned schema, so it belongs in Phase 2.
+- **Then a cleaner interface, before the big additions.** Phase 2
+  rebuilds today's interface feature for feature, so parity can be
+  measured. Phase 3 then cleans it up while the feature set is still
+  small. Phases 4–6 add a much larger palette, drill-down views and a
+  chat panel, and they can be built on the new layout and components
+  instead of being reworked later.
 
 Features that would otherwise have been built in Python and then ported
 (migrations, encryption, IPv6, copy/paste, packaging, and others) are
@@ -125,7 +132,7 @@ precise target.
 ### 1.2 Behaviour specification & conformance corpus *(the Phase 2 target)*
 
 - [ ] **Published `.netplan` JSON Schema** for `FORMAT_VERSION` 1, with
-      stable IDs, so other tools (the Go app, the Phase 5 agent) can
+      stable IDs, so other tools (the Go app, the Phase 6 agent) can
       read and write plans.
 - [ ] **Published catalog schema** for the equipment template files
       (families, models, port groups, roles, modules, slots, source and
@@ -181,7 +188,7 @@ record (ADR) in `docs/adr/`.
   - Wayland and X11 support
   - Linux packaging (AppImage, Flatpak)
   - accessibility support
-  - room for the Phase 5 chat panel
+  - room for the Phase 6 chat panel
 - [ ] **SQLite driver.** A pure-Go driver (no cgo, simpler
       cross-compiling and packaging) against a cgo driver (speed,
       maturity).
@@ -205,7 +212,7 @@ record (ADR) in `docs/adr/`.
   - `internal/gui`
 - [ ] A **headless CLI** (`netplanner validate | export | import |
       catalog …`) on the same `app` layer, for CI, scripting, the
-      conformance runner and Phase 5.
+      conformance runner and Phase 6.
 - [ ] Repository layout: Go module at the repo root, with the Python
       app moved to `legacy/` until it is retired.
 
@@ -222,10 +229,10 @@ The new home for everything that is a JSON file or an
 - [ ] **Device categories as data.** The hardcoded `DeviceType` enum
       becomes a categories table holding each category's glyph, color,
       name prefix, default interfaces and terminals, and palette group.
-      New categories need no code change (the foundation for Phase 3).
+      New categories need no code change (the foundation for Phase 4).
 - [ ] **Extensible attributes.** Typed, validated, category-specific
-      properties on devices, interfaces and links, for the Phase 3
-      catalog and the Phase 4 compute objects.
+      properties on devices, interfaces and links, for the Phase 4
+      catalog and the Phase 5 compute objects.
 - [ ] **Layered catalog**:
   - *System* layer: the shipped catalog, seeded from the existing JSON
     files and read-only, so updates can replace it safely.
@@ -290,7 +297,7 @@ The new home for everything that is a JSON file or an
 - [ ] Printing and multi-page or tiled PDF for large diagrams.
 - [ ] Layers / visibility toggles: physical, security, annotations.
 
-### 2.6 Security *(prerequisite for Phase 5)*
+### 2.6 Security *(prerequisite for Phase 6)*
 
 These address the **Known gaps** in [SECURITY.md](SECURITY.md), and
 carry its threat model over to the new codebase.
@@ -311,7 +318,7 @@ carry its threat model over to the new codebase.
 ### 2.7 Performance & UX
 
 - [ ] Benchmarks in CI for 1,000- and 5,000-device plans: load, render,
-      pan and zoom, validate, export. Phase 3 will make plans much
+      pan and zoom, validate, export. Phase 4 will make plans much
       larger.
 - [ ] Canvas level of detail. Collapse cards to glyphs automatically
       when zoomed out, and cull off-screen items.
@@ -364,7 +371,112 @@ carry its threat model over to the new codebase.
 
 ---
 
-## Phase 3 — Comprehensive vendor catalog
+## Phase 3 — GUI rehaul
+
+**Goal:** a cleaner user interface. Phase 2 rebuilds today's interface
+feature for feature so the Go app can be checked against the Python
+one. This phase then cleans it up: less clutter, controls and wording
+that work the same way everywhere, and the common tasks in fewer steps.
+Nothing NetPlanner can do is removed, only made easier to find and use.
+
+*Depends on Phase 2 (the GUI toolkit chosen in 2.1 and feature parity
+from 2.4).*
+
+### 3.1 Audit & design direction
+
+- [ ] **Interface inventory** of the parity app: every window, dock,
+      toolbar, menu, context menu and dialog. Record duplicated
+      controls, inconsistent labels, dead ends and settings buried in
+      dialogs.
+- [ ] **Baseline task measurements**: steps and time for a fixed set of
+      common tasks (add and cable a device, apply a template, set VLANs
+      on many ports, attach and sync a config, fix a validation issue,
+      export). These are the numbers the rehaul has to beat.
+- [ ] Short usability sessions with a few real users on those tasks.
+- [ ] Written **design principles** and before/after mockups for the
+      main window and the busiest dialogs, recorded as an ADR in
+      `docs/adr/`.
+
+### 3.2 Design system
+
+- [ ] **Design tokens** for spacing, type scale, color, borders and
+      elevation, defined once for both themes and used everywhere.
+- [ ] **One icon set** with consistent size and stroke, covering
+      toolbar actions and device categories.
+- [ ] A **shared component library** (buttons, fields, lists, tables,
+      property rows, empty states, inline messages) that every window
+      and dialog is built from. New UI uses the library and does not add
+      one-off widgets.
+- [ ] Refreshed **device cards and glyphs** with a consistent visual
+      language across all categories (network, security, life safety),
+      readable at every zoom level.
+
+### 3.3 Layout & navigation
+
+- [ ] A decluttered main window: fewer toolbars, panels that collapse
+      and dock, and a saved window layout.
+- [ ] Menus regrouped by task and renamed in plain language. Context
+      menus show only the actions that apply to the selection.
+- [ ] A **command palette** that searches every action and shows its
+      shortcut.
+- [ ] A status bar for zoom level, selection count and a live
+      validation summary.
+
+### 3.4 Editing & dialogs
+
+- [ ] A docked **inspector** for device, interface, link and site
+      properties instead of modal dialogs wherever possible, so editing
+      doesn't hide the canvas.
+- [ ] A cleaner interface table: inline editing, chosen columns, and
+      bulk actions on selected rows.
+- [ ] Advanced fields hidden behind a disclosure until they're needed.
+- [ ] Validation problems shown inline next to the field or item they
+      concern, worded the same way throughout.
+
+### 3.5 Canvas clarity
+
+- [ ] Cleaner link drawing and labels: less overlap, clearer parallel
+      links, and labels that move out of each other's way.
+- [ ] Distinct hover, selection and highlight states, and a VLAN
+      highlight legend that is easy to read in both themes.
+- [ ] Consistent styling for sites, text boxes and underlays.
+- [ ] PDF/PNG exports follow the new style, so the canvas and exports
+      still match. The golden exports in the conformance corpus are
+      regenerated in one reviewed change, not drifted into.
+
+### 3.6 Onboarding & help
+
+- [ ] First-run empty state with a sample plan and the three or four
+      actions a new user needs.
+- [ ] Tooltips on every control, and the shortcut reference from 2.7
+      updated to match.
+- [ ] User guide screenshots and tutorials updated for the new
+      interface.
+
+### 3.7 Quality gates
+
+- [ ] **Visual regression tests** in CI: screenshots of key windows and
+      dialogs in both themes, compared on every change.
+- [ ] The 2.7 accessibility pass repeated on the new interface, with no
+      regressions.
+- [ ] The conformance corpus still passes (apart from the reviewed
+      golden-export update) and the 2.7 performance budgets still hold.
+
+### Phase 3 exit criteria
+
+1. Every window, dialog and panel is built from the design system
+   components and tokens, in both themes.
+2. Each baseline task from §3.1 takes fewer steps than it did in the
+   parity app.
+3. Every feature that existed at the end of Phase 2 can still be
+   reached, and the conformance corpus passes.
+4. Visual regression tests run in CI, and the accessibility pass shows
+   no regressions.
+5. The user guide and its screenshots match the new interface.
+
+---
+
+## Phase 4 — Comprehensive vendor catalog
 
 **Goal:** if it has a port, a terminal or a radio and it lives in a
 building or on a tower, NetPlanner can represent it accurately. That
@@ -383,7 +495,7 @@ separately:
 | **B. Model library** | Specific make + model with its real port template, modules, form factor, power draw, and so on | 510 Cisco, Meraki, MikroTik, Ubiquiti, Siklu and Aviat templates with datasheet-sourced ports, modules and chassis; server components for Dell, HPE, Lenovo, Supermicro and IEIT (#63) |
 | **C. Config support** | Detecting, viewing, syntax-highlighting and parsing a vendor's config files | Cisco IOS, MikroTik, Ubiquiti/VyOS |
 
-### 3.1 Catalog content & workflow
+### 4.1 Catalog content & workflow
 
 - [x] **Model library foundation**
       ([PR #54](https://github.com/christopherwc/netplanner/pull/54)):
@@ -427,7 +539,7 @@ separately:
       IEIT.
 - [ ] Extend template fields to terminals (OSDP, SLC, NAC, dry
       contacts), PoE budget, rack units, power draw and weight, so
-      non-network categories and the §3.4 checks can use them.
+      non-network categories and the §4.4 checks can use them.
 - [ ] Keep the sourcing rule for every new vendor: **transcribed from
       the vendor's datasheet, cited and dated in the entry**, never
       guessed. Add a periodic re-check for models that reach end of
@@ -441,7 +553,7 @@ separately:
       validation command and CI checks enforce the schema, and a
       `catalog` label marks model requests.
 
-### 3.2 Device categories & target vendors
+### 4.2 Device categories & target vendors
 
 Vendors are listed as **targets**. Each one is checked off once it has
 model-library entries, and config support where that applies. Cisco,
@@ -568,7 +680,7 @@ have config sync.
 - **Providers:** AWS, Azure, Google Cloud, Oracle Cloud, Cloudflare,
   Zscaler, Netskope.
 
-### 3.3 Config support (Layer C)
+### 4.3 Config support (Layer C)
 
 Delivered in tiers, so a vendor can be useful before it is complete:
 
@@ -598,7 +710,7 @@ Delivered in tiers, so a vendor can be useful before it is complete:
       and NetBox / Nautobot / LibreNMS exports, used to generate or
       verify a plan.
 
-### 3.4 Category-aware validation
+### 4.4 Category-aware validation
 
 - [ ] Security/life-safety rules: reader not wired to a panel, door with
       a reader but no contact/REX, SLC loop device count over the
@@ -610,9 +722,9 @@ Delivered in tiers, so a vendor can be useful before it is complete:
 - [ ] Rack elevation view (uses model rack units), plus bill of
       materials / equipment list export (CSV/XLSX/PDF).
 
-### Phase 3 exit criteria
+### Phase 4 exit criteria
 
-1. Every category group in §3.2 has catalog entries covering its most
+1. Every category group in §4.2 has catalog entries covering its most
    widely deployed vendors (top 5 per group at minimum), each with a
    cited port template.
 2. At least 10 network operating systems reach **Sync** tier, and the
@@ -625,7 +737,7 @@ Delivered in tiers, so a vendor can be useful before it is complete:
 
 ---
 
-## Phase 4 — Virtualization & compute
+## Phase 5 — Virtualization & compute
 
 **Goal:** a server is no longer a box with ports. NetPlanner can show
 what runs inside it (hypervisors, clusters, VMs, containers) and how
@@ -633,9 +745,9 @@ traffic moves through the virtual network, and it stores those
 configurations just as it stores device configs today.
 
 *Depends on Phase 2.3 (database migrations, extensible attributes).
-Benefits from Phase 3's server model library.*
+Benefits from Phase 4's server model library.*
 
-### 4.1 Compute data model
+### 5.1 Compute data model
 
 A containment hierarchy, each level a first-class entity with its own
 properties, interfaces and attached configs:
@@ -643,7 +755,7 @@ properties, interfaces and attached configs:
 ```
 Site
  └─ Cluster (Proxmox, vSphere, Hyper-V failover, Nutanix, Kubernetes…)
-     └─ Host (physical server, from the Phase 3 catalog)
+     └─ Host (physical server, from the Phase 4 catalog)
          ├─ Physical NICs ─── bonds / LAGs ─── uplinks to physical switches
          ├─ Virtual switches / bridges / port groups
          ├─ Virtual machines
@@ -667,7 +779,7 @@ Site
 - [ ] Database migration for existing plans: current servers become
       hosts with no guests, with no change to how they display.
 
-### 4.2 Virtual networking
+### 5.2 Virtual networking
 
 - [ ] Linux bridges, VLAN-aware bridges, Open vSwitch, VMware vSwitch /
       distributed switch (port groups, VLAN/trunk/PVLAN), Hyper-V
@@ -688,12 +800,12 @@ Site
       trunk, port group VLAN not on the physical switch port, MTU
       mismatch across an overlay, duplicate MACs across vNICs.
 
-### 4.3 Configuration storage & import
+### 5.3 Configuration storage & import
 
 - [ ] Attach and version configurations at every level, reusing the
       existing attached-config mechanism (encrypted per Phase 2.6).
 - [ ] Recognised formats, detected automatically with **View** and
-      **Sync** tiers as in Phase 3:
+      **Sync** tiers as in Phase 4:
   - Proxmox VE: `/etc/pve/qemu-server/*.conf`, `lxc/*.conf`,
     `/etc/network/interfaces`, SDN config.
   - libvirt / KVM: domain XML, network XML.
@@ -707,11 +819,11 @@ Site
     `ip -j addr/link` output.
 - [ ] **Inventory import**: build the VM/container tree from an export
       or API snapshot (Proxmox API, vCenter, Hyper-V, Docker, k8s),
-      offline first. Live connection is Phase 5.
+      offline first. Live connection is Phase 6.
 - [ ] Config history: keep previous versions of an attached config and
       diff between them.
 
-### 4.4 Visualization
+### 5.4 Visualization
 
 - [ ] **Drill-down**: double-click a host or cluster to open its inner
       view (VMs, vSwitches, containers). The outer view keeps a compact
@@ -722,7 +834,7 @@ Site
       but logical), with shared virtual networks drawn once.
 - [ ] Exports include a page per expanded host/cluster.
 
-### Phase 4 exit criteria
+### Phase 5 exit criteria
 
 1. VMs, containers, virtual switches and overlays are first-class,
    validated, and saved/loaded/exported losslessly.
@@ -735,7 +847,7 @@ Site
 
 ---
 
-## Phase 5 — Agentic AI assistant
+## Phase 6 — Agentic AI assistant
 
 **Goal:** an assistant inside NetPlanner, like the ones in Notion or
 Slack, that understands the plan in front of you. It answers questions
@@ -743,7 +855,7 @@ about it, makes edits when asked, explains problems, and (with explicit
 permission) pulls and pushes configurations on the real network the
 plan describes.
 
-### 5.0 Security model first
+### 6.0 Security model first
 
 NetPlanner is a single-user desktop app with **no network listener and
 no credentials of its own** ([SECURITY.md](SECURITY.md)). Talking to
@@ -775,7 +887,7 @@ following exist:
       or local model, or AI disabled entirely. Users are told plainly
       what leaves the machine.
 
-### 5.1 Plan understanding (read)
+### 6.1 Plan understanding (read)
 
 - [ ] A structured, documented representation of the plan for the
       model: devices, interfaces, links, VLANs, subnets, sites,
@@ -796,7 +908,7 @@ following exist:
       provides. The draft goes into the user layer for review, with
       its source cited.
 
-### 5.2 Plan editing (write to the plan)
+### 6.2 Plan editing (write to the plan)
 
 - [ ] Agent edits go through the **existing controller and undo
       commands**, so every change is undoable, validated, and
@@ -809,14 +921,14 @@ following exist:
 - [ ] Bulk operations: renumber a subnet, re-VLAN a floor, replace a
       model across the plan.
 
-### 5.3 Live network integration (pull / push)
+### 6.3 Live network integration (pull / push)
 
 - [ ] **Pull**: fetch running configs and operational state (interfaces,
       LLDP/CDP neighbors, ARP/MAC tables, VM inventory) and compare it
       with the plan. Drift is shown on the canvas.
 - [ ] **Push**: render intended configuration from the plan (templates
       per vendor), diff it against the device, and apply it through the
-      approval workflow in §5.0.
+      approval workflow in §6.0.
 - [ ] Transports to support, with Go libraries to evaluate for each:
   - SSH CLI (e.g. scrapligo)
   - NETCONF and RESTCONF (Go NETCONF clients)
@@ -831,7 +943,7 @@ following exist:
       implications and belong in the vendor's certified tooling.
 - [ ] Scheduled drift checks and notifications (opt-in).
 
-### 5.4 Agent architecture
+### 6.4 Agent architecture
 
 - [ ] A **tool layer** that is the only way the agent touches anything:
       `read_plan`, `query`, `validate`, `propose_change`,
@@ -850,11 +962,11 @@ following exist:
 - [ ] Cost and usage controls: token/usage display, per-plan limits,
       caching of plan context.
 
-### Phase 5 exit criteria
+### Phase 6 exit criteria
 
-1. Every security item in §5.0 is implemented and documented in
+1. Every security item in §6.0 is implemented and documented in
    SECURITY.md, with a revised threat model.
-2. The assistant answers the §5.1 question set correctly on the
+2. The assistant answers the §6.1 question set correctly on the
    evaluation plans.
 3. Agent edits are proposed, reviewable, undoable, and pass validation.
 4. Pull and drift detection work for at least 5 network platforms and
@@ -868,14 +980,16 @@ following exist:
 
 ```
 Phase 1.2 schemas & conformance corpus ────────────▶ Phase 2 (definition of parity)
-Phase 2.3 database, categories-as-data, catalog ───┬──▶ Phase 3 catalog expansion
-                                                   └──▶ Phase 4 compute model
-Phase 2.2 headless app layer & CLI ────────────────────▶ Phase 5 tool layer / MCP
-Phase 2.6 encryption & redaction ──────────────────────▶ Phase 5 (AI + live push)
-Phase 2.7 large-plan performance ──────────────────────▶ Phase 3 & 4 (bigger plans)
-Phase 3 parsers (Sync / Model tiers) ──────────────────▶ Phase 5 pull & drift
-Phase 3 server models ─────────────────────────────────▶ Phase 4 hosts
-Phase 4 hypervisor/k8s formats ────────────────────────▶ Phase 5 compute pull/push
+Phase 2.3 database, categories-as-data, catalog ───┬──▶ Phase 4 catalog expansion
+                                                   └──▶ Phase 5 compute model
+Phase 2.2 headless app layer & CLI ────────────────────▶ Phase 6 tool layer / MCP
+Phase 2.1 GUI toolkit & 2.4 feature parity ────────────▶ Phase 3 (the interface being rehauled)
+Phase 3 design system & layout ────────────────────────▶ Phase 4–6 new UI (picker, drill-down, chat)
+Phase 2.6 encryption & redaction ──────────────────────▶ Phase 6 (AI + live push)
+Phase 2.7 large-plan performance ──────────────────────▶ Phase 4 & 5 (bigger plans)
+Phase 4 parsers (Sync / Model tiers) ──────────────────▶ Phase 6 pull & drift
+Phase 4 server models ─────────────────────────────────▶ Phase 5 hosts
+Phase 5 hypervisor/k8s formats ────────────────────────▶ Phase 6 compute pull/push
 ```
 
 ## Principles that hold across all phases
