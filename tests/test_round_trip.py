@@ -274,7 +274,7 @@ def test_a_plan_survives_sqlite_netplan_import_and_export_unchanged(plan):
         # import through the app, which writes it to the database again
         with _repository(db) as repository:
             controller = AppController(repository=repository)
-            controller.import_project(path)
+            controller.import_project(path, mode="replace")  # the plan is already stored
             imported = controller.plan
         assert snapshot(imported) == exported(expected), "lost on import"
         with _repository(db) as again:

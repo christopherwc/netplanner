@@ -90,11 +90,17 @@ def test_plan_survives_save_export_and_reimport_through_a_real_database(app, tmp
     window._new_plan()
     assert controller.plan.devices == []
 
+    # The file is the plan already saved, so the window asks first; Yes
+    # replaces the saved plan with the file.
     with patch(
         "netplanner.gui.main_window.QFileDialog.getOpenFileName",
         return_value=(str(project_path), ""),
-    ):
+    ), patch(
+        "netplanner.gui.main_window.PlainMessageBox.question",
+        return_value=QMessageBox.StandardButton.Yes,
+    ) as asked:
         window._import_project()
+    assert asked.call_args.args[1] == "Plan already saved"
 
     reopened = {d.name: d for d in controller.plan.devices}
     assert set(reopened) == {"sw1", "rtr1"}
