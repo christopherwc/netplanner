@@ -548,6 +548,19 @@ def _size(gb: float, *, binary: bool) -> str:
     return f"{gb:g} GB"
 
 
+def sized_model(kind: str, model: str, capacity_gb: float | None) -> str:
+    """A part's model as a list shows it: "3.84 TB NVMe SSD".
+
+    Drives are sold by size, but a catalog drive's model ("NVMe SSD")
+    doesn't say it, so without the size a 960 GB and a 61.44 TB drive read
+    the same. Memory models already name their size, and other kinds
+    have none.
+    """
+    if kind == "drive" and capacity_gb:
+        return f"{_size(capacity_gb, binary=False)} {model}"
+    return model
+
+
 def hardware_summary(components: list[Component]) -> str:
     """One line for a card: "2x Xeon 6737P · 512 GB RAM · 8x 3.84 TB NVMe SSD".
 
@@ -563,8 +576,7 @@ def hardware_summary(components: list[Component]) -> str:
         parts.append(f"{_size(ram, binary=True)} RAM")
     for c in components:
         if c.kind == "drive":
-            size = f" {_size(c.capacity_gb, binary=False)}" if c.capacity_gb else ""
-            parts.append(f"{c.quantity}x{size} {c.model}")
+            parts.append(f"{c.quantity}x {sized_model(c.kind, c.model, c.capacity_gb)}")
     return " · ".join(parts)
 
 

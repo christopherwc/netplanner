@@ -31,7 +31,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from netplanner.domain.entities import Component, Interface
+from netplanner.domain.entities import Component, Interface, sized_model
 
 CAPACITY_KINDS = {"cpu": "cpu", "memory": "dimm", "psu": "psu", "drive": "bay"}
 POSITIONAL_KINDS = ("controller", "boot", "nic", "gpu")
@@ -126,7 +126,9 @@ class Part:
 
     @property
     def label(self) -> str:
-        return f"{self.model} — {self.detail}" if self.detail else self.model
+        """How a picker lists the part: "3.84 TB NVMe SSD — 2.5in NVMe SSD"."""
+        model = sized_model(self.kind, self.model, self.capacity_gb)
+        return f"{model} — {self.detail}" if self.detail else model
 
     def build_interfaces(self, slot: str) -> list[Interface]:
         return [

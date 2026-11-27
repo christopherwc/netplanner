@@ -25,6 +25,7 @@ from netplanner.domain.entities import (
     Device,
     DeviceType,
     hardware_summary,
+    sized_model,
 )
 from netplanner.domain.model import NetworkPlan
 
@@ -546,6 +547,34 @@ def test_the_kind_filter_lists_only_kinds_on_offer(app):
     picker = ComponentPickerDialog([_part("Xeon 6 6737P")], host.hardware, [])
     assert [picker.kind.itemText(i) for i in range(picker.kind.count())] == [
         "All kinds", "Processor",
+    ]
+
+
+def test_drives_are_listed_by_size():
+    drive = Part(kind="drive", model="NVMe SSD", detail="2.5in NVMe SSD", capacity_gb=3840)
+    assert drive.label == "3.84 TB NVMe SSD — 2.5in NVMe SSD"
+    assert Part(kind="drive", model="SSD", capacity_gb=960).label == "960 GB SSD"
+    assert Part(kind="drive", model="SSD").label == "SSD"  # no size known
+    # Memory models already name their size; it isn't said twice.
+    assert sized_model("memory", "64 GB DDR5-6400 RDIMM", 64) == "64 GB DDR5-6400 RDIMM"
+    # Every server's picker tells its drives apart.
+    for t in load_catalog():
+        if t.options is None:
+            continue
+        drives = [p for p in t.options.parts if p.kind == "drive"]
+        distinct = {(p.model, p.detail, p.capacity_gb) for p in drives}
+        assert len({p.label for p in drives}) == len(distinct), t.model
+
+
+def test_the_hardware_table_shows_drive_sizes(app):
+    from netplanner.gui.hardware_tab import HardwareTab
+
+    tab = HardwareTab([
+        Part(kind="drive", model="NVMe SSD", capacity_gb=960).to_component(2)[0],
+        Part(kind="drive", model="NVMe SSD", capacity_gb=7680).to_component(1)[0],
+    ])
+    assert [tab.table.item(r, 2).text() for r in range(tab.table.rowCount())] == [
+        "960 GB NVMe SSD", "7.68 TB NVMe SSD",
     ]
 
 
