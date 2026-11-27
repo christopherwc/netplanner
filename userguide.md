@@ -717,12 +717,16 @@ is the sample plan exported to PNG:
 
 ![The sample plan exported to PNG](docs/images/export-png.png)
 
-Two tips:
+Three tips:
 
 - **Export a filtered view.** Tick VLANs in the VLANs dock first, and the
   export shows exactly that highlight.
 - **Exports always use full cards.** Cards show IPs, MACs and VLANs even
   if you've unticked *View → Show device details* on screen.
+- **A very large plan exports to a smaller PNG.** Past about 8 million
+  output pixels (roughly 2800 × 2800), the PNG is drawn at a smaller
+  scale, text included, so it fits in memory. The log file says by how
+  much.
 
 ---
 
