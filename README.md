@@ -626,6 +626,15 @@ both, so new code needs tests to merge. Branch coverage is the half that
 catches an untested guard: a line gate is satisfied the first time an
 `if` runs, whichever way it went.
 
+Every feature listed above also has a test that drives it as a user
+would: a palette button, a menu action, a canvas context menu, or a
+dialog's own widgets and its OK button. Most are in
+`tests/test_user_flows.py`, and sites, text boxes, underlays, theme and
+persistence have theirs beside their other tests. Each one checks what
+the user sees, such as the device, its card, or a single undo step. Only
+what would wait for a person is stubbed: a modal's `exec`, a message
+box, a file chooser, the catalog picker's choice.
+
 Nothing is excluded — there is no `# pragma: no cover` anywhere in the
 package. A pragma is a claim that a line cannot run, and it is worth as
 much as the reasoning behind it, which is to say it should be a test or
