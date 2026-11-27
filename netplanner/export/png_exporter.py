@@ -119,9 +119,27 @@ def _render_scale(scene) -> float:
     return scale
 
 
+_LINE_BREAKS = str.maketrans({"\r": " ", "\n": " ", "\x0b": " ", "\x0c": " ",
+                              "\x1c": " ", "\x1d": " ", "\x1e": " ", "\x85": " ",
+                              "\u2028": " ", "\u2029": " "})
+
+
+class _OneLineDraw(ImageDraw.ImageDraw):
+    """Every label here is one line: names, ports, link labels, and text
+    boxes drawn line by line. A name with a line break in it (from an
+    imported plan or a synced config) would make Pillow refuse to measure
+    or anchor it and the whole export fail, so breaks become spaces."""
+
+    def text(self, xy, text, *args, **kwargs):
+        return super().text(xy, str(text).translate(_LINE_BREAKS), *args, **kwargs)
+
+    def textlength(self, text, *args, **kwargs):
+        return super().textlength(str(text).translate(_LINE_BREAKS), *args, **kwargs)
+
+
 def _text_draw(img: Image.Image, font) -> ImageDraw.ImageDraw:
     """A Draw for `img` whose text, measured or drawn, uses `font` if given."""
-    draw = ImageDraw.Draw(img)
+    draw = _OneLineDraw(img)
     if font is not None:
         draw.font = font
     return draw

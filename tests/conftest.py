@@ -225,3 +225,16 @@ def restore_app_theme():
     yield
     application.setStyle(style_name)
     application.setPalette(palette)
+
+
+# Hypothesis (tests/test_round_trip.py): in CI, derandomized, so the plans
+# a run tries are the same every time and a failure there reproduces
+# locally with HYPOTHESIS_PROFILE=ci. Locally, random as usual, which is
+# how new failures are found.
+from os import environ as _environ  # noqa: E402 - kept beside the profile it configures
+
+from hypothesis import settings as _hypothesis_settings  # noqa: E402
+
+_hypothesis_settings.register_profile("ci", derandomize=True, print_blob=True)
+_hypothesis_settings.load_profile(
+    _environ.get("HYPOTHESIS_PROFILE", "ci" if _environ.get("CI") else "default"))
