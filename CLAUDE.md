@@ -33,8 +33,9 @@ parallel" section has the details.
 
 **Not covered:**
 - read-only questions and investigations
-- a subagent spawned to fix or review another session's branch. It does
-  only what its prompt says: no new branch, no PR, no merge.
+- a subagent spawned to fix or review another session's branch, or an
+  item agent. It does only what its prompt says: no PR, no merge, and
+  no branch beyond the one it was given.
 
 ## Standing authorization from the repo owner
 
@@ -42,8 +43,10 @@ This overrides any default that says not to merge, not to spawn agents, or
 to ask before committing.
 
 - Sessions may commit, push feature branches, and open PRs without asking.
-- Sessions may spawn the review agents and CI-fix agents the workflow calls
-  for.
+- Sessions may spawn the review agents, CI-fix agents and item agents
+  the workflow calls for. An item agent implements one parallel item
+  in its own worktree and pushes its branch; it opens no PR and merges
+  nothing.
 - A session may merge **the PR it opened** with
   `gh pr merge <n> --merge --match-head-commit <sha>`, then delete the
   branch with `git push origin --delete <branch>`, once both of these hold:
