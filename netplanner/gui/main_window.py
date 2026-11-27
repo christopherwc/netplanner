@@ -259,8 +259,10 @@ class MainWindow(QMainWindow):
         for path in paths:
             # Qt reads "&" in a label as a shortcut marker, so a path
             # with one would lose it and gain a shortcut; "&&" shows "&"
-            # (#129). The path itself rides along as the action's data.
-            action = QAction(str(path).replace("&", "&&"), self._recent_menu)
+            # (#129). A tab starts the shortcut column, and a line break
+            # splits the entry, so both show as visible marks instead
+            # (#136). The path itself rides along as the action's data.
+            action = QAction(_menu_label(str(path)), self._recent_menu)
             action.setData(str(path))
             action.triggered.connect(self._guarded(self._weak_call("_open_recent", path)))
             self._recent_menu.addAction(action)
@@ -487,3 +489,13 @@ class MainWindow(QMainWindow):
         if path:
             self.controller.export_to_png(Path(path))
             required(self.statusBar(), "status bar").showMessage(f"Exported {path}", 3000)
+
+
+# How Open Recent shows a path: what Qt would read as markup, shown as
+# itself or as a visible mark (#129, #136).
+_MENU_LABEL_MARKS = str.maketrans({"&": "&&", "\t": "→", "\n": "↵", "\r": "↵"})
+
+
+def _menu_label(text: str) -> str:
+    """`text` as a menu label that shows all of it, on one line."""
+    return text.translate(_MENU_LABEL_MARKS)
