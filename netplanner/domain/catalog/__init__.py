@@ -1,9 +1,10 @@
 """Vendor equipment templates: a model's real ports, ready to place.
 
 Each vendor has one JSON file in this package (cisco.json, meraki.json,
-mikrotik.json). A file lists product families; a family lists models
-and the ports every model in it shares (console, management). Ports are
-written as groups, so a 48-port switch is one line rather than 48:
+mikrotik.json, and so on: VENDOR_FILES lists them). A file lists
+product families; a family lists models and the ports every model in it
+shares (console, management). Ports are written as groups, so a 48-port
+switch is one line rather than 48:
 
     {"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000}
 
@@ -46,6 +47,8 @@ from netplanner.domain.entities import DeviceType, Interface
 
 VENDOR_FILES = (
     "cisco.json", "meraki.json", "mikrotik.json",
+    # Fixed wireless: PtP backhaul, CPEs and PtMP base stations.
+    "ubiquiti.json", "siklu.json", "aviat.json",
     # Servers (see hardware.py): CPU, memory and drive pools are shared, in parts.json.
     "dell.json", "hpe.json", "lenovo.json", "supermicro.json", "ieit.json",
 )
