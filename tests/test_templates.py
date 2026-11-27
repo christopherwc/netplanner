@@ -29,8 +29,9 @@ from netplanner.domain.entities import (
 )
 
 NETWORK_VENDORS = {"Cisco", "Meraki", "MikroTik"}
+RADIO_VENDORS = {"Ubiquiti", "Siklu", "Aviat"}
 SERVER_VENDORS = {"Dell", "HPE", "Lenovo", "Supermicro", "IEIT Systems"}
-MANUFACTURERS = NETWORK_VENDORS | SERVER_VENDORS
+MANUFACTURERS = NETWORK_VENDORS | RADIO_VENDORS | SERVER_VENDORS
 SPEEDS = {100, 1000, 2500, 5000, 10000, 25000, 40000, 50000, 100000, 200000, 400000}
 
 
@@ -46,13 +47,38 @@ def test_every_template_is_well_formed(template: DeviceTemplate):
 
     names = [p.name for p in template.ports]
     assert len(names) == len(set(names)), "duplicate port names"
-    assert any(p.role != "console" for p in template.ports), "no network port"
+    # An enclosure may have no ports of its own, nor a blade before its
+    # mezzanine cards: they bring the ports.
+    if template.device_type is not DeviceType.ENCLOSURE and not template.fits:
+        assert any(p.role != "console" for p in template.ports), "no network port"
     for port in template.ports:
         assert port.role in ROLES
         if port.role == "console":
             assert port.speed is None
         else:
             assert port.speed is None or port.speed in SPEEDS, port
+
+
+RADIO_TYPES = {DeviceType.DISH_RADIO, DeviceType.AP_RADIO}
+
+
+@pytest.mark.parametrize(
+    "template",
+    [t for t in load_catalog() if t.device_type in RADIO_TYPES],
+    ids=lambda t: t.key,
+)
+def test_every_radio_has_an_air_side_and_a_wired_side(template: DeviceTemplate):
+    """A radio template is only useful on a diagram if it can be cabled
+    to the network and linked over the air: at least one wired port
+    with a rate, and at least one radio interface, which has none."""
+    network = [p for p in template.ports if p.role != "console"]
+    assert any(p.speed is None for p in network), "no radio interface"
+    assert any(p.speed is not None for p in network), "no wired port"
+
+
+def test_every_radio_vendor_ships_radios():
+    radios = {t.manufacturer for t in load_catalog() if t.device_type in RADIO_TYPES}
+    assert RADIO_VENDORS | {"MikroTik"} <= radios
 
 
 def test_models_are_unique_within_a_vendor_and_every_vendor_ships():
@@ -91,12 +117,15 @@ def test_template_port_names_match_how_a_running_config_names_them():
         ("TwoGigabitEthernet1/0/1", "Tw1/0/1"),
         ("FiveGigabitEthernet1/0/1", "Fi1/0/1"),
         ("TwentyFiveGigE1/1/1", "Twe1/1/1"),
+        ("FiftyGigabitEthernet1/0/1", "Fif1/0/1"),
+        ("FiftyGigE1/0/1", "Fif1/0/1"),
         ("HundredGigE1/1/1", "Hu1/1/1"),
         ("FourHundredGigE1/0/29", "Fou1/0/29"),
         ("sfp-sfpplus1", "SFP-SFPPLUS1"),
     ]:
         assert interface_match_key(template_name) == interface_match_key(config_name)
     assert interface_match_key("Tw1/0/1") != interface_match_key("Twe1/0/1")
+    assert interface_match_key("Fi1/0/1") != interface_match_key("Fif1/0/1")
 
 
 def test_merging_keeps_same_named_ports_and_their_cables():
@@ -412,8 +441,9 @@ def test_every_module_fits_real_hosts_and_expands_cleanly():
             assert host.module_slots, (module.model, host_model)
         for port in module.ports:
             assert "{slot}" in port.name
-            # Only a cellular PIM's port has no rate.
-            assert port.speed in SPEEDS or (module.kind == "pim" and port.speed is None)
+            # Only a cellular PIM's port, or an interconnect link/stacking port
+            # whose source gives only breakouts ("2x 100GbE"), has no rate.
+            assert port.speed in SPEEDS or (module.kind in ("pim", "icm") and port.speed is None)
         names = [i.name for i in module.build_interfaces("1/1")]
         assert len(names) == len(set(names)) and all("{slot}" not in n for n in names)
         # In a host whose slot starts empty, a module's ports never
@@ -422,7 +452,7 @@ def test_every_module_fits_real_hosts_and_expands_cleanly():
         from netplanner.domain.catalog import free_slots
 
         for host_model in module.fits:
-            host = find_template(f"Cisco/{host_model}")
+            host = find_template(f"{module.manufacturer}/{host_model}")
             if free_slots(host, host.build_interfaces()):
                 fixed = {p.name for p in host.ports}
                 assert not fixed & set(names), (module.model, host_model)

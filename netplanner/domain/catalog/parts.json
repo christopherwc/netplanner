@@ -1,246 +1,332 @@
 {
- "note": "Shared server part pools. Xeon 6: Lenovo Press LP1971 and HPE DL360 Gen12 QuickSpecs processor tables. 4th/5th Gen Xeon Scalable: Lenovo Press LP1600 processor tables (transcribed from a page summary; check before relying on a single SKU). Memory sizes per LP1971; DDR5-5600 sizes and all drives are generic types at the usual capacity tiers; exact part numbers differ per vendor. Checked 2026-11-26.",
+ "note": "Shared server part pools. Xeon 6: Lenovo Press LP1971 and HPE DL360 Gen12 QuickSpecs processor tables. 4th/5th Gen Xeon Scalable: Lenovo Press LP1600 processor tables, checked row by row against Tables 13 and 14 (2026-11-26); Gold 5433N per LP1600 Table 14 and Intel ARK (Table 16's 24C/1.9 GHz row is a copy error). Memory sizes per LP1971; DDR5-5600 sizes and all drives are generic types at the usual capacity tiers; exact part numbers differ per vendor. Checked 2026-11-26. CPU tdp_w is the TDP from each SKU's table row; memory_channels is 8 DDR5 channels per socket for every Xeon SKU (LP1600 and LP1971: \"Each processor has 8 memory channels\"). AMD EPYC 9005: Lenovo Press LP1609 Table 16 (25 SKUs) plus 9755 and 9965 from HPE DL325 Gen12 QuickSpecs a50009232enw; 12 DDR5 channels per socket for every SKU (both sources); P-suffix SKUs are 1-socket only. Checked 2026-11-26. Xeon 6 P-core only (xeon6-6500p-6700p): Lenovo Press LP2127 (SR650 V4) Tables 13/14, 27 SKUs; 6511P, 6521P, 6731P, 6741P, 6761P and 6781P are 1-socket only (LP2127), flagged in both Xeon 6 pools. MRDIMMs (mrdimm-8800): LP2127, \"32GB TruDDR5 8800MHz (2Rx8) MRDIMM\" and 64GB (2Rx4), 8000 MHz at 1 DPC only, Xeon 6 P-core. Draft pools for ThinkSystem ST250 V3: Lenovo Press LP1803 Tables 13/14 (processors: SKU, cores, base GHz, TDP) and Table 16 (UDIMMs). 2 DDR5 channels per processor (LP1803: 'Two DDR5 memory channels'); all are 1-socket parts. Server runs memory at 4400 MHz max regardless of DIMM rating. Checked 2026-11-26.",
  "pools": {
   "xeon6-6500p-6700p-6700e": [
    {
     "kind": "cpu",
     "model": "Xeon 6 6503P",
     "cores": 8,
-    "detail": "8 P-cores, 2.8 GHz, 135 W"
+    "detail": "8 P-cores, 2.8 GHz, 135 W",
+    "tdp_w": 135,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6505P",
     "cores": 12,
-    "detail": "12 P-cores, 2.2 GHz, 150 W"
+    "detail": "12 P-cores, 2.2 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6507P",
     "cores": 8,
-    "detail": "8 P-cores, 3.5 GHz, 150 W"
+    "detail": "8 P-cores, 3.5 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6511P",
     "cores": 16,
-    "detail": "16 P-cores, 2.3 GHz, 150 W"
+    "detail": "16 P-cores, 2.3 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8,
+    "single_socket": true
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6515P",
     "cores": 16,
-    "detail": "16 P-cores, 2.3 GHz, 150 W"
+    "detail": "16 P-cores, 2.3 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6517P",
     "cores": 16,
-    "detail": "16 P-cores, 3.2 GHz, 190 W"
+    "detail": "16 P-cores, 3.2 GHz, 190 W",
+    "tdp_w": 190,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6520P",
     "cores": 24,
-    "detail": "24 P-cores, 2.4 GHz, 210 W"
+    "detail": "24 P-cores, 2.4 GHz, 210 W",
+    "tdp_w": 210,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6521P",
     "cores": 24,
-    "detail": "24 P-cores, 2.6 GHz, 225 W"
+    "detail": "24 P-cores, 2.6 GHz, 225 W",
+    "tdp_w": 225,
+    "memory_channels": 8,
+    "single_socket": true
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6527P",
     "cores": 24,
-    "detail": "24 P-cores, 3.0 GHz, 255 W"
+    "detail": "24 P-cores, 3.0 GHz, 255 W",
+    "tdp_w": 255,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6530P",
     "cores": 32,
-    "detail": "32 P-cores, 2.3 GHz, 225 W"
+    "detail": "32 P-cores, 2.3 GHz, 225 W",
+    "tdp_w": 225,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6714P",
     "cores": 8,
-    "detail": "8 P-cores, 4.0 GHz, 165 W"
+    "detail": "8 P-cores, 4.0 GHz, 165 W",
+    "tdp_w": 165,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6724P",
     "cores": 16,
-    "detail": "16 P-cores, 3.6 GHz, 210 W"
+    "detail": "16 P-cores, 3.6 GHz, 210 W",
+    "tdp_w": 210,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6725P",
     "cores": 16,
-    "detail": "16 P-cores, 3.7 GHz, 235 W"
+    "detail": "16 P-cores, 3.7 GHz, 235 W",
+    "tdp_w": 235,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6730P",
     "cores": 32,
-    "detail": "32 P-cores, 2.5 GHz, 250 W"
+    "detail": "32 P-cores, 2.5 GHz, 250 W",
+    "tdp_w": 250,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6731P",
     "cores": 32,
-    "detail": "32 P-cores, 2.5 GHz, 245 W"
+    "detail": "32 P-cores, 2.5 GHz, 245 W",
+    "tdp_w": 245,
+    "memory_channels": 8,
+    "single_socket": true
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6732P",
     "cores": 32,
-    "detail": "32 P-cores, 3.8 GHz, 350 W"
+    "detail": "32 P-cores, 3.8 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6736P",
     "cores": 36,
-    "detail": "36 P-cores, 2.0 GHz, 205 W"
+    "detail": "36 P-cores, 2.0 GHz, 205 W",
+    "tdp_w": 205,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6737P",
     "cores": 32,
-    "detail": "32 P-cores, 2.9 GHz, 270 W"
+    "detail": "32 P-cores, 2.9 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6740P",
     "cores": 48,
-    "detail": "48 P-cores, 2.1 GHz, 270 W"
+    "detail": "48 P-cores, 2.1 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6741P",
     "cores": 48,
-    "detail": "48 P-cores, 2.5 GHz, 300 W"
+    "detail": "48 P-cores, 2.5 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8,
+    "single_socket": true
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6745P",
     "cores": 32,
-    "detail": "32 P-cores, 3.1 GHz, 300 W"
+    "detail": "32 P-cores, 3.1 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6747P",
     "cores": 48,
-    "detail": "48 P-cores, 2.7 GHz, 330 W"
+    "detail": "48 P-cores, 2.7 GHz, 330 W",
+    "tdp_w": 330,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6760P",
     "cores": 64,
-    "detail": "64 P-cores, 2.2 GHz, 330 W"
+    "detail": "64 P-cores, 2.2 GHz, 330 W",
+    "tdp_w": 330,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6761P",
     "cores": 64,
-    "detail": "64 P-cores, 2.5 GHz, 350 W"
+    "detail": "64 P-cores, 2.5 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8,
+    "single_socket": true
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6767P",
     "cores": 64,
-    "detail": "64 P-cores, 2.4 GHz, 350 W"
+    "detail": "64 P-cores, 2.4 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6781P",
     "cores": 80,
-    "detail": "80 P-cores, 2.0 GHz, 350 W"
+    "detail": "80 P-cores, 2.0 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8,
+    "single_socket": true
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6787P",
     "cores": 86,
-    "detail": "86 P-cores, 2.0 GHz, 350 W"
+    "detail": "86 P-cores, 2.0 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6710E",
     "cores": 64,
-    "detail": "64 E-cores, 2.4 GHz, 205 W"
+    "detail": "64 E-cores, 2.4 GHz, 205 W",
+    "tdp_w": 205,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6731E",
     "cores": 96,
-    "detail": "96 E-cores, 2.2 GHz, 250 W"
+    "detail": "96 E-cores, 2.2 GHz, 250 W",
+    "tdp_w": 250,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6740E",
     "cores": 96,
-    "detail": "96 E-cores, 2.4 GHz, 250 W"
+    "detail": "96 E-cores, 2.4 GHz, 250 W",
+    "tdp_w": 250,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6746E",
     "cores": 112,
-    "detail": "112 E-cores, 2.0 GHz, 250 W"
+    "detail": "112 E-cores, 2.0 GHz, 250 W",
+    "tdp_w": 250,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6756E",
     "cores": 128,
-    "detail": "128 E-cores, 1.8 GHz, 225 W"
+    "detail": "128 E-cores, 1.8 GHz, 225 W",
+    "tdp_w": 225,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6766E",
     "cores": 144,
-    "detail": "144 E-cores, 1.9 GHz, 250 W"
+    "detail": "144 E-cores, 1.9 GHz, 250 W",
+    "tdp_w": 250,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6780E",
     "cores": 144,
-    "detail": "144 E-cores, 2.2 GHz, 330 W"
+    "detail": "144 E-cores, 2.2 GHz, 330 W",
+    "tdp_w": 330,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6728P",
     "cores": 24,
-    "detail": "24 P-cores, 2.7 GHz, 210 W"
+    "detail": "24 P-cores, 2.7 GHz, 210 W",
+    "tdp_w": 210,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6738P",
     "cores": 32,
-    "detail": "32 P-cores, 2.9 GHz, 270 W"
+    "detail": "32 P-cores, 2.9 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6748P",
     "cores": 48,
-    "detail": "48 P-cores, 2.5 GHz, 300 W"
+    "detail": "48 P-cores, 2.5 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6762P",
     "cores": 64,
-    "detail": "64 P-cores, 2.9 GHz, 350 W"
+    "detail": "64 P-cores, 2.9 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6768P",
     "cores": 64,
-    "detail": "64 P-cores, 2.4 GHz, 330 W"
+    "detail": "64 P-cores, 2.4 GHz, 330 W",
+    "tdp_w": 330,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon 6 6788P",
     "cores": 86,
-    "detail": "86 P-cores, 2.0 GHz, 350 W"
+    "detail": "86 P-cores, 2.0 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    }
   ],
   "ddr5-6400-rdimm": [
@@ -529,511 +615,690 @@
     "kind": "cpu",
     "model": "Xeon Bronze 3508U",
     "cores": 8,
-    "detail": "8 P-cores, 2.1 GHz, 125 W"
+    "detail": "8 P-cores, 2.1 GHz, 125 W",
+    "tdp_w": 125,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Silver 4509Y",
     "cores": 8,
-    "detail": "8 P-cores, 2.6 GHz, 125 W"
+    "detail": "8 P-cores, 2.6 GHz, 125 W",
+    "tdp_w": 125,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Silver 4510",
     "cores": 12,
-    "detail": "12 P-cores, 2.4 GHz, 150 W"
+    "detail": "12 P-cores, 2.4 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Silver 4510T",
     "cores": 12,
-    "detail": "12 P-cores, 2.0 GHz, 115 W"
+    "detail": "12 P-cores, 2.0 GHz, 115 W",
+    "tdp_w": 115,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Silver 4514Y",
     "cores": 16,
-    "detail": "16 P-cores, 2.0 GHz, 150 W"
+    "detail": "16 P-cores, 2.0 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Silver 4516Y+",
     "cores": 24,
-    "detail": "24 P-cores, 2.2 GHz, 185 W"
+    "detail": "24 P-cores, 2.2 GHz, 185 W",
+    "tdp_w": 185,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 5512U",
     "cores": 28,
-    "detail": "28 P-cores, 2.1 GHz, 185 W"
+    "detail": "28 P-cores, 2.1 GHz, 185 W",
+    "tdp_w": 185,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 5515+",
     "cores": 8,
-    "detail": "8 P-cores, 3.2 GHz, 165 W"
+    "detail": "8 P-cores, 3.2 GHz, 165 W",
+    "tdp_w": 165,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 5520+",
     "cores": 28,
-    "detail": "28 P-cores, 2.2 GHz, 205 W"
+    "detail": "28 P-cores, 2.2 GHz, 205 W",
+    "tdp_w": 205,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6526Y",
     "cores": 16,
-    "detail": "16 P-cores, 2.8 GHz, 195 W"
+    "detail": "16 P-cores, 2.8 GHz, 195 W",
+    "tdp_w": 195,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6530",
     "cores": 32,
-    "detail": "32 P-cores, 2.1 GHz, 270 W"
+    "detail": "32 P-cores, 2.1 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6534",
     "cores": 8,
-    "detail": "8 P-cores, 3.9 GHz, 195 W"
+    "detail": "8 P-cores, 3.9 GHz, 195 W",
+    "tdp_w": 195,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6538N",
     "cores": 32,
-    "detail": "32 P-cores, 2.1 GHz, 205 W"
+    "detail": "32 P-cores, 2.1 GHz, 205 W",
+    "tdp_w": 205,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6538Y+",
     "cores": 32,
-    "detail": "32 P-cores, 2.2 GHz, 225 W"
+    "detail": "32 P-cores, 2.2 GHz, 225 W",
+    "tdp_w": 225,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6542Y",
     "cores": 24,
-    "detail": "24 P-cores, 2.9 GHz, 250 W"
+    "detail": "24 P-cores, 2.9 GHz, 250 W",
+    "tdp_w": 250,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6544Y",
     "cores": 16,
-    "detail": "16 P-cores, 3.6 GHz, 270 W"
+    "detail": "16 P-cores, 3.6 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6548N",
     "cores": 32,
-    "detail": "32 P-cores, 2.8 GHz, 250 W"
+    "detail": "32 P-cores, 2.8 GHz, 250 W",
+    "tdp_w": 250,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6548Y+",
     "cores": 32,
-    "detail": "32 P-cores, 2.5 GHz, 250 W"
+    "detail": "32 P-cores, 2.5 GHz, 250 W",
+    "tdp_w": 250,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6554S",
     "cores": 36,
-    "detail": "36 P-cores, 2.2 GHz, 270 W"
+    "detail": "36 P-cores, 2.2 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6558Q",
     "cores": 32,
-    "detail": "32 P-cores, 3.2 GHz, 350 W"
+    "detail": "32 P-cores, 3.2 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8558",
     "cores": 48,
-    "detail": "48 P-cores, 2.1 GHz, 330 W"
+    "detail": "48 P-cores, 2.1 GHz, 330 W",
+    "tdp_w": 330,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8558P",
     "cores": 48,
-    "detail": "48 P-cores, 2.7 GHz, 350 W"
+    "detail": "48 P-cores, 2.7 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8558U",
     "cores": 48,
-    "detail": "48 P-cores, 2.0 GHz, 300 W"
+    "detail": "48 P-cores, 2.0 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8562Y+",
     "cores": 32,
-    "detail": "32 P-cores, 2.8 GHz, 300 W"
+    "detail": "32 P-cores, 2.8 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8568Y+",
     "cores": 48,
-    "detail": "48 P-cores, 2.3 GHz, 350 W"
+    "detail": "48 P-cores, 2.3 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8570",
     "cores": 56,
-    "detail": "56 P-cores, 2.1 GHz, 350 W"
+    "detail": "56 P-cores, 2.1 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8571N",
     "cores": 52,
-    "detail": "52 P-cores, 2.4 GHz, 300 W"
+    "detail": "52 P-cores, 2.4 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8580",
     "cores": 60,
-    "detail": "60 P-cores, 2.0 GHz, 350 W"
+    "detail": "60 P-cores, 2.0 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8581V",
     "cores": 60,
-    "detail": "60 P-cores, 2.0 GHz, 270 W"
+    "detail": "60 P-cores, 2.0 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8592+",
     "cores": 64,
-    "detail": "64 P-cores, 1.9 GHz, 350 W"
+    "detail": "64 P-cores, 1.9 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8592V",
     "cores": 64,
-    "detail": "64 P-cores, 2.0 GHz, 330 W"
+    "detail": "64 P-cores, 2.0 GHz, 330 W",
+    "tdp_w": 330,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8593Q",
     "cores": 64,
-    "detail": "64 P-cores, 2.2 GHz, 385 W"
+    "detail": "64 P-cores, 2.2 GHz, 385 W",
+    "tdp_w": 385,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Bronze 3408U",
     "cores": 8,
-    "detail": "8 P-cores, 1.8 GHz, 125 W"
+    "detail": "8 P-cores, 1.8 GHz, 125 W",
+    "tdp_w": 125,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Silver 4410T",
     "cores": 10,
-    "detail": "10 P-cores, 2.7 GHz, 150 W"
+    "detail": "10 P-cores, 2.7 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Silver 4410Y",
     "cores": 12,
-    "detail": "12 P-cores, 2.0 GHz, 150 W"
+    "detail": "12 P-cores, 2.0 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Silver 4416+",
     "cores": 20,
-    "detail": "20 P-cores, 2.0 GHz, 165 W"
+    "detail": "20 P-cores, 2.0 GHz, 165 W",
+    "tdp_w": 165,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 5411N",
     "cores": 24,
-    "detail": "24 P-cores, 1.9 GHz, 165 W"
+    "detail": "24 P-cores, 1.9 GHz, 165 W",
+    "tdp_w": 165,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 5412U",
     "cores": 24,
-    "detail": "24 P-cores, 2.1 GHz, 185 W"
+    "detail": "24 P-cores, 2.1 GHz, 185 W",
+    "tdp_w": 185,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 5415+",
     "cores": 8,
-    "detail": "8 P-cores, 2.9 GHz, 150 W"
+    "detail": "8 P-cores, 2.9 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 5416S",
     "cores": 16,
-    "detail": "16 P-cores, 2.0 GHz, 150 W"
+    "detail": "16 P-cores, 2.0 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 5418N",
     "cores": 24,
-    "detail": "24 P-cores, 1.8 GHz, 165 W"
+    "detail": "24 P-cores, 1.8 GHz, 165 W",
+    "tdp_w": 165,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 5418Y",
     "cores": 24,
-    "detail": "24 P-cores, 2.0 GHz, 185 W"
+    "detail": "24 P-cores, 2.0 GHz, 185 W",
+    "tdp_w": 185,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 5420+",
     "cores": 28,
-    "detail": "28 P-cores, 2.0 GHz, 205 W"
+    "detail": "28 P-cores, 2.0 GHz, 205 W",
+    "tdp_w": 205,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 5423N",
     "cores": 20,
-    "detail": "20 P-cores, 2.1 GHz, 145 W"
+    "detail": "20 P-cores, 2.1 GHz, 145 W",
+    "tdp_w": 145,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon Gold 5433N",
+    "cores": 20,
+    "detail": "20 P-cores, 2.3 GHz, 1-socket only, 160 W",
+    "tdp_w": 160,
+    "memory_channels": 8,
+    "single_socket": true
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6403N",
     "cores": 24,
-    "detail": "24 P-cores, 1.9 GHz, 185 W"
+    "detail": "24 P-cores, 1.9 GHz, 185 W",
+    "tdp_w": 185,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6414U",
     "cores": 32,
-    "detail": "32 P-cores, 2.0 GHz, 250 W"
+    "detail": "32 P-cores, 2.0 GHz, 250 W",
+    "tdp_w": 250,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6416H",
     "cores": 18,
-    "detail": "18 P-cores, 2.2 GHz, 165 W"
+    "detail": "18 P-cores, 2.2 GHz, 165 W",
+    "tdp_w": 165,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6418H",
     "cores": 24,
-    "detail": "24 P-cores, 2.1 GHz, 185 W"
+    "detail": "24 P-cores, 2.1 GHz, 185 W",
+    "tdp_w": 185,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6421N",
     "cores": 32,
-    "detail": "32 P-cores, 1.8 GHz, 185 W"
+    "detail": "32 P-cores, 1.8 GHz, 185 W",
+    "tdp_w": 185,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6423N",
     "cores": 28,
-    "detail": "28 P-cores, 2.0 GHz, 195 W"
+    "detail": "28 P-cores, 2.0 GHz, 195 W",
+    "tdp_w": 195,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6426Y",
     "cores": 16,
-    "detail": "16 P-cores, 2.5 GHz, 185 W"
+    "detail": "16 P-cores, 2.5 GHz, 185 W",
+    "tdp_w": 185,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6428N",
     "cores": 32,
-    "detail": "32 P-cores, 1.8 GHz, 185 W"
+    "detail": "32 P-cores, 1.8 GHz, 185 W",
+    "tdp_w": 185,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6430",
     "cores": 32,
-    "detail": "32 P-cores, 2.1 GHz, 270 W"
+    "detail": "32 P-cores, 2.1 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6433N",
     "cores": 32,
-    "detail": "32 P-cores, 2.0 GHz, 205 W"
+    "detail": "32 P-cores, 2.0 GHz, 205 W",
+    "tdp_w": 205,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6434",
     "cores": 8,
-    "detail": "8 P-cores, 3.7 GHz, 195 W"
+    "detail": "8 P-cores, 3.7 GHz, 195 W",
+    "tdp_w": 195,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6434H",
     "cores": 8,
-    "detail": "8 P-cores, 3.7 GHz, 195 W"
+    "detail": "8 P-cores, 3.7 GHz, 195 W",
+    "tdp_w": 195,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6438M",
     "cores": 32,
-    "detail": "32 P-cores, 2.2 GHz, 205 W"
+    "detail": "32 P-cores, 2.2 GHz, 205 W",
+    "tdp_w": 205,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6438N",
     "cores": 32,
-    "detail": "32 P-cores, 2.0 GHz, 205 W"
+    "detail": "32 P-cores, 2.0 GHz, 205 W",
+    "tdp_w": 205,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6438Y+",
     "cores": 32,
-    "detail": "32 P-cores, 2.0 GHz, 205 W"
+    "detail": "32 P-cores, 2.0 GHz, 205 W",
+    "tdp_w": 205,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6442Y",
     "cores": 24,
-    "detail": "24 P-cores, 2.6 GHz, 225 W"
+    "detail": "24 P-cores, 2.6 GHz, 225 W",
+    "tdp_w": 225,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6443N",
     "cores": 32,
-    "detail": "32 P-cores, 1.6 GHz, 195 W"
+    "detail": "32 P-cores, 1.6 GHz, 195 W",
+    "tdp_w": 195,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6444Y",
     "cores": 16,
-    "detail": "16 P-cores, 3.6 GHz, 270 W"
+    "detail": "16 P-cores, 3.6 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6448H",
     "cores": 32,
-    "detail": "32 P-cores, 2.4 GHz, 250 W"
+    "detail": "32 P-cores, 2.4 GHz, 250 W",
+    "tdp_w": 250,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6448Y",
     "cores": 32,
-    "detail": "32 P-cores, 2.1 GHz, 225 W"
+    "detail": "32 P-cores, 2.1 GHz, 225 W",
+    "tdp_w": 225,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6454S",
     "cores": 32,
-    "detail": "32 P-cores, 2.2 GHz, 270 W"
+    "detail": "32 P-cores, 2.2 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Gold 6458Q",
     "cores": 32,
-    "detail": "32 P-cores, 3.1 GHz, 350 W"
+    "detail": "32 P-cores, 3.1 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8444H",
     "cores": 16,
-    "detail": "16 P-cores, 2.9 GHz, 270 W"
+    "detail": "16 P-cores, 2.9 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8450H",
     "cores": 28,
-    "detail": "28 P-cores, 2.0 GHz, 250 W"
+    "detail": "28 P-cores, 2.0 GHz, 250 W",
+    "tdp_w": 250,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8452Y",
     "cores": 36,
-    "detail": "36 P-cores, 2.0 GHz, 300 W"
+    "detail": "36 P-cores, 2.0 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8454H",
     "cores": 32,
-    "detail": "32 P-cores, 2.1 GHz, 270 W"
+    "detail": "32 P-cores, 2.1 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8458P",
     "cores": 44,
-    "detail": "44 P-cores, 2.7 GHz, 350 W"
+    "detail": "44 P-cores, 2.7 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8460H",
     "cores": 40,
-    "detail": "40 P-cores, 2.2 GHz, 330 W"
+    "detail": "40 P-cores, 2.2 GHz, 330 W",
+    "tdp_w": 330,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8460Y+",
     "cores": 40,
-    "detail": "40 P-cores, 2.0 GHz, 300 W"
+    "detail": "40 P-cores, 2.0 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8461V",
     "cores": 48,
-    "detail": "48 P-cores, 2.2 GHz, 300 W"
+    "detail": "48 P-cores, 2.2 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8462Y+",
     "cores": 32,
-    "detail": "32 P-cores, 2.8 GHz, 300 W"
+    "detail": "32 P-cores, 2.8 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8468",
     "cores": 48,
-    "detail": "48 P-cores, 2.1 GHz, 350 W"
+    "detail": "48 P-cores, 2.1 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8468H",
     "cores": 48,
-    "detail": "48 P-cores, 2.1 GHz, 330 W"
+    "detail": "48 P-cores, 2.1 GHz, 330 W",
+    "tdp_w": 330,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8468V",
     "cores": 48,
-    "detail": "48 P-cores, 2.4 GHz, 330 W"
+    "detail": "48 P-cores, 2.4 GHz, 330 W",
+    "tdp_w": 330,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8470",
     "cores": 52,
-    "detail": "52 P-cores, 2.0 GHz, 350 W"
+    "detail": "52 P-cores, 2.0 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8470N",
     "cores": 52,
-    "detail": "52 P-cores, 1.7 GHz, 300 W"
+    "detail": "52 P-cores, 1.7 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8470Q",
     "cores": 52,
-    "detail": "52 P-cores, 2.1 GHz, 350 W"
+    "detail": "52 P-cores, 2.1 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8471N",
     "cores": 52,
-    "detail": "52 P-cores, 1.8 GHz, 300 W"
+    "detail": "52 P-cores, 1.8 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8480+",
     "cores": 56,
-    "detail": "56 P-cores, 2.0 GHz, 350 W"
+    "detail": "56 P-cores, 2.0 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8480CL",
     "cores": 56,
-    "detail": "56 P-cores, 2.0 GHz, 350 W"
+    "detail": "56 P-cores, 2.0 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    },
    {
     "kind": "cpu",
     "model": "Xeon Platinum 8490H",
     "cores": 60,
-    "detail": "60 P-cores, 1.9 GHz, 350 W"
+    "detail": "60 P-cores, 1.9 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
    }
   ],
   "ddr5-5600-rdimm": [
@@ -1219,6 +1484,658 @@
     "capacity_gb": 1920,
     "form": "M.2",
     "detail": "M.2 NVMe SSD"
+   }
+  ],
+  "epyc-9005": [
+   {
+    "kind": "cpu",
+    "model": "EPYC 9015",
+    "cores": 8,
+    "detail": "8 cores, 3.6 GHz, 125 W",
+    "tdp_w": 125,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9115",
+    "cores": 16,
+    "detail": "16 cores, 2.6 GHz, 125 W",
+    "tdp_w": 125,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9135",
+    "cores": 16,
+    "detail": "16 cores, 3.65 GHz, 200 W",
+    "tdp_w": 200,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9175F",
+    "cores": 16,
+    "detail": "16 cores, 4.2 GHz, 320 W",
+    "tdp_w": 320,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9255",
+    "cores": 24,
+    "detail": "24 cores, 3.25 GHz, 200 W",
+    "tdp_w": 200,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9275F",
+    "cores": 24,
+    "detail": "24 cores, 4.1 GHz, 320 W",
+    "tdp_w": 320,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9335",
+    "cores": 32,
+    "detail": "32 cores, 3 GHz, 210 W",
+    "tdp_w": 210,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9355",
+    "cores": 32,
+    "detail": "32 cores, 3.55 GHz, 280 W",
+    "tdp_w": 280,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9355P",
+    "cores": 32,
+    "detail": "32 cores, 3.55 GHz, 280 W",
+    "tdp_w": 280,
+    "memory_channels": 12,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9365",
+    "cores": 36,
+    "detail": "36 cores, 3.4 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9375F",
+    "cores": 32,
+    "detail": "32 cores, 3.8 GHz, 320 W",
+    "tdp_w": 320,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9455",
+    "cores": 48,
+    "detail": "48 cores, 3.15 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9455P",
+    "cores": 48,
+    "detail": "48 cores, 3.15 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 12,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9475F",
+    "cores": 48,
+    "detail": "48 cores, 3.65 GHz, 400 W",
+    "tdp_w": 400,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9535",
+    "cores": 64,
+    "detail": "64 cores, 2.4 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9555",
+    "cores": 64,
+    "detail": "64 cores, 3.2 GHz, 360 W",
+    "tdp_w": 360,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9555P",
+    "cores": 64,
+    "detail": "64 cores, 3.2 GHz, 360 W",
+    "tdp_w": 360,
+    "memory_channels": 12,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9565",
+    "cores": 72,
+    "detail": "72 cores, 3.15 GHz, 400 W",
+    "tdp_w": 400,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9575F",
+    "cores": 64,
+    "detail": "64 cores, 3.3 GHz, 400 W",
+    "tdp_w": 400,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9655",
+    "cores": 96,
+    "detail": "96 cores, 2.6 GHz, 400 W",
+    "tdp_w": 400,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9655P",
+    "cores": 96,
+    "detail": "96 cores, 2.6 GHz, 400 W",
+    "tdp_w": 400,
+    "memory_channels": 12,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9645",
+    "cores": 96,
+    "detail": "96 cores, 2.3 GHz, 320 W",
+    "tdp_w": 320,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9745",
+    "cores": 128,
+    "detail": "128 cores, 2.4 GHz, 400 W",
+    "tdp_w": 400,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9755",
+    "cores": 128,
+    "detail": "128 cores, 2.7 GHz, 500 W",
+    "tdp_w": 500,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9825",
+    "cores": 144,
+    "detail": "144 cores, 2.2 GHz, 390 W",
+    "tdp_w": 390,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9845",
+    "cores": 160,
+    "detail": "160 cores, 2.1 GHz, 390 W",
+    "tdp_w": 390,
+    "memory_channels": 12
+   },
+   {
+    "kind": "cpu",
+    "model": "EPYC 9965",
+    "cores": 192,
+    "detail": "192 cores, 2.25 GHz, 500 W",
+    "tdp_w": 500,
+    "memory_channels": 12
+   }
+  ],
+  "xeon6-6500p-6700p": [
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6503P",
+    "cores": 8,
+    "detail": "8 P-cores, 2.8 GHz, 135 W",
+    "tdp_w": 135,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6505P",
+    "cores": 12,
+    "detail": "12 P-cores, 2.2 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6507P",
+    "cores": 8,
+    "detail": "8 P-cores, 3.5 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6511P",
+    "cores": 16,
+    "detail": "16 P-cores, 2.3 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6515P",
+    "cores": 16,
+    "detail": "16 P-cores, 2.3 GHz, 150 W",
+    "tdp_w": 150,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6517P",
+    "cores": 16,
+    "detail": "16 P-cores, 3.2 GHz, 190 W",
+    "tdp_w": 190,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6520P",
+    "cores": 24,
+    "detail": "24 P-cores, 2.4 GHz, 210 W",
+    "tdp_w": 210,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6521P",
+    "cores": 24,
+    "detail": "24 P-cores, 2.6 GHz, 225 W",
+    "tdp_w": 225,
+    "memory_channels": 8,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6527P",
+    "cores": 24,
+    "detail": "24 P-cores, 3.0 GHz, 255 W",
+    "tdp_w": 255,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6530P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.3 GHz, 225 W",
+    "tdp_w": 225,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6714P",
+    "cores": 8,
+    "detail": "8 P-cores, 4.0 GHz, 165 W",
+    "tdp_w": 165,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6724P",
+    "cores": 16,
+    "detail": "16 P-cores, 3.6 GHz, 210 W",
+    "tdp_w": 210,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6725P",
+    "cores": 16,
+    "detail": "16 P-cores, 3.7 GHz, 235 W",
+    "tdp_w": 235,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6730P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.5 GHz, 250 W",
+    "tdp_w": 250,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6731P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.5 GHz, 245 W",
+    "tdp_w": 245,
+    "memory_channels": 8,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6732P",
+    "cores": 32,
+    "detail": "32 P-cores, 3.8 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6736P",
+    "cores": 36,
+    "detail": "36 P-cores, 2.0 GHz, 205 W",
+    "tdp_w": 205,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6737P",
+    "cores": 32,
+    "detail": "32 P-cores, 2.9 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6740P",
+    "cores": 48,
+    "detail": "48 P-cores, 2.1 GHz, 270 W",
+    "tdp_w": 270,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6741P",
+    "cores": 48,
+    "detail": "48 P-cores, 2.5 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6745P",
+    "cores": 32,
+    "detail": "32 P-cores, 3.1 GHz, 300 W",
+    "tdp_w": 300,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6747P",
+    "cores": 48,
+    "detail": "48 P-cores, 2.7 GHz, 330 W",
+    "tdp_w": 330,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6760P",
+    "cores": 64,
+    "detail": "64 P-cores, 2.2 GHz, 330 W",
+    "tdp_w": 330,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6761P",
+    "cores": 64,
+    "detail": "64 P-cores, 2.5 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6767P",
+    "cores": 64,
+    "detail": "64 P-cores, 2.4 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6781P",
+    "cores": 80,
+    "detail": "80 P-cores, 2.0 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6787P",
+    "cores": 86,
+    "detail": "86 P-cores, 2.0 GHz, 350 W",
+    "tdp_w": 350,
+    "memory_channels": 8
+   }
+  ],
+  "mrdimm-8800": [
+   {
+    "kind": "memory",
+    "model": "32 GB DDR5-8800 MRDIMM",
+    "detail": "2Rx8, runs at 8000 MT/s, 1DPC only",
+    "capacity_gb": 32,
+    "mrdimm": true
+   },
+   {
+    "kind": "memory",
+    "model": "64 GB DDR5-8800 MRDIMM",
+    "detail": "2Rx4, runs at 8000 MT/s, 1DPC only",
+    "capacity_gb": 64,
+    "mrdimm": true
+   }
+  ],
+  "xeon6-6300": [
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6315P",
+    "cores": 4,
+    "detail": "4 cores, 2.8 GHz, 55 W",
+    "tdp_w": 55,
+    "memory_channels": 2,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6325P",
+    "cores": 4,
+    "detail": "4 cores, 3.5 GHz, 55 W",
+    "tdp_w": 55,
+    "memory_channels": 2,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6333P",
+    "cores": 6,
+    "detail": "6 cores, 3.1 GHz, 65 W",
+    "tdp_w": 65,
+    "memory_channels": 2,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6337P",
+    "cores": 6,
+    "detail": "6 cores, 3.5 GHz, 80 W",
+    "tdp_w": 80,
+    "memory_channels": 2,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6349P",
+    "cores": 6,
+    "detail": "6 cores, 3.6 GHz, 95 W",
+    "tdp_w": 95,
+    "memory_channels": 2,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6353P",
+    "cores": 8,
+    "detail": "8 cores, 2.7 GHz, 65 W",
+    "tdp_w": 65,
+    "memory_channels": 2,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6357P",
+    "cores": 8,
+    "detail": "8 cores, 3.0 GHz, 80 W",
+    "tdp_w": 80,
+    "memory_channels": 2,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon 6 6369P",
+    "cores": 8,
+    "detail": "8 cores, 3.3 GHz, 95 W",
+    "tdp_w": 95,
+    "memory_channels": 2,
+    "single_socket": true
+   }
+  ],
+  "xeon-e-2400": [
+   {
+    "kind": "cpu",
+    "model": "Xeon E-2414",
+    "cores": 4,
+    "detail": "4 cores, 2.6 GHz, 55 W",
+    "tdp_w": 55,
+    "memory_channels": 2,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon E-2434",
+    "cores": 4,
+    "detail": "4 cores, 3.4 GHz, 55 W",
+    "tdp_w": 55,
+    "memory_channels": 2,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon E-2436",
+    "cores": 6,
+    "detail": "6 cores, 2.9 GHz, 65 W",
+    "tdp_w": 65,
+    "memory_channels": 2,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon E-2456",
+    "cores": 6,
+    "detail": "6 cores, 3.3 GHz, 80 W",
+    "tdp_w": 80,
+    "memory_channels": 2,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon E-2468",
+    "cores": 8,
+    "detail": "8 cores, 2.6 GHz, 65 W",
+    "tdp_w": 65,
+    "memory_channels": 2,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon E-2478",
+    "cores": 8,
+    "detail": "8 cores, 2.8 GHz, 80 W",
+    "tdp_w": 80,
+    "memory_channels": 2,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon E-2486",
+    "cores": 6,
+    "detail": "6 cores, 3.5 GHz, 95 W",
+    "tdp_w": 95,
+    "memory_channels": 2,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Xeon E-2488",
+    "cores": 8,
+    "detail": "8 cores, 3.2 GHz, 95 W",
+    "tdp_w": 95,
+    "memory_channels": 2,
+    "single_socket": true
+   }
+  ],
+  "pentium-g7400": [
+   {
+    "kind": "cpu",
+    "model": "Pentium G7400T",
+    "cores": 2,
+    "detail": "2 cores, 3.1 GHz, 35 W",
+    "tdp_w": 35,
+    "memory_channels": 2,
+    "single_socket": true
+   },
+   {
+    "kind": "cpu",
+    "model": "Pentium G7400",
+    "cores": 2,
+    "detail": "2 cores, 3.7 GHz, 46 W",
+    "tdp_w": 46,
+    "memory_channels": 2,
+    "single_socket": true
+   }
+  ],
+  "ddr5-5600-udimm": [
+   {
+    "kind": "memory",
+    "model": "16 GB DDR5-5600 UDIMM",
+    "capacity_gb": 16,
+    "detail": "DDR5 5600 MT/s ECC unbuffered DIMM, 1Rx8"
+   },
+   {
+    "kind": "memory",
+    "model": "32 GB DDR5-5600 UDIMM",
+    "capacity_gb": 32,
+    "detail": "DDR5 5600 MT/s ECC unbuffered DIMM, 2Rx8"
+   }
+  ],
+  "ddr5-4800-udimm": [
+   {
+    "kind": "memory",
+    "model": "32 GB DDR5-4800 UDIMM",
+    "capacity_gb": 32,
+    "detail": "DDR5 4800 MT/s ECC unbuffered DIMM, 2Rx8"
    }
   ]
  }

@@ -1,0 +1,751 @@
+{
+ "manufacturer": "Ubiquiti",
+ "families": [
+  {
+   "family": "Wave (60 GHz PtMP APs)",
+   "device_type": "ap_radio",
+   "source": "https://store.ui.com/us/en/category/all-60ghz-wireless",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "Wave-AP (Wave AP)",
+     "summary": "60 GHz PtMP AP, 5 GHz backup, 1x 2.5G RJ45 (PoE-in), 1x 10G SFP+",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 2500
+      },
+      {
+       "name": "sfp0",
+       "speed": 10000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      },
+      {
+       "name": "ath1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "Wave-AP-Gen2 (Wave AP Gen2)",
+     "summary": "60 GHz PtMP AP, 5 GHz backup, 1x 2.5G RJ45 (PoE-in), 1x 10G SFP+",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 2500
+      },
+      {
+       "name": "sfp0",
+       "speed": 10000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      },
+      {
+       "name": "ath1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "Wave-AP-Micro (Wave AP Micro)",
+     "summary": "60 GHz PtMP AP, 5 GHz backup, 1x 2.5G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 2500
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      },
+      {
+       "name": "ath1",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Wave (60 GHz stations/PtP)",
+   "device_type": "dish_radio",
+   "source": "https://store.ui.com/us/en/category/all-60ghz-wireless",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "Wave-Pro (Wave Pro)",
+     "summary": "60 GHz PtP/station, 5 GHz backup, 2x 2.5G RJ45, 1x 10G SFP+",
+     "ports": [
+      {
+       "name": "eth{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 2500
+      },
+      {
+       "name": "sfp0",
+       "speed": 10000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      },
+      {
+       "name": "ath1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "Wave-LR (Wave Long-Range)",
+     "summary": "60 GHz station/PtP, 5 GHz backup, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      },
+      {
+       "name": "ath1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "Wave-Nano (Wave Nano)",
+     "summary": "60 GHz station, 5 GHz backup, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      },
+      {
+       "name": "ath1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "Wave-Pico (Wave Pico)",
+     "summary": "60 GHz station, 5 GHz backup, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      },
+      {
+       "name": "ath1",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "airFiber 60",
+   "device_type": "dish_radio",
+   "source": "https://store.ui.com/us/en/category/all-60ghz-wireless",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "AF60-LR (airFiber 60 Long-Range)",
+     "summary": "60 GHz PtP / Wave station, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "AF60-XG (airFiber 60 XG)",
+     "summary": "60 GHz PtP, 5 GHz backup, 1x 1G RJ45 (PoE-in), 1x 10G SFP+",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "sfp0",
+       "speed": 10000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      },
+      {
+       "name": "ath1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "AF60-XR (airFiber 60 Xtreme-Range)",
+     "summary": "60 GHz PtP, 5 GHz backup, 1x 1G RJ45 (PoE-in), 1x 10G SFP+",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "sfp0",
+       "speed": 10000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      },
+      {
+       "name": "ath1",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "Wave MLO",
+   "device_type": "dish_radio",
+   "source": "https://store.ui.com/us/en/category/wireless-wave-mlo",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "Wave-MLO5 (Wave MLO5)",
+     "summary": "5 GHz dual-radio MLO PtP, 1x 10G RJ45 (PoE-in), 1x 10G SFP+",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 10000
+      },
+      {
+       "name": "sfp0",
+       "speed": 10000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      },
+      {
+       "name": "ath1",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "Wave-MLO6 (Wave MLO6)",
+     "summary": "5 + 6 GHz MLO PtP, 1x 10G RJ45 (PoE-in), 1x 10G SFP+",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 10000
+      },
+      {
+       "name": "sfp0",
+       "speed": 10000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      },
+      {
+       "name": "ath1",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "airFiber",
+   "device_type": "dish_radio",
+   "source": "https://store.ui.com/us/en/category/wireless-airfiber-ptp",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "AF-5XHD (airFiber 5XHD)",
+     "summary": "5 GHz PtP, 1x 1G RJ45 DATA (PoE-in), 1x 1G RJ45 MGMT",
+     "ports": [
+      {
+       "name": "DATA",
+       "speed": 1000
+      },
+      {
+       "name": "MGMT",
+       "speed": 1000,
+       "role": "management"
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "AF-24 (airFiber 24)",
+     "summary": "24 GHz PtP, 1x 1G RJ45 DATA (PoE-in), 1x 100M RJ45 CONFIG",
+     "ports": [
+      {
+       "name": "DATA",
+       "speed": 1000
+      },
+      {
+       "name": "CONFIG",
+       "speed": 100,
+       "role": "management"
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "AF-24HD (airFiber 24 Hi-Density)",
+     "summary": "24 GHz PtP, 1x 1G RJ45 DATA (PoE-in), 1x 100M RJ45 CONFIG",
+     "ports": [
+      {
+       "name": "DATA",
+       "speed": 1000
+      },
+      {
+       "name": "CONFIG",
+       "speed": 100,
+       "role": "management"
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "AF11-Complete-LB (airFiber 11 Low-Band with dish)",
+     "summary": "11 GHz licensed PtP, 1x 1G RJ45 DATA (PoE-in), 1x 100M RJ45 MGMT",
+     "ports": [
+      {
+       "name": "DATA",
+       "speed": 1000
+      },
+      {
+       "name": "MGMT",
+       "speed": 100,
+       "role": "management"
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "AF11-Complete-HB (airFiber 11 High-Band with dish)",
+     "summary": "11 GHz licensed PtP, 1x 1G RJ45 DATA (PoE-in), 1x 100M RJ45 MGMT",
+     "ports": [
+      {
+       "name": "DATA",
+       "speed": 1000
+      },
+      {
+       "name": "MGMT",
+       "speed": 100,
+       "role": "management"
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "airMAX AC (stations/PtP)",
+   "device_type": "dish_radio",
+   "source": "https://store.ui.com/us/en/category/wireless-airmax-5ghz",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "PBE-5AC-Gen2 (PowerBeam 5AC Gen2)",
+     "summary": "5 GHz airMAX AC dish, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "PBE-5AC-ISO-Gen2 (PowerBeam 5AC ISO Gen2)",
+     "summary": "5 GHz airMAX AC isolated dish, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "PBE-5AC-500 (PowerBeam 5AC 500)",
+     "summary": "5 GHz airMAX AC 500 mm dish, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "PBE-5AC-620 (PowerBeam 5AC 620)",
+     "summary": "5 GHz airMAX AC 620 mm dish, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LBE-5AC-Gen2 (LiteBeam 5AC Gen2)",
+     "summary": "5 GHz airMAX AC CPE, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LBE-5AC-LR (LiteBeam 5AC Long-Range)",
+     "summary": "5 GHz airMAX AC CPE, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LBE-5AC-XR (LiteBeam 5AC Extreme-Range)",
+     "summary": "5 GHz airMAX AC CPE, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "NBE-5AC-Gen2 (NanoBeam 5AC Gen2)",
+     "summary": "5 GHz airMAX AC CPE, 2x 1G RJ45",
+     "ports": [
+      {
+       "name": "eth{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "NS-5AC (NanoStation 5AC)",
+     "summary": "5 GHz airMAX AC CPE/AP, 2x 1G RJ45",
+     "ports": [
+      {
+       "name": "eth{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "Loco5AC (NanoStation 5AC Loco)",
+     "summary": "5 GHz airMAX AC CPE, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "airMAX AC (base stations)",
+   "device_type": "ap_radio",
+   "source": "https://store.ui.com/us/en/category/wireless-airmax-5ghz",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "RP-5AC-Gen2 (Rocket Prism 5AC Gen2)",
+     "summary": "5 GHz airMAX AC BaseStation, connectorized, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "R5AC-LITE (Rocket 5AC Lite)",
+     "summary": "5 GHz airMAX AC BaseStation, connectorized, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "PS-5AC (PrismStation 5AC)",
+     "summary": "5 GHz airMAX AC AP/PtP for horn antennas, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "IS-5AC (IsoStation 5AC)",
+     "summary": "5 GHz airMAX AC sector/horn AP, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LAP-120 (Lite AP)",
+     "summary": "5 GHz airMAX AC 120-degree sector AP, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LAP-GPS (Lite AP GPS)",
+     "summary": "5 GHz airMAX AC sector AP, GPS sync, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "B-DB-AC (Bullet AC Dual-Band)",
+     "summary": "2.4 or 5 GHz airMAX AC N-type radio, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "BulletAC-IP67 (Bullet AC IP67)",
+     "summary": "2.4 or 5 GHz airMAX AC IP67 radio, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "LTU (base stations)",
+   "device_type": "ap_radio",
+   "source": "https://store.ui.com/us/en/category/wireless-ltu-5ghz",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "LTU-Rocket (LTU Rocket)",
+     "summary": "5 GHz LTU PtMP BaseStation, connectorized, 2x 1G RJ45",
+     "ports": [
+      {
+       "name": "eth{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "LTU (stations/PtP)",
+   "device_type": "dish_radio",
+   "source": "https://store.ui.com/us/en/category/wireless-ltu-5ghz",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "LTU-PRO (LTU Pro)",
+     "summary": "5 GHz LTU client, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LTU-LR (LTU Long-Range)",
+     "summary": "5 GHz LTU client, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LTU-XR (LTU Extreme-Range)",
+     "summary": "5 GHz LTU client, 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LTU-Instant (LTU Instant)",
+     "summary": "5 GHz LTU client (sold as 5-pack), 1x 1G RJ45 (PoE-in)",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
