@@ -228,3 +228,58 @@ def test_png_export_of_a_very_wide_plan_draws_smaller(tmp_path, monkeypatch, cap
     assert width * height <= png_exporter.MAX_CANVAS_PIXELS // 4 + width + height
     assert width < full[0] and abs(width / height - full[0] / full[1]) < 0.05
     assert "too large to draw" in caplog.text
+
+
+def test_dashes_too_short_or_too_many_are_drawn_solid():
+    """Under 2 px a dash reads as solid, and a very long edge would cost a
+    Python call per dash, so both are one solid line."""
+    from unittest.mock import MagicMock
+
+    draw = MagicMock()
+    _dashed_line(draw, (0, 0), (100, 0), "#000", 1, [1.5, 3])  # a scaled-down dash
+    assert draw.line.call_count == 1
+    draw.reset_mock()
+    _dashed_line(draw, (0, 0), (10_000_000, 0), "#000", 1, [4, 8])  # ~830,000 dashes
+    assert draw.line.call_count == 1
+    draw.reset_mock()
+    _dashed_line(draw, (0, 0), (120, 0), "#000", 1, [4, 8])  # the usual case
+    assert draw.line.call_count == 10
+
+
+def test_an_extremely_thin_scene_stays_within_the_pixel_budget():
+    """The canvas is at least one pixel high, so the square-root guess alone
+    would let a scene 10^11 wide pass the budget."""
+    from types import SimpleNamespace
+
+    scene = SimpleNamespace(width=1e11, height=150)
+    scale = png_exporter._render_scale(scene)
+    w = max(1, int(int(scene.width) * scale))
+    h = max(1, int((int(scene.height) + png_exporter.TITLE_OFFSET) * scale))
+    assert w * h <= png_exporter.MAX_CANVAS_PIXELS
+
+
+def test_a_scaled_down_png_shrinks_its_text_too(tmp_path, monkeypatch):
+    """Pillow's default font is 10 px at any scale, so without a matching
+    font the text of a shrunken drawing overran its cards. At 2x the
+    font is left alone, so ordinary exports are unchanged."""
+    from unittest.mock import patch
+
+    from PIL import ImageFont
+
+    from netplanner.domain.entities import Device, DeviceType, Link, LinkType
+
+    real = ImageFont.load_default
+    with patch.object(ImageFont, "load_default", side_effect=real) as fonts:
+        png_exporter.export_png(maximal_plan(), tmp_path / "usual.png")
+    # Pillow fetches its own default font; the exporter asks for no other.
+    assert not [c for c in fonts.call_args_list if "size" in c.kwargs]
+
+    monkeypatch.setattr(png_exporter, "MAX_CANVAS_PIXELS", 2_000_000)
+    plan = maximal_plan()
+    near = plan.devices[0]
+    far = plan.add_device(Device(name="far", device_type=DeviceType.ROUTER, x=200_000))
+    plan.add_link(Link(a_device_id=near.id, b_device_id=far.id, link_type=LinkType.SERIAL))
+    with patch.object(ImageFont, "load_default", side_effect=real) as fonts:
+        png_exporter.export_png(plan, tmp_path / "wide.png")
+    [size] = {c.kwargs["size"] for c in fonts.call_args_list if "size" in c.kwargs}
+    assert 1 <= size < 10

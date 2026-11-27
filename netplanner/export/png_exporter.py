@@ -1,6 +1,8 @@
 """Export a NetworkPlan to PNG using Pillow.
 
-Drawn at 2x resolution then downsampled for antialiasing. Nodes are the
+Drawn at 2x resolution then downsampled for antialiasing, or at a
+smaller scale for a plan too large for that (see MAX_CANVAS_PIXELS),
+with the text sized to match. Nodes are the
 same three-section cards the GUI shows (header / type band / interface
 IP+MAC blocks); Pillow has no native dashed lines, so dashes are drawn
 segment-by-segment.
@@ -12,7 +14,7 @@ import logging
 import math
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ExportError
@@ -44,13 +46,15 @@ from .underlays import faded_underlay
 from .vlans import MUTED_COLOR, MUTED_TEXT
 
 SCALE = 2  # supersample factor for crisper output
-# The most pixels the supersampled drawing may have: 192 MB as RGB, and
-# an export at the cap peaks around 600 MB with the overlays and the
-# downsample. A typical plan draws about 7 million. The scene is sized from
+# The most pixels the supersampled drawing may have: 96 MB as RGB. With
+# sites, the tint overlay and its composite hold up to four canvas-sized
+# images at once, so an export at the cap peaks around 500 MB. A typical
+# plan draws about 7 million, well under it. The scene is sized from
 # where the plan's objects sit, so two devices millions of units apart
 # would otherwise ask Pillow for billions of pixels. Past this the plan
 # is drawn at a smaller scale, and the PNG comes out smaller to match.
-MAX_CANVAS_PIXELS = 64_000_000
+MAX_CANVAS_PIXELS = 32_000_000
+MAX_DASHES = 10_000  # per edge; see _dashed_line
 TEXT_COLOR = "#111111"
 MAC_COLOR = "#777777"
 # Sourced from styles so the page and annotation fills can't drift.
@@ -63,6 +67,9 @@ logger = logging.getLogger(__name__)
 
 def export_png(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = None) -> None:
     """Render the plan to PNG; drawn at 2x then downsampled for antialiasing.
+
+    A plan too large for that is drawn at a smaller scale, so the PNG
+    comes out smaller, with a warning in the log file.
 
     Failures are logged with the traceback and re-raised as ExportError
     naming the plan, the destination, and the scene size — enough to
@@ -92,11 +99,18 @@ def export_png(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = Non
 
 
 def _render_scale(scene) -> float:
-    """SCALE, or less if the supersampled drawing would pass MAX_CANVAS_PIXELS."""
-    area = max(1, int(scene.width)) * max(1, int(scene.height) + TITLE_OFFSET)
-    if area * SCALE * SCALE <= MAX_CANVAS_PIXELS:
+    """SCALE, or less if the supersampled drawing would pass MAX_CANVAS_PIXELS.
+
+    The canvas is at least one pixel high, so for an extremely thin scene
+    the square-root guess is corrected to keep within the budget.
+    """
+    width = max(1, int(scene.width))
+    height = max(1, int(scene.height) + TITLE_OFFSET)
+    if width * height * SCALE * SCALE <= MAX_CANVAS_PIXELS:
         return SCALE
-    scale = math.sqrt(MAX_CANVAS_PIXELS / area)
+    scale = math.sqrt(MAX_CANVAS_PIXELS / (width * height))
+    rows = max(1, int(height * scale))
+    scale = min(scale, MAX_CANVAS_PIXELS / (rows * width))
     logger.warning(
         "Scene %.0fx%.0f is too large to draw at %dx; drawing at %.3fx, so the PNG is "
         "%.0f%% of full size",
@@ -105,13 +119,25 @@ def _render_scale(scene) -> float:
     return scale
 
 
+def _text_draw(img: Image.Image, font) -> ImageDraw.ImageDraw:
+    """A Draw for `img` whose text, measured or drawn, uses `font` if given."""
+    draw = ImageDraw.Draw(img)
+    if font is not None:
+        draw.font = font
+    return draw
+
+
 def _export_png_impl(scene, path: Path) -> None:
     """The actual Pillow drawing behind export_png()."""
     scale = _render_scale(scene)
     w = max(1, int(int(scene.width) * scale))
     h = max(1, int((int(scene.height) + TITLE_OFFSET) * scale))
     img = Image.new("RGB", (w, h), BG_COLOR)
-    draw = ImageDraw.Draw(img)
+    # Pillow's default font is 10 px whatever the scale, so a drawing
+    # shrunk to fit gets a font shrunk with it; otherwise its text would
+    # overrun the cards. At the usual 2x it is left exactly as it was.
+    font = None if scale == SCALE else ImageFont.load_default(size=max(1.0, 10 * scale / SCALE))
+    draw = _text_draw(img, font)
 
     draw.text((20 * scale, 12 * scale), scene.title, fill=TEXT_COLOR)
     off = TITLE_OFFSET * scale  # vertical shift below the title area
@@ -137,7 +163,7 @@ def _export_png_impl(scene, path: Path) -> None:
                 (left, top, right, top + 26 * scale), fill=_with_alpha(s.color, 0.20)
             )
         img = Image.alpha_composite(img.convert("RGBA"), tints).convert("RGB")
-        draw = ImageDraw.Draw(img)
+        draw = _text_draw(img, font)
     for s in scene.sites:
         left, top = s.x * scale, s.y * scale + off
         right, bottom = left + s.width * scale, top + s.height * scale
@@ -489,6 +515,12 @@ def _dashed_line(draw, p1, p2, color, width, pattern) -> None:
     x2, y2 = p2
     total = math.hypot(x2 - x1, y2 - y1)
     if total == 0:
+        return
+    # Dashes under 2 px read as solid anyway, and a very long edge would
+    # cost a Python call per dash (millions, across a huge plan), so both
+    # are drawn as one solid line instead.
+    if min(pattern) < 2 or total / sum(pattern) > MAX_DASHES:
+        draw.line((x1, y1, x2, y2), fill=color, width=width)
         return
     ux, uy = (x2 - x1) / total, (y2 - y1) / total
     dist = 0.0
