@@ -369,8 +369,10 @@ class Driver(QObject):
         # Deliberate: this is a local debugging REPL fed only by the agent
         # or person running it, the same trust level as `python -c`.
         try:
+            # nosemgrep: python.lang.security.audit.eval-detected.eval-detected
             print(f"  {eval(src, scope)!r}")  # noqa: S307
         except SyntaxError:
+            # nosemgrep: python.lang.security.audit.exec-detected.exec-detected
             exec(src, scope)  # noqa: S102
 
     def cmd_wait(self, ms: str) -> None:

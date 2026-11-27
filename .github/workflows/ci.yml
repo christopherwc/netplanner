@@ -174,6 +174,53 @@ jobs:
             --requirement locked-requirements.txt \
             --progress-spinner off
 
+  # A second scanner beside ruff's S rules, which are bandit's checks.
+  # Semgrep's python and security-audit rulesets cover more patterns:
+  # unsafe deserialization and XML parsing variants, subprocess and
+  # tempfile misuse, weak crypto and TLS settings. It stands in for
+  # CodeQL, which code scanning won't run on a private repository
+  # without a Code Security license. It isn't a dataflow analysis of
+  # this app: the registry's taint rules start from web request objects,
+  # so a path read from a project or config file isn't traced. Code
+  # review still covers path handling in the importers.
+  #
+  # Installed from .github/semgrep/requirements.txt rather than uv.lock:
+  # semgrep brings a large, tightly pinned dependency tree that has no
+  # place in the app's environment. That file pins and hashes every
+  # package semgrep pulls in, and --require-hashes refuses anything else.
+  # Dependabot doesn't watch it, so bump it by hand with the command in
+  # its header. The rulesets are fetched from the Semgrep registry on
+  # each run, so new rules can turn the job red with no change to the
+  # code; a finding is triaged like any other failure.
+  #
+  # The repo root is scanned, so tests/, .github/ and .claude/ are
+  # covered as well as the package; .semgrepignore says what isn't.
+  semgrep:
+    name: Static analysis (semgrep)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      # setup-uv directly rather than ./.github/actions/setup: this job
+      # needs neither the Qt libraries nor the project environment, and
+      # the action's cache is keyed on uv.lock, which says nothing about
+      # what this job installs.
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86  # v5
+        with:
+          version: "0.12.7"
+          enable-cache: false
+      - name: Install semgrep from its hashed lock
+        run: |
+          uv venv --python 3.12 "$RUNNER_TEMP/semgrep"
+          uv pip install --python "$RUNNER_TEMP/semgrep" \
+            --require-hashes -r .github/semgrep/requirements.txt
+      - name: Scan
+        run: |
+          "$RUNNER_TEMP/semgrep/bin/semgrep" scan \
+            --config p/python --config p/security-audit \
+            --metrics=off --error .
+
   image:
     name: Container image
     runs-on: ubuntu-latest
@@ -267,7 +314,7 @@ jobs:
   ci-passed:
     name: CI passed
     runs-on: ubuntu-latest
-    needs: [lint, typecheck, test, startup, audit, package, image]
+    needs: [lint, typecheck, test, startup, audit, semgrep, package, image]
     if: ${{ always() }}
     steps:
       - name: Verify every required job succeeded
@@ -278,5 +325,6 @@ jobs:
           echo "test:     ${{ needs.test.result }}"
           echo "startup:  ${{ needs.startup.result }}"
           echo "audit:    ${{ needs.audit.result }}"
+          echo "semgrep:  ${{ needs.semgrep.result }}"
           echo "package:  ${{ needs.package.result }}"
           [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "false" ]

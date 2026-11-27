@@ -1,0 +1,8 @@
+# This file replaces semgrep's built-in ignore list, which skips tests/.
+# The tests are scanned like the package: S108 (a hardcoded /tmp path)
+# was a real finding there once. Only generated and vendored paths stay
+# out. Semgrep also skips anything .gitignore lists.
+.git/
+.venv/
+build/
+dist/
