@@ -28,7 +28,7 @@ from netplanner.domain.entities import (
     LinkType,
 )
 
-NETWORK_VENDORS = {"Cisco", "Meraki", "MikroTik"}
+NETWORK_VENDORS = {"Cisco", "Meraki", "MikroTik", "Ubiquiti"}
 SERVER_VENDORS = {"Dell", "HPE", "Lenovo", "Supermicro", "IEIT Systems"}
 MANUFACTURERS = NETWORK_VENDORS | SERVER_VENDORS
 SPEEDS = {100, 1000, 2500, 5000, 10000, 25000, 40000, 50000, 100000, 200000, 400000}
@@ -607,3 +607,69 @@ def test_add_module_into_a_chassis(app, controller):
         dialog._interfaces.add_module_btn.click()
     assert offered["slots"] == {"supervisor": ["2/0", "3/0"], "linecard": ["1/0", "4/0"]}
     assert "C9400-LC-48P" in offered and "C9600-LC-48S" not in offered
+
+
+# ------------------------------------------------------------- Ubiquiti
+def _ports(key: str) -> dict[str, Interface]:
+    template = find_template(key)
+    assert template is not None, key
+    return {i.name: i for i in template.build_interfaces()}
+
+
+def test_edgerouter_ports_start_at_eth0_so_an_edgeos_config_syncs_onto_them():
+    """EdgeOS numbers from eth0; a template counting from 1 would leave
+    the config's eth0 with no port to land on, and sync would append it."""
+    from netplanner.domain.config_interfaces import mirror_interfaces, parse_interfaces
+    from netplanner.domain.entities import ConfigFormat
+
+    template = find_template("Ubiquiti/ER-4")
+    assert template is not None
+    interfaces = template.build_interfaces()
+    assert [i.name for i in interfaces] == ["eth0", "eth1", "eth2", "eth3", "Console (RJ-45)"]
+    config = "\n".join(
+        f"set interfaces ethernet eth{n} address 10.0.{n}.1/24" for n in range(4)
+    )
+    synced = mirror_interfaces(interfaces, parse_interfaces(config, ConfigFormat.UBIQUITI))
+    assert len(synced) == len(interfaces)  # every config port matched; none appended
+    assert [i.ip_address for i in synced[:4]] == [f"10.0.{n}.1/24" for n in range(4)]
+    console = synced[4]
+    assert console.terminal and console.max_speed_mbps is None
+    assert len(_ports("Ubiquiti/ER-12")) == 12 + 1
+    assert "Console (RJ-45)" not in _ports("Ubiquiti/ER-X")  # its page lists none
+
+
+def test_unifi_gateways_and_switches_carry_their_rated_speeds():
+    udm_se = _ports("Ubiquiti/UDM-SE")
+    assert [n for n, i in udm_se.items() if i.max_speed_mbps == 1000] == [
+        f"Port {n}" for n in range(1, 9)
+    ]
+    assert udm_se["WAN"].max_speed_mbps == 2500
+    assert udm_se["SFP+ 2"].max_speed_mbps == 10000
+    assert {i.max_speed_mbps for i in _ports("Ubiquiti/UCG-Max").values()} == {2500}
+    pro48 = _ports("Ubiquiti/USW-Pro-48-PoE")
+    assert len(pro48) == 48 + 4 and pro48["SFP+ 4"].max_speed_mbps == 10000
+    assert set(_ports("Ubiquiti/USW-Aggregation")) == {f"SFP+ {n}" for n in range(1, 9)}
+
+
+def test_ubiquiti_radios_leave_their_wireless_side_unmeasured():
+    by_type: dict[DeviceType, list[DeviceTemplate]] = {}
+    for template in load_catalog():
+        if template.manufacturer == "Ubiquiti":
+            by_type.setdefault(template.device_type, []).append(template)
+    for dtype in (DeviceType.DISH_RADIO, DeviceType.AP_RADIO, DeviceType.ACCESS_POINT):
+        assert by_type[dtype], dtype
+        for template in by_type[dtype]:
+            wired = [p for p in template.ports if p.speed is not None]
+            wireless = [p for p in template.ports if p.speed is None]
+            assert wired and len(wireless) == 1, template.key
+    assert [t.model for t in by_type[DeviceType.AP_RADIO]] == ["LAP-120"]
+    assert len(_ports("Ubiquiti/AF-5XHD")) == 3  # eth0, eth1, wireless
+
+
+def test_placing_a_unifi_camera_gives_a_named_camera(controller):
+    template = find_template("Ubiquiti/UVC-G5-Bullet")
+    assert template is not None
+    device = controller.add_device_from_template(template, 0, 0)
+    assert device.device_type is DeviceType.SECURITY_CAMERA
+    assert (device.manufacturer, device.device_model) == ("Ubiquiti", "UVC-G5-Bullet")
+    assert [(i.name, i.max_speed_mbps) for i in device.interfaces] == [("eth0 (PoE)", 100)]

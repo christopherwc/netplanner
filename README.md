@@ -34,14 +34,17 @@ virtualization, and an agentic AI assistant) is laid out in
   REX sensor or door contact has no native VLAN line either. The editor's
   **Terminal** checkbox switches any port between the two, so a port
   added by hand with *Add interface* can be made a terminal too.
-- **Equipment templates** — about 390 current Cisco, Meraki and MikroTik
-  models with their real ports. Click **From template…** in the palette,
+- **Equipment templates** — about 450 current Cisco, Meraki, MikroTik
+  and Ubiquiti models with their real ports. Ubiquiti covers UniFi cloud
+  gateways, switches, Wi-Fi access points and Protect cameras,
+  EdgeRouters, and airMAX/airFiber radios (PtP dishes and the LiteAP
+  sector). Click **From template…** in the palette,
   search or browse Manufacturer › Family › Model, then click the canvas:
   the device arrives named, typed, with its manufacturer, model, a
   one-line spec in its notes, and every interface at its rated speed,
   including console ports (as terminals) and management ports. Port
   names follow the vendor's own (`GigabitEthernet1/0/1`, `ether1`,
-  `sfp-sfpplus1`), so *Configs → Sync* matches a real running config
+  `sfp-sfpplus1`, EdgeOS `eth0`), so *Configs → Sync* matches a real running config
   onto them. An existing device can take a template too: *Edit
   properties → General → Apply template…* offers models of the same
   type, keeps cables and settings on same-named ports, and asks before

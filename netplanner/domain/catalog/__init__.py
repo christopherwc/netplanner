@@ -1,14 +1,14 @@
 """Vendor equipment templates: a model's real ports, ready to place.
 
 Each vendor has one JSON file in this package (cisco.json, meraki.json,
-mikrotik.json). A file lists product families; a family lists models
+mikrotik.json, ubiquiti.json). A file lists product families; a family lists models
 and the ports every model in it shares (console, management). Ports are
 written as groups, so a 48-port switch is one line rather than 48:
 
     {"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000}
 
 Names follow what the device itself calls the port (IOS-XE long form,
-RouterOS defaults), so a running config attached later matches the
+RouterOS defaults, EdgeOS eth0 onward), so a running config attached later matches the
 template's ports by name when interfaces are synced from it.
 
 Roles:
@@ -45,7 +45,7 @@ from netplanner.domain.config_interfaces import interface_match_key
 from netplanner.domain.entities import DeviceType, Interface
 
 VENDOR_FILES = (
-    "cisco.json", "meraki.json", "mikrotik.json",
+    "cisco.json", "meraki.json", "mikrotik.json", "ubiquiti.json",
     # Servers (see hardware.py): CPU, memory and drive pools are shared, in parts.json.
     "dell.json", "hpe.json", "lenovo.json", "supermicro.json", "ieit.json",
 )

@@ -1,0 +1,458 @@
+{
+ "manufacturer": "Ubiquiti",
+ "families": [
+  {
+   "family": "UniFi Cloud Gateways",
+   "device_type": "router",
+   "source": "https://techspecs.ui.com/unifi/cloud-gateways",
+   "checked": "2026-11-26",
+   "models": [
+    {
+     "model": "UDM-Pro",
+     "summary": "Dream Machine Pro: 9x 1G RJ45, 2x 10G SFP+; default WAN 1x RJ45 + 1x SFP+",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 9,
+       "speed": 1000
+      },
+      {
+       "name": "SFP+ {n}",
+       "count": 2,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "UDM-SE",
+     "summary": "Dream Machine SE: 8x 1G RJ45 (PoE/PoE+, 180W), 1x 2.5G RJ45 WAN, 2x 10G SFP+",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 8,
+       "speed": 1000
+      },
+      {
+       "name": "WAN",
+       "speed": 2500
+      },
+      {
+       "name": "SFP+ {n}",
+       "count": 2,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "UDM-Pro-Max",
+     "summary": "Dream Machine Pro Max: 8x 1G RJ45, 1x 2.5G RJ45 WAN, 2x 10G SFP+",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 8,
+       "speed": 1000
+      },
+      {
+       "name": "WAN",
+       "speed": 2500
+      },
+      {
+       "name": "SFP+ {n}",
+       "count": 2,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "UCG-Ultra",
+     "summary": "Cloud Gateway Ultra: 4x 1G RJ45, 1x 2.5G RJ45 WAN",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 4,
+       "speed": 1000
+      },
+      {
+       "name": "WAN",
+       "speed": 2500
+      }
+     ]
+    },
+    {
+     "model": "UCG-Max",
+     "summary": "Cloud Gateway Max: 5x 2.5G RJ45; default WAN 1x RJ45",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 5,
+       "speed": 2500
+      }
+     ]
+    },
+    {
+     "model": "UDR7",
+     "summary": "Dream Router 7: 4x 2.5G RJ45 (1 PoE, 15.4W), 1x 10G SFP+, built-in Wi-Fi",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 4,
+       "speed": 2500
+      },
+      {
+       "name": "SFP+ 1",
+       "speed": 10000
+      },
+      {
+       "name": "wlan0",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "UniFi Switching",
+   "device_type": "switch",
+   "source": "https://techspecs.ui.com/unifi/switching",
+   "checked": "2026-11-26",
+   "models": [
+    {
+     "model": "USW-Flex-Mini",
+     "summary": "Flex Mini: 5x 1G RJ45, USB-C or PoE powered",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 5,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "USW-Flex-2.5G-5",
+     "summary": "Flex Mini 2.5G: 5x 2.5G RJ45, USB-C or PoE powered",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 5,
+       "speed": 2500
+      }
+     ]
+    },
+    {
+     "model": "USW-Lite-8-PoE",
+     "summary": "Lite 8 PoE: 8x 1G RJ45 (4 PoE+, 52W)",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 8,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "USW-Lite-16-PoE",
+     "summary": "Lite 16 PoE: 16x 1G RJ45 (8 PoE+, 45W)",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 16,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "USW-Pro-24-PoE",
+     "summary": "Pro 24 PoE: 24x 1G RJ45 (16 PoE+, 8 PoE++, 400W), 2x 10G SFP+",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 24,
+       "speed": 1000
+      },
+      {
+       "name": "SFP+ {n}",
+       "count": 2,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "USW-Pro-48-PoE",
+     "summary": "Pro 48 PoE: 48x 1G RJ45 (40 PoE+, 8 PoE++, 600W), 4x 10G SFP+",
+     "ports": [
+      {
+       "name": "Port {n}",
+       "count": 48,
+       "speed": 1000
+      },
+      {
+       "name": "SFP+ {n}",
+       "count": 4,
+       "speed": 10000
+      }
+     ]
+    },
+    {
+     "model": "USW-Aggregation",
+     "summary": "Aggregation: 8x 10G SFP+",
+     "ports": [
+      {
+       "name": "SFP+ {n}",
+       "count": 8,
+       "speed": 10000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "UniFi Wi-Fi",
+   "device_type": "access_point",
+   "source": "https://techspecs.ui.com/unifi/wifi",
+   "checked": "2026-11-26",
+   "models": [
+    {
+     "model": "U6+",
+     "summary": "Wi-Fi 6 AP, 1x 1G RJ45, PoE powered",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "wlan0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "U6-Pro",
+     "summary": "Wi-Fi 6 AP, 1x 1G RJ45, PoE powered",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "wlan0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "U6-Enterprise",
+     "summary": "Wi-Fi 6 AP, 1x 2.5G RJ45, PoE+ powered",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 2500
+      },
+      {
+       "name": "wlan0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "U7-Pro",
+     "summary": "Wi-Fi 7 AP, 1x 2.5G RJ45, PoE+ powered",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 2500
+      },
+      {
+       "name": "wlan0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "U7-Pro-Max",
+     "summary": "Wi-Fi 7 AP, 1x 2.5G RJ45, PoE+ powered",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 2500
+      },
+      {
+       "name": "wlan0",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "EdgeRouter",
+   "device_type": "router",
+   "source": "https://techspecs.ui.com/uisp/wired",
+   "checked": "2026-11-26",
+   "models": [
+    {
+     "model": "ER-X",
+     "summary": "EdgeRouter X: 5x 1G RJ45 (1 PoE in, 1 PoE passthrough)",
+     "ports": [
+      {
+       "name": "eth{n}",
+       "count": 5,
+       "start": 0,
+       "speed": 1000
+      }
+     ]
+    },
+    {
+     "model": "ER-4",
+     "summary": "EdgeRouter 4: 3x 1G RJ45, 1x 1G SFP, RJ45 serial console",
+     "ports": [
+      {
+       "name": "eth{n}",
+       "count": 4,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    },
+    {
+     "model": "ER-12",
+     "summary": "EdgeRouter 12: 10x 1G RJ45, 2x 1G SFP, 24V passive PoE passthrough, RJ45 serial console",
+     "ports": [
+      {
+       "name": "eth{n}",
+       "count": 12,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "Console (RJ-45)",
+       "speed": null,
+       "role": "console"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "airMAX / airFiber",
+   "device_type": "dish_radio",
+   "source": "https://techspecs.ui.com/uisp/wireless",
+   "checked": "2026-11-26",
+   "models": [
+    {
+     "model": "LBE-5AC-Gen2",
+     "summary": "airMAX LiteBeam 5AC Gen2: 1x 1G RJ45, 24V passive PoE in",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "PBE-5AC-Gen2",
+     "summary": "airMAX PowerBeam 5AC Gen2: 1x 1G RJ45, 24V passive PoE in",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "LAP-120",
+     "summary": "airMAX LiteAP AC sector: 1x 1G RJ45, 24V passive PoE in",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "ath0",
+       "speed": null
+      }
+     ],
+     "device_type": "ap_radio"
+    },
+    {
+     "model": "AF-5XHD",
+     "summary": "airFiber 5XHD: 2x 1G RJ45, passive PoE in",
+     "ports": [
+      {
+       "name": "eth{n}",
+       "count": 2,
+       "start": 0,
+       "speed": 1000
+      },
+      {
+       "name": "wlan0",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "airFiber 60",
+   "device_type": "dish_radio",
+   "source": "https://techspecs.ui.com/uisp/60ghz-wireless",
+   "checked": "2026-11-26",
+   "models": [
+    {
+     "model": "AF60-LR",
+     "summary": "airFiber 60 Long-Range: 1x 1G RJ45, passive PoE in, Bluetooth management",
+     "ports": [
+      {
+       "name": "eth0",
+       "speed": 1000
+      },
+      {
+       "name": "wlan0",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "UniFi Protect",
+   "device_type": "security_camera",
+   "source": "https://techspecs.ui.com/unifi/physical-security",
+   "checked": "2026-11-26",
+   "models": [
+    {
+     "model": "UVC-G5-Bullet",
+     "summary": "G5 Bullet camera: 1x 10/100 RJ45, PoE powered",
+     "ports": [
+      {
+       "name": "eth0 (PoE)",
+       "speed": 100
+      }
+     ]
+    },
+    {
+     "model": "UVC-G5-Dome",
+     "summary": "G5 Dome camera: 1x 10/100 RJ45, PoE powered",
+     "ports": [
+      {
+       "name": "eth0 (PoE)",
+       "speed": 100
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
