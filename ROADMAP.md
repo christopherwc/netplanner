@@ -71,10 +71,12 @@ To keep the roadmap honest, here is the baseline it starts from:
   keypad, REX sensor, door contact, camera, intrusion panel, fire alarm
   panel). The types are a hardcoded `DeviceType` enum with built-in
   default interface sets.
-- **Equipment templates** (`netplanner/domain/catalog/`): 418 current
-  models (Cisco 229, Meraki 56, MikroTik 133) in one JSON file per
-  vendor. Each family records its real port layout as transcribed from
-  the vendor datasheet, plus the source and the date it was checked.
+- **Equipment templates** (`netplanner/domain/catalog/`): 510 current
+  networking and radio models (Cisco 231, MikroTik 135, Ubiquiti 63,
+  Meraki 58, Aviat 12, Siklu 11) in one JSON
+  file per vendor. Each family records its real port layout as
+  transcribed from the vendor datasheet, plus the source and the date
+  it was checked.
   End-of-sale models are excluded. Uplink network modules and modular
   chassis with slot kinds are merged (#55–#57). Server hardware
   components (CPUs, memory, drives, NICs, PSUs) are merged (#63).
@@ -490,7 +492,7 @@ separately:
 | Layer | What it is | Today |
 |---|---|---|
 | **A. Device categories** | *Kinds* of equipment: router, PDU, smoke detector… | 17 types (data-driven after Phase 2) |
-| **B. Model library** | Specific make + model with its real port template, modules, form factor, power draw, and so on | 418 Cisco, Meraki and MikroTik templates with datasheet-sourced ports, modules and chassis; server components for Dell, HPE, Lenovo, Supermicro and IEIT (#63) |
+| **B. Model library** | Specific make + model with its real port template, modules, form factor, power draw, and so on | 510 Cisco, Meraki, MikroTik, Ubiquiti, Siklu and Aviat templates with datasheet-sourced ports, modules and chassis; server components for Dell, HPE, Lenovo, Supermicro and IEIT (#63) |
 | **C. Config support** | Detecting, viewing, syntax-highlighting and parsing a vendor's config files | Cisco IOS, MikroTik, Ubiquiti/VyOS |
 
 ### 4.1 Catalog content & workflow
@@ -555,7 +557,8 @@ separately:
 
 Vendors are listed as **targets**. Each one is checked off once it has
 model-library entries, and config support where that applies. Cisco,
-Meraki and MikroTik already have templates. Cisco and MikroTik also
+Meraki, MikroTik, Ubiquiti, Siklu and Aviat already have templates.
+Cisco, MikroTik and Ubiquiti (EdgeOS/VyOS, IP addressing only) also
 have config sync.
 
 #### Networking — routing, switching, security

@@ -637,3 +637,70 @@ def test_add_module_into_a_chassis(app, controller):
         dialog._interfaces.add_module_btn.click()
     assert offered["slots"] == {"supervisor": ["2/0", "3/0"], "linecard": ["1/0", "4/0"]}
     assert "C9400-LC-48P" in offered and "C9600-LC-48S" not in offered
+
+
+# ------------------------------------------------------------- Ubiquiti
+def _ports(key: str) -> dict[str, Interface]:
+    template = find_template(key)
+    assert template is not None, key
+    return {i.name: i for i in template.build_interfaces()}
+
+
+def test_edgerouter_ports_start_at_eth0_so_an_edgeos_config_syncs_onto_them():
+    """EdgeOS numbers from eth0; a template counting from 1 would leave
+    the config's eth0 with no port to land on, and sync would append it."""
+    from netplanner.domain.config_interfaces import mirror_interfaces, parse_interfaces
+    from netplanner.domain.entities import ConfigFormat
+
+    template = find_template("Ubiquiti/ER-4 (EdgeRouter 4)")
+    assert template is not None
+    interfaces = template.build_interfaces()
+    assert [i.name for i in interfaces] == ["eth0", "eth1", "eth2", "eth3", "Console (RJ-45)"]
+    config = "\n".join(
+        f"set interfaces ethernet eth{n} address 10.0.{n}.1/24" for n in range(4)
+    )
+    synced = mirror_interfaces(interfaces, parse_interfaces(config, ConfigFormat.UBIQUITI))
+    assert len(synced) == len(interfaces)  # every config port matched; none appended
+    assert [i.ip_address for i in synced[:4]] == [f"10.0.{n}.1/24" for n in range(4)]
+    console = synced[4]
+    assert console.terminal and console.max_speed_mbps is None
+    assert len(_ports("Ubiquiti/ER-12 (EdgeRouter 12)")) == 12 + 1
+    # The ER-X spec page lists no console port.
+    assert "Console (RJ-45)" not in _ports("Ubiquiti/ER-X (EdgeRouter X)")
+
+
+def test_unifi_gateways_and_switches_carry_their_rated_speeds():
+    udm_se = _ports("Ubiquiti/UDM-SE (Dream Machine SE)")
+    assert [n for n, i in udm_se.items() if i.max_speed_mbps == 1000] == [
+        f"Port {n}" for n in range(1, 9)
+    ]
+    assert udm_se["WAN"].max_speed_mbps == 2500
+    assert udm_se["SFP+ 2"].max_speed_mbps == 10000
+    ucg_max = _ports("Ubiquiti/UCG-Max (Cloud Gateway Max)")
+    assert {i.max_speed_mbps for i in ucg_max.values()} == {2500}
+    pro48 = _ports("Ubiquiti/USW-Pro-48-PoE (Pro 48 PoE)")
+    assert len(pro48) == 48 + 4 and pro48["SFP+ 4"].max_speed_mbps == 10000
+    aggregation = _ports("Ubiquiti/USW-Aggregation (Aggregation)")
+    assert set(aggregation) == {f"SFP+ {n}" for n in range(1, 9)}
+
+
+def test_unifi_access_points_have_one_wired_uplink_and_an_unmeasured_radio():
+    """The radio-vendor test covers dish and sector radios only; UniFi
+    APs are access points, so they are checked here."""
+    aps = [t for t in load_catalog()
+           if t.manufacturer == "Ubiquiti" and t.device_type is DeviceType.ACCESS_POINT]
+    assert len(aps) == 5
+    for template in aps:
+        assert [(p.name, p.speed is None) for p in template.ports] == [
+            ("eth0", False), ("wlan0", True),
+        ], template.key
+    assert _ports("Ubiquiti/U7-Pro (U7 Pro)")["eth0"].max_speed_mbps == 2500
+
+
+def test_placing_a_unifi_camera_gives_a_named_camera(controller):
+    template = find_template("Ubiquiti/UVC-G5-Bullet (G5 Bullet)")
+    assert template is not None
+    device = controller.add_device_from_template(template, 0, 0)
+    assert device.device_type is DeviceType.SECURITY_CAMERA
+    assert (device.manufacturer, device.device_model) == ("Ubiquiti", "UVC-G5-Bullet (G5 Bullet)")
+    assert [(i.name, i.max_speed_mbps) for i in device.interfaces] == [("eth0 (PoE)", 100)]

@@ -9,8 +9,9 @@ switch is one line rather than 48:
     {"name": "GigabitEthernet1/0/{n}", "count": 48, "speed": 1000}
 
 Names follow what the device itself calls the port (IOS-XE long form,
-RouterOS defaults), so a running config attached later matches the
-template's ports by name when interfaces are synced from it.
+RouterOS defaults, EdgeOS eth0 onward), so a running config attached
+later matches the template's ports by name when interfaces are synced
+from it.
 
 Roles:
     data        an ordinary network port (the default)
@@ -55,8 +56,10 @@ from netplanner.domain.entities import DeviceType, Interface
 
 VENDOR_FILES = (
     "cisco.json", "meraki.json", "mikrotik.json",
+    # Ubiquiti spans UniFi/EdgeRouter gear and fixed wireless.
+    "ubiquiti.json",
     # Fixed wireless: PtP backhaul, CPEs and PtMP base stations.
-    "ubiquiti.json", "siklu.json", "aviat.json",
+    "siklu.json", "aviat.json",
     # Servers (see hardware.py): CPU, memory and drive pools are shared, in parts.json.
     "dell.json", "hpe.json", "lenovo.json", "supermicro.json", "ieit.json",
 )
