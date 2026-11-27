@@ -91,16 +91,18 @@ them.
 - Commit with a message that follows the project's git conventions. CI
   checks every commit in the PR ("Commit messages") and fails on any that
   doesn't:
-  - **Subject:** `Area: what changed`. An area (a word or two naming the
-    part of the project: `Catalog`, `Tests`, `Driver`, `deps`), a colon
-    and a space, then the change. At most 72 characters, no trailing
-    period.
+  - **Subject:** `Area: what changed`. An area of one or two words
+    naming the part of the project (`Catalog`, `Tests`, `Driver`,
+    `deps`), a colon and a space, then the change. At most 72
+    characters, no trailing period.
   - **Body:** separated from the subject by one blank line; says why,
     not just what. Lines wrapped at 72 characters. Only a line that can't
-    break may run longer: a URL, an indented or quoted block, a trailer.
-  - **One change per commit, no work in progress:** no `fixup!`,
-    `squash!`, `amend!` or `WIP` commits in a PR.
-  - **Signed**, as every commit on `main` must be.
+    break may run longer: one that a URL makes long, an indented or
+    quoted block, or a trailer in the last paragraph.
+  - **No work in progress:** no `fixup!`, `squash!` or `amend!` commits,
+    and no `WIP` in a subject.
+  - **Signed**, as every commit on `main` must be. The ruleset enforces
+    this at merge; the CI job checks only the message.
   - Check a message before committing, and the branch before pushing:
     ```
     python .github/scripts/check_commits.py --message <file>

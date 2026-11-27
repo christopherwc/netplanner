@@ -658,7 +658,7 @@ a schedule, and is called by the release workflow:
 
 | Job | What it guards |
 | --- | --- |
-| Commit messages | Every commit in a PR follows the git conventions: `Area: what changed` subjects of at most 72 characters, a blank line, bodies wrapped at 72, no fixup or WIP commits (`.github/scripts/check_commits.py`) |
+| Commit messages | Every commit in a PR follows the git conventions: `Area: what changed` subjects of at most 72 characters, a blank line, bodies wrapped at 72, no fixup, squash, amend or WIP commits (`.github/scripts/check_commits.py`) |
 | Lint | ruff, reported as inline annotations on the diff |
 | Type check | mypy, blocking — zero errors on `netplanner/` |
 | Tests | Python 3.12–3.15, gated at 100% line and branch coverage |
