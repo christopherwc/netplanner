@@ -738,3 +738,23 @@ def test_meraki_console_and_management_ports_follow_the_install_guides():
     unmanaged = {"MS130-8", "MS130-8P", "MS130-8P-I", "MS130-8X", "MS130-12X", "MS130R-8P"}
     assert not managed & unmanaged
     assert {t.model for t in guided if t.family == "MS150"} <= managed
+
+
+def test_cisco_branch_routers_have_no_out_of_band_management_port():
+    """#64: no dedicated management Ethernet port on these, per Cisco:
+    - Catalyst 8200/8300 Edge: the Catalyst 8000 FAQ (recorded in #67);
+    - 8100 Series Secure Routers: the Hardware Installation Guide's chassis
+      views and slots-and-interfaces pages (only WAN/LAN ports, an RJ-45
+      console and USB-C), and the data sheet's front-panel tables;
+    - ISR 1000 C1109, C1121 and C1131: the Cisco 1000 Series ISR Hardware
+      Installation Guide's chassis views and slots-and-interfaces table.
+    The C1161 isn't in that guide, so it isn't asserted here."""
+    families = ("Catalyst 8200 Edge", "Catalyst 8300 Edge", "8100 Series Secure Routers",
+                "ISR 1000")
+    routers = [t for t in load_catalog() if t.manufacturer == "Cisco" and t.family in families]
+    assert {t.family for t in routers} == set(families)  # renames can't hide models
+    checked = [t for t in routers if not t.model.startswith("C1161")]
+    assert {t.model[:5] for t in checked if t.family == "ISR 1000"} == {"C1109", "C1121", "C1131"}
+    for t in checked:
+        assert not any(p.role == "management" for p in t.ports), t.model
+        assert any(p.role == "console" for p in t.ports), t.model
