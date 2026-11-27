@@ -72,7 +72,8 @@ commands (one per line; '#' starts a comment; quote args with spaces):
                               media = ethernet (default), fiber, wireless, serial, wan
   answer <text>               queue an answer for the next popup/dialog: a menu entry
                               prefix, a button label (OK, Cancel, Yes...), or 'close'
-  menu <Top/Item>             trigger a menu action, e.g. menu 'Plan/Validate'
+  menu <Top/Item[/Sub]>       trigger a menu action, e.g. menu 'Plan/Validate',
+                              menu 'Plan/Auto layout/Circular'
   ss [name]                   screenshot the window -> $NP_SHOTS/<name>.png
   ss-canvas [name]            screenshot just the canvas viewport
   devices                     list devices, their ports, and links
@@ -293,27 +294,56 @@ class Driver(QObject):
     def cmd_answer(self, *text: str) -> None:
         self.answers.append(" ".join(text))
 
-    def cmd_menu(self, path: str) -> None:
-        parts = [p.strip().lower() for p in path.split("/")]
+    def cmd_menu(self, *words: str) -> None:
+        """Trigger the menu entry at a path like 'Plan/Auto layout/Circular'.
+
+        Entry names are matched whole, longest first, so an Open Recent
+        entry (an absolute path, slashes and all) works as the last part;
+        an unambiguous prefix of a name also works. Each submenu is opened
+        first (aboutToShow), since some fill themselves only then. A path
+        that ends at a submenu, runs through a plain action, has an empty
+        part, or names a disabled entry is an error, never a silent ok.
+        """
+        path = " ".join(words).strip()
+        rest = path.lower()
         actions = self.win.menuBar().actions()
         act = None
-        for i, part in enumerate(parts):
-            act = next((a for a in actions
-                        if _plain(a.text()).lower().rstrip("…") == part.rstrip("…")
-                        or _plain(a.text()).lower().startswith(part)), None)
-            if act is None:
-                raise ValueError(f"no menu entry {part!r} among "
-                                 + ", ".join(repr(_plain(a.text())) for a in actions if a.text()))
-            if i < len(parts) - 1:
-                if act.menu() is None:
-                    raise ValueError(f"{_plain(act.text())!r} is an action, not a menu")
-                actions = act.menu().actions()
+        while True:
+            named = [(_plain(a.text()).lower().rstrip("…"), a) for a in actions if a.text()]
+            choices = ", ".join(repr(_plain(a.text())) for _n, a in named) or "(empty)"
+            whole = [(n, a) for n, a in named
+                     if rest.rstrip("…") == n or rest.startswith(n + "/")]
+            if whole:
+                name, act = max(whole, key=lambda pair: len(pair[0]))
+                rest = rest[len(name):].lstrip("…")
+            else:
+                part = rest.split("/", 1)[0].strip()
+                if not part:
+                    raise ValueError(f"empty part in menu path {path!r}" if not rest.strip()
+                                     else f"no menu entry {rest!r} among {choices}")
+                hits = [(n, a) for n, a in named if n.startswith(part)]
+                if len(hits) != 1:
+                    raise ValueError(
+                        f"{'ambiguous' if hits else 'no'} menu entry {part!r} among {choices}")
+                (_name, act), rest = hits[0], rest[len(part):]
+            if not rest.strip():
+                break
+            if not rest.startswith("/"):
+                raise ValueError(f"cannot parse {rest!r} in menu path {path!r}")
+            rest = rest[1:]
+            sub = act.menu()
+            if sub is None:
+                raise ValueError(f"{_plain(act.text())!r} is an action, not a menu")
+            sub.aboutToShow.emit()  # Open Recent lists its files only when opened
+            actions = sub.actions()
         if act.menu() is not None:
-            # A submenu's own entry does nothing when triggered (#114):
-            # name its choices instead of silently doing nothing.
-            raise ValueError(f"{path!r} is a submenu; pick one of "
-                             + ", ".join(repr(_plain(a.text())) for a in act.menu().actions()
-                                         if a.text()))
+            # A submenu's own entry does nothing when triggered (#114).
+            act.menu().aboutToShow.emit()
+            entries = ", ".join(repr(_plain(a.text())) for a in act.menu().actions()
+                                if a.text()) or "(empty)"
+            raise ValueError(f"{path!r} is a submenu; pick one of {entries}")
+        if not act.isEnabled():
+            raise ValueError(f"{_plain(act.text())!r} is disabled")
         act.trigger()
 
     def cmd_ss(self, name: str = "window") -> None:
