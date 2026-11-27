@@ -765,6 +765,15 @@ def test_canvas_labels_draw_a_line_break_as_a_space(window):
     labels = [i.text() for i in scene.items() if isinstance(i, QGraphicsSimpleTextItem)]
     assert "line label" in labels and "Gi0/1 uplink" in labels
     assert not any("\n" in t or "\u2028" in t for t in labels)
+    assert card_of(window, rtr).name == "edge router"  # "\r\n" is one break
+    # What the compact card, the site header and the link summary draw.
+    assert scene._device_items[sw.id].compact_label() == "core switch\nswitch"
+    from netplanner.export.labels import site_title
+
+    assert site_title("Server\nroom") == "Server room"
+    assert site_title("\n\r\n ") == "(unnamed site)"  # only breaks: no name to show
+    link_item = next(i for i in scene.items() if isinstance(i, LinkItem))
+    assert "\n" not in link_item._endpoint_summary()
     # Paint both card styles and the site, through the code paths that draw them.
     for details in (True, False):
         window.canvas.set_show_details(details)

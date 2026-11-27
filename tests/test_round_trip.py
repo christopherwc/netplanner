@@ -302,7 +302,7 @@ def test_a_label_with_a_line_break_exports_as_one_line(tmp_path):
         return controller.plan
 
     broken = plan("\n", "\r\n", "\u2028")
-    spaced = plan(" ", "  ", " ")
+    spaced = plan(" ", " ", " ")  # "\r\n" is one break, so one space
     spaced.id = broken.id
     assert _exports(broken, tmp_path, "broken") == _exports(spaced, tmp_path, "spaced")
 

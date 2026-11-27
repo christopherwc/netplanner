@@ -24,7 +24,7 @@ from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ExportError
 
 from .geometry import label_anchor, lift_above_line
-from .labels import one_line
+from .labels import one_line, site_title
 from .nodecard import (
     CONFIG_H,
     ENCLOSURE_H,
@@ -150,7 +150,7 @@ def _draw(c: pdf_canvas.Canvas, scene: Scene) -> None:
         c.rect(s.x, top - 26, s.width, 26, stroke=0, fill=1)
         c.setFillColor(color)
         c.setFont("Helvetica-Bold", 10)
-        c.drawString(s.x + 10, top - 18, s.name or "(unnamed site)")
+        c.drawString(s.x + 10, top - 18, site_title(s.name))
 
         c.setFont("Helvetica", 7.5)
         ny = top - 26 - 10
