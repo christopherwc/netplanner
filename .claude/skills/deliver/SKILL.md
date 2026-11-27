@@ -1,6 +1,6 @@
 ---
 name: deliver
-description: The required workflow for every task that changes files in the NetPlanner repo. In order - implement, code review agent, security review agent, PR to main, Markdown doc updates on the PR branch, CI fixes until green, merge and delete the branch, issue updates citing the PR, then the GitHub wiki. Load it for any code, data, test, CI or doc change, whether or not the user names it. If the user says draft, hold or don't merge, still load it; it stops at an open PR. Not for read-only questions, or for a subagent asked to work on another session's branch.
+description: The required workflow for every task that changes files in the NetPlanner repo. In order - implement, code review agent, security review agent, PR to main, Markdown doc updates on the PR branch, CI fixes until green, merge and delete the branch, issue updates citing the PR, the GitHub wiki, then an issue and a follow-up PR for each problem found along the way but not fixed. Load it for any code, data, test, CI or doc change, whether or not the user names it. If the user says draft, hold or don't merge, still load it; it stops at an open PR. Not for read-only questions, or for a subagent asked to work on another session's branch.
 ---
 
 # deliver: task to merged PR to updated issues, docs and wiki
@@ -40,6 +40,9 @@ them.
   - **Hold or don't merge:** run steps 0–6, then stop at a green, open PR
     with `needs input:`.
   - **Draft:** run steps 0–5 and open the PR with `--draft`.
+- **Nothing found is dropped.** A problem turned up along the way and
+  not fixed on this PR gets an issue and its own follow-up PR (step 10).
+  Security findings are the exception: they stay private (step 3).
 
 ## 0. Isolate
 
@@ -103,7 +106,8 @@ Then:
   one would have caught it.
 - Re-run the gates and commit.
 - Keep a one-line note of each finding and how it was resolved (fixed, or
-  why not) for the PR body.
+  why not) for the PR body. A real problem left unfixed, here or
+  anywhere else in the run, goes to step 10.
 - If the agent returns nothing, run it again. Don't continue without a
   review.
 
@@ -371,13 +375,57 @@ If the push is rejected because another session pushed first:
 
 The wiki is not a protected code branch, so rebasing there is fine.
 
-## 10. Report
+## 10. File and fix what was left over
+
+Every real problem this run found and didn't fix gets an issue, and then
+its own PR. That covers:
+- review findings marked "not fixed" or "pre-existing"
+- bugs found in CI logs, tests, or while reading code
+- gaps the PR body lists as "left for a follow-up"
+
+A finding judged not to be a bug, with the reason written in the PR
+body, needs no issue.
+
+**File it:**
+1. Look for an open issue that already covers it:
+   `gh issue list --state open --search "<keywords>"`. If one does,
+   comment there with what this run found, instead of opening a
+   duplicate.
+2. Otherwise open one with `gh issue create --title "<Area: problem>"
+   --body-file <file>`. The body says what's wrong, how it shows up, and
+   where in the code, and ends `Found while working on #<n>.`
+   - It's public text: the private-data rules and the scan from step 4
+     apply.
+   - Create the issue before you cite its number anywhere. Issues and
+     PRs share one sequence, so a number guessed in advance can name the
+     wrong thing.
+3. List the issues in the PR body (`Refs #N`) and in the report.
+
+**Fix it:** once this PR has merged, or reached its stop point, take the
+issues one at a time. Each gets a fresh run of this workflow from step 0:
+a new branch from `origin/main`, one issue per PR, `Closes #N` in the PR
+body.
+
+**Exceptions:**
+- **Security findings never become issues.** They follow step 3: report
+  them to the user in the session only.
+- **Fixes the owner must approve** (a new dependency, a change to the
+  gates, `.github/**`, `CLAUDE.md` or `.claude/**`): file the issue and
+  open the PR, which stops at the owner-only merge as usual.
+- **Hold, don't-merge and draft tasks:** file the issues, but don't
+  start the follow-up PRs. List them in the report.
+- **Loop guard:** follow-up PRs run this step too, so one task can chain.
+  After **5** follow-up PRs from one task, file any further issues, stop,
+  and report `needs input:` with the open ones.
+
+## 11. Report
 
 The final message says:
 - What changed, the PR link and the merge SHA.
 - The code-review findings and how each was resolved, plus the security
   review count.
 - The issues updated or closed.
+- The issues opened in step 10, and the follow-up PRs that fixed them.
 - The docs and wiki pages updated.
 - Anything skipped and why.
 

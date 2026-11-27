@@ -15,6 +15,9 @@ and runs it in order:
 7. Merge and delete the branch.
 8. Update the issues, citing the PR.
 9. Update the GitHub wiki.
+10. Open an issue for each problem found along the way and not fixed,
+    then fix each one in its own follow-up PR. Security findings are the
+    exception: they stay private.
 
 **Stop points:**
 - **Hold or don't merge:** run steps 1–6, then stop at a green, open PR.
@@ -41,6 +44,9 @@ to ask before committing.
     when only non-required checks failed)
 - Sessions may comment on issues the task touches, tick their checklists,
   close them, and push to the wiki repo, as the skill describes.
+- Sessions may open issues for problems they find and don't fix, never
+  for security findings, and fix each one in a follow-up PR, as the
+  skill's step 10 describes.
 
 This never permits:
 - pushing to `main`
