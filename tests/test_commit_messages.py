@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -87,6 +88,7 @@ def _git(repo: Path, *args: str) -> str:
                           capture_output=True, text=True, env=env).stdout.strip()
 
 
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git; the CI container has none")
 def test_a_range_reports_each_bad_commit_and_skips_merges_and_dependabot(
         tmp_path, monkeypatch, capsys):
     for key in [k for k in os.environ if k.startswith("GIT_")]:
