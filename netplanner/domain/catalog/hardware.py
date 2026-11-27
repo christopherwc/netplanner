@@ -255,10 +255,19 @@ def compatibility_warnings(
     # would otherwise pass silently: a plan saved before a chassis's bays
     # were split (ST250 V3 simple-swap, #64), or a drive moved between
     # templates.
+    # A drive with no form is counted against no bay either (#101): say so
+    # once the chassis has bays, so a hand-added drive gets its form set.
     bay_forms = {form for form, _count in hw.bays}
     for c in components:
-        if c.kind == "drive" and c.form and c.form not in bay_forms:
+        if c.kind != "drive":
+            continue
+        if c.form and c.form not in bay_forms:
             warnings.append(f"{c.model} is a {c.form} drive; this chassis has no {c.form} bay")
+        elif not c.form and bay_forms:
+            warnings.append(
+                f"{c.model} has no drive form, so it isn't counted against the bays;"
+                f" set it to one of {', '.join(sorted(bay_forms))}"
+            )
 
     if dimms and not sockets:
         warnings.append("memory is fitted but no processor; DIMMs need a CPU to work")
