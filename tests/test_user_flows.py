@@ -742,3 +742,33 @@ def test_removing_a_subnet_clears_interfaces_pointing_at_it_until_undo(controlle
     controller.undo()
     assert sw.interfaces[0].subnet_id == subnet.id
     assert list(controller.plan.subnets) == [subnet.id]
+
+
+def test_canvas_labels_draw_a_line_break_as_a_space(window):
+    """#122: the exports draw a label with a line break on one line (#120);
+    the canvas now does too, rather than stacking it over the next line."""
+    from PyQt6.QtGui import QImage, QPainter
+    from PyQt6.QtWidgets import QGraphicsSimpleTextItem
+
+    controller = window.controller
+    sw = controller.add_device("core\nswitch", DeviceType.SWITCH, 0, 0)
+    rtr = controller.add_device("edge\r\nrouter", DeviceType.ROUTER, 400, 0)
+    sw.interfaces[0].name = "Gi0/1\nuplink"
+    controller.add_link(sw.id, rtr.id, LinkType.ETHERNET, "line\u2028label",
+                        a_interface_id=sw.interfaces[0].id, b_interface_id=rtr.interfaces[0].id)
+    controller.add_site("Server\nroom", -200, -200, width=900, height=600)
+    scene = window.canvas._scene
+    scene.rebuild()
+
+    card = card_of(window, sw)
+    assert card.name == "core switch" and card.iface_blocks[0].top.startswith("Gi0/1 uplink")
+    labels = [i.text() for i in scene.items() if isinstance(i, QGraphicsSimpleTextItem)]
+    assert "line label" in labels and "Gi0/1 uplink" in labels
+    assert not any("\n" in t or "\u2028" in t for t in labels)
+    # Paint both card styles and the site, through the code paths that draw them.
+    for details in (True, False):
+        window.canvas.set_show_details(details)
+        image = QImage(1200, 900, QImage.Format.Format_ARGB32)
+        painter = QPainter(image)
+        scene.render(painter)
+        painter.end()

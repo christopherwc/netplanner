@@ -55,6 +55,7 @@ from netplanner.export.geometry import (
     offset_endpoints,
     parallel_link_offsets,
 )
+from netplanner.export.labels import one_line
 from netplanner.export.styles import DIAGRAM_BG, link_style_for
 from netplanner.gui.dialogs import (
     DevicePropertiesDialog,
@@ -434,7 +435,9 @@ class DeviceItem(QGraphicsItem):
         painter.drawText(
             text_rect,
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            f"{self.device.name}\n{self.device.device_type.value.replace('_', ' ')}",
+            # The break between name and type is the layout; one in the
+            # name itself is drawn as a space, as on the card (#122).
+            f"{one_line(self.device.name)}\n{self.device.device_type.value.replace('_', ' ')}",
         )
 
     def mouseReleaseEvent(self, event) -> None:
@@ -645,7 +648,7 @@ class SiteItem(QGraphicsItem):
         painter.drawText(
             header.adjusted(10, 0, -10, 0),
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            self.site.name or "(unnamed site)",
+            one_line(self.site.name) or "(unnamed site)",
         )
 
         # Notes under the header, in the site color but muted.
@@ -833,7 +836,7 @@ class UnderlayItem(QGraphicsItem):
             painter.drawRect(rect)
             painter.drawText(
                 rect, Qt.AlignmentFlag.AlignCenter,
-                f"Underlay '{self.underlay.name}' could not be read",
+                f"Underlay '{one_line(self.underlay.name)}' could not be read",
             )
             return
         painter.save()
@@ -1292,7 +1295,7 @@ class PlanScene(QGraphicsScene):
             self.addItem(line)
             self._link_items.append(line)
             if link.label:
-                text = required(self.addSimpleText(link.label), "link label item")
+                text = required(self.addSimpleText(one_line(link.label)), "link label item")
                 text.setBrush(QBrush(QColor(lstyle.color)))
                 label_rect = text.boundingRect()
                 mx, my = lift_above_line(
@@ -1314,7 +1317,7 @@ class PlanScene(QGraphicsScene):
                 port = self.controller.interface_name(dev_id, iface_id)
                 if not port:
                     continue
-                ptext = required(self.addSimpleText(port), "port label item")
+                ptext = required(self.addSimpleText(one_line(port)), "port label item")
                 ptext.setFont(port_font)
                 ptext.setBrush(QBrush(QColor("#666666")))
                 bounds = item.boundingRect()
