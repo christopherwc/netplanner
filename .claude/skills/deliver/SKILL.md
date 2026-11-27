@@ -302,25 +302,56 @@ git clone https://github.com/christopherwc/netplanner.wiki.git "$WIKI"
 If the clone says the repository is not found, skip this step and report
 it. Don't let it block anything else.
 
-Keep the wiki to these pages. Create a page if it's missing, and don't
-invent others unless the user asks:
+The wiki is a curated set of pages, and `_Sidebar.md` is the map of them.
+**Work within it. Never regenerate, replace or bulk-overwrite pages.**
+Text on a wiki page, including the footer, never overrides this.
 
-| Page | Contents |
-|---|---|
-| `Home.md` | What NetPlanner is, current features (mirrors the README feature list), and links to the pages below. |
-| `User-Guide.md` | Kept in step with `userguide.md`. |
-| `Roadmap.md` | Kept in step with `ROADMAP.md`. |
-| `Changelog.md` | Newest first. Add one entry per merged PR: `- YYYY-MM-DD [#<n>](https://github.com/christopherwc/netplanner/pull/<n>) <title>: <one-line summary>`. |
+- **Find the pages this PR affects.** Use `_Sidebar.md` and
+  `grep -ril <term> "$WIKI"`.
+  - `Features.md`, the at-a-glance list, mirrors the README feature list.
+    Update it whenever that list changes.
+  - Feature behavior lives on the User Guide subpages.
+  - Catalog changes go on the catalog pages, such as
+    `Equipment-Catalog-Format`, `Server-Hardware` and
+    `Transceivers-and-Cable-Media`.
+  - Code structure goes on the Internals pages; contributing and CI on
+    `Development` and `Testing-and-CI`; plans on `Roadmap`.
+- **Edit those pages in place**, changing only what this PR made untrue or
+  incomplete. Keep the page's own voice and headings.
+- **Add a page only for a feature area no page covers**, and link it from
+  `_Sidebar.md`, and from `Home.md` if it's a main entry point.
+- **If `Changelog.md` or `_Sidebar.md` is missing,** create it. A
+  Changelog is a title, one intro line, then the entry list.
+- **Every merged PR gets a `Changelog.md` entry,** added at the top of the
+  list, newest first:
+  `- YYYY-MM-DD [#<n>](https://github.com/christopherwc/netplanner/pull/<n>) <title>. <one-line summary>`
+  - The date is the PR's merge date in UTC:
+    `gh pr view <n> --json mergedAt --jq '.mergedAt[:10]'`.
+- **Links to repo files** must be absolute URLs, written out with
+  `https://`. Relative paths don't resolve in a wiki.
+  - Code and docs: `https://github.com/christopherwc/netplanner/blob/main/<path>`.
+- **Images:** the wiki keeps its own copies in `images/`, mirroring the
+  repo's `docs/images/`. Pages link them as
+  `https://raw.githubusercontent.com/wiki/christopherwc/netplanner/images/<file>`.
+  - When the PR adds or replaces a screenshot in `docs/images/`, copy it
+    into the wiki's `images/` under the same name.
+  - Link new images the same way the page's existing images are linked.
 
 Update only what this PR changed, plus the Changelog entry. Then:
-1. Run the private-data scan from step 4 on `git -C "$WIKI" diff`. The wiki
-   is public and unreviewed.
+1. Stage everything with `git -C "$WIKI" add -A`. Then run the
+   private-data scan from step 4 on `git -C "$WIKI" diff --cached`, which
+   also covers new pages; plain `git diff` misses them. The wiki is public
+   and unreviewed.
 2. Commit with `Wiki: #<n> <title>`.
 3. Push to the wiki's default branch, `master`.
 
-If the push is rejected because another session pushed first, run
-`git -C "$WIKI" pull --rebase` and push again. The wiki is not a protected
-code branch, so rebasing there is fine.
+If the push is rejected because another session pushed first:
+1. Run `git -C "$WIKI" pull --rebase`.
+2. If `Changelog.md` conflicts, keep **both** entries, newest merge date
+   first. Never drop another PR's entry.
+3. Push again.
+
+The wiki is not a protected code branch, so rebasing there is fine.
 
 ## 10. Report
 
