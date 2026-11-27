@@ -690,6 +690,7 @@ white page.
 - **Server hardware advice**, on servers placed from a catalog template:
   mixed CPU, DIMM or PSU models, memory population and speed, CPU power
   beyond the cooling limit, and a drive that fits no bay of the chassis
+  or has no drive form set
 
 In the sample plan, the broken router was given the firewall's LAN address
 by mistake, and validation catches it:
