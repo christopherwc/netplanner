@@ -742,7 +742,7 @@ file show up here too.
 | **New plan** (`Ctrl+N`) | Starts an empty, untitled plan. |
 | **Rename plan…** | Sets the plan's name, which is also the export title. |
 | **Save** (`Ctrl+S`) | Saves to your local plan database (`~/.local/share/netplanner/plans.db`). |
-| **Open project…** | Opens a `.netplan` file, replacing the current plan. |
+| **Open project…** | Opens a `.netplan` file, replacing the current plan. If the file is a plan already saved in your plan database, NetPlanner asks first: **Yes** replaces the saved plan with the file, **No** imports it as a separate copy, **Cancel** leaves everything as it was. |
 | **Open Recent** | The last five projects you opened, most recent first. Files that have since been moved or deleted drop off the list. |
 | **Export project…** | Writes the plan to a portable `.netplan` (JSON) file. |
 

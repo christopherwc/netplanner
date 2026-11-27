@@ -139,6 +139,17 @@ class PlanRepository:
             session.merge(row)
             session.commit()
 
+    def stored_name(self, plan_id: str) -> str | None:
+        """The name of the stored plan with `plan_id`, or None if none is."""
+        try:
+            with self._session_factory() as session:
+                row = session.get(PlanRow, plan_id)
+                return row.name if row is not None else None
+        except (SQLAlchemyError, OSError) as exc:
+            raise PersistenceError(
+                f"Could not read {self.db_path}: {type(exc).__name__}: {exc}"
+            ) from exc
+
     @staticmethod
     def _ids_owned_elsewhere(session, plan: NetworkPlan) -> set[str]:
         """Device and link ids of `plan` stored under a different plan."""

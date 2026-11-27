@@ -62,7 +62,7 @@ from netplanner.domain.entities import (
 from netplanner.domain.interfaces import default_interfaces
 from netplanner.domain.layout import auto_layout, seat_offsets
 from netplanner.domain.model import NetworkPlan
-from netplanner.errors import ConfigImportError, IdConflictError
+from netplanner.errors import ConfigImportError, IdConflictError, PlanExistsError
 from netplanner.export.nodecard import build_card
 from netplanner.export.pdf_exporter import export_pdf
 from netplanner.export.png_exporter import export_png
@@ -579,27 +579,42 @@ class AppController:
         logger.info("Exporting project to %s", path)
         save_project(self.plan, path)
 
-    def import_project(self, path: Path) -> None:
+    def import_project(self, path: Path, mode: str = "new") -> None:
         """Replace the current plan with one read from a .netplan file.
 
         Destructive, like load(): the plan and its undo history are
         replaced, not merged. The imported plan is written to the
         database straight away, so it survives the next start rather
         than existing only until the window closes.
+
+        `mode` decides what happens when a plan with the file's id is
+        already stored: "new" (the default) refuses with PlanExistsError
+        so the caller can ask; "replace" saves over it; "copy" imports it
+        as a new plan, with new plan, device and link ids.
         """
         logger.info("Importing project from %s", path)
-        self.plan = load_project(path)
-        self.commands = CommandStack()
-        self.vlan_filter = set()  # the imported plan starts unfiltered
+        plan = load_project(path)
+        if mode == "copy":
+            plan = plan.with_fresh_ids(new_plan_id=True)
+        elif mode == "new":
+            stored = self.repository.stored_name(plan.id)
+            # A real repository answers str or None; a test double may not.
+            if isinstance(stored, str):
+                raise PlanExistsError(plan.id, stored)
         try:
-            self.repository.save(self.plan)
+            self.repository.save(plan)
         except IdConflictError:
             # The file's devices or links reuse ids another stored plan
             # owns (a copy of one, or a crafted file). Give them new ids
             # rather than take that plan's rows over.
             logger.warning("Imported plan reuses ids of another stored plan; renumbering")
-            self.plan = self.plan.with_fresh_ids()
-            self.repository.save(self.plan)
+            plan = plan.with_fresh_ids()
+            self.repository.save(plan)
+        # Only once it is stored: a plan whose save failed would otherwise
+        # sit in memory, unsaveable, in place of the one the user had.
+        self.plan = plan
+        self.commands = CommandStack()
+        self.vlan_filter = set()  # the imported plan starts unfiltered
 
     # ---------------------------------------------------------------- export
     def export_to_pdf(self, path: Path) -> None:

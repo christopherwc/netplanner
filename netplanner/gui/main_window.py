@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
+from netplanner.errors import PlanExistsError
 
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
@@ -349,7 +350,24 @@ class MainWindow(QMainWindow):
         so both record the choice in the recent-projects list the same
         way.
         """
-        self.controller.import_project(path)
+        try:
+            self.controller.import_project(path)
+        except PlanExistsError as exists:
+            # Importing would replace a stored plan: never silently, as a
+            # file can carry any plan's id.
+            answer = PlainMessageBox.question(
+                self, "Plan already saved",
+                f"This file is a plan that is already saved, as '{exists.stored_name}'.\n\n"
+                "Yes: replace the saved plan with the file.\n"
+                "No: import the file as a separate copy.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+                | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Cancel,
+            )
+            if answer == QMessageBox.StandardButton.Cancel:
+                return
+            mode = "replace" if answer == QMessageBox.StandardButton.Yes else "copy"
+            self.controller.import_project(path, mode=mode)
         add_recent_file(path, self._settings)
         # Same refresh as _new_plan: the plan object was replaced, so
         # the canvas, panels and title are all describing something that

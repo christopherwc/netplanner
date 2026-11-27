@@ -169,7 +169,18 @@ def _load_project_impl(path: Path) -> NetworkPlan:
         raise TypeError(f"{path} contains a JSON {type(doc).__name__}, not a plan object")
     if doc.get("format") != "netplan":
         raise ValueError(f"{path} is not a .netplan project file")
-    plan = NetworkPlan(name=doc["name"], plan_id=doc.get("id"))
+    plan_id, name = doc.get("id"), doc.get("name")
+    if not isinstance(name, str):
+        raise ValueError("the plan's name is missing or not text")
+    if plan_id is not None and (not isinstance(plan_id, str) or not plan_id.strip()):
+        raise ValueError("the plan's id is not a non-empty string")
+    for kind in ("devices", "links"):
+        ids = [item.get("id") for item in doc.get(kind, []) if isinstance(item, dict)]
+        if len(ids) != len(set(map(str, ids))):
+            # Two devices (or links) with one id would silently become
+            # one when the plan is built or saved.
+            raise ValueError(f"two {kind} share an id")
+    plan = NetworkPlan(name=name, plan_id=plan_id)
     for s in doc.get("subnets", []):
         plan.add_subnet(_subnet_from_dict(s))
     for v in doc.get("vlans", []):

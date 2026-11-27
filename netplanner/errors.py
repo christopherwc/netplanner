@@ -32,6 +32,18 @@ class IdConflictError(PersistenceError):
     """
 
 
+class PlanExistsError(PersistenceError):
+    """An imported plan's id is that of a plan already stored.
+
+    Importing would replace that plan; the caller asks first.
+    """
+
+    def __init__(self, plan_id: str, stored_name: str):
+        self.plan_id = plan_id
+        self.stored_name = stored_name
+        super().__init__(f"A plan with this id is already saved, as '{stored_name}'")
+
+
 class ExportError(NetPlannerError):
     """Rendering a plan to PDF or PNG failed."""
 

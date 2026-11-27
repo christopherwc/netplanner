@@ -96,15 +96,19 @@ class NetworkPlan:
         if self.graph.has_node(device_id):
             self.graph.remove_node(device_id)
 
-    def with_fresh_ids(self) -> NetworkPlan:
-        """A copy whose devices and links have new ids, references kept.
+    def with_fresh_ids(self, new_plan_id: bool = False) -> NetworkPlan:
+        """A copy whose devices and links have new ids, references kept,
+        and with `new_plan_id` a new plan id too.
 
+        Used when an imported plan's ids are already taken by a stored
+        plan, so it can be saved beside that plan rather than over it.
         Every other part (ports, sites, VLANs, subnets, annotations) is
         shared, not copied: ids that only mean something inside one plan
-        need no change. Used when an imported plan's device or link ids
-        are already taken by another stored plan.
+        need no change. The devices are shallow copies that share their
+        port, config and component lists with this plan's: the caller
+        keeps the copy and discards this plan.
         """
-        fresh = NetworkPlan(name=self.name, plan_id=self.id)
+        fresh = NetworkPlan(name=self.name, plan_id=None if new_plan_id else self.id)
         fresh.subnets, fresh.vlans = self.subnets, self.vlans
         fresh.sites, fresh.textboxes, fresh.underlays = self.sites, self.textboxes, self.underlays
         renamed = {d.id: new_id() for d in self.devices}
