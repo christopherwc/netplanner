@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import functools
+import html
 import logging
 import unicodedata
 import weakref
@@ -263,9 +264,8 @@ class MainWindow(QMainWindow):
             # as written (see _shown_path, #129, #136); a long one is
             # shortened in the middle, with the whole path in the
             # tooltip. The path itself rides along as the action's data.
-            shown = _shown_path(str(path))
-            action = QAction(_menu_label(shown), self._recent_menu)
-            action.setToolTip(shown)
+            action = QAction(_menu_label(str(path)), self._recent_menu)
+            action.setToolTip(_plain_tooltip(_shown_path(str(path))))
             action.setData(str(path))
             action.triggered.connect(self._guarded(self._weak_call("_open_recent", path)))
             self._recent_menu.addAction(action)
@@ -494,38 +494,79 @@ class MainWindow(QMainWindow):
             required(self.statusBar(), "status bar").showMessage(f"Exported {path}", 3000)
 
 
-# Characters that would hide, split, reorder or pad out a path where it
-# is shown: controls, formatting (zero-width and bidi controls among
-# them), line and paragraph separators, and spaces other than a plain
-# one (#136).
-_HIDDEN_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Zs", "Co", "Cs", "Cn"})
-_BREAKS = frozenset("\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029")
+# How a path is shown (#129, #136). Every character that would hide,
+# split, reorder, pad out or overprint a path shows as a mark instead,
+# so each shown path maps back to exactly one real one:
+# - a tab as "→" and a line feed as "↵", the two most likely;
+# - controls, formatting (zero-width and bidi controls among them),
+#   line and paragraph separators, private-use, surrogate and unassigned
+#   code points, and every space but a plain one, as their code point;
+# - characters that draw as blank though they are letters or symbols
+#   (Hangul fillers, blank Braille, the Mongolian vowel separator, two
+#   Khmer vowels), variation selectors and the combining grapheme joiner;
+# - a combining mark that starts a name, or the third and later in a
+#   run, which would draw over its neighbours. One or two after a
+#   letter are left: that is how macOS stores an accented name;
+# - and the marks themselves, should a real name contain one.
+_TAB_MARK, _LINE_MARK, _CUT_MARK = "→", "↵", "…"
+_ESCAPED_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Zs", "Co", "Cs", "Cn"})
+_COMBINING = frozenset({"Mn", "Me"})
+_BLANK_LOOKING = frozenset(
+    [0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180E, 0x2800, 0x3164, 0xFFA0,
+     *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)])
+_MARKS = frozenset({_TAB_MARK, _LINE_MARK, _CUT_MARK, "⟨", "⟩"})
+_COMBINING_RUN_MAX = 2
 # Long enough for a real path; a longer one is shortened in the middle.
 _MENU_LABEL_MAX = 120
 
 
-def _shown_path(text: str) -> str:
-    """`text` with every character it would show oddly made visible: a
-    tab as "→", a line break as "↵", and any other control, format,
-    separator or unusual space as its code point, like ⟨U+202E⟩. Two
-    different paths then never look the same."""
-    out = []
-    for ch in text:
+def _shown_pieces(text: str) -> list[str]:
+    """How each character of `text` shows, one piece per character."""
+    pieces: list[str] = []
+    run = 0  # combining marks in a row so far
+    for i, ch in enumerate(text):
+        category = unicodedata.category(ch)
+        run = run + 1 if category in _COMBINING else 0
         if ch == "\t":
-            out.append("→")
-        elif ch in _BREAKS:
-            out.append("↵")
-        elif ch != " " and unicodedata.category(ch) in _HIDDEN_CATEGORIES:
-            out.append(f"⟨U+{ord(ch):04X}⟩")
+            pieces.append(_TAB_MARK)
+        elif ch == "\n":
+            pieces.append(_LINE_MARK)
+        elif (
+            (ch != " " and category in _ESCAPED_CATEGORIES)
+            or ord(ch) in _BLANK_LOOKING
+            or ch in _MARKS
+            or (category in _COMBINING
+                and (i == 0 or text[i - 1] in "/\\" or run > _COMBINING_RUN_MAX))
+        ):
+            pieces.append(f"⟨U+{ord(ch):04X}⟩")
         else:
-            out.append(ch)
-    return "".join(out)
+            pieces.append(ch)
+    return pieces
 
 
-def _menu_label(shown: str) -> str:
-    """A shown path as a menu label: middle-shortened when long, and with
-    "&" doubled, which Qt would otherwise read as a shortcut (#129)."""
-    if len(shown) > _MENU_LABEL_MAX:
-        half = (_MENU_LABEL_MAX - 1) // 2
-        shown = shown[:half] + "…" + shown[-half:]
-    return shown.replace("&", "&&")
+def _shown_path(text: str) -> str:
+    """`text` with every character that would show oddly made visible."""
+    return "".join(_shown_pieces(text))
+
+
+def _menu_label(text: str) -> str:
+    """`text` as a menu label: shown as _shown_path does, shortened in
+    the middle when long (between marks, never inside one), and with "&"
+    doubled, which Qt would otherwise read as a shortcut (#129)."""
+    pieces = _shown_pieces(text)
+    if sum(map(len, pieces)) > _MENU_LABEL_MAX:
+        budget = (_MENU_LABEL_MAX - 1) // 2
+        head: list[str] = []
+        while pieces and len("".join(head)) + len(pieces[0]) <= budget:
+            head.append(pieces.pop(0))
+        tail: list[str] = []
+        while pieces and len("".join(tail)) + len(pieces[-1]) <= budget:
+            tail.insert(0, pieces.pop())
+        pieces = [*head, _CUT_MARK, *tail]
+    return "".join(pieces).replace("&", "&&")
+
+
+def _plain_tooltip(text: str) -> str:
+    """A tooltip that shows `text` as written: Qt guesses whether a
+    tooltip is HTML, so a path with a tag-like name would be rendered."""
+    return f"<p style='white-space:pre'>{html.escape(text)}</p>"
