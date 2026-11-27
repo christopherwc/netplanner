@@ -570,7 +570,7 @@ uv run pytest --cov=netplanner --cov-fail-under=100    # tests + coverage gate
 uv run python .github/scripts/startup_smoke.py         # launches the app, quits itself
 
 # static analysis: semgrep in its own environment, from its hashed lock
-uv venv ~/.cache/netplanner-semgrep
+uv venv --clear ~/.cache/netplanner-semgrep
 uv pip install --python ~/.cache/netplanner-semgrep --require-hashes -r .github/semgrep/requirements.txt
 ~/.cache/netplanner-semgrep/bin/semgrep scan --config p/python --config p/security-audit --metrics=off --error .
 ```

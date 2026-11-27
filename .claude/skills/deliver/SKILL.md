@@ -67,6 +67,16 @@ them.
   uv run --locked mypy netplanner
   QT_QPA_PLATFORM=offscreen uv run --locked pytest -q --cov=netplanner --cov-report=term-missing --cov-fail-under=100
   ```
+- Also run semgrep, which CI runs as its own required job. It installs from
+  its hashed lock into a venv outside the repo, so it never touches the
+  project environment:
+  ```
+  uv venv --clear ~/.cache/netplanner-semgrep
+  uv pip install --python ~/.cache/netplanner-semgrep --require-hashes -r .github/semgrep/requirements.txt
+  ~/.cache/netplanner-semgrep/bin/semgrep scan --config p/python --config p/security-audit --metrics=off --error .
+  ```
+  `--clear` rebuilds the venv on each run, so a changed lock is always
+  picked up.
 - When the change touches the GUI, check it in the real app with the
   `run-netplanner` skill. Screenshots stay local, never pushed.
 - Commit with a message in the repo's style: a short `Area: what changed`
@@ -197,7 +207,8 @@ gh pr checks <n> --watch --interval 30 >/dev/null; gh pr checks <n>
 2. Fix the cause, never the symptom. Never make CI pass by weakening CI:
    - don't skip tests
    - don't lower the coverage gate
-   - don't add `# noqa` / `type: ignore` without a stated reason
+   - don't add `# noqa` / `type: ignore` / `# nosemgrep` without a stated
+     reason
    - don't edit `.github/**`
 3. Run the gates and the scan, push, and watch again.
 
