@@ -90,6 +90,35 @@ virtualization, and an agentic AI assistant) is laid out in
   patched into. Patch a 40 Gbps port into a 10 Gbps one and it reads
   10 Gbps. It updates as you type, so the row always shows what pressing
   OK would produce. A port with no rate at either end shows `—`.
+- **Transceivers and cabling** — the **Cage** column says what a port
+  physically is: `RJ45` for fixed copper, or the cage a module plugs
+  into (`SFP`, `SFP+`, `SFP28`, `SFP56`, `QSFP+`, `QSFP28`, `QSFP56`,
+  `QSFP112`, `QSFP-DD`, `OSFP`). **Module** offers the transceivers that
+  cage takes (an SFP+ cage also takes a 1G SFP): the generic IEEE 802.3
+  types (1000BASE-SX/LX, 10GBASE-SR/LR/ER, 25G/50G SR and LR, 40G and
+  100G SR4/LR4, CWDM4, DR, FR1, 200G/400G, and DAC assemblies), plus
+  Cisco and MikroTik parts transcribed from their data sheets
+  (`SFP-10G-SR`, `QSFP-100G-LR4-S`, `S+RJ10`…). A module slower than its
+  port caps it, so a 1G SFP in a 10G cage negotiates 1 Gbps. Templates
+  fill the cage in where the vendor's data states it: MikroTik and
+  Meraki port names, server NIC cards, and Cisco uplink modules and
+  line cards. Firewall modules with built-in SR/LR optics arrive with
+  them fitted. Cisco's fixed ports are still `—` (unknown), which takes
+  any module and is never flagged. On a link, *Link properties* adds
+  **Cable** (Cat5e–Cat8, OM1–OM5, OS2, DAC, AOC) and **Length**, and
+  choosing a cable restyles an Ethernet or Fiber link to match.
+  Validation then warns about:
+  - a module in a cage that does not take it
+  - ends that cannot interoperate (SR at one end and LR at the other, or
+    a DAC at one end only)
+  - a cable of the wrong class for the optics
+  - a cable the optics are not rated for
+  - a run longer than the rated reach (`10GBASE-T` over Cat6 past 55 m)
+
+  The catalog is `netplanner/domain/catalog/optics.json`. Every entry
+  names its source: an IEEE clause, an MSA, or a data-sheet URL with the
+  date it was checked. Breakout cables and BiDi pairs are not modelled
+  yet.
 - **MAC addresses** — every interface starts with an all-zeros placeholder
   MAC (`00:00:00:00:00:00`), editable per-port in the Interfaces tab when
   documenting real hardware. Plans saved before this feature load fine;

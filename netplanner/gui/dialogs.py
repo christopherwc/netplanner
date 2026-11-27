@@ -555,6 +555,8 @@ class _InterfacesTab(QWidget):
         self.table = QTableWidget(0, len(_COLUMN_LABELS))
         self.table.setHorizontalHeaderLabels(_COLUMN_LABELS)
         required(self.table.horizontalHeader(), "table header").setStretchLastSection(True)
+        # Wide enough for a part and its standard: "Cisco QSFP-100G-LR4-S (100GBASE-LR4)".
+        self.table.setColumnWidth(COL_MODULE, 260)
         layout.addWidget(self.table)
         # Ticking or unticking a row's Terminal box locks or reopens its
         # network cells. _append_row blocks the table's signals while it
