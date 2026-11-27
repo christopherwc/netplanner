@@ -106,56 +106,112 @@ To keep the roadmap honest, here is the baseline it starts from:
 
 ## Similar products
 
-A web survey on 2026-11-27 found tools that overlap with parts of
-NetPlanner, but none that combines all of it. The feature claims come
-mostly from vendor pages and review roundups (sources below), so recheck
-them before relying on them. "NetBox" here is NetBox Labs' network source
-of truth, not the LenelS2 access-control product of the same name in
-§4.2.
+Two web surveys on 2026-11-27, a first pass (#121) and a deeper one,
+looked for tools that overlap with NetPlanner. Nothing found combines
+what it does today. **Phase 6 is no longer unique, though**: there is
+now AI that edits a network design (Cisco Network Sketcher), and a
+design tool that advertises drift detection and config push (Netforge,
+going by its pricing page). The survey, with its sources, is on the
+wiki page
+[Competitive Landscape](https://github.com/christopherwc/netplanner/wiki/Competitive-Landscape).
+Most feature claims are the vendors' own, so recheck them before relying
+on them. "NetBox" here is NetBox Labs' network source of truth, not the
+LenelS2 access-control product of the same name in §4.2.
 
-| Kind | Examples | Overlap | What it lacks next to NetPlanner |
-|---|---|---|---|
-| Vendor floor-plan designers | UniFi Design Center, TP-Link Omada Design Hub | Floor-plan placement, Wi-Fi coverage, cable runs to switches, PDF and bill of materials | One vendor's gear only, browser-based, no port-level multi-vendor model or config sync |
-| Security and low-voltage design | System Surveyor, D-Tools System Integrator, IPVM Design Calculator, CCTV Design Tool | Cameras, access control, intrusion and fire devices on floor plans, coverage, estimating | Weak on network modelling: no per-port IP, VLAN or rate, no network validation |
-| Source of truth and DCIM | NetBox, netTerrain, Nlyte, NetZoom, Device42 | Devices with real ports, cable tracing through patch panels (NetBox), bulk port-to-port cable mapping (netTerrain), device-type libraries | Inventory databases and rack views rather than a design canvas; server-based |
-| General diagramming | draw.io, Visio, Lucidchart, EdrawMax, Dia | Canvas, vendor stencils, PDF export, AI diagram generation in several | Shapes only: no port model, validation or configs |
-| Emulators | Packet Tracer, GNS3, EVE-NG, Cisco CML, containerlab | Topology canvas with real or simulated network operating systems; Packet Tracer also has floor-plan backgrounds and generic IoT devices | Built for labs: no current vendor models, panels or field wiring for planning a real site |
+### Closest competitors
 
-**What sets NetPlanner apart is the combination:**
-- a design canvas that works offline, unlike the vendor designers and
-  the server-based DCIM tools
-- catalog templates placed straight onto that canvas, each family with
+1. **Netforge.ai** (web; free, $29 per user per month, or custom) is the
+   closest overall. It has catalog devices with real ports, an A/Z-end
+   cable schedule, a BOM, validation (IP, VLAN, BGP, STP), configs for
+   about ten vendors, and a Claude-based design review. Its pricing page
+   lists drift detection and config push, but how push works isn't
+   documented. Its pages mention no offline mode, no MCP server, no
+   MikroTik or VyOS output and no security or fire layer.
+2. **Cisco Network Sketcher** (free, Apache-2.0): an L1/L2/L3 design
+   tool whose Local MCP edition lets an LLM edit the design, port names
+   included. Its offline desktop edition has no AI. No validation,
+   drift or push.
+3. **NetBox Copilot with NetBox Assurance**: Copilot (GA February 2026)
+   can change NetBox records on the paid tiers, and Assurance detects
+   drift between NetBox and the live network, as a paid Cloud add-on.
+   Server-based, with no design canvas.
+4. **Containerlab's GUI (TopoViewer)**: a Linux canvas kept in sync
+   with the topology YAML, for emulated labs rather than real hardware.
+5. **Axis Site Designer** (free, web; saves work in the browser while
+   offline): cameras, audio, access control and radar on floor plans,
+   with a BOM. Axis gear only, and no switch ports or VLANs.
+6. **Stardraw Design** and **Vectorworks ConnectCAD**: socket-level
+   wiring, racks and cable schedules for AV. Windows or Vectorworks
+   only, and no access-control terminals.
+
+### Everything else, by kind
+
+| Kind | Examples | What it lacks next to NetPlanner |
+|---|---|---|
+| Vendor floor-plan and Wi-Fi designers | UniFi Design Center, TP-Link Omada Design Hub, Meraki, Catalyst Center, Mist and Aruba floor maps, Ekahau, Hamina, iBwave | One vendor's gear, or RF only. Controller floor maps place access points only. The desktop Wi-Fi tools are Windows or macOS; the rest are web apps |
+| PtP link planners | LINKPlanner (Airspan since September 2026), UISP Design Center, Aviat Design, Siklu WiNDE, Pathloss, SPLAT! | Deep on terrain and link budgets. The vendor tools cover their own radios (except Aviat Design), Pathloss and SPLAT! are generic RF tools, and none models the wired LAN |
+| Security and life-safety designers | System Surveyor, D-Tools, IPVM, Hikvision, Dahua and Avigilon tools, Alarm.com, FireCAD, Honeywell CLSS | Device placement, coverage, wiring schematics (Alarm.com) and calculators; no network model behind the devices |
+| Fabric intent platforms | Cisco Nexus Hyperfabric, Juniper Apstra, Arista AVD, Nokia EDA | Real ports and cabling plans, but one vendor and data-centre fabrics only |
+| Discovery and monitoring maps | Auvik, NetBrain, SolarWinds NTM, Domotz, LibreNMS, Netdisco, PRTG, Zabbix | Draw networks that already exist; no design-first catalog |
+| Source of truth, DCIM and cable plant | NetBox, Nautobot, Infrahub, netTerrain, Sunbird dcTrack, Device42, PATCH MANAGER, FNT | Inventory and plant records on a server, not a design canvas |
+| Network assurance | IP Fabric, Forward Networks, Batfish | Enterprise-scale checks against snapshots; Batfish has no RouterOS or VyOS support |
+| Diagramming and emulators | draw.io, Visio, Lucidchart, Packet Tracer, GNS3, EVE-NG, CML, netlab | Shapes or labs: no catalog of current hardware for planning a real site |
+
+### What still sets NetPlanner apart
+
+- a local plan file and a whole app that works offline, not a web app
+  that caches; the survey found no native Linux GUI among the commercial
+  design tools
+- catalog templates placed straight onto the canvas, each family with
   its datasheet source and check date, and end-of-sale models left out
-- network gear, radios and security or life-safety terminals on one
-  canvas, with real terminals rather than Ethernet ports
-- running-config sync onto the planned ports
+- one canvas for switches, radios, door hardware and fire panels, with
+  real terminals and per-port IP, VLAN and rate
+- running-config sync for IOS, RouterOS and VyOS onto the planned ports
+- for Phase 6: every AI edit going through the undo stack, and drift
+  between the port-level plan and running configs checked offline,
+  including for RouterOS and VyOS
 
-**Lessons for the phases ahead:**
-- A bill of materials is standard in the vendor and security tools. The
-  roadmap already has it in §4.4, next to the rack elevation view.
-- Floor-plan coverage (Wi-Fi heatmaps and camera field of view) is
-  standard there too. It isn't on the roadmap yet, and would fit after
-  the Phase 4 camera and access-point models give it real data.
-- Bulk port-to-port cabling (connect port 1 to port 1 across two
-  devices, and so on) is something netTerrain advertises and NetBox
-  users ask for. It isn't on the roadmap yet. Since the Python app is
-  frozen from Phase 2, it belongs in the Go app.
-- AI features are common, but they draw diagrams (Lucid, Edraw, draw.io)
-  or query an inventory (NetBox Labs). None of the tools surveyed
-  advertises an assistant that edits a port-level plan or pulls and
-  pushes device configs, which is what Phase 6 is for.
+### Lessons for the roadmap
 
-Sources: [UniFi Design Center](https://blog.ui.com/article/introducing-the-next-generation-of-unifi-design-center),
-[Omada Design Hub](https://community.tp-link.com/en/business/stories/detail/503826),
-[System Surveyor](https://systemsurveyor.com/product-features),
-[D-Tools System Integrator](https://www.d-tools.com/system-integrator-features),
-[IPVM Design Calculator](https://ipvm.com/reports/calculator-guide),
-[CCTV Design Tool vs IPVM](https://cctvdesigntool.com/blog/cctv-design-tool-vs-ipvm-calculator),
-[NetBox cables](https://netboxlabs.com/docs/v4.4/netbox/models/dcim/cable/),
-[NetBox bulk cabling idea](https://plugin-ideas.netbox.dev/ideas/PLUGINS-I-18),
-[netTerrain cable mapper](https://graphicalnetworks.com/?p=18440),
-[Visio alternatives for Linux](https://itsfoss.com/visio-alternatives-linux/),
-[Packet Tracer alternatives](https://alternativeto.net/software/cisco-packet-tracer).
+None of these is scheduled yet; they are candidates for the items named.
+
+- **§2.3 catalog database:** NetBox's community devicetype-library
+  (CC0) could cross-check the vendor JSON. Entries still come from the
+  datasheet as §4.1 requires, and its schema hasn't been checked.
+- **§6.3 pull and drift:** Oxidized's supported list covers all three of
+  NetPlanner's dialects, so reading an Oxidized git repo is a cheap pull
+  path. Offline validation of RouterOS and VyOS configs is an open
+  niche, since Batfish doesn't cover them.
+- **§6.0 and §6.3 push:** Fortinet's approval gates and NetBrain's
+  human-in-the-loop modes are reference designs for approval and
+  rollback.
+- **§6.4 MCP server:** the other network MCP servers expose a live
+  network or an inventory; Network Sketcher's is the only other one
+  found that works on a design. NetPlanner's tools follow §6.0's
+  redaction and §6.4's permission rules, and writes arrive as §6.2
+  change sets.
+- **§2.2 Go CLI:** export plans to containerlab and netlab YAML, and
+  write Markdown docs plus a links CSV the way Arista AVD does.
+- **Bulk port-to-port cabling** (connect port 1 to port 1 across two
+  devices, and so on): NetBox users ask for it and netTerrain
+  advertises it. Not on the roadmap yet; it belongs in the Go app.
+- **§4.4 radios:** a free-space link budget and first-Fresnel check for
+  each dish radio pair, and KMZ export for terrain checks elsewhere,
+  would match most of what the free vendor calculators show.
+- **§4.4 bill of materials:** standard in the vendor and security tools.
+  A BOM export is also the hand-off to proposal and estimating tools
+  such as Jetbuilt and D-Tools.
+- **Floor-plan coverage** (Wi-Fi heatmaps, camera field of view): not on
+  the roadmap yet. The catalog already has cameras and access points,
+  but not the antenna and lens data coverage would need.
+- **Offline is a selling point:** cloud tools can go away (Cambium's
+  cnHeat users had to export their projects before a cloud cutoff on
+  2026-10-01), draw.io leaves AI out of its desktop app, and Unimus
+  keeps air-gapped mode for its Enterprise tier.
+- **Priority:** Netforge and Network Sketcher are closing in from the
+  cloud and design-tool sides, so the parts nobody combines (offline
+  plan-level MCP, and plan-versus-running-config drift for RouterOS and
+  VyOS) are worth shipping early in Phase 6.
 
 ---
 
