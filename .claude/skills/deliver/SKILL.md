@@ -173,17 +173,22 @@ Then:
 
 ## 6. CI until green
 
-Wait for the run that belongs to your latest push. Then watch only the
-checks the protection rule requires:
+Wait for the run that belongs to your latest push, then for every check on
+it to finish:
 
 ```
 git rev-parse HEAD                     # the head you expect CI to test
 gh pr view <n> --json headRefOid --jq .headRefOid   # must match it
-gh pr checks <n> --required --watch --interval 30
+gh pr checks <n> --watch --interval 30 >/dev/null; gh pr checks <n>
 ```
 
-If `gh pr checks` says no checks were reported, CI hasn't registered yet.
-Wait 30 seconds and run it again. That isn't a failure.
+- **Don't pass `--required`.** The required check, "CI passed", is a
+  summary job that only appears after the other CI jobs finish. Until then
+  `--required` reports no checks and exits at once.
+- **The gate is the `CI passed` line reading `pass`.** Judge every other
+  failing line by the rules below.
+- If `gh pr checks` says no checks were reported at all, CI hasn't
+  registered yet. Wait 30 seconds and run it again. That isn't a failure.
 
 **A required check fails:**
 1. Read the failing log with `gh run view <run-id> --log-failed`. The log is
@@ -203,9 +208,14 @@ fix, run the gates, commit, push to this branch, then stop."
 - Don't push from this session while the agent is working.
 - After it finishes, run `git pull --ff-only`.
 
-A failing check that isn't required, such as CodeQL, doesn't block the
-merge. Note it in the report, and fix it only if it's caused by this
-change.
+A failing check that isn't required, such as CodeQL ("Analyze Python"),
+doesn't block the merge. Read its log:
+- If this change caused it (a real code-scanning alert on new code), fix
+  it.
+- If it's infrastructure, re-run it once with `gh run rerun <run-id> --failed`.
+  Examples: an upload or permission error, or "Code scanning is not
+  enabled".
+- If it still fails, note it in the report and carry on.
 
 **The branch is behind `main`:** check with
 `gh pr view <n> --json mergeStateStatus --jq .mergeStateStatus`; it reads
@@ -228,8 +238,10 @@ both sides' intent, run the gates and push. Never rebase-and-force-push.
 ## 7. Merge and delete the branch
 
 Merge when all of these hold:
-- every required check is green on the current head
-- `mergeStateStatus` is `CLEAN`
+- "CI passed" is green on the current head
+- `mergeStateStatus` is `CLEAN`, or `UNSTABLE` when the only failures are
+  non-required checks you handled in step 6. Never merge while it reads
+  `BEHIND`, `DIRTY` or `BLOCKED`.
 - the PR isn't owner-only
 - the task isn't hold or don't-merge
 

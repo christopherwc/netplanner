@@ -37,7 +37,8 @@ to ask before committing.
   `gh pr merge <n> --merge --match-head-commit <sha>`, then delete the
   branch with `git push origin --delete <branch>`, once both of these hold:
   - "CI passed" is green on that head
-  - the branch is up to date (`mergeStateStatus` is `CLEAN`)
+  - the branch is up to date (`mergeStateStatus` is `CLEAN`, or `UNSTABLE`
+    when only non-required checks such as CodeQL failed)
 - Sessions may comment on issues the task touches, tick their checklists,
   close them, and push to the wiki repo, as the skill describes.
 
