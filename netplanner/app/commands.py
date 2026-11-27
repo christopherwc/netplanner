@@ -20,6 +20,7 @@ from netplanner.domain.entities import (
     Link,
     LinkType,
     Site,
+    Subnet,
     TextBox,
     Underlay,
 )
@@ -734,3 +735,24 @@ class RenamePlanCommand(Command):
 
     def undo(self) -> None:
         self.plan.name = self.old_name
+
+
+class SetSubnetsCommand(Command):
+    """Replace the plan's subnets with an edited list, as one undo step.
+
+    Plan → Subnets… edits the whole table in a dialog, so adding one
+    subnet, renaming another and removing a third is a single edit, as
+    with every other dialog's OK.
+    """
+
+    def __init__(self, plan: NetworkPlan, subnets: list[Subnet]):
+        self.plan = plan
+        self.new = {s.id: s for s in subnets}
+        self.old = dict(plan.subnets)
+        self.description = "Edit subnets"
+
+    def execute(self) -> None:
+        self.plan.subnets = dict(self.new)
+
+    def undo(self) -> None:
+        self.plan.subnets = dict(self.old)

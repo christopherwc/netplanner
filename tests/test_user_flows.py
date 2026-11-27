@@ -588,3 +588,102 @@ def test_export_png_shows_a_broken_device_striped(window, tmp_path):
         trigger(window, "File/Export PNG…")
     a, b = Image.open(active), Image.open(broken)
     assert a.size == b.size and a.tobytes() != b.tobytes()
+
+
+# ------------------------------------------------------------------ subnets
+def _subnets_dialog_run(edit):
+    """Patch SubnetsDialog.exec: edit the real dialog, then press OK the way
+    the button box does (accept, which may refuse)."""
+    from netplanner.gui.subnets_dialog import SubnetsDialog
+
+    def run(dialog):
+        edit(dialog)
+        dialog.accept()
+        return dialog.result()
+
+    return patch.object(SubnetsDialog, "exec", run)
+
+
+def _type_row(dialog, cidr: str, name: str) -> None:
+    from netplanner.gui.subnets_dialog import COL_CIDR, COL_NAME
+
+    dialog.add_btn.click()
+    row = dialog.table.rowCount() - 1
+    dialog.table.item(row, COL_CIDR).setText(cidr)
+    dialog.table.item(row, COL_NAME).setText(name)
+
+
+def test_subnets_added_in_the_editor_are_checked_by_validate(window):
+    """README: Validation (overlapping subnets), #112. Plan → Subnets…, add
+    two subnets that overlap, OK; Validate names them; one Ctrl+Z removes
+    both."""
+    connect(window, "Ethernet", place(window, "Switch", 200, 200),
+            place(window, "Router", 600, 200))
+
+    def edit(d):
+        _type_row(d, "10.0.0.0/16", "Campus")
+        _type_row(d, "10.0.1.0/24", "Servers")
+
+    with _subnets_dialog_run(edit):
+        trigger(window, "Plan/Subnets…")
+    assert sorted((s.cidr, s.name) for s in window.controller.plan.subnets.values()) == [
+        ("10.0.0.0/16", "Campus"), ("10.0.1.0/24", "Servers")]
+    shown = {}
+    with patch("netplanner.gui.main_window.PlainMessageBox.warning",
+               lambda parent, title, text: shown.update(text=text)):
+        trigger(window, "Plan/Validate")
+    assert "Subnets 10.0.0.0/16 and 10.0.1.0/24 overlap" in shown["text"]
+    trigger(window, "Edit/Undo")
+    assert window.controller.plan.subnets == {}
+
+
+def test_the_subnets_editor_refuses_a_cidr_that_is_not_a_network(window):
+    refused = []
+
+    def edit(d):
+        _type_row(d, "10.0.1.1/24", "")  # host bits set
+        _type_row(d, "", "")  # blank: dropped, not refused
+
+    with _subnets_dialog_run(edit), patch(
+        "netplanner.gui.subnets_dialog.PlainMessageBox.warning",
+        lambda parent, title, text: refused.append(text),
+    ):
+        trigger(window, "Plan/Subnets…")
+    assert refused and refused[0].startswith("Row 1: '10.0.1.1/24' is not a network address")
+    assert window.controller.plan.subnets == {}
+
+
+def test_the_subnets_editor_keeps_ids_and_vlans_and_removes_rows(app, controller):
+    from netplanner.domain.entities import Subnet
+    from netplanner.gui.subnets_dialog import COL_CIDR, COL_NAME, SubnetsDialog
+
+    kept = Subnet(cidr="10.0.1.0/24", name="Servers", vlan_id="v10")
+    dropped = Subnet(cidr="10.0.2.0/24", name="Users")
+    dialog = SubnetsDialog([kept, dropped])
+    dialog.table.item(0, COL_NAME).setText("Server farm")
+    dialog.table.item(0, COL_CIDR).setText(" 10.0.1.0/25 ")
+    dialog.table.selectRow(1)
+    dialog.remove_btn.click()
+    _type_row(dialog, "10.9.0.0/24", "")
+    _type_row(dialog, "", "")  # a blank row is dropped, not kept as a subnet
+    assert dialog.problems() == []
+    result = dialog.result_subnets()
+    assert [(s.id, s.cidr, s.name, s.vlan_id) for s in result[:1]] == [
+        (kept.id, "10.0.1.0/25", "Server farm", "v10")]
+    assert [(s.cidr, s.vlan_id) for s in result[1:]] == [("10.9.0.0/24", None)]
+    assert result[1].id not in (kept.id, dropped.id)
+    dialog.deleteLater()
+
+
+def test_cancel_or_an_unchanged_ok_leaves_the_subnets_and_undo_stack_alone(window):
+    from netplanner.domain.entities import Subnet
+    from netplanner.gui.subnets_dialog import SubnetsDialog
+
+    window.controller.set_subnets([Subnet(cidr="10.0.0.0/24")])
+    depth = len(window.controller.commands._undo)
+    with patch.object(SubnetsDialog, "exec", lambda d: (_type_row(d, "10.1.0.0/24", ""), 0)[1]):
+        trigger(window, "Plan/Subnets…")
+    with patch.object(SubnetsDialog, "exec", lambda d: 1):
+        trigger(window, "Plan/Subnets…")
+    assert [s.cidr for s in window.controller.plan.subnets.values()] == ["10.0.0.0/24"]
+    assert len(window.controller.commands._undo) == depth

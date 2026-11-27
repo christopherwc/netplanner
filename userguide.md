@@ -696,7 +696,7 @@ white page.
 
 - **Duplicate IP addresses**
 - **Duplicate MAC addresses**, usually a copy-paste error
-- **Overlapping subnets**
+- **Overlapping subnets**, from the plan's address list (see below)
 - **Devices with no links**
 - **Trunk ports with no VLANs assigned**
 - **Server hardware advice**, on servers placed from a catalog template:
@@ -711,6 +711,22 @@ by mistake, and validation catches it:
 
 If nothing is wrong, you'll see *"No issues found."* Run it before every
 export.
+
+### The plan's subnets
+
+**Plan → Subnets…** lists the plan's address space: one row per subnet,
+written as a network and prefix (`10.0.1.0/24`) with an optional name.
+
+- **Add subnet** adds a row.
+- **Remove selected** deletes the selected rows.
+- **OK** applies the whole table as one edit, which **Ctrl+Z** undoes.
+- **Blank rows are dropped.**
+- **Host bits must be clear:** a row such as `10.0.1.1/24` is refused, and
+  the dialog stays open, naming the row.
+
+Validate then flags any two subnets that overlap, such as
+`10.0.0.0/16` and `10.0.1.0/24`. Subnets imported with a `.netplan`
+file show up here too.
 
 ---
 

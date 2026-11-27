@@ -382,8 +382,8 @@ The [User Guide](userguide.md) walks through every feature with screenshots.
   all of its cabling back, interface assignments intact. Deleting a
   cable frees the ports at both ends for reuse.
 - **Validation** — Plan → Validate flags duplicate IPs, duplicate MACs
-  (typically a copy-paste typo), overlapping subnets, and devices with
-  no links.
+  (typically a copy-paste typo), overlapping subnets (entered in
+  *Plan → Subnets…*), and devices with no links.
 
   <img src="docs/images/validation.png" alt="Validation reporting a duplicate IP" width="600">
 
