@@ -255,7 +255,7 @@ class MainWindow(QMainWindow):
             return
         for path in paths:
             action = QAction(str(path), self._recent_menu)
-            action.triggered.connect(self._guarded(self._weak_call("_open_project_path", path)))
+            action.triggered.connect(self._guarded(self._weak_call("_open_recent", path)))
             self._recent_menu.addAction(action)
 
     # --------------------------------------------------------------- handlers
@@ -337,6 +337,17 @@ class MainWindow(QMainWindow):
         if not path:
             return
         self._open_project_path(Path(path))
+
+    def _open_recent(self, path: Path) -> None:
+        """Open an Open Recent entry. A file moved or deleted since the
+        menu was built is dropped from the list, quietly, as the README
+        promises, rather than reported as a failed import (#130)."""
+        if not path.is_file():
+            load_recent_files(self._settings)  # prunes the missing entry
+            required(self.statusBar(), "status bar").showMessage(
+                f"{path} is no longer there; removed from Open Recent", 5000)
+            return
+        self._open_project_path(path)
 
     def _open_project_path(self, path: Path) -> None:
         """Import `path`, replacing the current plan, and remember it.

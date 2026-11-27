@@ -832,3 +832,34 @@ def test_reopening_an_empty_open_recent_keeps_one_placeholder(app, controller, r
     finally:
         window.close()
         window.deleteLater()
+
+
+
+def test_a_recent_file_removed_after_the_menu_opened_drops_out_quietly(
+        app, controller, recent_settings, tmp_path):
+    """#130: a file deleted between building Open Recent and clicking its
+    entry raised a failed-import error; it is now dropped, with a note in
+    the status bar, and the plan on screen is left alone."""
+    from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.recent_files import add_recent_file, load_recent_files
+
+    kept, gone = tmp_path / "kept.netplan", tmp_path / "gone.netplan"
+    for path in (kept, gone):
+        controller.export_project(path)
+        add_recent_file(path, recent_settings)
+    controller.add_device("on-screen", DeviceType.SWITCH, 0, 0)
+    window = MainWindow(controller, settings=recent_settings)
+    try:
+        window._recent_menu.aboutToShow.emit()
+        entry = next(a for a in window._recent_menu.actions()
+                     if a.text() == str(gone.resolve()))
+        gone.unlink()
+        with patch("netplanner.gui.main_window.PlainMessageBox.critical") as critical:
+            entry.trigger()
+        critical.assert_not_called()
+        assert load_recent_files(recent_settings) == [kept.resolve()]
+        assert "no longer there" in window.statusBar().currentMessage()
+        assert [d.name for d in controller.plan.devices] == ["on-screen"]
+    finally:
+        window.close()
+        window.deleteLater()
