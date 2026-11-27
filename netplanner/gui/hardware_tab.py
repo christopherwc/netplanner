@@ -34,6 +34,7 @@ from netplanner.domain.catalog.hardware import (
     ServerHardware,
     capacity_left,
     capacity_room,
+    fits_chassis,
     free_hw_slots,
 )
 from netplanner.domain.entities import COMPONENT_KINDS, Component, hardware_summary
@@ -132,6 +133,7 @@ class ComponentPickerDialog(QDialog):
         self.setWindowTitle("Add a component")
         self.resize(640, 460)
         self._hardware, self._fitted = hardware, fitted
+        parts = [p for p in parts if fits_chassis(hardware, p)]
         layout = QVBoxLayout(self)
 
         self.kind = QComboBox()

@@ -63,6 +63,9 @@ _TEMPLATES: dict[DeviceType, list[_PortTemplate]] = {
         _port("eth0", _TEN_GIG),
         _port("eth1", _TEN_GIG),
     ],
+    # Ports come from the enclosure's template: management modules and
+    # interconnects differ too much between frames for a generic default.
+    DeviceType.ENCLOSURE: [],
     DeviceType.ACCESS_POINT: [
         _port("eth0", _GIG),
         _port("wlan0", _UNMEASURED),

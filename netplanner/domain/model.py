@@ -104,6 +104,10 @@ class NetworkPlan:
         """All devices in insertion order."""
         return [d["device"] for _, d in self.graph.nodes(data=True)]
 
+    def nodes_in(self, enclosure_id: str) -> list[Device]:
+        """Compute nodes seated in an enclosure's bays."""
+        return [d for d in self.devices if d.enclosure_id == enclosure_id]
+
     # -------------------------------------------------------------------- links
     def add_link(self, link: Link) -> Link:
         """Connect two existing devices.

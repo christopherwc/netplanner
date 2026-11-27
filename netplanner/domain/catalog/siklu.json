@@ -1,0 +1,241 @@
+{
+ "manufacturer": "Siklu",
+ "families": [
+  {
+   "family": "EtherHaul",
+   "device_type": "dish_radio",
+   "source": "https://www.ceragon.com/products/siklu-by-ceragon-etherhaul-ptp-family",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "EH-8020FX",
+     "summary": "E-band 71-86 GHz FDD PtP, 10G (20G in 2+0 XPIC), 1x 1G RJ45 (PoE++ in), 2x 10G SFP+",
+     "ports": [
+      {
+       "name": "eth1",
+       "speed": 1000
+      },
+      {
+       "name": "eth{n}",
+       "count": 2,
+       "start": 2,
+       "speed": 10000
+      },
+      {
+       "name": "rf",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "EH-8010FX",
+     "summary": "E-band 71-86 GHz FDD PtP, 10G, 1x 1G RJ45 (PoE++ in), 1x 10G combo RJ45/SFP+",
+     "ports": [
+      {
+       "name": "eth1",
+       "speed": 1000
+      },
+      {
+       "name": "eth2",
+       "speed": 10000
+      },
+      {
+       "name": "rf",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "EH-710TX",
+     "summary": "E-band 71-76 GHz TDD PtP, 1G, 1x 1G RJ45 (PoE in), 2x 1G RJ45 (PoE out)",
+     "ports": [
+      {
+       "name": "eth{n}",
+       "count": 3,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "rf",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "EH-614TX",
+     "summary": "V-band 57-66 GHz TDD PtP, 1G, 1x 1G RJ45 (PoE in), 2x 1G RJ45 (PoE out)",
+     "ports": [
+      {
+       "name": "eth{n}",
+       "count": 3,
+       "start": 1,
+       "speed": 1000
+      },
+      {
+       "name": "rf",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "MultiHaul TG Node",
+   "device_type": "ap_radio",
+   "source": "https://www.ceragon.com/products/siklu-by-ceragon-multihaul-tg-family",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "MH-N265",
+     "summary": "60 GHz Terragraph distribution node, 1x 90° sector, 1x 10G RJ45 (PoE in), 1x 1G RJ45 (PoE out), 1x 10G SFP+",
+     "ports": [
+      {
+       "name": "eth1",
+       "speed": 10000
+      },
+      {
+       "name": "eth2",
+       "speed": 1000
+      },
+      {
+       "name": "eth3",
+       "speed": 10000
+      },
+      {
+       "name": "rf",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "MH-N367",
+     "summary": "60 GHz Terragraph distribution node, 4x 90° sectors (360°), 1x 10G RJ45 (PoE in), 1x 1G RJ45 (PoE out), 1x 10G SFP+",
+     "ports": [
+      {
+       "name": "eth1",
+       "speed": 10000
+      },
+      {
+       "name": "eth2",
+       "speed": 1000
+      },
+      {
+       "name": "eth3",
+       "speed": 10000
+      },
+      {
+       "name": "rf",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "MultiHaul TG Terminal Unit",
+   "device_type": "dish_radio",
+   "source": "https://www.ceragon.com/products/siklu-by-ceragon-multihaul-tg-family",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "MH-T260",
+     "summary": "60 GHz Terragraph terminal unit, 1G, 1x 1G RJ45 (PoE in)",
+     "ports": [
+      {
+       "name": "eth1",
+       "speed": 1000
+      },
+      {
+       "name": "rf",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "MH-T261",
+     "summary": "60 GHz Terragraph mini terminal unit, 1G, 1x 1G RJ45 (PoE in)",
+     "ports": [
+      {
+       "name": "eth1",
+       "speed": 1000
+      },
+      {
+       "name": "rf",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "MH-T265",
+     "summary": "60 GHz Terragraph terminal unit, 1.9G, 1x 2.5G RJ45 (PoE in), 1x 1G RJ45 (PoE out), 1x 10G SFP+",
+     "ports": [
+      {
+       "name": "eth1",
+       "speed": 2500
+      },
+      {
+       "name": "eth2",
+       "speed": 1000
+      },
+      {
+       "name": "eth3",
+       "speed": 10000
+      },
+      {
+       "name": "rf",
+       "speed": null
+      }
+     ]
+    },
+    {
+     "model": "MH-T280",
+     "summary": "60 GHz Terragraph long-range terminal unit (also PtP), 1.9G, 1x 5G RJ45 (PoE in), 1x 1G RJ45 (PoE out), 1x 10G SFP+",
+     "ports": [
+      {
+       "name": "eth1",
+       "speed": 5000
+      },
+      {
+       "name": "eth2",
+       "speed": 1000
+      },
+      {
+       "name": "eth3",
+       "speed": 10000
+      },
+      {
+       "name": "rf",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "family": "MultiHaul TG PtP",
+   "device_type": "dish_radio",
+   "source": "https://www.ceragon.com/multihaul-tg-ptp-series-ceragon-networks",
+   "checked": "2026-11-26",
+   "common_ports": [],
+   "models": [
+    {
+     "model": "MPL-261",
+     "summary": "60 GHz Terragraph plug-and-play PtP link (per side), 1G, 1x 1G RJ45 (PoE in)",
+     "ports": [
+      {
+       "name": "eth1",
+       "speed": 1000
+      },
+      {
+       "name": "rf",
+       "speed": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
