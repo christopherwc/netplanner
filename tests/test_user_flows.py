@@ -105,8 +105,12 @@ def trigger(window, path: str) -> None:
     *menus, action_name = path.split("/")
     actions = window.menuBar().actions()
     for name in menus:
-        actions = next(a for a in actions if plain(a.text()) == name).menu().actions()
-    next(a for a in actions if plain(a.text()) == action_name).trigger()
+        found = next((a for a in actions if plain(a.text()) == name and a.menu()), None)
+        assert found is not None, f"no menu {name!r} on the way to {path!r}"
+        actions = found.menu().actions()
+    action = next((a for a in actions if plain(a.text()) == action_name), None)
+    assert action is not None and action.menu() is None, f"no menu action {path!r}"
+    action.trigger()
 
 
 def palette_button(window, text_end: str) -> QPushButton:
@@ -383,7 +387,13 @@ def test_auto_layout_separates_cards_and_undoes(window, algorithm):
     connect(window, "Ethernet", devices[0], devices[1])
     connect(window, "Ethernet", devices[1], devices[2])
     placed = [(d.x, d.y) for d in window.controller.plan.devices]
-    trigger(window, f"Plan/Auto layout/{algorithm}")
+    ran = []
+    real = window.controller.run_auto_layout
+    with patch.object(window.controller, "run_auto_layout",
+                      lambda name: (ran.append(name), real(name))):
+        trigger(window, f"Plan/Auto layout/{algorithm}")
+    assert ran == [{"Spring": "spring", "Circular": "circular",
+                    "Kamada-Kawai": "kamada_kawai"}[algorithm]]
     assert [(d.x, d.y) for d in window.controller.plan.devices] != placed
     assert not overlapping()
     trigger(window, "Edit/Undo")

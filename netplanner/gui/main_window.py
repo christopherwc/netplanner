@@ -7,9 +7,10 @@ import logging
 import weakref
 from pathlib import Path
 
-from PyQt6.QtCore import QSettings
+from PyQt6.QtCore import QSettings, Qt
 from PyQt6.QtGui import QAction, QActionGroup, QKeySequence
 from PyQt6.QtWidgets import (
+    QApplication,
     QFileDialog,
     QInputDialog,
     QMainWindow,
@@ -297,7 +298,13 @@ class MainWindow(QMainWindow):
         self._refresh_all()
 
     def _auto_layout(self, algorithm: str = "spring") -> None:
-        self.controller.run_auto_layout(algorithm)
+        # Kamada-Kawai takes seconds on a plan of hundreds of devices, and
+        # this runs on the GUI thread: say so with the wait cursor.
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            self.controller.run_auto_layout(algorithm)
+        finally:
+            QApplication.restoreOverrideCursor()
         self._refresh_all()
 
     def _validate(self) -> None:

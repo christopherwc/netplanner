@@ -265,6 +265,25 @@ def _card_rect(device, plan):
             device.x + card.width / 2, device.y + card.height / 2)
 
 
+def test_kamada_kawai_lays_out_each_linked_group_apart(controller):
+    """#111: Kamada-Kawai on a whole plan with unlinked devices put every
+    linked device on one point. Each connected group is laid out alone."""
+    from netplanner.domain.layout import auto_layout
+
+    chain = [controller.add_device(f"sw{n}", DeviceType.SWITCH, 0, 0) for n in range(3)]
+    controller.add_link(chain[0].id, chain[1].id)
+    controller.add_link(chain[1].id, chain[2].id)
+    for n in range(3):
+        controller.add_device(f"lone{n}", DeviceType.ROUTER, 0, 0)
+    auto_layout(controller.plan, "kamada_kawai")
+    points = {(round(d.x), round(d.y)) for d in controller.plan.devices}
+    assert len(points) == 6  # nobody on top of anybody
+    xs = [d.x for d in chain]
+    assert max(xs) - min(xs) > 100 or max(d.y for d in chain) - min(d.y for d in chain) > 100
+    # Everything stays inside the usual spread.
+    assert all(abs(d.x) <= 400.001 and abs(d.y) <= 400.001 for d in controller.plan.devices)
+
+
 @pytest.mark.parametrize("algorithm", ["spring", "circular", "kamada_kawai"])
 def test_auto_layout_keeps_each_site_with_its_devices(controller, algorithm):
     """Membership is positional, so moving devices but not sites emptied
