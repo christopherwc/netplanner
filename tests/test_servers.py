@@ -615,6 +615,21 @@ def test_hpe_drives_are_part_numbers_from_the_quickspecs():
         "HPE/ProLiant Compute DL325 Gen12 (8 SFF)").options.parts if p.kind == "drive"}
     assert (dl325["P40497-B21"].capacity_gb, dl325["P40497-B21"].detail) == (
         480, "SATA 6G Read Intensive SFF BC Multi Vendor SSD")
+    # Rows the QuickSpecs print wrapped, each a shape a first transcription
+    # lost: "SSD" alone on the line after the part number (P86746-B21), a
+    # part number on a line of its own (P88539-B21), one space before the
+    # part number (P61019-B21), and EC1 EDSFF with no "E3.S" (P79623-B21).
+    dl360_all = {p.model: p for p in find_template(
+        "HPE/ProLiant Compute DL360 Gen12 (20 EDSFF)").options.parts if p.kind == "drive"}
+    ml350 = {p.model: p for p in find_template(
+        "HPE/ProLiant Compute ML350 Gen12 (8 SFF)").options.parts if p.kind == "drive"}
+    assert (dl360_all["P86746-B21"].capacity_gb, dl360_all["P86746-B21"].detail) == (
+        61440, "NVMe Gen5 Mainstream Performance Very Read Optimized E3.S EC1"
+        " Self-encrypting 6600 SSD")
+    assert (dl360_all["P79623-B21"].form, dl360_all["P79623-B21"].capacity_gb) == (
+        "E3.S 1T", 61440)
+    assert ml350["P88539-B21"].detail.endswith("Self-encrypting CD9P SSD")
+    assert (ml350["P61019-B21"].capacity_gb, ml350["P61019-B21"].form) == (1920, "2.5in")
     # The DL360 Gen12 4LFF CTO server's SKU sits in a thermal table the
     # drive-row pattern also matches; it isn't a drive.
     dl360 = find_template("HPE/ProLiant Compute DL360 Gen12 (4 LFF)")

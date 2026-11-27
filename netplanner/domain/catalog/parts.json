@@ -1,5 +1,5 @@
 {
- "note": "Shared server part pools. Xeon 6: Lenovo Press LP1971 and HPE DL360 Gen12 QuickSpecs processor tables. 4th/5th Gen Xeon Scalable: Lenovo Press LP1600 processor tables, checked row by row against Tables 13 and 14 (2026-11-26); Gold 5433N per LP1600 Table 14 and Intel ARK (Table 16's 24C/1.9 GHz row is a copy error). Memory sizes per LP1971; DDR5-5600 sizes are generic; the drives-* pools are generic types at the usual capacity tiers, used where a vendor's own drive pool (below) doesn't cover a bay form. Checked 2026-11-26. CPU tdp_w is the TDP from each SKU's table row; memory_channels is 8 DDR5 channels per socket for every Xeon SKU (LP1600 and LP1971: \"Each processor has 8 memory channels\"). AMD EPYC 9005: Lenovo Press LP1609 Table 16 (25 SKUs) plus 9755 and 9965 from HPE DL325 Gen12 QuickSpecs a50009232enw; 12 DDR5 channels per socket for every SKU (both sources); P-suffix SKUs are 1-socket only. Checked 2026-11-26. Xeon 6 P-core only (xeon6-6500p-6700p): Lenovo Press LP2127 (SR650 V4) Tables 13/14, 27 SKUs; 6511P, 6521P, 6731P, 6741P, 6761P and 6781P are 1-socket only (LP2127), flagged in both Xeon 6 pools. MRDIMMs (mrdimm-8800): LP2127, \"32GB TruDDR5 8800MHz (2Rx8) MRDIMM\" and 64GB (2Rx4), 8000 MHz at 1 DPC only, Xeon 6 P-core. Draft pools for ThinkSystem ST250 V3: Lenovo Press LP1803 Tables 13/14 (processors: SKU, cores, base GHz, TDP) and Table 16 (UDIMMs). 2 DDR5 channels per processor (LP1803: 'Two DDR5 memory channels'); all are 1-socket parts. Server runs memory at 4400 MHz max regardless of DIMM rating. Checked 2026-11-26. Lenovo drives: each server's Lenovo Press product guide, Internal drive options tables (SR630 V4 LP1971, SR635 V3 LP1609, SR650 V4 LP2127, SD535 V3 LP1892, ST250 V3 LP1803; guides last updated 2026-02-24, transcribed 2026-11-27). Model is the Lenovo part number; the size is capacity_gb, not part of the name. 7 mm boot drives are left out (no 7 mm bay is modelled). Where a guide lists no drive of a bay form the server has (SR630 V4 E3.S 2T), that form keeps its generic pool. ST250 V3 simple-swap drives have their own forms (3.5in SS, 3.5in SS NVMe), matching its simple-swap bays. HPE drives: each server's QuickSpecs drive lists (DL360 Gen12 a50006984enw, DL325 Gen12 a50009232enw, DL380 Gen12 a00073551enw, Synergy 480 Gen12 a50009201enw, Synergy 480 Gen11 a50006980enw, ML350 Gen12 a50006995enw; read 2026-11-27). Model is the HPE part number; the size is capacity_gb, not part of the name. SFF is 2.5in, LFF 3.5in, and E3.S EC1 is E3.S 1T.",
+ "note": "Shared server part pools. Xeon 6: Lenovo Press LP1971 and HPE DL360 Gen12 QuickSpecs processor tables. 4th/5th Gen Xeon Scalable: Lenovo Press LP1600 processor tables, checked row by row against Tables 13 and 14 (2026-11-26); Gold 5433N per LP1600 Table 14 and Intel ARK (Table 16's 24C/1.9 GHz row is a copy error). Memory sizes per LP1971; DDR5-5600 sizes are generic; the drives-* pools are generic types at the usual capacity tiers, used where a vendor's own drive pool (below) doesn't cover a bay form. Checked 2026-11-26. CPU tdp_w is the TDP from each SKU's table row; memory_channels is 8 DDR5 channels per socket for every Xeon SKU (LP1600 and LP1971: \"Each processor has 8 memory channels\"). AMD EPYC 9005: Lenovo Press LP1609 Table 16 (25 SKUs) plus 9755 and 9965 from HPE DL325 Gen12 QuickSpecs a50009232enw; 12 DDR5 channels per socket for every SKU (both sources); P-suffix SKUs are 1-socket only. Checked 2026-11-26. Xeon 6 P-core only (xeon6-6500p-6700p): Lenovo Press LP2127 (SR650 V4) Tables 13/14, 27 SKUs; 6511P, 6521P, 6731P, 6741P, 6761P and 6781P are 1-socket only (LP2127), flagged in both Xeon 6 pools. MRDIMMs (mrdimm-8800): LP2127, \"32GB TruDDR5 8800MHz (2Rx8) MRDIMM\" and 64GB (2Rx4), 8000 MHz at 1 DPC only, Xeon 6 P-core. Draft pools for ThinkSystem ST250 V3: Lenovo Press LP1803 Tables 13/14 (processors: SKU, cores, base GHz, TDP) and Table 16 (UDIMMs). 2 DDR5 channels per processor (LP1803: 'Two DDR5 memory channels'); all are 1-socket parts. Server runs memory at 4400 MHz max regardless of DIMM rating. Checked 2026-11-26. Lenovo drives: each server's Lenovo Press product guide, Internal drive options tables (SR630 V4 LP1971, SR635 V3 LP1609, SR650 V4 LP2127, SD535 V3 LP1892, ST250 V3 LP1803; guides last updated 2026-02-24, transcribed 2026-11-27). Model is the Lenovo part number; the size is capacity_gb, not part of the name. 7 mm boot drives are left out (no 7 mm bay is modelled). Where a guide lists no drive of a bay form the server has (SR630 V4 E3.S 2T), that form keeps its generic pool. ST250 V3 simple-swap drives have their own forms (3.5in SS, 3.5in SS NVMe), matching its simple-swap bays. HPE drives: each server's QuickSpecs drive lists (DL360 Gen12 a50006984enw, DL325 Gen12 a50009232enw, DL380 Gen12 a00073551enw, Synergy 480 Gen12 a50009201enw, Synergy 480 Gen11 a50006980enw, ML350 Gen12 a50006995enw; read 2026-11-27). Model is the HPE part number; the size is capacity_gb, not part of the name. SFF is 2.5in, LFF 3.5in, and E3.S EC1 (also printed \"EC1 EDSFF\") is E3.S 1T. M.2 boot drives are left out: no M.2 bay is modelled on these servers.",
  "pools": {
   "xeon6-6500p-6700p-6700e": [
    {
@@ -5427,6 +5427,34 @@
    },
    {
     "kind": "drive",
+    "model": "P86748-B21",
+    "capacity_gb": 122800,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Very Read Optimized E3.S EC1 Self-encrypting 6600 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P86746-B21",
+    "capacity_gb": 61440,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Very Read Optimized E3.S EC1 Self-encrypting 6600 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P79623-B21",
+    "capacity_gb": 61440,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Very Read Optimized EC1 EDSFF Self-encrypting 6550 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P79620-B21",
+    "capacity_gb": 30720,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Very Read Optimized EC1 EDSFF Self-encrypting 6550 SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P79618-B21",
     "capacity_gb": 61440,
     "form": "E3.S 1T",
@@ -5637,6 +5665,27 @@
    },
    {
     "kind": "drive",
+    "model": "P88543-B21",
+    "capacity_gb": 15360,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3.S EC1 PQC27 Self-encrypting CD9P SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P88541-B21",
+    "capacity_gb": 7680,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3.S EC1 PQC27 Self-encrypting CD9P SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P88539-B21",
+    "capacity_gb": 3840,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3.S EC1 PQC27 Self-encrypting CD9P SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P85128-B21",
     "capacity_gb": 15360,
     "form": "E3.S 1T",
@@ -5711,6 +5760,13 @@
     "capacity_gb": 1920,
     "form": "E3.S 1T",
     "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3.S EC1 E3 Thin Multi Vendor SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P79147-B21",
+    "capacity_gb": 30720,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3S EC1 EDSFF Self-encrypting PM9D3a SSD"
    },
    {
     "kind": "drive",
@@ -6176,6 +6232,13 @@
    },
    {
     "kind": "drive",
+    "model": "P61035-B21",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P64848-B21",
     "capacity_gb": 7680,
     "form": "2.5in",
@@ -6197,10 +6260,24 @@
    },
    {
     "kind": "drive",
+    "model": "P61027-B21",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P64846-B21",
     "capacity_gb": 3840,
     "form": "2.5in",
     "detail": "NVMe Gen4 Mainstream Performance Read Intensive SFF BC U.3 Static V2 Multi Vendor SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P61019-B21",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
    },
    {
     "kind": "drive",
@@ -7132,6 +7209,13 @@
     "kind": "drive",
     "model": "P61019-B21",
     "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P61027-B21",
+    "capacity_gb": 3840,
     "form": "2.5in",
     "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
    },
@@ -8742,6 +8826,20 @@
    },
    {
     "kind": "drive",
+    "model": "P61027-B21",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P61035-B21",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P84242-B21",
     "capacity_gb": 7680,
     "form": "2.5in",
@@ -9248,6 +9346,13 @@
    },
    {
     "kind": "drive",
+    "model": "P84236-B21",
+    "capacity_gb": 15360,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 Mainstream Performance Read Intensive BC U.3 Static V2 SPDM Multi Vendor SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P70436-B21",
     "capacity_gb": 15360,
     "form": "2.5in",
@@ -9304,6 +9409,13 @@
    },
    {
     "kind": "drive",
+    "model": "P61035-B21",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P91245-B21",
     "capacity_gb": 3840,
     "form": "2.5in",
@@ -9315,6 +9427,13 @@
     "capacity_gb": 3840,
     "form": "2.5in",
     "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Static PM1753 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P61027-B21",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
    },
    {
     "kind": "drive",
@@ -9339,6 +9458,13 @@
    },
    {
     "kind": "drive",
+    "model": "P61019-B21",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P86032-B21",
     "capacity_gb": 30720,
     "form": "E3.S 1T",
@@ -9353,6 +9479,13 @@
    },
    {
     "kind": "drive",
+    "model": "P88543-B21",
+    "capacity_gb": 15360,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3.S EC1 PQC27 Self-encrypting CD9P SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P86028-B21",
     "capacity_gb": 7680,
     "form": "E3.S 1T",
@@ -9360,10 +9493,24 @@
    },
    {
     "kind": "drive",
+    "model": "P88541-B21",
+    "capacity_gb": 7680,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3.S EC1 PQC27 Self-encrypting CD9P SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P84242-B21",
     "capacity_gb": 7680,
     "form": "2.5in",
     "detail": "NVMe Gen4 Mainstream Performance Read Intensive SFF BC U.3 SPDM 7500 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P64848-B21",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 Mainstream Performance Read Intensive SFF BC U.3 Static V2 Multi Vendor SSD"
    },
    {
     "kind": "drive",
@@ -9381,6 +9528,13 @@
    },
    {
     "kind": "drive",
+    "model": "P88539-B21",
+    "capacity_gb": 3840,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3.S EC1 PQC27 Self-encrypting CD9P SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P85670-B21",
     "capacity_gb": 3840,
     "form": "2.5in",
@@ -9392,6 +9546,13 @@
     "capacity_gb": 3840,
     "form": "2.5in",
     "detail": "NVMe Gen4 Mainstream Performance Read Intensive SFF BC U.3 SPDM 7500 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P64846-B21",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 Mainstream Performance Read Intensive SFF BC U.3 Static V2 Multi Vendor SSD"
    },
    {
     "kind": "drive",
@@ -9413,6 +9574,20 @@
     "capacity_gb": 1920,
     "form": "2.5in",
     "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 PQC27 CM9 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P64844-B21",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 Mainstream Performance Read Intensive SFF BC U.3 Static V2 Multi Vendor SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P64842-B21",
+    "capacity_gb": 960,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 Mainstream Performance Read Intensive SFF BC U.3 Static V2 Multi Vendor SSD"
    },
    {
     "kind": "drive",
@@ -9598,6 +9773,13 @@
    },
    {
     "kind": "drive",
+    "model": "P79122-B21",
+    "capacity_gb": 15360,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 High Performance Read Intensive E3S EC1 Self-encrypting FIPS 140-3 CM7 SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P61187-B21",
     "capacity_gb": 15360,
     "form": "E3.S 1T",
@@ -9661,6 +9843,13 @@
    },
    {
     "kind": "drive",
+    "model": "P70674-B21",
+    "capacity_gb": 7680,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 High Performance Read Intensive E3S EC1 Self-encrypting FIPS 140-3 CM7 SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P77057-B21",
     "capacity_gb": 3840,
     "form": "E3.S 1T",
@@ -9707,6 +9896,13 @@
     "capacity_gb": 30720,
     "form": "E3.S 1T",
     "detail": "NVMe Gen6 High Performance Read Intensive E3.S EC1 PQC27 Self-encrypting 9650 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P79147-B21",
+    "capacity_gb": 30720,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3S EC1 EDSFF Self-encrypting PM9D3a SSD"
    },
    {
     "kind": "drive",
@@ -9892,10 +10088,38 @@
    },
    {
     "kind": "drive",
+    "model": "P86748-B21",
+    "capacity_gb": 122800,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Very Read Optimized E3.S EC1 Self-encrypting 6600 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P86746-B21",
+    "capacity_gb": 61440,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Very Read Optimized E3.S EC1 Self-encrypting 6600 SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P79618-B21",
     "capacity_gb": 61440,
     "form": "E3.S 1T",
     "detail": "NVMe Gen5 Mainstream Performance Very Read Optimized E3.S EC1 EDSFF 6550 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P79623-B21",
+    "capacity_gb": 61440,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Very Read Optimized EC1 EDSFF Self-encrypting 6550 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P79620-B21",
+    "capacity_gb": 30720,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Very Read Optimized EC1 EDSFF Self-encrypting 6550 SSD"
    },
    {
     "kind": "drive",
@@ -10046,6 +10270,13 @@
    },
    {
     "kind": "drive",
+    "model": "P88537-B21",
+    "capacity_gb": 3200,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Mixed Use E3.S EC1 PQC27 Self-encrypting CD9P SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P77050-B21",
     "capacity_gb": 3200,
     "form": "E3.S 1T",
@@ -10155,6 +10386,13 @@
     "capacity_gb": 1600,
     "form": "E3.S 1T",
     "detail": "NVMe Gen5 Mainstream Performance Mixed Use E3.S EC1 E3 Thin PQC27 CD9P SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P88535-B21",
+    "capacity_gb": 1600,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Mixed Use E3.S EC1 PQC27 Self-encrypting CD9P SSD"
    },
    {
     "kind": "drive",
@@ -10566,10 +10804,31 @@
    },
    {
     "kind": "drive",
+    "model": "P61019-B21",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P61027-B21",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P78808-B21",
     "capacity_gb": 7680,
     "form": "2.5in",
     "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Static PM1753 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P61035-B21",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
    },
    {
     "kind": "drive",
@@ -10881,6 +11140,13 @@
    },
    {
     "kind": "drive",
+    "model": "P70674-B21",
+    "capacity_gb": 7680,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 High Performance Read Intensive E3S EC1 Self-encrypting FIPS 140-3 CM7 SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P77057-B21",
     "capacity_gb": 3840,
     "form": "E3.S 1T",
@@ -10944,6 +11210,20 @@
    },
    {
     "kind": "drive",
+    "model": "P78923-B21",
+    "capacity_gb": 30720,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3S EC1 EDSFF SPDM PM9D3a SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P78921-B21",
+    "capacity_gb": 15360,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3S EC1 EDSFF SPDM PM9D3a SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P85128-B21",
     "capacity_gb": 15360,
     "form": "E3.S 1T",
@@ -10955,6 +11235,13 @@
     "capacity_gb": 15360,
     "form": "E3.S 1T",
     "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3S EC1 EDSFF SPDM PE1010 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P91096-B21",
+    "capacity_gb": 15360,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3.S EC1 E3 Thin Multi Vendor SSD"
    },
    {
     "kind": "drive",
@@ -11011,6 +11298,13 @@
     "capacity_gb": 3840,
     "form": "E3.S 1T",
     "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3S EC1 EDSFF SPDM PE1010 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P78917-B21",
+    "capacity_gb": 3840,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3S EC1 EDSFF SPDM PM9D3a SSD"
    },
    {
     "kind": "drive",
@@ -11779,6 +12073,20 @@
    },
    {
     "kind": "drive",
+    "model": "P64846-B21",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 Mainstream Performance Read Intensive SFF BC U.3 Static V2 Multi Vendor SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P64848-B21",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 Mainstream Performance Read Intensive SFF BC U.3 Static V2 Multi Vendor SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P70434-B21",
     "capacity_gb": 7680,
     "form": "2.5in",
@@ -11790,6 +12098,27 @@
     "capacity_gb": 15360,
     "form": "2.5in",
     "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 PS1010 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P61019-B21",
+    "capacity_gb": 1920,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P61027-B21",
+    "capacity_gb": 3840,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P61035-B21",
+    "capacity_gb": 7680,
+    "form": "2.5in",
+    "detail": "NVMe Gen4 High Performance Read Intensive SFF BC U.3 Self-encrypting FIPS 140-3 CM7 SSD"
    },
    {
     "kind": "drive",
@@ -12297,6 +12626,27 @@
    },
    {
     "kind": "drive",
+    "model": "P88539-B21",
+    "capacity_gb": 3840,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3.S EC1 PQC27 Self-encrypting CD9P SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P88541-B21",
+    "capacity_gb": 7680,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3.S EC1 PQC27 Self-encrypting CD9P SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P88543-B21",
+    "capacity_gb": 15360,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Read Intensive E3.S EC1 PQC27 Self-encrypting CD9P SSD"
+   },
+   {
+    "kind": "drive",
     "model": "P88533-B21",
     "capacity_gb": 30720,
     "form": "2.5in",
@@ -12385,6 +12735,13 @@
     "capacity_gb": 15360,
     "form": "E3.S 1T",
     "detail": "NVMe Gen4 Mainstream Performance Very Read Optimized E3S EC1 EDSFF P5430 SSD"
+   },
+   {
+    "kind": "drive",
+    "model": "P86746-B21",
+    "capacity_gb": 61440,
+    "form": "E3.S 1T",
+    "detail": "NVMe Gen5 Mainstream Performance Very Read Optimized E3.S EC1 Self-encrypting 6600 SSD"
    }
   ]
  }
