@@ -233,9 +233,14 @@ def _in_order(rows: list, order: object) -> list:
     name after, as read. A plan saved before the order was recorded, or
     an order that isn't a list of ids, keeps the rows' own order."""
     if not isinstance(order, list) or not all(isinstance(i, str) for i in order):
+        if order is not None:
+            logger.warning("Stored order %r is not a list of ids; using the rows' order",
+                           order)
         return list(rows)
-    position = {row_id: index for index, row_id in enumerate(order)}
-    return sorted(rows, key=lambda row: position.get(row.id, len(position)))
+    position: dict[str, int] = {}
+    for index, row_id in enumerate(order):
+        position.setdefault(row_id, index)  # a repeated id keeps its first place
+    return sorted(rows, key=lambda row: position.get(row.id, len(order)))
 
 
 def _device_to_dict(d: Device, *, include_local_paths: bool = True) -> dict:

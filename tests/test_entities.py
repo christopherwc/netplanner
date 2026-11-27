@@ -2058,29 +2058,40 @@ def test_device_and_link_order_survive_a_resave(tmp_path):
     assert [ln.id for ln in loaded.links] == [second.id, first.id]
 
 
-def test_a_plan_saved_without_an_order_keeps_its_rows_order(tmp_path):
-    """Plans saved before the order was recorded, a malformed order, and a
-    row the order doesn't name all load rather than fail."""
+def test_a_plan_saved_without_an_order_keeps_its_rows_order(tmp_path, caplog):
+    """Plans saved before the order was recorded, a malformed order, a
+    repeated id, and a row the order doesn't name all load, in the order
+    each case promises; a malformed order is logged."""
     from netplanner.persistence.db import PlanRow
     from netplanner.persistence.repository import PlanRepository
 
     plan = NetworkPlan(name="old")
-    for n in "xyz":
-        plan.add_device(Device(name=n, device_type=DeviceType.ROUTER))
+    x, y, z = (plan.add_device(Device(name=n, device_type=DeviceType.ROUTER)) for n in "xyz")
+    xy = plan.add_link(Link(a_device_id=x.id, b_device_id=y.id))
+    yz = plan.add_link(Link(a_device_id=y.id, b_device_id=z.id))
     db = tmp_path / "old.db"
+    cases = [
+        ("missing", "xyz", False),
+        ("not a list", "xyz", True),
+        ([1, 2], "xyz", True),
+        ([z.id], "zxy", False),  # z first; x and y, unnamed, after in row order
+        ([y.id, y.id, x.id], "yxz", False),  # a repeated id doesn't push z ahead of x
+    ]
     with PlanRepository(db_path=db) as repo:
         repo.save(plan)
-        for order in (None, "not a list", [1, 2], [plan.devices[2].id]):
+        for order, expected, logged in cases:
+            caplog.clear()
             with repo._session_factory() as session:
                 row = session.get(PlanRow, plan.id)
                 meta = dict(row.meta)
-                if order is None:
+                if order == "missing":
                     meta.pop("device_order")
+                    meta.pop("link_order")
                 else:
                     meta["device_order"] = order
                 row.meta = meta
                 session.commit()
-            names = [d.name for d in repo.load(plan.id).devices]
-            expected = ["z", "x", "y"] if isinstance(order, list) and order[0] != 1 else [
-                "x", "y", "z"]
-            assert names == expected, order
+            loaded = repo.load(plan.id)
+            assert "".join(d.name for d in loaded.devices) == expected, order
+            assert ("not a list of ids" in caplog.text) is logged, order
+            assert {ln.id for ln in loaded.links} == {xy.id, yz.id}
