@@ -669,6 +669,72 @@ def test_a_recent_path_with_an_ampersand_shows_it_and_opens_it(
         window.deleteLater()
 
 
+def test_a_recent_path_shows_every_character_on_one_line(
+        app, controller, recent_settings, tmp_path):
+    """#136: Qt reads a tab in a menu label as the start of the shortcut
+    column, and other characters hide, split, reorder or overprint a
+    label. Each shows as a mark, and the tooltip shows the whole path as
+    text even when it looks like HTML; the entry still opens."""
+    from PyQt6.QtGui import QTextDocument
+
+    from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.recent_files import add_recent_file
+
+    folder = tmp_path / ("lab\tA\nB\rC\u2028D\u200bE\u202eF\u3000G\u3164H→I<b>J"
+                         + "x" * 120)  # long enough to be shortened anywhere
+    folder.mkdir()
+    path = folder / "core.netplan"
+    controller.add_device("core-sw", DeviceType.SWITCH, 0, 0)
+    controller.export_project(path)
+    add_recent_file(path, recent_settings)
+    controller.new_plan("other")
+    window = MainWindow(controller, settings=recent_settings)
+    try:
+        window._recent_menu.aboutToShow.emit()
+        (action,) = window._recent_menu.actions()
+        shown = ("lab→A↵B⟨U+000D⟩C⟨U+2028⟩D⟨U+200B⟩E⟨U+202E⟩F⟨U+3000⟩G"
+                 "⟨U+3164⟩H⟨U+2192⟩I<b>J" + "x" * 120 + "/core.netplan")
+        assert "…" in action.text()  # long enough to be shortened
+        assert action.text().endswith("x/core.netplan")
+        tooltip = QTextDocument()
+        tooltip.setHtml(action.toolTip())
+        assert tooltip.toPlainText() == f"{tmp_path.resolve()}/{shown}"
+        assert action.data() == str(path.resolve())
+        action.trigger()
+        assert [d.name for d in controller.plan.devices] == ["core-sw"]
+    finally:
+        window.close()
+        window.deleteLater()
+
+
+def test_combining_marks_show_unless_they_accent_a_letter():
+    """An accent stored after its letter (as macOS stores names) shows as
+    written; one that starts a name, or a long run that would draw over
+    its neighbours, shows as code points, as do variation selectors."""
+    from netplanner.gui.main_window import _shown_path
+
+    assert _shown_path("/plans/cafe\u0301") == "/plans/cafe\u0301"
+    assert _shown_path("/\u0301x") == "/⟨U+0301⟩x"
+    assert _shown_path("x\u0301\u0302\u0303") == "x\u0301\u0302⟨U+0303⟩"
+    assert _shown_path("x\ufe00") == "x⟨U+FE00⟩"
+    assert _shown_path("x\u180b") == "x⟨U+180B⟩"  # a Mongolian one
+    # After a mark, a combining mark would draw over it: it shows too.
+    assert _shown_path("a\t\u0301") == "a→⟨U+0301⟩"
+    assert _shown_path("a\u200b\u0301") == "a⟨U+200B⟩⟨U+0301⟩"
+    assert _shown_path("/\u0301\u0302x") == "/⟨U+0301⟩⟨U+0302⟩x"
+
+
+def test_a_long_recent_path_is_shortened_between_marks():
+    from netplanner.gui.main_window import _MENU_LABEL_MAX, _menu_label
+
+    long_path = "/plans/" + "x" * 50 + "\u202e" + "y" * 250 + "/R&D.netplan"
+    label = _menu_label(long_path)
+    assert label.count("…") == 1 and label.endswith("/R&&D.netplan")
+    assert len(label.replace("&&", "&")) <= _MENU_LABEL_MAX
+    head = label.split("…")[0]
+    assert head.count("⟨") == head.count("⟩")  # no mark cut in half
+
+
 def test_clicking_a_recent_entry_reopens_that_project(app, controller, recent_settings, tmp_path):
     from netplanner.gui.main_window import MainWindow
     from netplanner.gui.recent_files import add_recent_file
