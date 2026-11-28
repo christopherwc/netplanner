@@ -41,6 +41,18 @@ logger = logging.getLogger(__name__)
 PROJECT_FILTER = "NetPlanner projects (*.netplan);;All files (*)"
 
 
+def full_screen_shortcuts() -> list[QKeySequence]:
+    """Every key the platform binds to full screen, or F11 if it binds none.
+
+    All of them, not just the first: setShortcut(StandardKey) keeps only
+    one, which drops Alt+Enter on Windows. Some Linux desktops (KDE
+    without its platform theme) bind nothing at all, and the action
+    would then have no key, so F11 stands in.
+    """
+    keys = QKeySequence.keyBindings(QKeySequence.StandardKey.FullScreen)
+    return keys or [QKeySequence("F11")]
+
+
 class MainWindow(QMainWindow):
     def __init__(self, controller: AppController, settings: QSettings | None = None):
         super().__init__()
@@ -146,13 +158,10 @@ class MainWindow(QMainWindow):
         )
         self._build_theme_menu(view_menu)
         view_menu.addSeparator()
-        # The platform's standard key: F11 on Linux and Windows,
-        # Ctrl+Meta+F on macOS.
         self._full_screen_action = self._action(
-            "&Full Screen",
-            QKeySequence.StandardKey.FullScreen,
-            self._weak_call("_toggle_full_screen"),
+            "&Full Screen", None, self._weak_call("_toggle_full_screen")
         )
+        self._full_screen_action.setShortcuts(full_screen_shortcuts())
         self._full_screen_action.setCheckable(True)
         view_menu.addAction(self._full_screen_action)
 
