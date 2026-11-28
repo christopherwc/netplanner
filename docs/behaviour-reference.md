@@ -24,6 +24,15 @@ Conventions used below:
 - String operations are Python's: `str.strip()` and `str.lower()` are
   Unicode-aware, and `str.splitlines()` breaks at every boundary listed
   in `LINE_BREAK` in `netplanner/domain/entities.py`, not only at `\n`.
+  `str.lower()` is full Unicode case mapping: `'İ'.lower()` is two code
+  points.
+- The config parsers' regexes run in Python's Unicode mode, so `\d`,
+  `\s`, `\S` and `\w` match non-ASCII characters. Go's RE2 classes are
+  ASCII-only.
+- Numbers in configs go through Python's `int()`, which accepts
+  surrounding whitespace, a sign, `_` between digits and non-ASCII
+  decimal digits. So `10 - 12` is a valid VLAN range and `1_0` is
+  VLAN 10. Go's `strconv.Atoi` rejects all of these.
 - "Link order" is the order `NetworkPlan.links` returns, defined in
   [1.6](#16-link-order).
 - Tests are cited as `file::test_name` under `tests/`.
@@ -488,10 +497,15 @@ dispatches on the config's format. Plain text yields `[]`.
   `tagged=` and `untagged=` lists (under `interface bridge vlan`),
   unquoted and with their case kept. Output is one entry per distinct
   name in the order first seen.
-- Mode, in order of precedence: tagged for any VLAN (or the parent of
-  an `/interface vlan`) gives TRUNK with the sorted VLAN set; otherwise
-  untagged gives ACCESS with the first ID of the last line listing the
-  port with a non-empty `vlan-ids`; otherwise a `pvid` gives ACCESS with it; otherwise no mode.
+- Mode, in order of precedence:
+  1. Tagged for any VLAN, or the parent of an `/interface vlan` whose
+     `vlan-id` is decimal digits from 1 to 4094: TRUNK with the sorted
+     VLAN set.
+  2. Untagged: ACCESS with the first ID of the last line listing the
+     port with a non-empty `vlan-ids`.
+  3. A `pvid` of decimal digits from 1 to 4094: ACCESS with it. Any
+     other `pvid` is ignored.
+  4. Otherwise no mode.
 - An IP is the last `address=` for that interface, kept as written.
 
 **Ubiquiti EdgeOS/VyOS** (`_parse_ubiquiti`), IP addresses only:
