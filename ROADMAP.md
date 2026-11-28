@@ -239,9 +239,10 @@ precise target.
 - [ ] Clear error reporting. Every failure path explains what happened
       and nothing fails silently (builds on `netplanner/errors.py` and
       `log.py`).
-- [ ] Regression guard for the PyQt6 GC/segfault class of bugs (#23):
+- [x] Regression guard for the PyQt6 GC/segfault class of bugs (#23):
       a stress test that repeatedly builds and tears down the window in
       CI.
+      ([PR #149](https://github.com/christopherwc/netplanner/pull/149))
 - [ ] Triage every open bug. Each one is either fixed or recorded in
       the corpus as a known difference that Phase 2 must not reproduce.
 
