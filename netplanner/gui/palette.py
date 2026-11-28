@@ -15,15 +15,17 @@ from PyQt6.QtGui import QPalette
 from PyQt6.QtWidgets import (
     QButtonGroup,
     QDockWidget,
+    QFrame,
     QLabel,
     QPushButton,
+    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
 from netplanner.domain.entities import DeviceType, LinkType
 from netplanner.export.styles import link_style_for, style_for
-from netplanner.gui.qtutil import weak_call
+from netplanner.gui.qtutil import required, weak_call
 
 PALETTE_DEVICE_TYPES = [
     DeviceType.ROUTER,
@@ -122,7 +124,7 @@ class EquipmentPalette(QDockWidget):
         )
 
         layout.addStretch()
-        self.setWidget(body)
+        self.setWidget(_scrolling(body))
 
     def _make_button(self, text: str, tool, layout) -> QPushButton:
         btn = QPushButton(text)
@@ -167,6 +169,27 @@ class EquipmentPalette(QDockWidget):
 
 def _device_label(dtype: DeviceType) -> str:
     return f"{style_for(dtype).glyph}  {dtype.label}"
+
+
+def _scrolling(body: QWidget) -> QScrollArea:
+    """Put the tool column in a vertical scroll area.
+
+    Unscrolled, the column's height became the dock's minimum height,
+    and with it the main window's: about 1,200 px, taller than most
+    screens, which kept the window from fitting a monitor or going full
+    screen (issue #151). It never scrolls sideways, so its minimum width
+    leaves room for the vertical bar beside the widest button.
+    """
+    scroll = QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll.setFrameShape(QFrame.Shape.NoFrame)
+    scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    scroll.setWidget(body)
+    scroll.setMinimumWidth(
+        body.minimumSizeHint().width()
+        + required(scroll.verticalScrollBar(), "palette scroll bar").sizeHint().width()
+    )
+    return scroll
 
 
 def _section_label(text: str) -> QLabel:
