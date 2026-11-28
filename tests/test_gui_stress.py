@@ -50,6 +50,12 @@ def _controller() -> AppController:
     return c
 
 
+def _no_error_dialog(parent, title, text, *args, **kwargs):
+    """A guarded action that fails shows a modal box nobody can close
+    offscreen, so the test would hang; fail it at once instead."""
+    raise AssertionError(f"a menu action failed: {text}")
+
+
 def _round(app, settings) -> list[weakref.ref]:
     """Build a window, exercise it, tear it down; weakrefs to what it held."""
     from netplanner.gui.main_window import MainWindow
@@ -78,6 +84,13 @@ def _round(app, settings) -> list[weakref.ref]:
     return refs
 
 
+@pytest.fixture(autouse=True)
+def fail_fast_on_error_dialogs(monkeypatch):
+    from netplanner.gui import main_window
+
+    monkeypatch.setattr(main_window.PlainMessageBox, "critical", _no_error_dialog)
+
+
 def test_building_and_tearing_down_the_window_leaves_nothing_behind(app, tmp_path):
     """Every round's window and docks are freed by refcounting alone (no
     collection in between), and the top-level widget count doesn't grow."""
@@ -97,7 +110,7 @@ def test_windows_survive_the_collector_running_constantly(app, tmp_path):
     threshold at 1 it runs at nearly every allocation, through every
     build, use and teardown."""
     settings = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
-    thresholds = gc.get_threshold()
+    thresholds, was_enabled = gc.get_threshold(), gc.isenabled()
     gc.set_threshold(1, 1, 1)
     gc.enable()
     try:
@@ -107,7 +120,8 @@ def test_windows_survive_the_collector_running_constantly(app, tmp_path):
             alive = [r() for r in refs if r() is not None]
             assert not alive, f"round {i}: {[type(o).__name__ for o in alive]} survived"
     finally:
-        gc.disable()
+        if not was_enabled:
+            gc.disable()
         gc.set_threshold(*thresholds)
 
 
@@ -133,6 +147,17 @@ def test_a_guarded_slot_whose_object_has_gone_does_nothing(app, tmp_path):
         del target
         assert wrapper() is None
         assert Target.calls == 1
+        assert window._guarded(window.close)  # a Qt built-in is held as before
+
+        class Slotted:  # no __weakref__: its bound methods can't be held weakly
+            __slots__ = ()
+
+            def act(self):
+                return "ran"
+
+        held = window._guarded(Slotted().act)
+        held()  # held strongly instead, so it still runs
     finally:
         window.close()
         window.deleteLater()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)

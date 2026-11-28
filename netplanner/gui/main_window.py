@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import html
 import logging
+import types
 import unicodedata
 import weakref
 from pathlib import Path
@@ -197,26 +199,29 @@ class MainWindow(QMainWindow):
         be its own reference cycle regardless of what `slot` is.
         """
         weak_self = weakref.ref(self)
-        # A bound method of another object (the canvas's zoom actions)
-        # would hold that object strongly, and PyQt keeps this wrapper
-        # after its action is gone, so the canvas outlived every window
-        # (found by test_gui_stress). So the bound method is held weakly,
-        # functools.wraps is not used (it keeps the wrapped callable as
-        # __wrapped__), and only its name is kept for the log. A slot
-        # whose object has gone does nothing.
+        # A Python bound method of another object (the canvas's zoom
+        # actions) held strongly here kept that object alive after its
+        # window was torn down, until PyQt deleted the slot proxies on a
+        # later event-loop turn (found by test_gui_stress). So it is held
+        # weakly, functools.wraps is not used (it keeps the wrapped
+        # callable as __wrapped__), and only its name is kept for the log.
+        # Anything else (a plain function, a _weak_call callable, a Qt
+        # built-in, an object that can't be weakly referenced) is held as
+        # before. Pass a bound method only of an object that something
+        # else keeps alive: once it has gone, the action does nothing.
         name = getattr(slot, "__name__", repr(slot))
-        if getattr(slot, "__self__", None) is not None:
-            weak_slot = weakref.WeakMethod(slot)
-
-            def resolve():
-                return weak_slot()
-        else:
-            def resolve():
-                return slot
+        weak_slot = None
+        if isinstance(slot, types.MethodType):
+            with contextlib.suppress(TypeError):
+                weak_slot = weakref.WeakMethod(slot)
+        # The wrapper must not name `slot` itself: a closure over it would
+        # hold it strongly, whatever is done with it.
+        strong_slot = slot if weak_slot is None else None
 
         def wrapper(*args, **kwargs):
-            call = resolve()
+            call = strong_slot if weak_slot is None else weak_slot()
             if call is None:
+                logger.warning("Menu action '%s' has nothing to act on any more", name)
                 return None
             try:
                 return call()
