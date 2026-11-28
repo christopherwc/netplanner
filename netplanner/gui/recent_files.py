@@ -81,7 +81,7 @@ def remove_recent_file(path: Path, settings: QSettings | None = None) -> list[Pa
     store = settings if settings is not None else default_settings()
     try:
         resolved = path.resolve()
-    except OSError:
+    except (OSError, RuntimeError):  # a symlink loop: RuntimeError until 3.13
         resolved = path
     remaining = [p for p in load_recent_files(store) if p not in (path, resolved)]
     store.setValue(_SETTINGS_KEY, [str(p) for p in remaining])

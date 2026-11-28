@@ -1139,23 +1139,15 @@ def test_a_failure_building_open_recent_is_reported_not_fatal(app, controller, r
         window.deleteLater()
 
 
-def test_removing_a_recent_file_survives_a_path_that_wont_resolve(
-        recent_settings, tmp_path, monkeypatch):
-    """A symlink loop makes resolve() raise; the entry as given is matched."""
-    from pathlib import Path
+def test_removing_a_recent_file_survives_a_path_that_wont_resolve(recent_settings, tmp_path):
+    """A symlink loop makes resolve() raise (RuntimeError on 3.12, OSError
+    later); the entry as given is matched instead."""
+    from netplanner.gui.recent_files import _SETTINGS_KEY, remove_recent_file
 
-    from netplanner.gui.recent_files import add_recent_file, remove_recent_file
-
-    a = tmp_path / "a.netplan"
-    a.write_text("{}")
-    add_recent_file(a, recent_settings)
-    stored = a.resolve()
-
-    def loop(self, *args, **kwargs):
-        raise OSError("Too many levels of symbolic links")
-
-    monkeypatch.setattr(Path, "resolve", loop)
-    assert remove_recent_file(stored, recent_settings) == []
+    loop = tmp_path / "loop.netplan"
+    loop.symlink_to(loop)
+    recent_settings.setValue(_SETTINGS_KEY, [str(loop)])
+    assert remove_recent_file(loop, recent_settings) == []
 
 
 def test_no_removal_note_when_the_entry_had_already_gone(
