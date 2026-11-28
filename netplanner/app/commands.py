@@ -24,7 +24,7 @@ from netplanner.domain.entities import (
     TextBox,
     Underlay,
 )
-from netplanner.domain.model import NetworkPlan
+from netplanner.domain.model import NetworkPlan, insert_at
 
 logger = logging.getLogger(__name__)
 
@@ -458,11 +458,14 @@ class DeleteTextBoxCommand(Command):
 
     def execute(self) -> None:
         if self.textbox:
+            # Where it sat, so undo puts it back there in the drawing
+            # order rather than on top (the undo invariant, Phase 1).
+            self.index = list(self.plan.textboxes).index(self.textbox.id)
             self.plan.remove_textbox(self.textbox.id)
 
     def undo(self) -> None:
         if self.textbox:
-            self.plan.add_textbox(self.textbox)
+            insert_at(self.plan.textboxes, self.index, self.textbox.id, self.textbox)
 
 
 class EditLinkCommand(Command):
@@ -589,11 +592,12 @@ class DeleteSiteCommand(Command):
 
     def execute(self) -> None:
         if self.site:
+            self.index = list(self.plan.sites).index(self.site.id)  # as for a text box
             self.plan.remove_site(self.site.id)
 
     def undo(self) -> None:
         if self.site:
-            self.plan.add_site(self.site)
+            insert_at(self.plan.sites, self.index, self.site.id, self.site)
 
 
 class AddUnderlayCommand(Command):
@@ -701,11 +705,12 @@ class DeleteUnderlayCommand(Command):
 
     def execute(self) -> None:
         if self.underlay:
+            self.index = list(self.plan.underlays).index(self.underlay.id)  # as above
             self.plan.remove_underlay(self.underlay.id)
 
     def undo(self) -> None:
         if self.underlay:
-            self.plan.add_underlay(self.underlay)
+            insert_at(self.plan.underlays, self.index, self.underlay.id, self.underlay)
 
 
 class RenamePlanCommand(Command):
