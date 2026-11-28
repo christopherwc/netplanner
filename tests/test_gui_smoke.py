@@ -27,7 +27,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 pytest.importorskip("PyQt6", reason="PyQt6 not installed")
 
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QMessageBox
 
 from netplanner.app.controller import AppController
 from netplanner.domain.entities import DeviceType, LinkType, VlanMode
@@ -1004,9 +1004,62 @@ def test_a_recent_file_gone_mid_open_drops_quietly_but_a_bad_one_reports(
 
         window._recent_menu.aboutToShow.emit()
         (entry,) = window._recent_menu.actions()
-        with patch("netplanner.gui.main_window.PlainMessageBox.critical") as critical:
+        with patch("netplanner.gui.main_window.PlainMessageBox.question",
+                   return_value=QMessageBox.StandardButton.No) as question:
             entry.trigger()
-        critical.assert_called_once()  # there, but not a plan: reported
+        question.assert_called_once()  # there, but not a plan: reported
+        assert "not valid JSON" in question.call_args.args[2]
+        assert load_recent_files(recent_settings) == [broken.resolve()]  # kept: No
+    finally:
+        window.close()
+        window.deleteLater()
+
+
+def test_a_recent_file_that_wont_open_can_be_removed(app, controller, recent_settings, tmp_path):
+    """#138: a recent project that is there but won't import used to stay
+    in Open Recent, failing the same way on every click. The error now
+    offers to remove it."""
+    from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.recent_files import add_recent_file, load_recent_files
+
+    good, broken = tmp_path / "good.netplan", tmp_path / "broken.netplan"
+    controller.export_project(good)
+    broken.write_text("not a plan")
+    for path in (good, broken):
+        add_recent_file(path, recent_settings)
+    window = MainWindow(controller, settings=recent_settings)
+    try:
+        with patch("netplanner.gui.main_window.PlainMessageBox.question",
+                   return_value=QMessageBox.StandardButton.Yes):
+            window._open_recent(broken.resolve())
+        assert load_recent_files(recent_settings) == [good.resolve()]
+        assert "removed from Open Recent" in window.statusBar().currentMessage()
+    finally:
+        window.close()
+        window.deleteLater()
+
+
+def test_a_plan_that_cant_be_stored_is_reported_and_its_entry_kept(
+        app, controller, recent_settings, tmp_path):
+    """A failure to store the plan once read is not the file's fault, so
+    Open Recent reports it as an error and doesn't offer to drop it."""
+    from netplanner.errors import PersistenceError
+    from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.recent_files import add_recent_file, load_recent_files
+
+    path = tmp_path / "plan.netplan"
+    controller.export_project(path)
+    add_recent_file(path, recent_settings)
+    window = MainWindow(controller, settings=recent_settings)
+    try:
+        with patch.object(controller, "adopt_plan",
+                          side_effect=PersistenceError("database is locked")), patch(
+            "netplanner.gui.main_window.PlainMessageBox.question",
+            return_value=QMessageBox.StandardButton.Yes,
+        ) as question, pytest.raises(PersistenceError, match="locked"):
+            window._open_recent(path.resolve())
+        question.assert_not_called()
+        assert load_recent_files(recent_settings) == [path.resolve()]
     finally:
         window.close()
         window.deleteLater()

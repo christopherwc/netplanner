@@ -21,13 +21,13 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
-from netplanner.errors import PersistenceError, PlanExistsError
+from netplanner.errors import PersistenceError, PlanExistsError, ProjectFileError
 
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
 from .panels import PropertiesPanel
 from .qtutil import PlainMessageBox, required, running_application, weak_call
-from .recent_files import add_recent_file, is_present, load_recent_files
+from .recent_files import add_recent_file, is_present, load_recent_files, remove_recent_file
 from .theme import Theme, apply_theme, capture_system_defaults, load_saved_theme, save_theme
 from .underlay_import import UNDERLAY_FILTER, load_underlay
 from .vlan_panel import VlanPanel
@@ -353,20 +353,39 @@ class MainWindow(QMainWindow):
     def _open_recent(self, path: Path) -> None:
         """Open an Open Recent entry. A file moved or deleted since the
         menu was built is dropped from the list, quietly, as the README
-        promises, rather than reported as a failed import (#130)."""
+        promises, rather than reported as a failed import (#130). A file
+        that is there but won't open (corrupt, unreadable, not a plan)
+        is reported, with an offer to drop it, so it doesn't fail the
+        same way on every click (#138)."""
         if is_present(path):
             try:
                 self._open_project_path(path)
                 return
             except PersistenceError as exc:
-                # Gone between the check and reading it: drop it too. Any
-                # other failure (the file is there but won't open, or the
-                # plan couldn't be saved) is reported as it is.
-                if is_present(path) or not isinstance(exc.__cause__, OSError):
-                    raise
+                if not is_present(path) and isinstance(exc.__cause__, OSError):
+                    pass  # gone between the check and reading it: drop it too
+                elif isinstance(exc, ProjectFileError):
+                    self._offer_to_forget(path, exc)
+                    return
+                else:
+                    raise  # the plan couldn't be stored: not the file's fault
         load_recent_files(self._settings)  # prunes the missing entry
         required(self.statusBar(), "status bar").showMessage(
             f"{_shown_path(str(path))} is no longer there; removed from Open Recent", 5000)
+
+    def _offer_to_forget(self, path: Path, exc: ProjectFileError) -> None:
+        """Say why a recent project won't open, and offer to drop it."""
+        logger.warning("Recent project %s won't open: %s", path, exc)
+        answer = PlainMessageBox.question(
+            self, "Can't open recent project",
+            f"{_shown_path(str(path))} can't be opened:\n\n{exc}\n\n"
+            "Remove it from Open Recent?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            remove_recent_file(path, self._settings)
+            required(self.statusBar(), "status bar").showMessage(
+                f"{_shown_path(str(path))} removed from Open Recent", 5000)
 
     def _open_project_path(self, path: Path) -> None:
         """Import `path`, replacing the current plan, and remember it.

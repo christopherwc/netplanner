@@ -71,3 +71,13 @@ def add_recent_file(path: Path, settings: QSettings | None = None) -> list[Path]
     store.setValue(_SETTINGS_KEY, [str(p) for p in updated])
     restrict_settings_file(store)
     return updated
+
+
+def remove_recent_file(path: Path, settings: QSettings | None = None) -> list[Path]:
+    """Drop `path` from the list, for a file that is there but won't
+    open (#138); a missing one drops out by itself."""
+    store = settings if settings is not None else default_settings()
+    remaining = [p for p in load_recent_files(store) if p != path]
+    store.setValue(_SETTINGS_KEY, [str(p) for p in remaining])
+    restrict_settings_file(store)
+    return remaining

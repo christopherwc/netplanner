@@ -11,7 +11,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from netplanner.domain.model import NetworkPlan
-from netplanner.errors import PersistenceError
+from netplanner.errors import PersistenceError, ProjectFileError
 
 from .repository import (
     _device_from_dict,
@@ -118,7 +118,7 @@ def load_project(path: Path) -> NetworkPlan:
         return _load_project_impl(path)
     except OSError as exc:
         logger.exception("Project file unreadable: %s", path)
-        raise PersistenceError(
+        raise ProjectFileError(
             f"Could not read project file {path}: {type(exc).__name__}: {exc}"
         ) from exc
     except UnicodeDecodeError as exc:
@@ -126,13 +126,13 @@ def load_project(path: Path) -> NetworkPlan:
         # got as far as the JSON parser. Usually a binary file picked by
         # mistake, or a plan written by a build that did not pin UTF-8.
         logger.exception("Project file is not UTF-8 text: %s", path)
-        raise PersistenceError(
+        raise ProjectFileError(
             f"Project file {path} is not UTF-8 text (byte {exc.start:#x} at "
             f"offset {exc.start}); it may not be a NetPlanner plan"
         ) from exc
     except json.JSONDecodeError as exc:
         logger.exception("Project file is not valid JSON: %s", path)
-        raise PersistenceError(
+        raise ProjectFileError(
             f"Project file {path} is not valid JSON "
             f"(line {exc.lineno}, column {exc.colno}): {exc.msg}"
         ) from exc
@@ -143,13 +143,13 @@ def load_project(path: Path) -> NetworkPlan:
         # otherwise travel straight past every handler here and out
         # through the UI as an unhandled crash.
         logger.error("Project file nesting is too deep to parse: %s", path)
-        raise PersistenceError(
+        raise ProjectFileError(
             f"Project file {path} is nested too deeply to parse; it may be "
             f"corrupt or deliberately malformed"
         ) from exc
     except (KeyError, TypeError, ValueError) as exc:
         logger.exception("Project file has unexpected structure: %s", path)
-        raise PersistenceError(
+        raise ProjectFileError(
             f"Project file {path} does not look like a NetPlanner plan "
             f"(missing or malformed field: {exc})"
         ) from exc
