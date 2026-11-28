@@ -21,7 +21,7 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
-from netplanner.errors import PersistenceError, PlanExistsError, ProjectFileError
+from netplanner.errors import PlanExistsError, ProjectFileError
 
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
@@ -361,14 +361,13 @@ class MainWindow(QMainWindow):
             try:
                 self._open_project_path(path)
                 return
-            except PersistenceError as exc:
-                if not is_present(path) and isinstance(exc.__cause__, OSError):
-                    pass  # gone between the check and reading it: drop it too
-                elif isinstance(exc, ProjectFileError):
+            except ProjectFileError as exc:
+                # Only the file's own faults: a plan that couldn't be stored
+                # is another PersistenceError, reported as it is.
+                if is_present(path) or not isinstance(exc.__cause__, OSError):
                     self._offer_to_forget(path, exc)
                     return
-                else:
-                    raise  # the plan couldn't be stored: not the file's fault
+                # ...gone between the check and reading it: drop it too.
         load_recent_files(self._settings)  # prunes the missing entry
         required(self.statusBar(), "status bar").showMessage(
             f"{_shown_path(str(path))} is no longer there; removed from Open Recent", 5000)
@@ -376,14 +375,18 @@ class MainWindow(QMainWindow):
     def _offer_to_forget(self, path: Path, exc: ProjectFileError) -> None:
         """Say why a recent project won't open, and offer to drop it."""
         logger.warning("Recent project %s won't open: %s", path, exc)
+        # The message names the path; both are shown as _shown_path shows
+        # a path, so neither can hide or add a line.
         answer = PlainMessageBox.question(
             self, "Can't open recent project",
-            f"{_shown_path(str(path))} can't be opened:\n\n{exc}\n\n"
+            f"This recent project can't be opened.\n\n{_shown_path(str(exc))}\n\n"
             "Remove it from Open Recent?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
-        if answer == QMessageBox.StandardButton.Yes:
-            remove_recent_file(path, self._settings)
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        before = load_recent_files(self._settings)
+        if remove_recent_file(path, self._settings) != before:
             required(self.statusBar(), "status bar").showMessage(
                 f"{_shown_path(str(path))} removed from Open Recent", 5000)
 
