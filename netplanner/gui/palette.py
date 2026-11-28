@@ -10,7 +10,7 @@ Esc (or the Select button) returns to normal selection mode.
 
 from __future__ import annotations
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtGui import QPalette
 from PyQt6.QtWidgets import (
     QButtonGroup,
@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QPushButton,
     QScrollArea,
+    QStyle,
     QVBoxLayout,
     QWidget,
 )
@@ -172,24 +173,41 @@ def _device_label(dtype: DeviceType) -> str:
 
 
 def _scrolling(body: QWidget) -> QScrollArea:
-    """Put the tool column in a vertical scroll area.
-
-    Unscrolled, the column's height became the dock's minimum height,
-    and with it the main window's: about 1,200 px, taller than most
-    screens, which kept the window from fitting a monitor or going full
-    screen (issue #151). It never scrolls sideways, so its minimum width
-    leaves room for the vertical bar beside the widest button.
-    """
-    scroll = QScrollArea()
+    """Put the tool column in a vertical scroll area (see _PaletteScroll)."""
+    scroll = _PaletteScroll()
     scroll.setWidgetResizable(True)
     scroll.setFrameShape(QFrame.Shape.NoFrame)
     scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     scroll.setWidget(body)
-    scroll.setMinimumWidth(
-        body.minimumSizeHint().width()
-        + required(scroll.verticalScrollBar(), "palette scroll bar").sizeHint().width()
-    )
+    scroll.fit_width()
     return scroll
+
+
+class _PaletteScroll(QScrollArea):
+    """The palette's scroll area.
+
+    Unscrolled, the tool column's height became the dock's minimum
+    height, and with it the main window's: about 1,200 px, taller than
+    most screens, which kept the window from fitting a monitor or going
+    full screen (issue #151). It never scrolls sideways, so its minimum
+    width leaves room for the vertical bar beside the widest button, and
+    is worked out again whenever a theme or font change resizes them.
+    """
+
+    def fit_width(self) -> None:
+        body = required(self.widget(), "palette body")
+        bar = required(self.style(), "palette style").pixelMetric(
+            QStyle.PixelMetric.PM_ScrollBarExtent, None, self
+        )
+        self.setMinimumWidth(body.minimumSizeHint().width() + bar)
+
+    def changeEvent(self, event: QEvent | None) -> None:
+        super().changeEvent(event)
+        if event is not None and event.type() in _RESIZING_CHANGES:
+            self.fit_width()
+
+
+_RESIZING_CHANGES = (QEvent.Type.StyleChange, QEvent.Type.FontChange)
 
 
 def _section_label(text: str) -> QLabel:

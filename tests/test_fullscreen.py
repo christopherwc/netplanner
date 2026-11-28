@@ -12,7 +12,7 @@ clipped off-screen.
 from __future__ import annotations
 
 import os
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -21,7 +21,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PyQt6", reason="PyQt6 not installed")
 
 from PyQt6.QtGui import QKeySequence
-from PyQt6.QtWidgets import QApplication, QPushButton, QScrollArea
+from PyQt6.QtWidgets import (
+    QApplication,
+    QPushButton,
+    QScrollArea,
+    QStyle,
+    QStyleFactory,
+)
 
 from netplanner.app.controller import AppController
 
@@ -68,20 +74,54 @@ def test_the_palette_scrolls_instead_of_growing(window):
     assert any("Site" in t for t in texts)
 
 
+def _assert_buttons_fit(window):
+    """The column, margins and widest button included, fits beside the
+    bar at the current style's sizes."""
+    scroll = window.palette_dock.widget()
+    bar = scroll.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent, None, scroll)
+    widest = max(
+        b.minimumSizeHint().width() for b in window.palette_dock.findChildren(QPushButton)
+    )
+    assert scroll.minimumWidth() - bar >= widest
+    assert scroll.minimumWidth() >= scroll.widget().minimumSizeHint().width() + bar
+
+
 def test_the_palette_is_wide_enough_for_its_buttons_and_a_scrollbar(window):
     """No horizontal scrolling, so the vertical bar must not squeeze the
     buttons below the width their labels need."""
-    scroll = window.palette_dock.widget()
-    body = scroll.widget()
-    needed = body.minimumSizeHint().width() + scroll.verticalScrollBar().sizeHint().width()
-    assert scroll.minimumWidth() >= needed
+    _assert_buttons_fit(window)
+
+
+def test_the_palette_width_follows_a_style_change(app, window):
+    """Review: the width was fixed once, so a theme switch (which calls
+    setStyle) to a style with wider buttons or bars clipped them."""
+    original = app.style().name()
+    try:
+        app.setStyle(QStyleFactory.create("Windows"))
+        _assert_buttons_fit(window)
+    finally:
+        app.setStyle(QStyleFactory.create(original))
 
 
 def test_view_menu_offers_full_screen_with_the_standard_shortcut(window):
     action = _view_action(window, "&Full Screen")
     assert action.isCheckable()
     assert not action.isChecked()
-    assert action.shortcut() == QKeySequence(QKeySequence.StandardKey.FullScreen)
+    keys = [k.toString() for k in action.shortcuts()]
+    assert "F11" in keys  # Linux, as CI and the offscreen platform report it
+    assert keys == [
+        k.toString() for k in QKeySequence.keyBindings(QKeySequence.StandardKey.FullScreen)
+    ]
+
+
+def test_full_screen_falls_back_to_f11_when_the_platform_binds_nothing():
+    """Review: some desktops (KDE without its platform theme) bind no
+    full-screen key, which left the action with no shortcut at all."""
+    from netplanner.gui import main_window
+
+    with patch.object(main_window.QKeySequence, "keyBindings", return_value=[]):
+        keys = main_window.full_screen_shortcuts()
+    assert [k.toString() for k in keys] == ["F11"]
 
 
 def test_full_screen_action_toggles_the_window(window):
