@@ -233,8 +233,9 @@ precise target.
       generated corpus of plans (property-based tests with Hypothesis).
       ([PR #120](https://github.com/christopherwc/netplanner/pull/120))
 
-- [ ] Undo/redo invariants. Any sequence of commands, undone completely,
+- [x] Undo/redo invariants. Any sequence of commands, undone completely,
       returns the plan to its starting state (fuzzed command sequences).
+      ([PR #147](https://github.com/christopherwc/netplanner/pull/147))
 - [ ] Clear error reporting. Every failure path explains what happened
       and nothing fails silently (builds on `netplanner/errors.py` and
       `log.py`).
