@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import functools
+import html
 import logging
+import unicodedata
 import weakref
 from pathlib import Path
 
@@ -94,6 +96,7 @@ class MainWindow(QMainWindow):
         # Guarded like every action: an error building the list must be
         # reported, not left to escape a Qt slot and abort the app.
         recent_menu.aboutToShow.connect(self._guarded(self._weak_call("_populate_recent_menu")))
+        recent_menu.setToolTipsVisible(True)  # the full path of a shortened entry
         self._recent_menu = recent_menu
         file_menu.addAction(self._action(
             "E&xport project…", None, self._weak_call("_export_project")
@@ -257,10 +260,12 @@ class MainWindow(QMainWindow):
             self._recent_menu.addAction(empty)
             return
         for path in paths:
-            # Qt reads "&" in a label as a shortcut marker, so a path
-            # with one would lose it and gain a shortcut; "&&" shows "&"
-            # (#129). The path itself rides along as the action's data.
-            action = QAction(str(path).replace("&", "&&"), self._recent_menu)
+            # The label shows every character of the path, on one line,
+            # as written (see _shown_path, #129, #136); a long one is
+            # shortened in the middle, with the whole path in the
+            # tooltip. The path itself rides along as the action's data.
+            action = QAction(_menu_label(str(path)), self._recent_menu)
+            action.setToolTip(_plain_tooltip(_shown_path(str(path))))
             action.setData(str(path))
             action.triggered.connect(self._guarded(self._weak_call("_open_recent", path)))
             self._recent_menu.addAction(action)
@@ -361,7 +366,7 @@ class MainWindow(QMainWindow):
                     raise
         load_recent_files(self._settings)  # prunes the missing entry
         required(self.statusBar(), "status bar").showMessage(
-            f"{path} is no longer there; removed from Open Recent", 5000)
+            f"{_shown_path(str(path))} is no longer there; removed from Open Recent", 5000)
 
     def _open_project_path(self, path: Path) -> None:
         """Import `path`, replacing the current plan, and remember it.
@@ -487,3 +492,86 @@ class MainWindow(QMainWindow):
         if path:
             self.controller.export_to_png(Path(path))
             required(self.statusBar(), "status bar").showMessage(f"Exported {path}", 3000)
+
+
+# How a path is shown (#129, #136). Every character that would hide,
+# split, reorder, pad out or overprint a path shows as a mark instead,
+# so no part of a path can hide or pass for something else:
+# - a tab as "→" and a line feed as "↵", the two most likely;
+# - controls, formatting (zero-width and bidi controls among them),
+#   line and paragraph separators, private-use, surrogate and unassigned
+#   code points, and every space but a plain one, as their code point;
+# - characters that draw as blank though they are letters or symbols
+#   (Hangul fillers, blank Braille, the Mongolian vowel separator, two
+#   Khmer vowels), variation selectors (Mongolian ones too) and the
+#   combining grapheme joiner;
+# - a combining mark that starts a name, follows one of these marks, or
+#   is the third and later in a run, which would draw over its
+#   neighbours. One or two after a letter are left: that is how macOS
+#   stores an accented name, so "café" written either way looks the same;
+# - and the marks themselves, should a real name contain one.
+_TAB_MARK, _LINE_MARK, _CUT_MARK = "→", "↵", "…"
+_ESCAPED_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Zs", "Co", "Cs", "Cn"})
+_COMBINING = frozenset({"Mn", "Me"})
+_BLANK_LOOKING = frozenset(
+    [0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x2800, 0x3164, 0xFFA0,
+     *range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)])
+_MARKS = frozenset({_TAB_MARK, _LINE_MARK, _CUT_MARK, "⟨", "⟩"})
+_COMBINING_RUN_MAX = 2
+# Long enough for a real path; a longer one is shortened in the middle.
+_MENU_LABEL_MAX = 120
+
+
+def _shown_pieces(text: str) -> list[str]:
+    """How each character of `text` shows, one piece per character."""
+    pieces: list[str] = []
+    run = 0  # combining marks in a row so far
+    after_mark = False  # the piece before this one is a mark, not text
+    for i, ch in enumerate(text):
+        category = unicodedata.category(ch)
+        run = run + 1 if category in _COMBINING else 0
+        if ch == "\t":
+            pieces.append(_TAB_MARK)
+        elif ch == "\n":
+            pieces.append(_LINE_MARK)
+        elif (
+            (ch != " " and category in _ESCAPED_CATEGORIES)
+            or ord(ch) in _BLANK_LOOKING
+            or ch in _MARKS
+            or (category in _COMBINING
+                and (i == 0 or text[i - 1] in "/\\" or after_mark
+                     or run > _COMBINING_RUN_MAX))
+        ):
+            pieces.append(f"⟨U+{ord(ch):04X}⟩")
+        else:
+            pieces.append(ch)
+        after_mark = pieces[-1] != ch
+    return pieces
+
+
+def _shown_path(text: str) -> str:
+    """`text` with every character that would show oddly made visible."""
+    return "".join(_shown_pieces(text))
+
+
+def _menu_label(text: str) -> str:
+    """`text` as a menu label: shown as _shown_path does, shortened in
+    the middle when long (between marks, never inside one), and with "&"
+    doubled, which Qt would otherwise read as a shortcut (#129)."""
+    pieces = _shown_pieces(text)
+    if sum(map(len, pieces)) > _MENU_LABEL_MAX:
+        budget = (_MENU_LABEL_MAX - 1) // 2
+        head: list[str] = []
+        while pieces and len("".join(head)) + len(pieces[0]) <= budget:
+            head.append(pieces.pop(0))
+        tail: list[str] = []
+        while pieces and len("".join(tail)) + len(pieces[-1]) <= budget:
+            tail.insert(0, pieces.pop())
+        pieces = [*head, _CUT_MARK, *tail]
+    return "".join(pieces).replace("&", "&&")
+
+
+def _plain_tooltip(text: str) -> str:
+    """A tooltip that shows `text` as written: Qt guesses whether a
+    tooltip is HTML, so a path with a tag-like name would be rendered."""
+    return f"<p style='white-space:pre'>{html.escape(text)}</p>"
