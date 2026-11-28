@@ -273,23 +273,27 @@ class EditDevicePropertiesCommand(Command):
             d.native_vlan = native_vlan
             d.status = status
             d.interfaces = list(interfaces)
-            # Port types may have changed, so auto-tracking links follow.
-            # Recomputing in _apply (rather than only on execute) means
-            # undo restores the old interfaces and then re-derives from
-            # them, so speeds stay consistent in both directions without
-            # snapshotting them separately.
-            changed = self.plan.recompute_auto_link_speeds()
-            if changed:
-                logger.debug(
-                    "Interface edit on '%s' updated %d auto link speed(s)",
-                    d.name, len(changed),
-                )
 
     def execute(self) -> None:
+        # Port types may have changed, so auto-tracking links follow. The
+        # speeds they had are kept for undo: re-deriving them from the old
+        # ports would not give them back when a stored speed didn't match
+        # its ports before the edit (an imported plan, say).
+        before = {link.id: link.bandwidth_mbps for link in self.plan.links}
         self._apply(self.new)
+        changed = self.plan.recompute_auto_link_speeds()
+        self.speeds_before = {link_id: before[link_id] for link_id in changed}
+        if changed:
+            logger.debug(
+                "Interface edit on '%s' updated %d auto link speed(s)",
+                self.device_id, len(changed),
+            )
 
     def undo(self) -> None:
         self._apply(self.old)
+        for link in self.plan.links:
+            if link.id in self.speeds_before:
+                link.bandwidth_mbps = self.speeds_before[link.id]
 
 
 class DeleteDeviceCommand(Command):

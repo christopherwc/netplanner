@@ -20,6 +20,7 @@ from hypothesis import strategies as st
 from netplanner.app.controller import AppController
 from netplanner.domain.catalog import load_catalog, nodes_for
 from netplanner.domain.entities import (
+    Component,
     ConfigFile,
     DeviceStatus,
     DeviceType,
@@ -58,8 +59,8 @@ def state(c: AppController) -> dict:
     }
 
 
-def step(c: AppController, data) -> bool:
-    """Run one command chosen from what the plan allows; False if none."""
+def step(c: AppController, data) -> None:
+    """Run one command chosen from what the plan allows."""
     p = c.plan
     devices, links = p.devices, p.links
     sites, boxes, underlays = list(p.sites.values()), list(p.textboxes.values()), list(
@@ -69,12 +70,16 @@ def step(c: AppController, data) -> bool:
            "rename_plan", "set_subnets"]
     if devices:
         ops += ["move", "rename", "properties", "interfaces", "configs", "delete_device"]
+    if any(d.interfaces for d in devices) and p.subnets:
+        ops += ["assign_subnet"]
     if len(devices) >= 2:
-        ops += ["add_link"]
+        ops += ["add_link"] * 3  # cables make the rest interesting: drawn more
     if links:
-        ops += ["edit_link", "delete_link"]
+        ops += ["edit_link", "delete_link"] * 2 + ["stale_speed"]
+    if any(link.bandwidth_auto for link in links):
+        ops += ["properties"] * 3  # a port edit then moves auto speeds
     if enclosures:
-        ops += ["add_node"]
+        ops += ["add_node"] * 2 + ["delete_enclosure"]
     if sites:
         ops += ["site_geometry", "edit_site", "delete_site"]
     if boxes:
@@ -94,6 +99,18 @@ def step(c: AppController, data) -> bool:
                                    data.draw(COORD), data.draw(COORD))
     elif op == "add_node":
         c.add_node(pick(enclosures).id, NODE, f"Bay {data.draw(st.integers(1, 4))}")
+    elif op == "delete_enclosure":
+        c.delete_device(pick(enclosures).id)  # with whatever nodes it seats
+    elif op == "assign_subnet":
+        d = pick([d for d in devices if d.interfaces])
+        ports = [dataclasses.replace(i) for i in d.interfaces]
+        k = data.draw(st.integers(0, len(ports) - 1))
+        ports[k] = dataclasses.replace(ports[k], subnet_id=pick(list(p.subnets)))
+        c.edit_interfaces(d.id, ports)
+    elif op == "stale_speed":
+        # A stored speed its ports don't give, as an imported plan can have.
+        link = pick(links)
+        c.edit_link(link.id, link.label, link.link_type, 1234, True)
     elif op == "add_site":
         c.add_site(data.draw(NAMES), data.draw(COORD), data.draw(COORD))
     elif op == "add_textbox":
@@ -112,10 +129,18 @@ def step(c: AppController, data) -> bool:
         c.rename_device(pick(devices).id, data.draw(NAMES))
     elif op == "properties":
         d = pick(devices)
+        ports = [dataclasses.replace(i) for i in d.interfaces]
+        if ports and data.draw(st.booleans()):  # a port type change moves link speeds
+            k = data.draw(st.integers(0, len(ports) - 1))
+            ports[k] = dataclasses.replace(
+                ports[k], max_speed_mbps=pick([None, 100, 1000, 10000]))
         c.edit_device_properties(
             d.id, data.draw(NAMES), data.draw(st.sampled_from([None, "10.0.0.1"])),
             data.draw(TEXT), data.draw(st.integers(1, 4094)), pick(list(DeviceStatus)),
-            [dataclasses.replace(i) for i in d.interfaces])
+            ports,
+            manufacturer=data.draw(st.sampled_from([None, "Acme"])),
+            components=data.draw(st.sampled_from([
+                None, [], [Component(kind="cpu", model="X1", quantity=2)]])))
     elif op == "interfaces":
         d = pick(devices)
         keep = [dataclasses.replace(i) for i in d.interfaces]
@@ -133,10 +158,16 @@ def step(c: AppController, data) -> bool:
         c.delete_device(pick(devices).id)
     elif op == "add_link":
         a, b = data.draw(st.lists(st.sampled_from(devices), min_size=2, max_size=2))
-        c.add_link(a.id, b.id, pick(list(LinkType)), data.draw(TEXT))
+        ports = [None] if not (a.interfaces and b.interfaces) else [
+            None, (pick(a.interfaces).id, pick(b.interfaces).id)]
+        on = pick(ports)  # sometimes port to port, so speeds derive
+        c.add_link(a.id, b.id, pick(list(LinkType)), data.draw(TEXT),
+                   *(on if on else (None, None)))
     elif op == "edit_link":
         c.edit_link(pick(links).id, data.draw(TEXT), pick(list(LinkType)),
-                    data.draw(st.sampled_from([None, 1000, 10000])), data.draw(st.booleans()))
+                    data.draw(st.sampled_from([None, 1000, 10000])), data.draw(st.booleans()),
+                    cable=pick([None, "om4", "cat6a"]),
+                    length_m=pick([None, 3.0, 90.0]))
     elif op == "delete_link":
         c.delete_link(pick(links))
     elif op == "site_geometry":
@@ -170,27 +201,27 @@ def step(c: AppController, data) -> bool:
 
 @settings(max_examples=300, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 @given(st.data())
-def test_undoing_every_command_restores_the_start_and_redoing_restores_the_end(data):
+def test_undo_and_redo_restore_the_plan_exactly_at_every_step(data):
+    """After each undo the plan is exactly as it was before that command
+    ran, and after each redo exactly as it was after it: not only at the
+    two ends, where a later undo could cover up an earlier one's slip."""
     c = AppController(repository=MagicMock())
     for _ in range(data.draw(st.integers(0, 4), label="setup")):
         step(c, data)  # a plan to start from, not always empty
     c.commands = type(c.commands)()  # history starts here
-    start = state(c)
+    states = [state(c)]
     for _ in range(data.draw(st.integers(1, 25), label="steps")):
         step(c, data)
-    end = state(c)
-    pushed = len(c.commands._undo)
-    for _ in range(pushed):
+        states.append(state(c))
+    for i in range(len(states) - 2, -1, -1):
+        assert c.commands.can_undo
         c.undo()
+        assert state(c) == states[i], f"undo back to step {i}"
     assert not c.commands.can_undo
-    assert state(c) == start
-    for _ in range(pushed):
+    for i in range(1, len(states)):
         c.redo()
+        assert state(c) == states[i], f"redo to step {i}"
     assert not c.commands.can_redo
-    assert state(c) == end
-    for _ in range(pushed):
-        c.undo()
-    assert state(c) == start  # and back again: redo left nothing behind
 
 
 def test_undoing_a_delete_puts_a_text_box_site_or_underlay_back_in_its_place():
@@ -209,3 +240,21 @@ def test_undoing_a_delete_puts_a_text_box_site_or_underlay_back_in_its_place():
     assert list(c.plan.textboxes) == boxes
     assert list(c.plan.sites) == sites
     assert list(c.plan.underlays) == underlays
+
+
+def test_undoing_a_properties_edit_restores_link_speeds_exactly():
+    """Found by the stepwise test: undo re-derived auto link speeds from
+    the old ports instead of restoring them, so a speed its ports didn't
+    give (an imported plan) came back as the derived one."""
+    c = AppController(repository=MagicMock())
+    a = c.add_device("a", DeviceType.SWITCH, 0, 0)
+    b = c.add_device("b", DeviceType.SWITCH, 100, 0)
+    link = c.add_link(a.id, b.id)
+    c.edit_link(link.id, "", LinkType.ETHERNET, 1000, True)  # stored, not derived
+    c.edit_device_properties(a.id, "", None, "", 1, DeviceStatus.ACTIVE,
+                             [dataclasses.replace(i) for i in a.interfaces])
+    assert link.bandwidth_mbps is None  # re-derived from the ports
+    c.undo()
+    assert link.bandwidth_mbps == 1000
+    c.redo()
+    assert link.bandwidth_mbps is None
