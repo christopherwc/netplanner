@@ -27,7 +27,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 pytest.importorskip("PyQt6", reason="PyQt6 not installed")
 
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QMessageBox
 
 from netplanner.app.controller import AppController
 from netplanner.domain.entities import DeviceType, LinkType, VlanMode
@@ -977,7 +977,7 @@ def test_a_recent_file_gone_mid_open_drops_quietly_but_a_bad_one_reports(
         app, controller, recent_settings, tmp_path):
     """The file can vanish between the check and the import: dropped as if
     it had already gone. One that is there but won't open still says why."""
-    from netplanner.errors import PersistenceError
+    from netplanner.errors import ProjectFileError
     from netplanner.gui.main_window import MainWindow
     from netplanner.gui.recent_files import add_recent_file, load_recent_files
 
@@ -991,7 +991,7 @@ def test_a_recent_file_gone_mid_open_drops_quietly_but_a_bad_one_reports(
     def vanish(path):
         path.unlink()
         # As load_project reports it: the read's OSError is the cause.
-        raise PersistenceError("Could not read project file") from FileNotFoundError(path)
+        raise ProjectFileError("Could not read project file") from FileNotFoundError(path)
 
     try:
         with patch.object(MainWindow, "_open_project_path", side_effect=vanish), patch(
@@ -1004,12 +1004,121 @@ def test_a_recent_file_gone_mid_open_drops_quietly_but_a_bad_one_reports(
 
         window._recent_menu.aboutToShow.emit()
         (entry,) = window._recent_menu.actions()
-        with patch("netplanner.gui.main_window.PlainMessageBox.critical") as critical:
+        with patch("netplanner.gui.main_window.PlainMessageBox.question",
+                   return_value=QMessageBox.StandardButton.No) as question, patch(
+            "netplanner.gui.main_window.PlainMessageBox.critical"
+        ) as critical:
             entry.trigger()
-        critical.assert_called_once()  # there, but not a plan: reported
+        critical.assert_not_called()  # a wrong route fails here, not hangs
+        question.assert_called_once()  # there, but not a plan: reported
+        assert "not valid JSON" in question.call_args.args[2]
+        assert load_recent_files(recent_settings) == [broken.resolve()]  # kept: No
     finally:
         window.close()
         window.deleteLater()
+
+
+def test_a_recent_file_that_wont_open_can_be_removed(app, controller, recent_settings, tmp_path):
+    """#138: a recent project that is there but won't import used to stay
+    in Open Recent, failing the same way on every click. The error now
+    offers to remove it."""
+    from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.recent_files import add_recent_file, load_recent_files
+
+    good, broken = tmp_path / "good.netplan", tmp_path / "broken.netplan"
+    controller.export_project(good)
+    broken.write_text("not a plan")
+    for path in (good, broken):
+        add_recent_file(path, recent_settings)
+    window = MainWindow(controller, settings=recent_settings)
+    try:
+        with patch("netplanner.gui.main_window.PlainMessageBox.question",
+                   return_value=QMessageBox.StandardButton.Yes):
+            window._open_recent(broken.resolve())
+        assert load_recent_files(recent_settings) == [good.resolve()]
+        assert "removed from Open Recent" in window.statusBar().currentMessage()
+    finally:
+        window.close()
+        window.deleteLater()
+
+
+def test_a_plan_that_cant_be_stored_is_reported_and_its_entry_kept(
+        app, controller, recent_settings, tmp_path):
+    """A failure to store the plan once read is not the file's fault, so
+    Open Recent reports it as an error and doesn't offer to drop it."""
+    from netplanner.errors import PersistenceError
+    from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.recent_files import add_recent_file
+
+    path = tmp_path / "plan.netplan"
+    controller.export_project(path)
+    add_recent_file(path, recent_settings)
+    window = MainWindow(controller, settings=recent_settings)
+
+    def file_goes_then_save_fails(plan, mode="new"):
+        # The file went while the plan was being stored, and storing it
+        # failed with an OSError underneath: still the store's failure,
+        # not "no longer there".
+        path.unlink()
+        raise PersistenceError("database is locked") from OSError("disk full")
+
+    try:
+        with patch.object(controller, "adopt_plan",
+                          side_effect=file_goes_then_save_fails), patch(
+            "netplanner.gui.main_window.PlainMessageBox.question",
+            return_value=QMessageBox.StandardButton.Yes,
+        ) as question, pytest.raises(PersistenceError, match="locked"):
+            window._open_recent(path.resolve())
+        question.assert_not_called()
+        assert "no longer there" not in window.statusBar().currentMessage()
+    finally:
+        window.close()
+        window.deleteLater()
+
+
+def test_an_unreadable_recent_file_offers_removal_too(app, controller, recent_settings, tmp_path):
+    """Present but unreadable is a fault of the file, like a corrupt one."""
+    from netplanner.errors import ProjectFileError
+    from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.recent_files import add_recent_file
+
+    path = tmp_path / "locked.netplan"
+    controller.export_project(path)
+    add_recent_file(path, recent_settings)
+    window = MainWindow(controller, settings=recent_settings)
+
+    def unreadable(_path):
+        raise ProjectFileError("Could not read project file") from PermissionError(path)
+
+    try:
+        with patch.object(MainWindow, "_open_project_path", side_effect=unreadable), patch(
+            "netplanner.gui.main_window.PlainMessageBox.question",
+            return_value=QMessageBox.StandardButton.No,
+        ) as question:
+            window._open_recent(path.resolve())
+        question.assert_called_once()
+    finally:
+        window.close()
+        window.deleteLater()
+
+
+def test_removing_a_recent_file_matches_it_as_stored_or_resolved(recent_settings, tmp_path):
+    from netplanner.gui.recent_files import (
+        add_recent_file,
+        load_recent_files,
+        remove_recent_file,
+    )
+
+    a, b = tmp_path / "a.netplan", tmp_path / "b.netplan"
+    for path in (a, b):
+        path.write_text("{}")
+        add_recent_file(path, recent_settings)
+    link = tmp_path / "link.netplan"
+    link.symlink_to(a)
+    assert remove_recent_file(tmp_path / "absent.netplan", recent_settings) == [
+        b.resolve(), a.resolve()]  # not listed: nothing changes
+    assert remove_recent_file(link, recent_settings) == [b.resolve()]  # via its target
+    assert load_recent_files(recent_settings) == [b.resolve()]
 
 
 def test_a_failure_building_open_recent_is_reported_not_fatal(app, controller, recent_settings):
@@ -1025,6 +1134,57 @@ def test_a_failure_building_open_recent_is_reported_not_fatal(app, controller, r
         ) as critical:
             window._recent_menu.aboutToShow.emit()
         critical.assert_called_once()
+    finally:
+        window.close()
+        window.deleteLater()
+
+
+def test_removing_a_recent_file_survives_a_symlink_loop(recent_settings, tmp_path):
+    """A real symlink loop: on 3.12 resolve() raises RuntimeError for it;
+    from 3.13 it returns the path unresolved. Either way nothing breaks."""
+    from netplanner.gui.recent_files import _SETTINGS_KEY, remove_recent_file
+
+    loop = tmp_path / "loop.netplan"
+    loop.symlink_to(loop)
+    recent_settings.setValue(_SETTINGS_KEY, [str(loop)])
+    assert remove_recent_file(loop, recent_settings) == []
+
+
+@pytest.mark.parametrize("error", [RuntimeError, OSError])
+def test_removing_a_recent_file_matches_as_given_when_resolve_fails(
+        recent_settings, tmp_path, monkeypatch, error):
+    """Whatever resolve() raises for a path it can't resolve, the entry as
+    stored is still matched. Forced, so every Python version runs it."""
+    from pathlib import Path
+
+    from netplanner.gui.recent_files import add_recent_file, remove_recent_file
+
+    a = tmp_path / "a.netplan"
+    a.write_text("{}")
+    add_recent_file(a, recent_settings)
+    stored = a.resolve()
+
+    def fails(self, *args, **kwargs):
+        raise error("can't resolve")
+
+    monkeypatch.setattr(Path, "resolve", fails)
+    assert remove_recent_file(stored, recent_settings) == []
+
+
+def test_no_removal_note_when_the_entry_had_already_gone(
+        app, controller, recent_settings, tmp_path):
+    """Yes to removing an entry that another window already removed says
+    nothing: the status bar only reports what it did."""
+    from netplanner.errors import ProjectFileError
+    from netplanner.gui.main_window import MainWindow
+
+    window = MainWindow(controller, settings=recent_settings)
+    try:
+        with patch("netplanner.gui.main_window.PlainMessageBox.question",
+                   return_value=QMessageBox.StandardButton.Yes):
+            window._offer_to_forget(tmp_path / "never-listed.netplan",
+                                    ProjectFileError("not a plan"))
+        assert "removed" not in window.statusBar().currentMessage()
     finally:
         window.close()
         window.deleteLater()

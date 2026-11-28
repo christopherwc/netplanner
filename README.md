@@ -410,7 +410,8 @@ The [User Guide](userguide.md) walks through every feature with screenshots.
   `.netplan` files, most recent first, rebuilt fresh each time you open
   the menu. An entry for a file that's been moved or deleted quietly
   drops off the list instead of erroring when clicked, even if it went
-  while the menu was open; the status bar says it was removed.
+  while the menu was open; the status bar says it was removed. One that
+  is still there but won't open says why and offers to remove it.
 - **Persistence** — plans are saved to SQLite
   (`~/.local/share/netplanner/plans.db`); portable `.netplan` JSON
   import/export is also available.
