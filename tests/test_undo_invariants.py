@@ -196,7 +196,6 @@ def step(c: AppController, data) -> None:
         c.delete_underlay(pick(underlays).id)
     else:  # auto_layout
         c.run_auto_layout(pick(list(ALGORITHMS)))
-    return True
 
 
 @settings(max_examples=300, deadline=None, suppress_health_check=[HealthCheck.too_slow])
@@ -258,3 +257,16 @@ def test_undoing_a_properties_edit_restores_link_speeds_exactly():
     assert link.bandwidth_mbps == 1000
     c.redo()
     assert link.bandwidth_mbps is None
+
+
+def test_a_properties_edit_on_a_missing_device_moves_no_link_speed():
+    """An edit with nothing to edit leaves every link as it was."""
+    c = AppController(repository=MagicMock())
+    a = c.add_device("a", DeviceType.SWITCH, 0, 0)
+    b = c.add_device("b", DeviceType.SWITCH, 100, 0)
+    link = c.add_link(a.id, b.id)
+    c.edit_link(link.id, "", LinkType.ETHERNET, 1000, True)
+    c.edit_device_properties("no-such-device", "", None, "", 1, DeviceStatus.ACTIVE, [])
+    assert link.bandwidth_mbps == 1000
+    c.undo()
+    assert link.bandwidth_mbps == 1000

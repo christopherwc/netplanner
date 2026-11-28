@@ -279,6 +279,10 @@ class EditDevicePropertiesCommand(Command):
         # speeds they had are kept for undo: re-deriving them from the old
         # ports would not give them back when a stored speed didn't match
         # its ports before the edit (an imported plan, say).
+        self.speeds_before: dict[str, int | None] = {}
+        d = self.plan.get_device(self.device_id)
+        if d is None:
+            return  # nothing to edit, so no speed moves either
         before = {link.id: link.bandwidth_mbps for link in self.plan.links}
         self._apply(self.new)
         changed = self.plan.recompute_auto_link_speeds()
@@ -286,7 +290,7 @@ class EditDevicePropertiesCommand(Command):
         if changed:
             logger.debug(
                 "Interface edit on '%s' updated %d auto link speed(s)",
-                self.device_id, len(changed),
+                d.name, len(changed),
             )
 
     def undo(self) -> None:
