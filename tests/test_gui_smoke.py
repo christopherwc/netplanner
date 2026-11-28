@@ -1139,15 +1139,36 @@ def test_a_failure_building_open_recent_is_reported_not_fatal(app, controller, r
         window.deleteLater()
 
 
-def test_removing_a_recent_file_survives_a_path_that_wont_resolve(recent_settings, tmp_path):
-    """A symlink loop makes resolve() raise (RuntimeError on 3.12, OSError
-    later); the entry as given is matched instead."""
+def test_removing_a_recent_file_survives_a_symlink_loop(recent_settings, tmp_path):
+    """A real symlink loop: on 3.12 resolve() raises RuntimeError for it;
+    from 3.13 it returns the path unresolved. Either way nothing breaks."""
     from netplanner.gui.recent_files import _SETTINGS_KEY, remove_recent_file
 
     loop = tmp_path / "loop.netplan"
     loop.symlink_to(loop)
     recent_settings.setValue(_SETTINGS_KEY, [str(loop)])
     assert remove_recent_file(loop, recent_settings) == []
+
+
+@pytest.mark.parametrize("error", [RuntimeError, OSError])
+def test_removing_a_recent_file_matches_as_given_when_resolve_fails(
+        recent_settings, tmp_path, monkeypatch, error):
+    """Whatever resolve() raises for a path it can't resolve, the entry as
+    stored is still matched. Forced, so every Python version runs it."""
+    from pathlib import Path
+
+    from netplanner.gui.recent_files import add_recent_file, remove_recent_file
+
+    a = tmp_path / "a.netplan"
+    a.write_text("{}")
+    add_recent_file(a, recent_settings)
+    stored = a.resolve()
+
+    def fails(self, *args, **kwargs):
+        raise error("can't resolve")
+
+    monkeypatch.setattr(Path, "resolve", fails)
+    assert remove_recent_file(stored, recent_settings) == []
 
 
 def test_no_removal_note_when_the_entry_had_already_gone(
