@@ -131,8 +131,8 @@ class NetworkPlan:
         g = self.graph
         if removal[0] == "device":
             _, device_id, index, attrs, own, positions = removal
-            _insert_at(g._node, index, device_id, attrs)
-            _insert_at(g._adj, index, device_id, g.adjlist_inner_dict_factory())
+            insert_at(g._node, index, device_id, attrs)
+            insert_at(g._adj, index, device_id, g.adjlist_inner_dict_factory())
             for nbr, items in own:
                 # Every change goes through the command stack, so the far
                 # end is there; if it ever isn't, that cable is skipped
@@ -142,15 +142,15 @@ class NetworkPlan:
                 keys = g.edge_key_dict_factory(items)
                 g._adj[device_id][nbr] = keys
                 if nbr != device_id:
-                    _insert_at(g._adj[nbr], positions[nbr], device_id, keys)
+                    insert_at(g._adj[nbr], positions[nbr], device_id, keys)
         else:
             _, u, v, key, data, key_pos, (pos_u, pos_v) = removal
             if v not in g._adj[u]:
                 keys = g.edge_key_dict_factory()
-                _insert_at(g._adj[u], pos_u, v, keys)
+                insert_at(g._adj[u], pos_u, v, keys)
                 if u != v:
-                    _insert_at(g._adj[v], pos_v, u, keys)
-            _insert_at(g._adj[u][v], key_pos, key, data)
+                    insert_at(g._adj[v], pos_v, u, keys)
+            insert_at(g._adj[u][v], key_pos, key, data)
         # What networkx's own mutating methods do after writing storage.
         nx._clear_cache(g)
 
@@ -352,7 +352,7 @@ class NetworkPlan:
         return [self.graph.nodes[n]["device"] for n in nx.isolates(self.graph)]
 
 
-def _insert_at(mapping: dict, position: int, key, value) -> None:
+def insert_at(mapping: dict, position: int, key, value) -> None:
     """Put key: value at `position` in a dict's order (dicts keep it).
 
     Only the entries after `position` move, so restoring near the end of
