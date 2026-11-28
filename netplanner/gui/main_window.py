@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import functools
 import html
 import logging
 import unicodedata
@@ -198,16 +197,34 @@ class MainWindow(QMainWindow):
         be its own reference cycle regardless of what `slot` is.
         """
         weak_self = weakref.ref(self)
+        # A bound method of another object (the canvas's zoom actions)
+        # would hold that object strongly, and PyQt keeps this wrapper
+        # after its action is gone, so the canvas outlived every window
+        # (found by test_gui_stress). So the bound method is held weakly,
+        # functools.wraps is not used (it keeps the wrapped callable as
+        # __wrapped__), and only its name is kept for the log. A slot
+        # whose object has gone does nothing.
+        name = getattr(slot, "__name__", repr(slot))
+        if getattr(slot, "__self__", None) is not None:
+            weak_slot = weakref.WeakMethod(slot)
 
-        @functools.wraps(slot)
+            def resolve():
+                return weak_slot()
+        else:
+            def resolve():
+                return slot
+
         def wrapper(*args, **kwargs):
+            call = resolve()
+            if call is None:
+                return None
             try:
-                return slot()
+                return call()
             except Exception as exc:
                 # logger.exception records the full traceback in the log
                 # file, so the dialog can stay short while the log holds
                 # everything needed to diagnose the failure.
-                logger.exception("Menu action '%s' failed", slot.__name__)
+                logger.exception("Menu action '%s' failed", name)
                 from netplanner.log import log_file_path
 
                 PlainMessageBox.critical(
@@ -217,6 +234,7 @@ class MainWindow(QMainWindow):
                     f"Details were written to:\n{log_file_path()}",
                 )
 
+        wrapper.__name__ = wrapper.__qualname__ = name
         return wrapper
 
     def _build_theme_menu(self, view_menu: QMenu) -> None:
