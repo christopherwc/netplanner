@@ -16,6 +16,9 @@ virtualization, and an agentic AI assistant) is laid out in
 ![The NetPlanner main window with the sample Head Office plan](docs/images/main-window.png)
 
 The [User Guide](userguide.md) walks through every feature with screenshots.
+The [behaviour reference](docs/behaviour-reference.md) specifies the rules
+tests can't make obvious: speed negotiation, terminals, site membership and
+config-sync name matching.
 
 ## Features
 
