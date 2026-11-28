@@ -71,7 +71,7 @@ The window has five areas:
 | Area | Where | What it does |
 |---|---|---|
 | **Menu bar** | Top | *File*, *Edit*, *View* and *Plan* menus. See the [reference](#15-reference-menus-mouse-and-keyboard). |
-| **Palette** | Left dock | Every tool: equipment to place, connection types to cable with, and annotations. |
+| **Palette** | Left dock | Every tool: equipment to place, connection types to cable with, and annotations. It scrolls when the window is too short to show them all. |
 | **Canvas** | Centre | The diagram itself. You place, move, cable and edit everything here. |
 | **Properties** | Right dock, top | Reserved for selection details. Today, device editing happens in the *Edit properties…* dialog. |
 | **VLANs** | Right dock, bottom | A legend of every VLAN in the plan, with checkboxes to highlight one or more. |
@@ -644,6 +644,14 @@ highlight**, which makes it easy to hand someone a "just VLAN 30" diagram.
 
 Zoom is limited to 25%–400%. Use the scroll bars to pan.
 
+### Full screen
+
+**View → Full Screen** (`F11`) fills the screen with the window, and
+choosing it again (or pressing `F11`) returns it to its previous size.
+The menu entry stays ticked while the window is full screen, however it
+got there. On macOS the shortcut is `Ctrl+Cmd+F`, and on Windows
+`Alt+Enter` works too.
+
 ### Auto layout
 
 **Plan → Auto layout** repositions every device, with one of three
@@ -825,6 +833,7 @@ Export PNG… · Quit
 | `Ctrl+N` | New plan |
 | `Ctrl+S` | Save |
 | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | Zoom in / out / reset |
+| `F11` | Full screen on / off |
 | `Ctrl+Q` | Quit |
 
 ---
