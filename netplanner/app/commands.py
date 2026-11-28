@@ -24,7 +24,7 @@ from netplanner.domain.entities import (
     TextBox,
     Underlay,
 )
-from netplanner.domain.model import NetworkPlan
+from netplanner.domain.model import NetworkPlan, insert_at
 
 logger = logging.getLogger(__name__)
 
@@ -273,23 +273,31 @@ class EditDevicePropertiesCommand(Command):
             d.native_vlan = native_vlan
             d.status = status
             d.interfaces = list(interfaces)
-            # Port types may have changed, so auto-tracking links follow.
-            # Recomputing in _apply (rather than only on execute) means
-            # undo restores the old interfaces and then re-derives from
-            # them, so speeds stay consistent in both directions without
-            # snapshotting them separately.
-            changed = self.plan.recompute_auto_link_speeds()
-            if changed:
-                logger.debug(
-                    "Interface edit on '%s' updated %d auto link speed(s)",
-                    d.name, len(changed),
-                )
 
     def execute(self) -> None:
+        # Port types may have changed, so auto-tracking links follow. The
+        # speeds they had are kept for undo: re-deriving them from the old
+        # ports would not give them back when a stored speed didn't match
+        # its ports before the edit (an imported plan, say).
+        self.speeds_before: dict[str, int | None] = {}
+        d = self.plan.get_device(self.device_id)
+        if d is None:
+            return  # nothing to edit, so no speed moves either
+        before = {link.id: link.bandwidth_mbps for link in self.plan.links}
         self._apply(self.new)
+        changed = self.plan.recompute_auto_link_speeds()
+        self.speeds_before = {link_id: before[link_id] for link_id in changed}
+        if changed:
+            logger.debug(
+                "Interface edit on '%s' updated %d auto link speed(s)",
+                d.name, len(changed),
+            )
 
     def undo(self) -> None:
         self._apply(self.old)
+        for link in self.plan.links:
+            if link.id in self.speeds_before:
+                link.bandwidth_mbps = self.speeds_before[link.id]
 
 
 class DeleteDeviceCommand(Command):
@@ -458,11 +466,14 @@ class DeleteTextBoxCommand(Command):
 
     def execute(self) -> None:
         if self.textbox:
+            # Where it sat, so undo puts it back there in the drawing
+            # order rather than on top (the undo invariant, Phase 1).
+            self.index = list(self.plan.textboxes).index(self.textbox.id)
             self.plan.remove_textbox(self.textbox.id)
 
     def undo(self) -> None:
         if self.textbox:
-            self.plan.add_textbox(self.textbox)
+            insert_at(self.plan.textboxes, self.index, self.textbox.id, self.textbox)
 
 
 class EditLinkCommand(Command):
@@ -589,11 +600,12 @@ class DeleteSiteCommand(Command):
 
     def execute(self) -> None:
         if self.site:
+            self.index = list(self.plan.sites).index(self.site.id)  # as for a text box
             self.plan.remove_site(self.site.id)
 
     def undo(self) -> None:
         if self.site:
-            self.plan.add_site(self.site)
+            insert_at(self.plan.sites, self.index, self.site.id, self.site)
 
 
 class AddUnderlayCommand(Command):
@@ -701,11 +713,12 @@ class DeleteUnderlayCommand(Command):
 
     def execute(self) -> None:
         if self.underlay:
+            self.index = list(self.plan.underlays).index(self.underlay.id)  # as above
             self.plan.remove_underlay(self.underlay.id)
 
     def undo(self) -> None:
         if self.underlay:
-            self.plan.add_underlay(self.underlay)
+            insert_at(self.plan.underlays, self.index, self.underlay.id, self.underlay)
 
 
 class RenamePlanCommand(Command):
