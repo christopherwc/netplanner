@@ -155,6 +155,73 @@ def test_palette_headings_take_their_color_from_the_theme(app):
     dock.deleteLater()
 
 
+def test_cable_buttons_stay_readable_in_both_themes(app):
+    """Copper's #444444 label was about 1.2:1 on the dark theme's buttons
+    (issue #173). Measured against the pixels the style really paints,
+    idle and checked, every label is at least 4.5:1 on either theme, and
+    follows a theme switch."""
+    import re
+
+    from PyQt6.QtGui import QColor
+
+    from netplanner.gui.palette import EquipmentPalette, _luminance, contrast_ratio
+
+    defaults = capture_system_defaults(app)
+    dock = EquipmentPalette()
+    dock.resize(320, 1400)
+    for theme in (Theme.DARK, Theme.LIGHT, Theme.DARK):
+        apply_theme(app, theme, defaults)  # the dock hears ApplicationPaletteChange
+        app.processEvents()
+        for btn, _cable in dock._link_buttons:
+            label = QColor(re.search(r"color: (#[0-9a-f]{6})", btn.styleSheet()).group(1))
+            for checked in (False, True):
+                btn.setChecked(checked)
+                image = btn.grab().toImage()
+                # The label is left-aligned, so the right third is all button.
+                shades = [
+                    image.pixelColor(x, y)
+                    for x in range(image.width() * 2 // 3, image.width() - 6, 3)
+                    for y in range(6, image.height() - 6, 3)
+                ]
+                for shade in (min(shades, key=_luminance), max(shades, key=_luminance)):
+                    assert contrast_ratio(label, shade) >= 4.5, (theme, btn.text(), checked)
+            btn.setChecked(False)
+    dock.close()
+    dock.deleteLater()
+
+
+def test_readable_color_keeps_a_readable_colour_and_falls_back_when_none_reads():
+    from PyQt6.QtGui import QColor
+
+    from netplanner.gui.palette import readable_color
+
+    white, black, grey = QColor("#ffffff"), QColor("#000000"), QColor("#777777")
+    assert readable_color(black, [white], black) == black  # already fine: unchanged
+    # Readable on white but not on grey: it must read on every background.
+    assert readable_color(QColor("#555555"), [white, grey], white) == white
+    # Nothing between grey and its own background reads: the theme text wins.
+    assert readable_color(grey, [grey], grey) == grey
+
+
+def test_painted_backgrounds_fall_back_to_the_palette_when_nothing_is_opaque(app):
+    """A style that paints the button transparent leaves nothing to
+    sample; the palette's Button colour is used instead."""
+    from unittest.mock import patch
+
+    from PyQt6.QtGui import QColor, QPalette, QPixmap
+    from PyQt6.QtWidgets import QPushButton
+
+    from netplanner.gui.palette import painted_button_backgrounds
+    from netplanner.gui.theme import _dark_palette
+
+    clear = QPixmap(160, 32)
+    clear.fill(QColor(0, 0, 0, 0))
+    palette = _dark_palette()
+    with patch.object(QPushButton, "grab", return_value=clear):
+        shades = painted_button_backgrounds(palette)
+    assert shades == [palette.color(QPalette.ColorRole.Button)]
+
+
 def test_no_gui_text_hardcodes_a_gray():
     """Follow-up to #52: every muted label goes through qtutil.mute(), so
     none is left at a gray that disappears on the dark theme."""
