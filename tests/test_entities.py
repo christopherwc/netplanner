@@ -29,11 +29,84 @@ def test_duplicate_ip_detected():
     assert any(i.severity == Severity.ERROR and "Duplicate IP" in i.message for i in issues)
 
 
+def test_duplicate_device_names_flag_every_device_sharing_one():
+    """#171: two devices named alike make labels and exports ambiguous.
+    Case, surrounding spaces and Unicode form don't make names differ,
+    and every device in the clash is flagged, not just the later one."""
+    plan = make_plan()
+    first = plan.devices[0]
+    twin = Device(name=f" {first.name.upper()} ")
+    plan.add_device(twin)
+    plan.add_device(Device(name="caf\u00e9"))
+    plan.add_device(Device(name="cafe\u0301"))  # the same word, decomposed
+    plan.add_device(Device(name=""))
+    plan.add_device(Device(name="   "))  # blank names have nothing to clash
+    issues = [i for i in validate(plan) if "is shared by" in i.message]
+    assert all(i.severity == Severity.WARNING for i in issues)
+    flagged = {i.device_id for i in issues}
+    assert flagged == {first.id, twin.id, plan.devices[-4].id, plan.devices[-3].id}
+    assert f"Device name '{first.name}' is shared by 2 devices" in {i.message for i in issues}
+
+
 def test_isolated_device_warns():
     plan = make_plan()
     plan.add_device(Device(name="lonely-host"))
     issues = validate(plan)
     assert any("no links" in i.message for i in issues)
+
+
+def test_a_link_on_a_port_its_device_no_longer_has_is_reported():
+    plan = NetworkPlan("Test plan")
+    a = plan.add_device(Device(name="core-rtr", interfaces=[Interface(name="eth0")]))
+    b = plan.add_device(Device(name="access-sw", interfaces=[Interface(name="Gig0/1")]))
+    plan.add_link(Link(
+        a_device_id=a.id, b_device_id=b.id,
+        a_interface_id=a.interfaces[0].id, b_interface_id=b.interfaces[0].id,
+    ))
+    assert not [i for i in validate(plan) if "no longer has" in i.message]
+
+    b.interfaces.clear()  # the port goes; the cable still names it
+    issues = [i for i in validate(plan) if "no longer has" in i.message]
+
+    assert [(i.severity, i.message, i.device_id) for i in issues] == [(
+        Severity.ERROR,
+        "The link between 'core-rtr' and 'access-sw' is plugged into a port "
+        "'access-sw' no longer has; delete the link and draw it again to a port",
+        b.id,
+    )]
+
+
+def _ported_link() -> tuple[NetworkPlan, Device, Device]:
+    plan = NetworkPlan("Test plan")
+    a = plan.add_device(Device(name="core-rtr", interfaces=[Interface(name="eth0")]))
+    b = plan.add_device(Device(name="access-sw", interfaces=[Interface(name="Gig0/1")]))
+    plan.add_link(Link(
+        a_device_id=a.id, b_device_id=b.id,
+        a_interface_id=a.interfaces[0].id, b_interface_id=b.interfaces[0].id,
+    ))
+    return plan, a, b
+
+
+def test_a_missing_port_on_the_a_end_is_reported_against_that_device():
+    plan, a, _b = _ported_link()
+    a.interfaces.clear()
+    issues = [i for i in validate(plan) if "no longer has" in i.message]
+    assert [(i.device_id, "port 'core-rtr' no longer has" in i.message) for i in issues] == [
+        (a.id, True)
+    ]
+
+
+def test_a_link_missing_both_ports_gives_one_issue_per_end():
+    plan, a, b = _ported_link()
+    a.interfaces.clear()
+    b.interfaces.clear()
+    issues = [i for i in validate(plan) if "no longer has" in i.message]
+    assert [i.device_id for i in issues] == [a.id, b.id]
+
+
+def test_a_link_drawn_device_to_device_names_no_port_to_miss():
+    plan = make_plan()  # its link names no ports
+    assert not [i for i in validate(plan) if "no longer has" in i.message]
 
 
 def test_auto_naming():
@@ -936,6 +1009,71 @@ def test_config_format_detection_per_vendor():
     assert detect_config_format("set system host-name ubnt-rtr\n") is ConfigFormat.UBIQUITI
     # Anything unrecognised stays plain text rather than guessing wrong.
     assert detect_config_format("just some notes about this box\n") is ConfigFormat.PLAIN_TEXT
+
+
+def _edgeos_config_boot(footer: bool = True) -> str:
+    """A synthetic config.boot whose markers are all past line 80: it
+    opens with a long firewall block, as real ones often do (#166)."""
+    rules = "".join(
+        f"        rule {n} {{\n            action accept\n        }}\n" for n in range(1, 27)
+    )
+    text = (
+        "firewall {\n    name WAN_IN {\n" + rules + "    }\n}\n"
+        "interfaces {\n"
+        "    bonding bond0 {\n    }\n"
+        "    ethernet eth0 {\n        address 203.0.113.2/30\n    }\n"
+        "}\n"
+        "system {\n    host-name gw\n}\n"
+    )
+    if footer:
+        text += '/* Warning: Do not remove the following line. */\n'
+        text += '/* === vyatta-config-version: "system@4:ubnt-pptp@1" === */\n'
+    return text
+
+
+def test_edgeos_config_boot_is_detected_past_the_first_80_lines():
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    with_footer = _edgeos_config_boot()
+    assert "ethernet eth0" not in "\n".join(with_footer.splitlines()[:80])
+    assert detect_config_format(with_footer, "config.boot") is ConfigFormat.UBIQUITI
+    # ...which is what lets Sync interfaces read it.
+    from netplanner.domain.config_interfaces import parse_interfaces
+
+    parsed = parse_interfaces(with_footer, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("eth0", "203.0.113.2/30")]
+    # Without the footer, the brace-style interfaces block is enough.
+    assert detect_config_format(_edgeos_config_boot(footer=False)) is ConfigFormat.UBIQUITI
+    # Braces with no ethernet ethN, as in a Junos config, stay plain text,
+    # as does an ethernet ethN block that comes before any interfaces block.
+    junos = "interfaces {\n    ge-0/0/0 {\n        unit 0;\n    }\n}\n"
+    assert detect_config_format(junos) is ConfigFormat.PLAIN_TEXT
+    out_of_order = "    ethernet eth0 {\n    }\n" + "x\n" * 90 + "interfaces {\n}\n"
+    assert detect_config_format(out_of_order) is ConfigFormat.PLAIN_TEXT
+    # VyOS 1.3+ ends with its own footer; Windows line endings still match.
+    vyos = "x\n" * 90 + '// vyos-config-version: "system@21"\n'
+    assert detect_config_format(vyos) is ConfigFormat.UBIQUITI
+    crlf = _edgeos_config_boot(footer=False).replace("\n", "\r\n")
+    assert detect_config_format(crlf) is ConfigFormat.UBIQUITI
+    # A runbook mentioning the footer mid-text isn't a config.boot.
+    notes = "the vyatta-config-version line\n" + "x\n" * 90
+    assert detect_config_format(notes) is ConfigFormat.PLAIN_TEXT
+    # A set-command export opening with a comment.
+    commented = "# exported\nset interfaces ethernet eth0 address 192.0.2.1/24\n"
+    assert detect_config_format(commented) is ConfigFormat.UBIQUITI
+
+
+def test_edgeos_detection_stays_fast_on_long_blank_runs():
+    """The review found \\s in these patterns backtracked across blank
+    lines, quadratic in the run's length on a file of up to 16 MiB."""
+    import time
+
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    text = "interfaces {\n" + "\n" * 200_000
+    start = time.perf_counter()
+    assert detect_config_format(text) is ConfigFormat.PLAIN_TEXT
+    assert time.perf_counter() - start < 1.0
 
 
 def test_config_file_metadata():
@@ -2213,3 +2351,18 @@ def test_site_notes_show_the_same_lines_on_the_canvas_and_in_exports():
     item.site = runs
     assert item._notes_lines() == wrap_site_notes(runs, SiteItem.NOTES_MAX_LINES) == [
         "a", "b", "c"]
+
+
+def test_auto_names_skip_a_name_taken_in_another_case(tmp_path, monkeypatch):
+    """#171: an "RTR1" already there means the next router is rtr2."""
+    from netplanner.app.controller import AppController
+    from netplanner.domain.entities import DeviceType
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    ctl = AppController()
+    try:
+        ctl.add_device("RTR1", DeviceType.ROUTER, 0, 0)
+        assert ctl.next_device_name(DeviceType.ROUTER) == "rtr2"
+        assert not ctl.device_name_taken("RTR1", except_id=ctl.plan.devices[0].id)
+    finally:
+        ctl.close()

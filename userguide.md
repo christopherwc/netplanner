@@ -178,7 +178,7 @@ Sections [4](#4-working-with-devices) and
 
 ### Step 6: Check and export
 
-1. **Plan → Validate** checks for duplicate IPs and MACs, overlapping
+1. **Plan → Validate** checks for duplicate device names, IPs and MACs, overlapping
    subnets and unconnected devices.
 2. **File → Save** (`Ctrl+S`) stores the plan in your local database.
 3. **File → Export PDF…** produces a diagram you can hand to anyone.
@@ -221,7 +221,7 @@ compact glyph-and-name nodes:
 |---|---|
 | Select | Click a device, cable, site or text box. Drag on empty canvas to rubber-band select several items. |
 | Move | Drag a device. Cables follow, and site membership updates automatically. |
-| Rename | Double-click the device, or right-click → **Rename…** |
+| Rename | Double-click the device, or right-click → **Rename…**. A name another device already has (in any case) is refused. |
 | Edit everything else | Right-click → **Edit properties…** |
 | Delete | Select and press **Delete** (or **Backspace**), use **Edit → Delete selected**, or right-click → **Delete device**. |
 
@@ -388,6 +388,19 @@ The **Interfaces** tab lists every port on the device, one per row:
 Use **Add interface** and **Remove selected** to change the port list.
 **Add module…** is covered in [section 5](#adding-modules).
 
+**OK** checks the table before closing. If a port's name has been
+cleared, or a VLAN(s) cell holds something that isn't a VLAN ID from 1
+to 4094 (or, for a trunk, a comma-separated list of them), the dialog
+stays open, names the row and the problem, and selects the first cell
+to fix. Ranges such as `10-20` aren't read: list the IDs. To delete a
+port, use
+**Remove selected**; clearing its name never deletes it. A row you
+added with **Add interface** and never named is simply left out.
+**Sync interfaces** and **Apply template…** make the same check first
+(the template picker doesn't open until the table passes),
+and also refuse a new row that has no name yet, so nothing you're
+partway through typing is lost.
+
 ### Speeds: maximum vs negotiated
 
 A port's **maximum** is what the hardware is rated for. You type it
@@ -513,12 +526,17 @@ Open **Edit properties… → Configs**:
 
 | Button | Does |
 |---|---|
-| **Import config…** | Pick one or more files. The format is detected automatically: **Cisco IOS**, **MikroTik RouterOS**, **Ubiquiti**, or plain text. |
+| **Import config…** | Pick one or more files. The format is detected automatically: **Cisco IOS**, **MikroTik RouterOS**, **Ubiquiti** (EdgeOS and VyOS, in `set` commands or a brace-style `config.boot`), or plain text. Save configs as UTF-8 (UTF-16 or UTF-32 with a byte-order mark also work). A file that isn't text (an image or archive picked by mistake) is refused with *Import failed*, and so may text written in another encoding: save it as UTF-8 and import it again. |
 | **View** (or double-click) | Opens the read-only viewer. |
 | **Rename** | Changes the stored file name. |
+| **Format…** | Changes the format a file is read as, when the guess made at import is wrong. *Sync interfaces* parses by format, so a config stored as plain text syncs nothing until it's set to its vendor. |
 | **Save a copy…** | Writes the config back out to disk. |
 | **Remove** | Detaches it. |
 | **Sync interfaces from this…** | Fills in the Interfaces tab from the config, as described below. |
+
+Every button but **Import config…** acts on the selected file, and is
+greyed out while none is selected. After an import, rename or remove, the
+file you just worked with (or the one below a removed file) stays selected.
 
 The viewer shows line numbers and vendor-aware highlighting, and has a
 find box (press **Enter** for the next match):
@@ -715,11 +733,17 @@ white page.
 
 **Plan → Validate** checks the plan for common mistakes:
 
+- **Duplicate device names**, ignoring case and surrounding spaces. Renaming
+  or adding a device refuses a name another device has, but a plan saved
+  before that, or imported, can still hold two.
 - **Duplicate IP addresses**
 - **Duplicate MAC addresses**, usually a copy-paste error
 - **Overlapping subnets**, from the plan's address list (see below)
 - **Devices with no links**
 - **Trunk ports with no VLANs assigned**
+- **Links plugged into a port that no longer exists**, for example after
+  applying a template that dropped a cabled port. Delete the link and
+  draw it again to a port.
 - **Server hardware advice**, on servers placed from a catalog template:
   mixed CPU, DIMM or PSU models, memory population and speed, CPU power
   beyond the cooling limit, and a drive that fits no bay of the chassis
@@ -833,7 +857,7 @@ Panels ▸ (Palette, Properties, VLANs) · Full Screen
 |---|---|---|
 | Click | Palette tool, then canvas | Place a device, template model, site or text box (the tool stays armed) |
 | Click, click | Connection tool, then two devices | Pick a free port on each and create a cable |
-| Double-click | Empty canvas (Select mode) | New generic device, after asking for a name |
+| Double-click | Empty canvas (Select mode) | New generic device, after asking for a name (one no other device has) |
 | Double-click | Device | Rename |
 | Double-click | Cable | Edit link |
 | Double-click | Site / text box | Edit site / text |

@@ -9,6 +9,7 @@ it the one input here that arrives from outside.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import stat
@@ -123,6 +124,88 @@ def test_an_oversized_config_is_refused_before_it_is_read(tmp_path):
 
     with pytest.raises(ConfigImportError, match="over the"):
         AppController.read_config_file(huge)
+
+
+# Uniform bytes, as compressed data looks; hashed so the run is repeatable.
+_RANDOM = b"".join(hashlib.sha256(i.to_bytes(4, "big")).digest() for i in range(128))
+_CONFIG = "hostname sw1\n!\ninterface Gi0/1\n description uplink\n!\nend\n" * 20
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        bytes(range(256)) * 8,  # every byte value
+        _RANDOM,  # compressed data, encrypted backups
+        b"\xff" * 4096,  # erased flash
+        _RANDOM[:1024] + b"\xff" * 60000,  # firmware with padding
+        b"\x00" * 64,
+        # Known signatures, refused even when what follows looks like text.
+        b"\x89PNG\r\n\x1a\n" + _CONFIG.encode(),
+        b"%PDF-1.7\n" + _CONFIG.encode(),
+        b"PK\x03\x04" + _CONFIG.encode(),
+        b"SQLite format 3\x00" + _CONFIG.encode(),
+        # UTF-16 without a byte-order mark: half NULs, refused with the hint.
+        _CONFIG.encode("utf-16-le"),
+        # Text wholly in a legacy code page: told to save it as UTF-8.
+        "# Конфигурация маршрутизатора офиса\n".encode("cp1251"),
+    ],
+)
+def test_a_binary_file_is_refused_as_a_config(tmp_path, raw):
+    """A picked-by-mistake binary would otherwise ride along in every plan (#172)."""
+    path = tmp_path / "blob.cfg"
+    path.write_bytes(raw)
+    with pytest.raises(ConfigImportError, match="save it as UTF-8 text"):
+        AppController.read_config_file(path)
+
+
+@pytest.mark.parametrize(
+    "encoding", ["utf-16", "utf-32", "utf-8-sig"],
+)
+def test_a_byte_order_mark_names_the_encoding(tmp_path, encoding):
+    """Windows tools save UTF-16 with a BOM; the text comes through intact."""
+    path = tmp_path / "sw1.cfg"
+    path.write_bytes(_CONFIG.encode(encoding))
+    assert AppController.read_config_file(path).content == _CONFIG
+
+
+def test_a_big_endian_utf16_export_imports(tmp_path):
+    path = tmp_path / "sw1.cfg"
+    path.write_bytes(b"\xfe\xff" + _CONFIG.encode("utf-16-be"))
+    assert AppController.read_config_file(path).content == _CONFIG
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        # Legacy code pages: every non-ASCII byte is invalid UTF-8.
+        ("interface Gi0/1\n description 上联到核心交换机\n" * 40).encode("gbk"),
+        ("/interface comment ether1 comment=\"Аплинк\"\n" * 40).encode("cp1251"),
+        b"banner motd \x03Caf\xe9 r\xe9seau\x03\n",
+        # Captures: telnet CR NUL, pager backspaces, BEL, ESC colours, ^Z.
+        _CONFIG.replace("\n", "\r\n").encode().replace(b"\r", b"\r\x00"),
+        b"\x1b[0mhostname sw1\r\n --More-- \x08\x08\x08\x08\x08\x08\x08\x08\x07\r\n" * 30,
+        b"hostname sw1\nend\n\x1a",
+        # NUL padding from a flash or TFTP copy, and a stray NUL mid-file.
+        _CONFIG.encode() + b"\x00" * 512,
+        _CONFIG.encode() + b"\x00" * 200 + _CONFIG.encode(),
+        # Small configs padded to a block: padding isn't scored.
+        b"hostname sw1\nend\n" + b"\x1a" * 110,
+        b"hostname sw1\nend\n" + b"\x00" * 4000,
+        b"hostname sw1\nend\n" + b"\xff" * 4000,
+        b"",  # an empty file is an empty config, as before
+    ],
+)
+def test_real_world_text_imports_unchanged(tmp_path, raw):
+    """Text that isn't clean UTF-8 still imports, decoded exactly as before."""
+    path = tmp_path / "capture.txt"
+    path.write_bytes(raw)
+    assert AppController.read_config_file(path).content == raw.decode("utf-8", "replace")
+
+
+def test_a_utf8_bom_no_longer_hides_an_edgeos_set_export(tmp_path):
+    path = tmp_path / "edge.txt"
+    path.write_bytes(b"\xef\xbb\xbfset interfaces ethernet eth0 address 192.0.2.1/24\n")
+    assert AppController.read_config_file(path).config_format is ConfigFormat.UBIQUITI
 
 
 def test_a_config_at_the_limit_still_imports(tmp_path):
