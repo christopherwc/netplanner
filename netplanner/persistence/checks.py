@@ -140,10 +140,10 @@ def check_unique_ids(what: str, items: list) -> None:
     """No two entries in `items` share an id.
 
     An entry without an id is given a fresh one when it is rebuilt, so
-    only given ids count; an entry that isn't an object is left for the
-    rebuild to refuse.
+    only given ids count. An entry that isn't an object, or whose id isn't
+    text, is left for the rebuild to refuse with the reason that applies.
     """
     ids = [item["id"] for item in items
-           if isinstance(item, dict) and item.get("id") is not None]
-    if len(ids) != len(set(map(str, ids))):
+           if isinstance(item, dict) and isinstance(item.get("id"), str)]
+    if len(ids) != len(set(ids)):
         raise ValueError(f"two {what} share an id")

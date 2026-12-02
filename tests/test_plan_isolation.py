@@ -486,3 +486,24 @@ def test_the_database_refuses_device_or_link_rows_with_one_id(tmp_path, rows, me
         session.commit()
     with repo, pytest.raises(PersistenceError, match=message):
         repo.load(plan.id)
+
+
+def test_every_kind_a_plan_keeps_by_id_is_checked():
+    """A new dict of objects on NetworkPlan must join STORED_KINDS, or a
+    repeated id in it would silently drop an object on load."""
+    from netplanner.persistence.checks import STORED_KINDS
+
+    kept = {name for name, value in vars(NetworkPlan(name="x")).items()
+            if isinstance(value, dict)}
+    assert kept == {key for key, _ in STORED_KINDS}
+
+
+def test_a_non_text_id_is_reported_as_such_not_as_a_repeat(tmp_path):
+    from netplanner.errors import PersistenceError
+    from netplanner.persistence.project_file import load_project
+
+    def two_numeric_ids(doc):
+        doc["sites"] = [dict(doc["sites"][0], id=5), dict(doc["sites"][0], id=5)]
+
+    with pytest.raises(PersistenceError, match="not text"):
+        load_project(_tampered_file(tmp_path, two_numeric_ids))
