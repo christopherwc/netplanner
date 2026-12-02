@@ -414,23 +414,11 @@ class MainWindow(QMainWindow):
         the window is up; a second call, or a run where every chmod
         worked, shows nothing.
         """
-        paths = paths_not_private()
-        if self._privacy_notice_shown or not paths:
+        text = files_not_private_text()
+        if self._privacy_notice_shown or not text:
             return
         self._privacy_notice_shown = True
-        listed = [_shortened(str(path)) for path in paths[:_NOT_PRIVATE_LISTED]]
-        if len(paths) > _NOT_PRIVATE_LISTED:
-            listed.append(f"and {len(paths) - _NOT_PRIVATE_LISTED} more")
-        PlainMessageBox.warning(
-            self,
-            "Files not private",
-            "NetPlanner couldn't make these files private, so other users "
-            "on this computer may be able to read them:\n\n"
-            + "\n".join(listed)
-            + "\n\nThis usually means the data folder is on a drive without "
-            "file permissions, such as a FAT-formatted USB stick or some "
-            "network drives.",
-        )
+        PlainMessageBox.warning(self, "Files not private", text)
 
     def _delete(self) -> None:
         """Delete whatever is selected on the canvas (devices and/or links)."""
@@ -765,6 +753,26 @@ def _shown_pieces(text: str) -> list[str]:
             pieces.append(ch)
         after_mark = pieces[-1] != ch
     return pieces
+
+
+def files_not_private_text() -> str:
+    """What to tell the user about the files restrict_to_owner couldn't
+    make private this run, or "" when there are none. The paths are
+    shown as _shortened shows them, at most _NOT_PRIVATE_LISTED."""
+    paths = paths_not_private()
+    if not paths:
+        return ""
+    listed = [_shortened(str(path)) for path in paths[:_NOT_PRIVATE_LISTED]]
+    if len(paths) > _NOT_PRIVATE_LISTED:
+        listed.append(f"and {len(paths) - _NOT_PRIVATE_LISTED} more")
+    return (
+        "NetPlanner couldn't make these files private, so other users "
+        "on this computer may be able to read them:\n\n"
+        + "\n".join(listed)
+        + "\n\nThis usually means the data folder is on a drive without "
+        "file permissions, such as a FAT-formatted USB stick or some "
+        "network drives."
+    )
 
 
 def _shown_path(text: str) -> str:

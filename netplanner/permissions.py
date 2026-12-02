@@ -30,6 +30,8 @@ logger = logging.getLogger(__name__)
 # this code could chmod them. A private directory covers them anyway.
 PRIVATE_DIR_MODE = 0o700
 PRIVATE_FILE_MODE = 0o600
+# Any of these set means someone other than the owner has some access.
+_GROUP_AND_OTHER = 0o077
 
 
 # Every path restrict_to_owner could not narrow during this run, in the
@@ -47,32 +49,51 @@ def restrict_to_owner(path: Path, mode: int) -> bool:
     failure is logged instead: the weaker posture becomes visible rather
     than silently assumed.
 
-    Some of those report success without changing anything (vfat
-    mounted with `quiet`, some CIFS mounts), so the mode is read back
-    afterwards and a mode that didn't take counts as a failure too.
+    What counts is the result, not the chmod, so the mode is read back
+    afterwards. Some filesystems report success without changing
+    anything (vfat mounted with `quiet`, some CIFS mounts); others
+    refuse the chmod but are private already, such as a FAT stick
+    mounted with `umask=077`, which reads back 0700 for a 0600 request.
+    A path is private when its group and other bits are all clear.
 
-    The path is also recorded for paths_not_private(), so the window can
-    tell the user, who never reads the log. A path that isn't there is
-    logged but not recorded: nobody can read a file that doesn't exist.
-    Returns whether the path now has the mode.
+    A path that isn't private, or whose mode can't be read back, is
+    recorded for paths_not_private(), so the window can tell the user,
+    who never reads the log. A path that isn't there is logged but not
+    recorded: nobody can read a file that doesn't exist. Returns whether
+    the path is private.
     """
+    chmod_error: OSError | None = None
     try:
         path.chmod(mode)
-        actual = stat.S_IMODE(path.stat().st_mode) & 0o777
-    except OSError as exc:
+    except FileNotFoundError as exc:
         logger.warning(
             "Could not restrict permissions on %s to %o (%s); it may be "
             "readable by other users on this machine",
             path, mode, exc,
         )
-        if not isinstance(exc, FileNotFoundError):
-            _not_private[path] = None
         return False
-    if actual != mode:
+    except OSError as exc:
+        chmod_error = exc
+        logger.info("Could not set permissions on %s to %o (%s); checking "
+                    "what they are", path, mode, exc)
+    try:
+        actual = stat.S_IMODE(path.stat().st_mode)
+    except FileNotFoundError as exc:
+        logger.warning("Could not read back the permissions on %s (%s)", path, exc)
+        return False
+    except OSError as exc:
         logger.warning(
-            "Restricting permissions on %s to %o did not take; it is %o "
-            "and may be readable by other users on this machine",
-            path, mode, actual,
+            "Could not read back the permissions on %s (%s); it may be "
+            "readable by other users on this machine",
+            path, exc,
+        )
+        _not_private[path] = None
+        return False
+    if actual & _GROUP_AND_OTHER:
+        logger.warning(
+            "Restricting permissions on %s to %o did not take (%s); it is "
+            "%o and may be readable by other users on this machine",
+            path, mode, chmod_error or "no error reported", actual,
         )
         _not_private[path] = None
         return False

@@ -94,22 +94,47 @@ def test_a_filesystem_that_cannot_chmod_warns_instead_of_failing(tmp_path, caplo
     assert paths_not_private() == []  # nobody can read a missing file
 
 
-def test_a_failed_chmod_is_recorded_once_and_still_logged(tmp_path, monkeypatch, caplog):
-    """The window tells the user about these (MainWindow.
-    warn_files_not_private), so each path is recorded, and only once
-    however often the settings file is rewritten."""
-    target = tmp_path / "plans.db"
-    target.write_text("")
-
+def _refuse_chmod(monkeypatch):
     def refuse(self, mode):
         raise PermissionError(1, "Operation not permitted")
 
     monkeypatch.setattr(Path, "chmod", refuse)
+
+
+def _file_with_mode(path, mode):
+    path.write_text("")
+    path.chmod(mode)
+    return path
+
+
+def test_a_failed_chmod_on_a_readable_file_is_recorded_once_and_logged(
+    tmp_path, monkeypatch, caplog
+):
+    """The window tells the user about these (MainWindow.
+    warn_files_not_private), so each path is recorded, and only once
+    however often the settings file is rewritten."""
+    target = _file_with_mode(tmp_path / "plans.db", 0o644)
+    _refuse_chmod(monkeypatch)
     with caplog.at_level(logging.WARNING, logger="netplanner.permissions"):
         assert restrict_to_owner(target, PRIVATE_FILE_MODE) is False
         assert restrict_to_owner(target, PRIVATE_FILE_MODE) is False
     assert paths_not_private() == [target]
     assert caplog.text.count("readable by other users") == 2
+    assert "Operation not permitted" in caplog.text
+    assert "it is 644" in caplog.text
+
+
+def test_a_failed_chmod_on_a_file_already_private_is_not_recorded(
+    tmp_path, monkeypatch, caplog
+):
+    """A drive that refuses chmod can still be private, as a FAT stick
+    mounted with umask=077 is: what counts is the mode it has."""
+    target = _file_with_mode(tmp_path / "plans.db", 0o600)
+    _refuse_chmod(monkeypatch)
+    with caplog.at_level(logging.WARNING, logger="netplanner.permissions"):
+        assert restrict_to_owner(target, PRIVATE_FILE_MODE) is True
+    assert paths_not_private() == []
+    assert "readable by other users" not in caplog.text
 
 
 class _FakeStat:
@@ -135,11 +160,16 @@ def test_a_chmod_that_reports_success_but_does_not_take_is_recorded(
     assert f"it is {left:o}" in caplog.text
 
 
-def test_a_mode_read_back_as_requested_records_nothing(tmp_path, monkeypatch):
+@pytest.mark.parametrize("left", [PRIVATE_FILE_MODE, 0o700, 0o400])
+def test_a_mode_read_back_without_group_or_other_bits_is_private(
+    tmp_path, monkeypatch, left
+):
+    """Private, not identical: a FAT stick mounted with umask=077 reads
+    back 0700 for a 0600 request, and nobody else can read that."""
     target = tmp_path / "plans.db"
     target.write_text("")
     monkeypatch.setattr(Path, "chmod", lambda self, mode: None)
-    monkeypatch.setattr(Path, "stat", lambda self, **kw: _FakeStat(PRIVATE_FILE_MODE))
+    monkeypatch.setattr(Path, "stat", lambda self, **kw: _FakeStat(left))
     assert restrict_to_owner(target, PRIVATE_FILE_MODE) is True
     assert paths_not_private() == []
 
@@ -156,10 +186,13 @@ def test_a_mode_that_cannot_be_read_back_is_recorded(tmp_path, monkeypatch, capl
     with caplog.at_level(logging.WARNING, logger="netplanner.permissions"):
         assert restrict_to_owner(target, PRIVATE_FILE_MODE) is False
     assert paths_not_private() == [target]
-    assert "readable by other users" in caplog.text
+    assert "Could not read back the permissions" in caplog.text
+    assert "Could not restrict" not in caplog.text  # the chmod itself worked
 
 
-def test_a_path_gone_before_its_mode_is_read_back_is_not_recorded(tmp_path, monkeypatch):
+def test_a_path_gone_before_its_mode_is_read_back_is_not_recorded(
+    tmp_path, monkeypatch, caplog
+):
     target = tmp_path / "plans.db"
 
     def gone(self, **kw):
@@ -167,16 +200,17 @@ def test_a_path_gone_before_its_mode_is_read_back_is_not_recorded(tmp_path, monk
 
     monkeypatch.setattr(Path, "chmod", lambda self, mode: None)
     monkeypatch.setattr(Path, "stat", gone)
-    assert restrict_to_owner(target, PRIVATE_FILE_MODE) is False
+    with caplog.at_level(logging.WARNING, logger="netplanner.permissions"):
+        assert restrict_to_owner(target, PRIVATE_FILE_MODE) is False
     assert paths_not_private() == []
+    assert "Could not read back the permissions" in caplog.text
 
 
 def test_a_chmod_that_works_records_nothing(tmp_path):
-    target = tmp_path / "plans.db"
-    target.write_text("")
+    target = _file_with_mode(tmp_path / "plans.db", 0o644)
     assert restrict_to_owner(target, PRIVATE_FILE_MODE) is True
+    assert _mode(target) == PRIVATE_FILE_MODE
     assert paths_not_private() == []
-
 
 # --------------------------------------------------- bounds on what we read
 def test_a_project_file_larger_than_the_limit_is_refused(tmp_path):
