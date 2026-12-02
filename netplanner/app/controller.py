@@ -80,6 +80,24 @@ IMPORT_MODES = ("new", "replace", "copy")
 # content is held in memory and copied into every undo snapshot, so the
 # ceiling is deliberately close to reality rather than generous.
 MAX_CONFIG_BYTES = 16 * 1024 * 1024
+# A config is text. A NUL byte, or more than this share of characters that
+# didn't decode or are control characters, marks a file picked by mistake
+# (an image, an archive, a firmware blob), which would otherwise be stored
+# as a plain-text config and travel in every saved and exported plan.
+MAX_BINARY_SHARE = 0.10
+# Control characters a real config or terminal capture may hold.
+_TEXT_CONTROLS = frozenset("\t\n\r\f\v\x1b")
+
+
+def _looks_binary(raw: bytes, text: str) -> bool:
+    """True when raw bytes can't be a config, whatever its vendor."""
+    if b"\x00" in raw:
+        return True
+    odd = sum(
+        1 for ch in text
+        if ch == "\ufffd" or (ch < " " and ch not in _TEXT_CONTROLS) or ch == "\x7f"
+    )
+    return odd > len(text) * MAX_BINARY_SHARE
 
 
 class AppController:
@@ -411,7 +429,8 @@ class AppController:
 
         Decoded as UTF-8 with replacement so a stray non-UTF-8 byte in a
         vendor export can't raise; the format is guessed from the
-        contents and can be overridden in the dialog.
+        contents and can be overridden in the dialog. A file that isn't
+        text at all (see _looks_binary) is refused.
 
         Size is checked before the read, because the content is held in
         memory, copied into every undo snapshot, and written into the
@@ -432,6 +451,11 @@ class AppController:
                 f"Could not read config file {path}: {type(exc).__name__}: {exc}"
             ) from exc
         text = raw.decode("utf-8", errors="replace")
+        if _looks_binary(raw, text):
+            logger.warning("Config import refused %s: not a text file", path)
+            raise ConfigImportError(
+                f"{path.name} isn't a text file, so it can't be a device config"
+            )
         detected = detect_config_format(text, path.name.lower())
         logger.info(
             "Imported config %s (%d bytes, detected format: %s)",
