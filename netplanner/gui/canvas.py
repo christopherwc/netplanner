@@ -1534,7 +1534,11 @@ class PlanScene(QGraphicsScene):
                 + ", ".join(i.device.name for i in devices)
             )
         if links:
-            summary.append(f"{len(links)} link(s)")
+            # Named, like devices are: between two devices with several
+            # parallel cables, the count alone can't say which one goes.
+            named = "; ".join(i._endpoint_summary() for i in links[:3])
+            more = f"; and {len(links) - 3} more" if len(links) > 3 else ""
+            summary.append(f"{len(links)} link(s) ({named}{more})")
         if texts:
             summary.append(f"{len(texts)} text box(es)")
         if sites:
