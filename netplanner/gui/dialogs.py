@@ -1434,8 +1434,10 @@ class LinkPropertiesDialog(QDialog):
 
         # Auto-tracking: while ticked, the speed follows the slower of
         # the two interfaces and updates when either port's type
-        # changes. Typing a figure by hand unticks it, so a measured or
-        # contracted rate is never overwritten by a later port edit.
+        # changes. The field is locked while it's ticked. Unticking it
+        # unlocks the field and makes whatever figure it holds on OK the
+        # link's own, so a measured or contracted rate is never
+        # overwritten by a later port edit.
         self._derived = derived_speed_mbps
         derived_text = _format_mbps(derived_speed_mbps) if derived_speed_mbps else "not available"
         self.auto_check = QCheckBox(f"Track interface speeds (currently {derived_text})")
@@ -1448,9 +1450,6 @@ class LinkPropertiesDialog(QDialog):
         self.auto_check.toggled.connect(self._on_auto_toggled)
         form.addRow("", self.auto_check)
 
-        # Manual entry is what clears the flag; wiring it here rather
-        # than in _set_mbps keeps programmatic updates from unticking.
-        self.bandwidth_spin.valueChanged.connect(self._on_bandwidth_typed)
         self._on_auto_toggled(self.auto_check.isChecked())
 
         layout.addLayout(form)
@@ -1528,11 +1527,6 @@ class LinkPropertiesDialog(QDialog):
         self.unit_combo.setEnabled(not checked)
         if checked and self._derived:
             self._set_mbps(self._derived)
-
-    def _on_bandwidth_typed(self, _value: float) -> None:
-        """A hand-typed figure means the user owns this number now."""
-        if self.auto_check.isChecked() and self.bandwidth_spin.isEnabled():
-            self.auto_check.setChecked(False)
 
     def result_bandwidth_auto(self) -> bool:
         return self.auto_check.isChecked()
