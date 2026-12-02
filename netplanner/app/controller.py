@@ -497,8 +497,9 @@ class AppController:
         """Update a link's label, media type, bandwidth and cable run (one undo step).
 
         `bandwidth_auto` records whether the speed should keep tracking
-        the interfaces. Editing the figure by hand clears it, so a
-        later port change can't overwrite a real measured rate.
+        the interfaces. The link dialog clears it when the user unticks
+        tracking, so a later port change can't overwrite a real measured
+        rate.
         """
         logger.info(
             "Editing link id=%s (label=%r, type=%s, auto_speed=%s, cable=%s, length=%s)",
