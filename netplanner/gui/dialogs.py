@@ -1095,8 +1095,8 @@ class _ConfigsTab(QWidget):
         self.table.setHorizontalHeaderLabels(["File name", "Format", "Size"])
         required(self.table.horizontalHeader(), "table header").setStretchLastSection(True)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        # Every button acts on one config, so one row is selected at a time;
-        # selecting the current row again then never toggles it off.
+        # Every button acts on one config, so one row is selected at a time,
+        # and selecting the current row again in code keeps it selected.
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         # Double-clicking a row opens the viewer rather than editing in place.
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
