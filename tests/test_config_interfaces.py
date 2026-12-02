@@ -977,7 +977,7 @@ def test_trunk_memberships_stop_at_the_budget():
     assert sum(1 for p in ports if p.trunk_vlans) == full
 
 
-def test_nested_ubiquiti_blocks_name_the_interface_at_any_depth():
+def test_only_addresses_directly_in_an_interface_or_vif_block_count():
     """The name is carried by each open block: an unrelated block closed
     before an address changes nothing, a vif adds its number, an address
     inside any other block is ignored, and closing a block restores the
@@ -1119,3 +1119,19 @@ def test_ubiquiti_address_past_the_depth_limit_is_not_the_interface_at_it():
         + ["}"] * (_UBIQUITI_MAX_DEPTH - 1))
     ports = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.UBIQUITI)}
     assert ports == {"eth2": "10.0.2.1/24"}
+
+
+def test_ubiquiti_vifs_of_an_interface_with_a_dot_in_its_name_still_count():
+    """A dot in an interface's own name doesn't make it a vif: the brace
+    form names eth0.5's vif 7 eth0.5.7, as the set form does."""
+    config = (
+        "interfaces {\n"
+        "    ethernet eth0.5 {\n"
+        "        vif 7 {\n"
+        "            address 10.5.7.1/24\n"
+        "        }\n"
+        "    }\n"
+        "}\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("eth0.5.7", "10.5.7.1/24")]
