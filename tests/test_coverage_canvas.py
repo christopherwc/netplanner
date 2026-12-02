@@ -277,6 +277,25 @@ def test_device_rename_cancelled(populated, scene):
     assert item.device.name != "zzz"
 
 
+@pytest.mark.parametrize("typed", ["rtr1", " RTR1 "])
+def test_device_rename_to_a_taken_name_is_refused(populated, scene, typed):
+    """#171: another device is already rtr1 (case and spaces ignored)."""
+    item = next(i for i in scene._device_items.values() if i.device.name == "sw1")
+    with patch(f"{CANVAS_NS}.QInputDialog.getText", return_value=(typed, True)), patch(
+        f"{CANVAS_NS}.PlainMessageBox.warning"
+    ) as warn:
+        item._rename()
+    assert item.device.name == "sw1"
+    assert "already named" in warn.call_args.args[2]
+
+
+def test_device_rename_trims_spaces_and_keeps_its_own_name_case_change(populated, scene):
+    item = next(i for i in scene._device_items.values() if i.device.name == "sw1")
+    with patch(f"{CANVAS_NS}.QInputDialog.getText", return_value=("  SW1  ", True)):
+        item._rename()
+    assert item.device.name == "SW1"
+
+
 def test_device_context_menu_properties(populated, scene):
     item = next(iter(scene._device_items.values()))
     with patch.object(
@@ -780,6 +799,16 @@ def test_double_click_empty_canvas_cancelled(populated, canvas, scene):
     with patch(f"{CANVAS_NS}.QInputDialog.getText", return_value=("", False)):
         QTest.mouseDClick(canvas.viewport(), LEFT, NO_MOD, vp(canvas, 950, 950))
     assert len(populated.plan.devices) == count
+
+
+def test_double_click_empty_canvas_refuses_a_taken_name(populated, canvas, scene):
+    count = len(populated.plan.devices)
+    with patch(f"{CANVAS_NS}.QInputDialog.getText", return_value=("sw1", True)), patch(
+        f"{CANVAS_NS}.PlainMessageBox.warning"
+    ) as warn:
+        QTest.mouseDClick(canvas.viewport(), LEFT, NO_MOD, vp(canvas, 900, 900))
+    assert len(populated.plan.devices) == count
+    warn.assert_called_once()
 
 
 # ---------------------------------------------------------------- misc scene

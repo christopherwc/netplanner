@@ -181,9 +181,8 @@ class AppController:
         from netplanner.export.styles import style_for
 
         prefix = style_for(device_type).name_prefix
-        existing = {d.name for d in self.plan.devices}
         n = 1
-        while f"{prefix}{n}" in existing:
+        while self.device_name_taken(f"{prefix}{n}"):
             n += 1
         return f"{prefix}{n}"
 
@@ -276,6 +275,18 @@ class AppController:
             return ""
         iface = next((i for i in device.interfaces if i.id == interface_id), None)
         return iface.name if iface else ""
+
+    def device_name_taken(self, name: str, except_id: str | None = None) -> bool:
+        """True if a device other than `except_id` is already called `name`.
+
+        Compared without case or surrounding spaces: cable labels, exports
+        and configs refer to devices by name, and "RTR1" beside "rtr1"
+        reads as the same box.
+        """
+        key = name.strip().casefold()
+        return any(
+            d.id != except_id and d.name.strip().casefold() == key for d in self.plan.devices
+        )
 
     def rename_device(self, device_id: str, new_name: str) -> None:
         """Rename a device (undoable)."""

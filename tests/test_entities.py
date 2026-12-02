@@ -29,6 +29,18 @@ def test_duplicate_ip_detected():
     assert any(i.severity == Severity.ERROR and "Duplicate IP" in i.message for i in issues)
 
 
+def test_duplicate_device_names_warn_ignoring_case_and_spaces():
+    """#171: two devices named alike make labels and exports ambiguous."""
+    plan = make_plan()
+    first = plan.devices[0].name
+    plan.add_device(Device(name=f" {first.upper()} "))
+    issues = [i for i in validate(plan) if "used more than once" in i.message]
+    assert len(issues) == 1
+    assert issues[0].severity == Severity.WARNING
+    assert f"(also '{first}')" in issues[0].message
+    assert issues[0].device_id == plan.devices[-1].id
+
+
 def test_isolated_device_warns():
     plan = make_plan()
     plan.add_device(Device(name="lonely-host"))
@@ -2213,3 +2225,18 @@ def test_site_notes_show_the_same_lines_on_the_canvas_and_in_exports():
     item.site = runs
     assert item._notes_lines() == wrap_site_notes(runs, SiteItem.NOTES_MAX_LINES) == [
         "a", "b", "c"]
+
+
+def test_auto_names_skip_a_name_taken_in_another_case(tmp_path, monkeypatch):
+    """#171: an "RTR1" already there means the next router is rtr2."""
+    from netplanner.app.controller import AppController
+    from netplanner.domain.entities import DeviceType
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    ctl = AppController()
+    try:
+        ctl.add_device("RTR1", DeviceType.ROUTER, 0, 0)
+        assert ctl.next_device_name(DeviceType.ROUTER) == "rtr2"
+        assert not ctl.device_name_taken("RTR1", except_id=ctl.plan.devices[0].id)
+    finally:
+        ctl.close()

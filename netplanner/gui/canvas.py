@@ -540,9 +540,14 @@ class DeviceItem(QGraphicsItem):
         name, ok = QInputDialog.getText(
             None, "Rename device", "Device name:", text=self.device.name
         )
-        if ok and name and name != self.device.name:
-            self.controller.rename_device(self.device.id, name)
-            self.update()
+        name = name.strip()
+        if not ok or not name or name == self.device.name:
+            return
+        if self.controller.device_name_taken(name, except_id=self.device.id):
+            _name_in_use(name)
+            return
+        self.controller.rename_device(self.device.id, name)
+        self.update()
 
     def mouseDoubleClickEvent(self, event) -> None:
         """Double-click a device in select mode: rename it."""
@@ -1615,9 +1620,23 @@ class PlanScene(QGraphicsScene):
     def _add_device_with_prompt(self, pos: QPointF) -> None:
         """Double-click on empty canvas: name a new generic device."""
         name, ok = QInputDialog.getText(None, "New device", "Device name:")
-        if ok and name:
-            self.controller.add_device(name, DeviceType.OTHER, pos.x(), pos.y())
-            self.rebuild()
+        name = name.strip()
+        if not ok or not name:
+            return
+        if self.controller.device_name_taken(name):
+            _name_in_use(name)
+            return
+        self.controller.add_device(name, DeviceType.OTHER, pos.x(), pos.y())
+        self.rebuild()
+
+
+def _name_in_use(name: str) -> None:
+    """Refuse a device name another device has (#171)."""
+    PlainMessageBox.warning(
+        None, "Name in use",
+        f"Another device is already named '{name}'. Device names must be "
+        "unique: cable labels, exports and configs refer to devices by name.",
+    )
 
 
 ZOOM_STEP = 1.15

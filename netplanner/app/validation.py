@@ -31,6 +31,7 @@ class Issue:
 
 def validate(plan: NetworkPlan) -> list[Issue]:
     issues: list[Issue] = []
+    issues += _check_duplicate_device_names(plan)
     issues += _check_duplicate_ips(plan)
     issues += _check_duplicate_macs(plan)
     issues += _check_isolated_devices(plan)
@@ -40,6 +41,30 @@ def validate(plan: NetworkPlan) -> list[Issue]:
     issues += _check_link_media(plan)
     issues += _check_server_hardware(plan)
     issues += _check_enclosure_bays(plan)
+    return issues
+
+
+def _check_duplicate_device_names(plan: NetworkPlan) -> list[Issue]:
+    """Flag devices sharing a name (ignoring case and surrounding spaces).
+
+    Renaming refuses a taken name, but plans saved before it did, or
+    imported, can still hold two; labels and exports would be ambiguous.
+    """
+    first: dict[str, str] = {}  # key -> first device's name
+    issues = []
+    for device in plan.devices:
+        key = device.name.strip().casefold()
+        if key in first:
+            issues.append(
+                Issue(
+                    Severity.WARNING,
+                    f"Device name '{device.name}' is used more than once "
+                    f"(also '{first[key]}')",
+                    device_id=device.id,
+                )
+            )
+        else:
+            first[key] = device.name
     return issues
 
 
