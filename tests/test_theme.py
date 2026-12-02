@@ -158,14 +158,19 @@ def test_palette_headings_take_their_color_from_the_theme(app):
 def test_cable_buttons_stay_readable_in_both_themes(app):
     """Copper's #444444 label was about 1.2:1 on the dark theme's buttons
     (issue #173). Measured against the pixels the style really paints,
-    idle, hovered and checked, every label is at least 4.5:1 on each theme,
-    and follows a theme switch."""
+    in every state a button is drawn in, every label is at least 4.5:1 on
+    each theme, and follows a theme switch."""
     import re
 
     from PyQt6.QtCore import Qt
     from PyQt6.QtGui import QColor
 
-    from netplanner.gui.palette import EquipmentPalette, _luminance, contrast_ratio
+    from netplanner.gui.palette import (
+        _PROBE_STATES,
+        EquipmentPalette,
+        _luminance,
+        contrast_ratio,
+    )
 
     defaults = capture_system_defaults(app)
     dock = EquipmentPalette()
@@ -176,9 +181,10 @@ def test_cable_buttons_stay_readable_in_both_themes(app):
         for btn, _cable in dock._link_buttons:
             idle, on = re.findall(r"color: (#[0-9a-f]{6})", btn.styleSheet())
             btn.setAttribute(Qt.WidgetAttribute.WA_Hover)
-            for checked, hovered in ((False, False), (False, True), (True, False)):
+            for checked, hovered, down in _PROBE_STATES:
                 btn.setChecked(checked)
                 btn.setAttribute(Qt.WidgetAttribute.WA_UnderMouse, hovered)
+                btn.setDown(down)
                 image = btn.grab().toImage()
                 # The label is left-aligned, so the right third is all button.
                 shades = [
@@ -189,8 +195,9 @@ def test_cable_buttons_stay_readable_in_both_themes(app):
                 label = QColor(on if checked else idle)
                 for shade in (min(shades, key=_luminance), max(shades, key=_luminance)):
                     assert contrast_ratio(label, shade) >= 4.5, (theme, btn.text(), checked)
-            btn.setChecked(False)
+            btn.setDown(False)
             btn.setAttribute(Qt.WidgetAttribute.WA_UnderMouse, False)
+        dock._select_btn.setChecked(True)  # the group is exclusive: re-arm Select
     dock.close()
     dock.deleteLater()
 

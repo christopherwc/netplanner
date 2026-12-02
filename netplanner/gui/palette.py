@@ -239,6 +239,11 @@ _RESIZING_CHANGES = (QEvent.Type.StyleChange, QEvent.Type.FontChange)
 _RESTYLING_CHANGES = (QEvent.Type.PaletteChange, QEvent.Type.StyleChange)
 MIN_TEXT_CONTRAST = 4.5  # WCAG AA for normal text
 _LINK_BUTTON_LAYOUT = "text-align: left; padding: 6px;"
+# (checked, hovered, held down): every state a palette button is drawn in.
+_PROBE_STATES = (
+    (False, False, False), (False, True, False), (False, False, True),
+    (True, False, False), (True, True, False), (True, False, True),
+)
 
 
 def _luminance(color: QColor) -> float:
@@ -260,7 +265,9 @@ def contrast_ratio(a: QColor, b: QColor) -> float:
 
 def painted_button_backgrounds(palette: QPalette) -> tuple[list[QColor], list[QColor]]:
     """The darkest and lightest shade the current style paints a palette
-    button in: idle or hovered, then checked (hovered or pressed too).
+    button in: unchecked (idle, hovered or held down), then checked
+    (idle, hovered or held down). A button held down isn't checked until
+    it is released, so its label keeps the unchecked colour meanwhile.
 
     The palette's Button colour isn't what appears: Fusion draws a lighter
     gradient (#414141 to #494949 for the dark theme's #353535) and a darker
@@ -269,13 +276,20 @@ def painted_button_backgrounds(palette: QPalette) -> tuple[list[QColor], list[QC
     focused and not (a desktop palette may dim inactive windows), and its
     pixels sampled.
     """
-    inactive = QPalette(palette)
-    for role in QPalette.ColorRole:
-        if role is not QPalette.ColorRole.NColorRoles:
+    roles = [r for r in QPalette.ColorRole if r is not QPalette.ColorRole.NColorRoles]
+    groups = [palette]
+    if any(
+        palette.color(QPalette.ColorGroup.Active, r)
+        != palette.color(QPalette.ColorGroup.Inactive, r)
+        for r in roles
+    ):
+        inactive = QPalette(palette)
+        for role in roles:
             inactive.setColor(
                 QPalette.ColorGroup.Active, role,
                 palette.color(QPalette.ColorGroup.Inactive, role),
             )
+        groups.append(inactive)
     probe = QPushButton()
     probe.setCheckable(True)
     probe.setStyleSheet(_LINK_BUTTON_LAYOUT)
@@ -283,12 +297,9 @@ def painted_button_backgrounds(palette: QPalette) -> tuple[list[QColor], list[QC
     probe.setAttribute(Qt.WidgetAttribute.WA_Hover)
     idle: list[QColor] = []
     checked: list[QColor] = []
-    for group in (palette, inactive):
+    for group in groups:
         probe.setPalette(group)
-        for is_checked, hovered, down in (
-            (False, False, False), (False, True, False),
-            (True, False, False), (True, True, False), (True, False, True),
-        ):
+        for is_checked, hovered, down in _PROBE_STATES:
             probe.setChecked(is_checked)
             probe.setAttribute(Qt.WidgetAttribute.WA_UnderMouse, hovered)
             probe.setDown(down)
