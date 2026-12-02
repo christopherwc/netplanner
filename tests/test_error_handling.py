@@ -19,7 +19,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from netplanner.domain.entities import Device, DeviceType
+from netplanner.domain.entities import Device, DeviceType, Interface, VlanMode
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ConfigImportError, PersistenceError
 from netplanner.persistence.db import DeviceRow, PlanRow, default_db_path, make_session_factory
@@ -691,3 +691,24 @@ def test_a_failed_open_does_not_leak_the_engine(tmp_path):
 
     assert len(created) == 1
     assert created[0].pool.checkedin() == 0
+
+
+def test_a_trunk_list_with_repeats_loads_with_each_vlan_once(tmp_path):
+    """Older syncs, and a pasted VLAN cell, could store a VLAN many times
+    over. Such a plan still opens, from the database or a file, with each
+    VLAN listed once in first-seen order, so no port holds more than the
+    4094 IDs there are and nothing counts it twice."""
+    from netplanner.persistence.project_file import load_project, save_project
+    from netplanner.persistence.repository import PlanRepository
+
+    plan = NetworkPlan(name="older")
+    plan.add_device(Device(name="sw1", device_type=DeviceType.SWITCH, interfaces=[
+        Interface(name="Gi0/1", vlan_mode=VlanMode.TRUNK,
+                  trunk_vlans=[20, 10] * 3000 + list(range(1, 4095)) * 5)]))
+    expected = [20, 10] + [v for v in range(1, 4095) if v not in (10, 20)]
+    with PlanRepository(db_path=tmp_path / "p.db") as repo:
+        repo.save(plan)
+        assert repo.load(plan.id).devices[0].interfaces[0].trunk_vlans == expected
+    save_project(plan, tmp_path / "p.netplan")
+    loaded = load_project(tmp_path / "p.netplan")
+    assert loaded.devices[0].interfaces[0].trunk_vlans == expected
