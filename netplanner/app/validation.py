@@ -46,8 +46,8 @@ def validate(plan: NetworkPlan) -> list[Issue]:
     issues += _check_overlapping_subnets(plan)
     issues += _check_empty_trunks(plan)
     issues += _check_module_fit(plan)
-    issues += _check_link_media(plan)
     issues += _check_link_ports(plan)
+    issues += _check_link_media(plan)
     issues += _check_server_hardware(plan)
     issues += _check_enclosure_bays(plan)
     return issues
@@ -229,31 +229,25 @@ def _check_module_fit(plan: NetworkPlan) -> list[Issue]:
 
 
 def _check_link_ports(plan: NetworkPlan) -> list[Issue]:
-    """Flag a cable whose end names a port its device no longer has.
+    """Flag a link plugged into a port its device no longer has.
 
-    Removing a cabled port (it asks first) or applying a template that
-    drops one leaves the cable in the plan with that end pointing at
-    nothing (#163). A cable drawn to a device without a port chosen is
-    allowed, and isn't flagged.
+    Removing a port, or applying a template without it, leaves any cable
+    on it naming an interface id that resolves to nothing. The link
+    still draws, device to device, so nothing else would show it.
     """
-    devices = {d.id: d for d in plan.devices}
     issues = []
+    # As in _check_link_media, a link's devices are always on the plan.
+    devices = {d.id: d for d in plan.devices}
     for link in plan.links:
-        # The plan is a graph: a link can't outlive either device.
         a, b = devices[link.a_device_id], devices[link.b_device_id]
-        for device, other, iface_id, other_id in (
-            (a, b, link.a_interface_id, link.b_interface_id),
-            (b, a, link.b_interface_id, link.a_interface_id),
-        ):
-            if iface_id and not any(i.id == iface_id for i in device.interfaces):
-                # The far end's port tells two such cables apart.
-                far = next((i.name for i in other.interfaces if i.id == other_id), "")
-                to = f"'{other.name}' {far}" if far else f"'{other.name}'"
+        for device, iface_id in ((a, link.a_interface_id), (b, link.b_interface_id)):
+            if iface_id and plan.interface_for(device.id, iface_id) is None:
                 issues.append(
                     Issue(
-                        Severity.WARNING,
-                        f"The cable from '{device.name}' to {to} is plugged "
-                        f"into a port '{device.name}' no longer has",
+                        Severity.ERROR,
+                        f"The link between '{a.name}' and '{b.name}' is plugged into a "
+                        f"port '{device.name}' no longer has; delete the link and draw "
+                        "it again to a port",
                         device_id=device.id,
                     )
                 )

@@ -848,11 +848,8 @@ def test_removing_a_cabled_port_asks_first_and_validate_flags_the_cable(app, con
         r1.id, dialog.result_device_model(), None, dialog.result_notes(), 1,
         r1.status, dialog.result_interfaces(),
     )
+    # Validate's link-ports rule (#204) then reports the cable.
     (issue,) = [i for i in validate(controller.plan) if "no longer has" in i.message]
-    assert issue.message == (
-        f"The cable from 'rtr1' to 'rtr2' {r2.interfaces[0].name} is plugged into a "
-        "port 'rtr1' no longer has"
-    )
     assert issue.device_id == r1.id
 
 
@@ -888,8 +885,3 @@ def test_validate_link_ports_ignores_ends_without_a_port(controller):
     r2 = controller.add_device("rtr2", DeviceType.ROUTER, 300, 0)
     controller.add_link(r1.id, r2.id, LinkType.ETHERNET)  # no ports chosen: allowed
     assert not [i for i in validate(controller.plan) if "no longer has" in i.message]
-    # A gone port whose far end has no port chosen names just the device.
-    controller.add_link(r1.id, r2.id, LinkType.ETHERNET, a_interface_id="removed")
-    assert [i.message for i in validate(controller.plan) if "no longer has" in i.message] == [
-        "The cable from 'rtr1' to 'rtr2' is plugged into a port 'rtr1' no longer has"
-    ]

@@ -389,6 +389,19 @@ Use **Add interface** and **Remove selected** to change the port list.
 plan without a port on this device, and *Plan → Validate* flags it.
 **Add module…** is covered in [section 5](#adding-modules).
 
+**OK** checks the table before closing. If a port's name has been
+cleared, or a VLAN(s) cell holds something that isn't a VLAN ID from 1
+to 4094 (or, for a trunk, a comma-separated list of them), the dialog
+stays open, names the row and the problem, and selects the first cell
+to fix. Ranges such as `10-20` aren't read: list the IDs. To delete a
+port, use
+**Remove selected**; clearing its name never deletes it. A row you
+added with **Add interface** and never named is simply left out.
+**Sync interfaces** and **Apply template…** make the same check first
+(the template picker doesn't open until the table passes),
+and also refuse a new row that has no name yet, so nothing you're
+partway through typing is lost.
+
 ### Speeds: maximum vs negotiated
 
 A port's **maximum** is what the hardware is rated for. You type it
@@ -727,9 +740,10 @@ white page.
 - **Duplicate MAC addresses**, usually a copy-paste error
 - **Overlapping subnets**, from the plan's address list (see below)
 - **Devices with no links**
-- **Cables plugged into a port that no longer exists**, after the port was
-  removed or a template without it was applied
 - **Trunk ports with no VLANs assigned**
+- **Links plugged into a port that no longer exists**, for example after
+  applying a template that dropped a cabled port. Delete the link and
+  draw it again to a port.
 - **Server hardware advice**, on servers placed from a catalog template:
   mixed CPU, DIMM or PSU models, memory population and speed, CPU power
   beyond the cooling limit, and a drive that fits no bay of the chassis
