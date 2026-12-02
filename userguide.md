@@ -468,8 +468,10 @@ Double-click a cable, or right-click it → **Edit link…**:
   **Ctrl+Z** undoes both. While it's ticked the bandwidth field is locked.
   **Untick** it to type your own figure: once you press OK the link keeps
   whatever the field holds, so a measured or contracted rate is never
-  overwritten. Tick it again to resume tracking. The box is greyed out
-  when either port's speed is unknown.
+  overwritten. Tick it again to resume tracking. When either port's speed
+  is unknown there's no figure to follow: a link cabled to a port at each
+  end that already tracks stays ticked, with the bandwidth not set, and
+  fills in once the port gets a type. Otherwise the box is greyed out.
 
 Deleting a cable (select it and press **Delete**, or right-click →
 **Delete link**) asks first, naming the cable by its two ends

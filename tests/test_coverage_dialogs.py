@@ -792,12 +792,46 @@ def test_link_dialog_auto_tracking(app):
     dialog.deleteLater()
 
 
-def test_link_dialog_without_derived_speed(app):
-    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=True)
+def test_link_dialog_without_derived_speed_keeps_tracking(app):
+    """#197: a tracking link whose port speed is unknown stays tracking
+    through OK, so the speed fills in once the port gets a type."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=True,
+                a_interface_id="pa", b_interface_id="pb")
+    dialog = LinkPropertiesDialog(link, derived_speed_mbps=None)
+    assert dialog.auto_check.isEnabled()  # can still be unticked
+    assert dialog.auto_check.isChecked()
+    assert not dialog.bandwidth_spin.isEnabled()  # locked while tracking
+    dialog.label_edit.setText("uplink")  # edit only the label
+    assert dialog.result_bandwidth_auto() is True
+    assert dialog.result_bandwidth() is None  # no figure yet
+
+    # Unticking unlocks the field for a figure of the user's own.
+    dialog.auto_check.setChecked(False)
+    assert dialog.bandwidth_spin.isEnabled()
+    dialog.unit_combo.setCurrentIndex(0)
+    dialog.bandwidth_spin.setValue(300)
+    assert dialog.result_bandwidth_auto() is False
+    assert dialog.result_bandwidth() == 300
+    dialog.deleteLater()
+
+
+@pytest.mark.parametrize("auto, ports", [
+    (False, ("pa", "pb")),  # cabled, not tracking
+    (True, (None, None)),  # tracking flag, but no ports to track
+    (True, ("pa", None)),  # a port at one end only
+])
+def test_link_dialog_without_derived_speed_greys_tracking(app, auto, ports):
+    """With no speed to derive, only a cabled link that already tracks
+    keeps the box; any other link has it greyed out, and OK saves the
+    field as the link's own figure, as before #197."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=auto,
+                bandwidth_mbps=500, a_interface_id=ports[0], b_interface_id=ports[1])
     dialog = LinkPropertiesDialog(link, derived_speed_mbps=None)
     assert not dialog.auto_check.isEnabled()
-    assert not dialog.auto_check.isChecked()  # auto flag ignored with no source
-    assert dialog.result_bandwidth() is None  # spinbox at "not set"
+    assert not dialog.auto_check.isChecked()
+    assert dialog.bandwidth_spin.isEnabled()
+    assert dialog.result_bandwidth() == 500
+    assert dialog.result_bandwidth_auto() is False
     dialog.deleteLater()
 
 

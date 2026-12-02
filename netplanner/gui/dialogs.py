@@ -1686,8 +1686,19 @@ class LinkPropertiesDialog(QDialog):
             "Keep bandwidth equal to the slower of the two connected "
             "interfaces, updating automatically if either port's type changes."
         )
-        self.auto_check.setEnabled(derived_speed_mbps is not None)
-        self.auto_check.setChecked(bool(link.bandwidth_auto) and derived_speed_mbps is not None)
+        # A tracking link cabled to a port at each end keeps its tick when a
+        # port's speed isn't known yet: OK after editing only the label must
+        # not turn tracking off, or the speed isn't filled in once the port
+        # gets a type (#197). The box stays enabled so the user can still
+        # untick it and type a figure. A link with no port at an end has
+        # nothing to track, so its box is greyed out and OK saves the field
+        # as the link's own figure.
+        cabled = bool(link.a_interface_id and link.b_interface_id)
+        keeps_tracking = bool(link.bandwidth_auto) and cabled
+        self.auto_check.setEnabled(derived_speed_mbps is not None or keeps_tracking)
+        self.auto_check.setChecked(
+            bool(link.bandwidth_auto) and (derived_speed_mbps is not None or cabled)
+        )
         self.auto_check.toggled.connect(self._on_auto_toggled)
         form.addRow("", self.auto_check)
 
