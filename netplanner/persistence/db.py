@@ -37,8 +37,13 @@ def describe_failure(exc: BaseException) -> str:
     hide_parameters in make_engine).
     """
     if isinstance(exc, StatementError) and exc.orig is not None:
-        return f"{type(exc).__name__}: {exc.orig}"
-    return f"{type(exc).__name__}: {exc}"
+        # An exception with no message of its own still has a class.
+        reason = str(exc.orig) or type(exc.orig).__name__
+    else:
+        reason = str(exc)
+    # A StatementError with no orig still appends the SQL on later lines.
+    first_line = reason.partition("\n")[0]
+    return f"{type(exc).__name__}: {first_line}"
 
 
 def default_db_path() -> Path:
