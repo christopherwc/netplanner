@@ -170,6 +170,39 @@ def close_repositories(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_unexpected_questions(monkeypatch):
+    """A question box nobody answers would block the suite for good (a
+    test run never turns an event loop to close it). Instead it is
+    answered Cancel, recorded, and fails the test at teardown, naming it.
+    Raising at once wouldn't do: inside closeEvent or a guarded menu
+    action the error is caught or aborts the process. A test that
+    expects a question patches it itself."""
+    try:
+        from PyQt6.QtWidgets import QMessageBox
+
+        from netplanner.gui.qtutil import PlainMessageBox
+    except ImportError:  # pragma: no cover - Qt missing
+        yield
+        return
+
+    asked: list[str] = []
+
+    def unexpected(parent, title, text, *args, **kwargs):
+        asked.append(f"{title!r}: {text}")
+        return QMessageBox.StandardButton.Cancel
+
+    global REAL_QUESTION
+    REAL_QUESTION = PlainMessageBox.__dict__["question"]
+    monkeypatch.setattr(PlainMessageBox, "question", staticmethod(unexpected))
+    yield
+    assert not asked, f"unexpected question(s): {asked}"
+
+
+# The real PlainMessageBox.question, for a test of the box itself.
+REAL_QUESTION = None
+
+
+@pytest.fixture(autouse=True)
 def dispose_widgets():
     """Close and delete every top-level widget a test leaves behind.
 
@@ -199,6 +232,11 @@ def dispose_widgets():
     if application is None:
         return  # a test that never touched Qt
     for widget in application.topLevelWidgets():
+        # Teardown isn't the user closing a window: a main window with
+        # edits would otherwise stop on the unsaved-changes question (#139).
+        controller = getattr(widget, "controller", None)
+        if controller is not None and hasattr(controller, "commands"):
+            controller.commands.mark_clean()
         widget.close()
         widget.deleteLater()
     QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)

@@ -401,6 +401,10 @@ config-sync name matching.
   scaled into an unreadable extreme. Each step resets the view's
   transform rather than compounding it, so zooming in and back out
   returns to exactly where you started.
+- **Full screen** — *View → Full Screen* (`F11`; the platform's own
+  key elsewhere) toggles full screen, and its tick follows the window.
+  The palette scrolls rather than forcing the window taller than the
+  screen, so it fits a 768 px display.
 - **Theme** — *View → Theme*: **System** (default — matches whatever
   your desktop hands the app, unchanged from before this existed),
   **Light**, or **Dark**. Light and Dark force a consistent palette via
@@ -413,10 +417,12 @@ config-sync name matching.
   `.netplan` files, most recent first, rebuilt fresh each time you open
   the menu. An entry for a file that's been moved or deleted quietly
   drops off the list instead of erroring when clicked, even if it went
-  while the menu was open; the status bar says it was removed.
+  while the menu was open; the status bar says it was removed. One that
+  is still there but won't open says why and offers to remove it.
 - **Persistence** — plans are saved to SQLite
   (`~/.local/share/netplanner/plans.db`); portable `.netplan` JSON
-  import/export is also available.
+  import/export is also available. Replacing or closing a plan with
+  unsaved changes asks to save, discard or cancel first.
 - **Export** — one-click PDF (reportlab) and PNG (Pillow) that match the
   canvas exactly: same colors, line styles, fan-out, and port labels.
 

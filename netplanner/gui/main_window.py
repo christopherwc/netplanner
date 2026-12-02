@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-import functools
+import contextlib
 import html
 import logging
+import types
 import unicodedata
 import weakref
 from pathlib import Path
 
-from PyQt6.QtCore import QSettings, Qt
+from PyQt6.QtCore import QEvent, QSettings, Qt
 from PyQt6.QtGui import QAction, QActionGroup, QKeySequence
 from PyQt6.QtWidgets import (
     QApplication,
@@ -21,13 +22,13 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
-from netplanner.errors import PersistenceError, PlanExistsError
+from netplanner.errors import PlanExistsError, ProjectFileError
 
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
 from .panels import PropertiesPanel
 from .qtutil import PlainMessageBox, required, running_application, weak_call
-from .recent_files import add_recent_file, is_present, load_recent_files
+from .recent_files import add_recent_file, is_present, load_recent_files, remove_recent_file
 from .theme import Theme, apply_theme, capture_system_defaults, load_saved_theme, save_theme
 from .underlay_import import UNDERLAY_FILTER, load_underlay
 from .vlan_panel import VlanPanel
@@ -38,6 +39,18 @@ logger = logging.getLogger(__name__)
 # reads any JSON in the right shape — so the filter offers it without
 # forcing it.
 PROJECT_FILTER = "NetPlanner projects (*.netplan);;All files (*)"
+
+
+def full_screen_shortcuts() -> list[QKeySequence]:
+    """Every key the platform binds to full screen, or F11 if it binds none.
+
+    All of them, not just the first: setShortcut(StandardKey) keeps only
+    one, which drops Alt+Enter on Windows. Some Linux desktops (KDE
+    without its platform theme) bind nothing at all, and the action
+    would then have no key, so F11 stands in.
+    """
+    keys = QKeySequence.keyBindings(QKeySequence.StandardKey.FullScreen)
+    return keys or [QKeySequence("F11")]
 
 
 class MainWindow(QMainWindow):
@@ -144,6 +157,13 @@ class MainWindow(QMainWindow):
             self._action("&Reset Zoom", QKeySequence("Ctrl+0"), self.canvas.reset_zoom)
         )
         self._build_theme_menu(view_menu)
+        view_menu.addSeparator()
+        self._full_screen_action = self._action(
+            "&Full Screen", None, self._weak_call("_toggle_full_screen")
+        )
+        self._full_screen_action.setShortcuts(full_screen_shortcuts())
+        self._full_screen_action.setCheckable(True)
+        view_menu.addAction(self._full_screen_action)
 
         plan_menu = required(bar.addMenu("&Plan"), "Plan menu")
         # The three layouts networkx offers, as the README lists them (#111).
@@ -198,16 +218,37 @@ class MainWindow(QMainWindow):
         be its own reference cycle regardless of what `slot` is.
         """
         weak_self = weakref.ref(self)
+        # A Python bound method of another object (the canvas's zoom
+        # actions) held strongly here kept that object alive after its
+        # window was torn down, until PyQt deleted the slot proxies on a
+        # later event-loop turn (found by test_gui_stress). So it is held
+        # weakly, functools.wraps is not used (it keeps the wrapped
+        # callable as __wrapped__), and only its name is kept for the log.
+        # Anything else (a plain function, a _weak_call callable, a Qt
+        # built-in, an object that can't be weakly referenced) is held as
+        # before. Pass a bound method only of an object that something
+        # else keeps alive: once it has gone, the action does nothing.
+        name = getattr(slot, "__name__", repr(slot))
+        weak_slot = None
+        if isinstance(slot, types.MethodType):
+            with contextlib.suppress(TypeError):
+                weak_slot = weakref.WeakMethod(slot)
+        # The wrapper must not name `slot` itself: a closure over it would
+        # hold it strongly, whatever is done with it.
+        strong_slot = slot if weak_slot is None else None
 
-        @functools.wraps(slot)
         def wrapper(*args, **kwargs):
+            call = strong_slot if weak_slot is None else weak_slot()
+            if call is None:
+                logger.warning("Menu action '%s' has nothing to act on any more", name)
+                return None
             try:
-                return slot()
+                return call()
             except Exception as exc:
                 # logger.exception records the full traceback in the log
                 # file, so the dialog can stay short while the log holds
                 # everything needed to diagnose the failure.
-                logger.exception("Menu action '%s' failed", slot.__name__)
+                logger.exception("Menu action '%s' failed", name)
                 from netplanner.log import log_file_path
 
                 PlainMessageBox.critical(
@@ -217,6 +258,7 @@ class MainWindow(QMainWindow):
                     f"Details were written to:\n{log_file_path()}",
                 )
 
+        wrapper.__name__ = wrapper.__qualname__ = name
         return wrapper
 
     def _build_theme_menu(self, view_menu: QMenu) -> None:
@@ -243,6 +285,22 @@ class MainWindow(QMainWindow):
         apply_theme(app, theme, self._system_defaults)
         save_theme(theme, self._settings)
         self._theme = theme
+
+    def _toggle_full_screen(self) -> None:
+        # XOR keeps the other state bits, so leaving full screen returns
+        # a maximized window to maximized rather than to its normal size.
+        self.setWindowState(self.windowState() ^ Qt.WindowState.WindowFullScreen)
+
+    def changeEvent(self, event: QEvent | None) -> None:
+        """Keep View → Full Screen ticked to match the real window state.
+
+        The window manager, or the action's own shortcut while the menu
+        is closed, can change it too, so the tick follows the window
+        rather than the action's last click.
+        """
+        super().changeEvent(event)
+        if event is not None and event.type() == QEvent.Type.WindowStateChange:
+            self._full_screen_action.setChecked(self.isFullScreen())
 
     def _populate_recent_menu(self) -> None:
         """Rebuild Open Recent right before it's shown, from the current
@@ -272,8 +330,49 @@ class MainWindow(QMainWindow):
 
     # --------------------------------------------------------------- handlers
     def _new_plan(self) -> None:
+        if not self._confirm_discard():
+            return
         self.controller.new_plan()
         self._refresh_all()
+
+    def _confirm_discard(self) -> bool:
+        """Before the current plan is replaced or the window closes: True
+        to go on. With unsaved changes, asks to save them, discard them or
+        cancel (#139); saving first goes on only if the save succeeds."""
+        if not self.controller.has_unsaved_changes:
+            return True
+        answer = PlainMessageBox.question(
+            self, "Unsaved changes",
+            f"'{_shown_path(self.controller.plan.name)}' has changes that aren't saved.\n\n"
+            "Save them first?",
+            QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard
+            | QMessageBox.StandardButton.Cancel,
+        )
+        if answer == QMessageBox.StandardButton.Save:
+            self._save()  # raises if it fails, so nothing is replaced
+            return True
+        return answer == QMessageBox.StandardButton.Discard
+
+    def closeEvent(self, event) -> None:
+        """Closing the window (or File → Quit) asks first, as replacing the
+        plan does, when there are unsaved changes. Only a window on screen
+        asks: one never shown isn't one the user is closing."""
+        if not self.isVisible():
+            event.accept()
+            return
+        try:
+            go_on = self._confirm_discard()
+        except Exception:  # anything escaping closeEvent would abort the app
+            logger.exception("Saving before closing failed")
+            PlainMessageBox.critical(
+                self, "Not closed",
+                "The plan couldn't be saved, so the window stays open.",
+            )
+            go_on = False
+        if go_on:
+            event.accept()
+        else:
+            event.ignore()
 
     def _save(self) -> None:
         self.controller.save()
@@ -343,6 +442,8 @@ class MainWindow(QMainWindow):
 
     def _import_project(self) -> None:
         """Open a .netplan file, replacing the current plan."""
+        if not self._confirm_discard():
+            return
         path, _ = QFileDialog.getOpenFileName(
             self, "Open project", "", PROJECT_FILTER
         )
@@ -353,20 +454,45 @@ class MainWindow(QMainWindow):
     def _open_recent(self, path: Path) -> None:
         """Open an Open Recent entry. A file moved or deleted since the
         menu was built is dropped from the list, quietly, as the README
-        promises, rather than reported as a failed import (#130)."""
+        promises, rather than reported as a failed import (#130). A file
+        that is there but won't open (corrupt, unreadable, not a plan)
+        is reported, with an offer to drop it, so it doesn't fail the
+        same way on every click (#138)."""
         if is_present(path):
+            # Only a file that is there can replace the plan: ask then.
+            if not self._confirm_discard():
+                return
             try:
                 self._open_project_path(path)
                 return
-            except PersistenceError as exc:
-                # Gone between the check and reading it: drop it too. Any
-                # other failure (the file is there but won't open, or the
-                # plan couldn't be saved) is reported as it is.
+            except ProjectFileError as exc:
+                # Only the file's own faults: a plan that couldn't be stored
+                # is another PersistenceError, reported as it is.
                 if is_present(path) or not isinstance(exc.__cause__, OSError):
-                    raise
+                    self._offer_to_forget(path, exc)
+                    return
+                # ...gone between the check and reading it: drop it too.
         load_recent_files(self._settings)  # prunes the missing entry
         required(self.statusBar(), "status bar").showMessage(
             f"{_shown_path(str(path))} is no longer there; removed from Open Recent", 5000)
+
+    def _offer_to_forget(self, path: Path, exc: ProjectFileError) -> None:
+        """Say why a recent project won't open, and offer to drop it."""
+        logger.warning("Recent project %s won't open: %s", path, exc)
+        # The message names the path; both are shown as _shown_path shows
+        # a path, so neither can hide or add a line.
+        answer = PlainMessageBox.question(
+            self, "Can't open recent project",
+            f"This recent project can't be opened.\n\n{_shown_path(str(exc))}\n\n"
+            "Remove it from Open Recent?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        before = load_recent_files(self._settings)
+        if remove_recent_file(path, self._settings) != before:
+            required(self.statusBar(), "status bar").showMessage(
+                f"{_shown_path(str(path))} removed from Open Recent", 5000)
 
     def _open_project_path(self, path: Path) -> None:
         """Import `path`, replacing the current plan, and remember it.

@@ -71,7 +71,7 @@ The window has five areas:
 | Area | Where | What it does |
 |---|---|---|
 | **Menu bar** | Top | *File*, *Edit*, *View* and *Plan* menus. See the [reference](#15-reference-menus-mouse-and-keyboard). |
-| **Palette** | Left dock | Every tool: equipment to place, connection types to cable with, and annotations. |
+| **Palette** | Left dock | Every tool: equipment to place, connection types to cable with, and annotations. It scrolls when the window is too short to show them all. |
 | **Canvas** | Centre | The diagram itself. You place, move, cable and edit everything here. |
 | **Properties** | Right dock, top | Reserved for selection details. Today, device editing happens in the *Edit properties…* dialog. |
 | **VLANs** | Right dock, bottom | A legend of every VLAN in the plan, with checkboxes to highlight one or more. |
@@ -644,6 +644,14 @@ highlight**, which makes it easy to hand someone a "just VLAN 30" diagram.
 
 Zoom is limited to 25%–400%. Use the scroll bars to pan.
 
+### Full screen
+
+**View → Full Screen** (`F11`) fills the screen with the window, and
+choosing it again (or pressing `F11`) returns it to its previous size.
+The menu entry stays ticked while the window is full screen, however it
+got there. On macOS the shortcut is `Ctrl+Cmd+F`, and on Windows
+`Alt+Enter` works too.
+
 ### Auto layout
 
 **Plan → Auto layout** repositions every device, with one of three
@@ -743,8 +751,15 @@ file show up here too.
 | **Rename plan…** | Sets the plan's name, which is also the export title. |
 | **Save** (`Ctrl+S`) | Saves to your local plan database (`~/.local/share/netplanner/plans.db`). |
 | **Open project…** | Opens a `.netplan` file, replacing the current plan. If the file is a plan already saved in your plan database, NetPlanner asks first: **Yes** replaces the saved plan with the file, **No** imports it as a separate copy, **Cancel** leaves everything as it was. |
-| **Open Recent** | The last five projects you opened, most recent first. Files that have since been moved or deleted drop off the list; click one that went while the menu was open and it drops off too, with a note in the status bar. |
+| **Open Recent** | The last five projects you opened, most recent first. Files that have since been moved or deleted drop off the list; click one that went while the menu was open and it drops off too, with a note in the status bar. A file that is still there but won't open (corrupt, unreadable, or not a plan) says why, and offers to remove it from the list. |
 | **Export project…** | Writes the plan to a portable `.netplan` (JSON) file. |
+| **Quit** (`Ctrl+Q`) | Closes the window. |
+
+**Unsaved changes.** If the plan has changes you haven't saved, *New
+plan*, *Open project…*, *Open Recent* and closing the window ask first:
+**Save** saves them and goes on, **Discard** goes on without them, and
+**Cancel** leaves everything as it was. Undoing back to the last save
+counts as saved.
 
 A `.netplan` file contains **everything**: devices, ports, cables,
 sites, text boxes, underlays and attached configs.
@@ -825,6 +840,7 @@ Export PNG… · Quit
 | `Ctrl+N` | New plan |
 | `Ctrl+S` | Save |
 | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | Zoom in / out / reset |
+| `F11` | Full screen on / off |
 | `Ctrl+Q` | Quit |
 
 ---
