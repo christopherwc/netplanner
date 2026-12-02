@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, replace
 
 from .entities import VLAN_ID_MAX, VLAN_ID_MIN, ConfigFormat, Interface, VlanMode
@@ -58,6 +59,22 @@ MAX_TRUNK_MEMBERSHIPS = 256 * 4094
 # The most VLAN IDs one config's lists may expand to, all lines together:
 # about a thousand full 1-4094 ranges. Past it, further lists add none.
 MAX_EXPANDED_VLANS = 1024 * 4094
+
+
+_LINES_CHUNK = 1 << 20
+
+
+def _lines(content: str) -> Iterator[str]:
+    """content.splitlines(), a chunk at a time, so a config of many short
+    lines isn't held twice over as one list of them. Each chunk ends just
+    after a "\\n", where no line can straddle it, so the lines are
+    exactly splitlines()'s."""
+    start, size = 0, len(content)
+    while start < size:
+        end = content.find("\n", min(start + _LINES_CHUNK, size) - 1)
+        end = size if end == -1 else end + 1
+        yield from content[start:end].splitlines()
+        start = end
 
 
 class _Work:
@@ -234,7 +251,7 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
                 )
             )
 
-    for line in content.splitlines():
+    for line in _lines(content):
         iface_match = _CISCO_IFACE_RE.match(line)
         if iface_match:
             flush()
@@ -264,12 +281,12 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
             ids = _parse_vlan_ranges(trunk_match.group(2).rstrip(), work)
             if ids is None:
                 continue  # past the work budget: whatever came before stands
+            if keyword in ("add", "remove") and not isinstance(trunk_vlans, set):
+                trunk_vlans = set(trunk_vlans)  # once: from here it stays a set
             if keyword == "add":
-                trunk_vlans = set(trunk_vlans)
-                trunk_vlans.update(ids)
+                trunk_vlans.update(ids)  # type: ignore[union-attr]  # a set here
             elif keyword == "remove":
-                trunk_vlans = set(trunk_vlans)
-                trunk_vlans.difference_update(ids)
+                trunk_vlans.difference_update(ids)  # type: ignore[union-attr]
             elif keyword == "except":
                 # IOS's "except" means "allow every VLAN but these" --
                 # there is no finite list to represent that, so this
@@ -420,7 +437,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
         return True
 
     current_path = ""
-    for raw_line in content.splitlines():
+    for raw_line in _lines(content):
         line = raw_line.strip()
         if not line or line.startswith("#"):
             continue
@@ -503,6 +520,8 @@ _UBIQUITI_SET_RE = re.compile(
 )
 _UBIQUITI_ADDRESS_RE = re.compile(r'^address\s+"?([\d./]+)"?;?$')
 _UBIQUITI_IFACE_KEYWORDS = frozenset({"ethernet", "switch", "bridge", "loopback", "wireless"})
+# Real configs nest a few levels; past this, blocks are counted only.
+_UBIQUITI_MAX_DEPTH = 64
 
 
 def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
@@ -512,7 +531,7 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
         if name in by_name or len(by_name) < MAX_INTERFACES:
             by_name[name] = ParsedInterface(name=name, ip_address=address)
 
-    for line in content.splitlines():
+    for line in _lines(content):
         match = _UBIQUITI_SET_RE.match(line.strip())
         if match:
             base, vif, address = match.groups()
@@ -521,11 +540,17 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
     # Each open block carries the (base, vif) in force inside it, worked
     # out when it opens, so an `address` line costs the same at any depth.
     stack: list[tuple[str | None, str | None]] = []
-    for raw_line in content.splitlines():
+    deeper = 0  # blocks open past _UBIQUITI_MAX_DEPTH, counted, not stored
+    for raw_line in _lines(content):
         line = raw_line.strip()
         if line == "}":
-            if stack:
+            if deeper:
+                deeper -= 1
+            elif stack:
                 stack.pop()
+            continue
+        if line.endswith("{") and len(stack) >= _UBIQUITI_MAX_DEPTH:
+            deeper += 1  # inside, the name in force stays the deepest kept
             continue
         if line.endswith("{"):
             parts = line[:-1].split()

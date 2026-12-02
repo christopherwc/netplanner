@@ -994,3 +994,32 @@ def test_an_empty_trunk_list_keeps_its_meaning(tail, expected):
     (port,) = parse_interfaces(config, ConfigFormat.CISCO_IOS)
     assert port.vlan_mode is VlanMode.TRUNK
     assert port.trunk_vlans == expected
+
+
+@pytest.mark.parametrize("chunk", [1, 2, 3, 7])
+@settings(max_examples=200, deadline=None)
+@given(st.text(alphabet="ab \t\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029{}", max_size=30))
+def test_config_lines_split_exactly_as_splitlines(chunk, text):
+    """Lines are read a chunk at a time; at any chunk size they are the
+    same lines str.splitlines() gives, every kind of break included."""
+    from netplanner.domain import config_interfaces
+
+    original = config_interfaces._LINES_CHUNK
+    config_interfaces._LINES_CHUNK = chunk
+    try:
+        assert list(config_interfaces._lines(text)) == text.splitlines()
+    finally:
+        config_interfaces._LINES_CHUNK = original
+
+
+def test_ubiquiti_blocks_past_the_depth_limit_are_counted_not_kept():
+    """Real configs nest a few levels; blocks deeper than the limit keep
+    the name in force at the limit, and closing them returns to it."""
+    from netplanner.domain.config_interfaces import _UBIQUITI_MAX_DEPTH
+
+    deep = _UBIQUITI_MAX_DEPTH + 5
+    config = "\n".join(
+        ["interfaces {", "ethernet eth1 {"] + ["x {"] * deep
+        + ["address 10.0.0.1/24"] + ["}"] * deep + ["address 10.0.0.2/24", "}", "}"])
+    ports = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.UBIQUITI)}
+    assert ports == {"eth1": "10.0.0.2/24"}
