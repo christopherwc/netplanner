@@ -175,7 +175,7 @@ _CISCO_TRUNK_MODE_RE = re.compile(r"^\s*switchport mode trunk\b", re.IGNORECASE)
 # captured separately from the VLAN list itself so the handler below
 # knows which of the three to do.
 _CISCO_TRUNK_VLANS_RE = re.compile(
-    r"^\s*switchport trunk allowed vlan\s+(?:(add|remove|except)\s+)?(.+?)\s*$",
+    r"^\s*switchport trunk allowed vlan\s+(?:(add|remove|except)\s+)?(\S.*)$",
     re.IGNORECASE,
 )
 _CISCO_ACCESS_VLAN_RE = re.compile(r"^\s*switchport access vlan\s+(\d+)", re.IGNORECASE)
@@ -229,7 +229,7 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
         if trunk_match:
             vlan_mode = VlanMode.TRUNK
             keyword = (trunk_match.group(1) or "").lower()
-            ids = _parse_vlan_ranges(trunk_match.group(2))
+            ids = _parse_vlan_ranges(trunk_match.group(2).rstrip())
             if keyword == "add":
                 trunk_vlans = sorted(set(trunk_vlans) | set(ids))
             elif keyword == "remove":
@@ -276,8 +276,23 @@ def _parse_vlan_ranges(raw: str) -> list[int]:
     """"10,20,30" or "10-12,20" -> [10, 20, 30] / [10, 11, 12, 20].
 
     IDs outside 1-4094 are dropped, and a range is clipped to it, so
-    "0-10" gives 1 to 10 and "1-999999999" stops at 4094.
+    "0-10" gives 1 to 10 and "1-999999999" stops at 4094. Each ID is
+    listed once, in the order it first appears, so the result never
+    holds more than 4094 IDs however the list repeats itself.
     """
+    # next_unseen[i] leads, through the chain, to the smallest ID >= i not
+    # listed yet (VLAN_ID_MAX + 1 when none is left): a range already
+    # covered is skipped in one step, and each new ID is visited once.
+    next_unseen = list(range(VLAN_ID_MAX + 2))
+
+    def find(i: int) -> int:
+        root = i
+        while next_unseen[root] != root:
+            root = next_unseen[root]
+        while next_unseen[i] != root:  # shorten the chain for next time
+            next_unseen[i], i = root, next_unseen[i]
+        return root
+
     vlans: list[int] = []
     for part in raw.split(","):
         part = part.strip()
@@ -290,15 +305,18 @@ def _parse_vlan_ranges(raw: str) -> list[int]:
             except ValueError:
                 continue
             start, end = max(start, VLAN_ID_MIN), min(end, VLAN_ID_MAX)
-            if start <= end:
-                vlans.extend(range(start, end + 1))
         else:
             try:
-                vlan = int(part)
+                start = end = int(part)
             except ValueError:
                 continue
-            if _is_vlan_id(vlan):
-                vlans.append(vlan)
+            if not _is_vlan_id(start):
+                continue
+        vlan = find(start) if start <= end else end + 1
+        while vlan <= end:
+            vlans.append(vlan)
+            next_unseen[vlan] = vlan + 1
+            vlan = find(vlan + 1)
     return vlans
 
 
@@ -337,7 +355,9 @@ def _cidr_from_netmask(address: str, netmask: str) -> str | None:
 # still worth recording as ACCESS — simple configs often skip bridge
 # VLAN filtering entirely and rely on pvid alone.
 _MIKROTIK_PATH_RE = re.compile(r"^/(\S.*)$")
-_MIKROTIK_KV_RE = re.compile(r'([\w-]+)=("[^"]*"|\S+)')
+# A key starts only where a word does, so a long run of word characters
+# with no "=" is scanned once rather than again from each of its letters.
+_MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|\S+)')
 
 
 def _parse_mikrotik(content: str) -> list[ParsedInterface]:

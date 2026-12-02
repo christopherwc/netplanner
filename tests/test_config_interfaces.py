@@ -826,3 +826,37 @@ def test_config_shaped_text_makes_no_parser_raise(lines, config_format):
     fuzzing reaches the value handling rather than stopping at the first
     unrecognised line."""
     parse_interfaces("\n".join(line + value for line, value in lines), config_format)
+
+
+def test_a_vlan_list_lists_each_id_once_in_first_seen_order():
+    """Repeats and overlapping ranges add nothing, so a list never holds
+    more than the 4094 usable IDs, and the order written is kept (the
+    first ID still decides a MikroTik untagged port's VLAN)."""
+    config = ("interface Gi0/1\n switchport trunk allowed vlan "
+              "20,10-12,11,20,1-4094," + ",".join(["5-9"] * 1000) + "\n")
+    (port,) = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert port.trunk_vlans[:5] == (20, 10, 11, 12, 1)
+    assert sorted(port.trunk_vlans) == list(range(1, 4095))
+
+    mikrotik = ("/interface bridge vlan\n"
+                "add bridge=br1 untagged=ether1 vlan-ids=20,10,20\n")
+    (port,) = parse_interfaces(mikrotik, ConfigFormat.MIKROTIK)
+    assert port.access_vlan == 20
+
+
+def test_long_lines_parse_quickly():
+    """Lines far longer than any real config's parse in well under a
+    second; the patterns scan each character a bounded number of times."""
+    import time
+
+    long_lines = [
+        ("interface Gi0/1\n switchport trunk allowed vlan " + " " * 200_000 + "10",
+         ConfigFormat.CISCO_IOS),
+        ("/interface bridge port\nadd " + "a" * 200_000, ConfigFormat.MIKROTIK),
+        ("interface Gi0/1\n switchport trunk allowed vlan " + ",".join(["1-2000"] * 50_000),
+         ConfigFormat.CISCO_IOS),
+    ]
+    for content, config_format in long_lines:
+        started = time.perf_counter()
+        parse_interfaces(content, config_format)
+        assert time.perf_counter() - started < 2.0, content[:60]
