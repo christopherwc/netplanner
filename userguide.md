@@ -448,9 +448,9 @@ Double-click a cable, or right-click it → **Edit link…**:
 - **Track interface speeds**: when ticked, the link's bandwidth follows its
   two ports and is always the slower of the two. If you later upgrade a port
   in *Edit properties…*, every attached link recomputes, and a single
-  **Ctrl+Z** undoes both. Typing a bandwidth by hand **unticks** tracking,
-  so a measured or contracted rate is never overwritten. Tick it again to
-  resume tracking.
+  **Ctrl+Z** undoes both. While it's ticked the bandwidth field is locked;
+  **untick** it to type your own figure, so a measured or contracted rate
+  is never overwritten. Tick it again to resume tracking.
 
 Deleting a cable (select it and press **Delete**, or right-click →
 **Delete link**) asks first, naming the cable by its two ends

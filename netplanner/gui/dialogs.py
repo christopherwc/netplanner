@@ -1434,8 +1434,9 @@ class LinkPropertiesDialog(QDialog):
 
         # Auto-tracking: while ticked, the speed follows the slower of
         # the two interfaces and updates when either port's type
-        # changes. Typing a figure by hand unticks it, so a measured or
-        # contracted rate is never overwritten by a later port edit.
+        # changes. The field is locked while it's ticked; unticking it
+        # unlocks the field, so a measured or contracted rate typed there
+        # is never overwritten by a later port edit.
         self._derived = derived_speed_mbps
         derived_text = _format_mbps(derived_speed_mbps) if derived_speed_mbps else "not available"
         self.auto_check = QCheckBox(f"Track interface speeds (currently {derived_text})")
