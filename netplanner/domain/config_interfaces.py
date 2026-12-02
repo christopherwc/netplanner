@@ -64,17 +64,26 @@ MAX_EXPANDED_VLANS = 1024 * 4094
 _LINES_CHUNK = 1 << 20
 
 
+_LINE_ENDS = "\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029"  # what splitlines() breaks at
+
+
 def _lines(content: str) -> Iterator[str]:
-    """content.splitlines(), a chunk at a time, so a config of many short
-    lines isn't held twice over as one list of them. Each chunk ends just
-    after a "\\n", where no line can straddle it, so the lines are
-    exactly splitlines()'s."""
-    start, size = 0, len(content)
+    """content.splitlines(), a slice at a time, so a config of many short
+    lines isn't held twice over as one list of them, whatever its line
+    endings. A slice's last piece carries into the next when it has no
+    line ending yet, or ends in "\\r" (which a "\\n" may follow), so the
+    lines are exactly splitlines()'s."""
+    start, size, carry = 0, len(content), ""
     while start < size:
-        end = content.find("\n", min(start + _LINES_CHUNK, size) - 1)
-        end = size if end == -1 else end + 1
-        yield from content[start:end].splitlines()
-        start = end
+        piece = carry + content[start:start + _LINES_CHUNK]
+        start += _LINES_CHUNK
+        carry = ""
+        if start < size:
+            parts = piece.splitlines(keepends=True)
+            last = parts[-1] if parts else ""
+            if last and (last[-1] not in _LINE_ENDS or last[-1] == "\r"):
+                carry = last
+        yield from piece[:len(piece) - len(carry)].splitlines()
 
 
 class _Work:
