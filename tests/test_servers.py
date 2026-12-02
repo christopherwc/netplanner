@@ -489,6 +489,89 @@ def test_adding_and_removing_parts_in_the_dialog(app):
     assert dialog.result_components() == []
 
 
+def test_removing_a_card_names_its_cabled_ports(app):
+    """#211: the question about a NIC's ports says which have a cable."""
+    from PyQt6.QtWidgets import QMessageBox
+
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    dialog = _dialog(Device(name="srv", device_type=DeviceType.SERVER))
+    dialog.apply_template(find_template(SR630))
+    before = len(dialog.result_interfaces())
+    dialog.add_component(_part("Broadcom 57414 10/25GbE SFP28 2-Port OCP"), 1, "OCP 2")
+    ports = dialog.result_interfaces()[before:]
+    dialog._linked_ports.add(ports[1].id)  # Port 2 is cabled
+    assert dialog._interfaces._linked_ports is dialog._linked_ports  # one set
+
+    dialog._hardware.table.selectRow(0)
+    with patch.object(PlainMessageBox, "question",
+                      return_value=QMessageBox.StandardButton.No) as ask:
+        dialog._hardware.remove_btn.click()
+    text = ask.call_args.args[2]
+    assert text.startswith("OCP 2 Port 2 has a cable plugged in.")
+    assert "OCP 2 Port 1" not in text
+    assert "Also remove the 2 network ports the removed card added?" in text
+    assert ask.call_args.kwargs["defaultButton"] == QMessageBox.StandardButton.No
+    assert len(dialog.result_interfaces()) == before + 2  # No keeps the ports
+
+
+def test_removing_cards_counts_and_names_the_ports_still_there(app):
+    """Two cards, both ports cabled, one port already removed by hand:
+    the question counts the ports left and names them in table order."""
+    from PyQt6.QtWidgets import QMessageBox
+
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    dialog = _dialog(Device(name="srv", device_type=DeviceType.SERVER))
+    dialog.apply_template(find_template(SR630))
+    before = len(dialog.result_interfaces())
+    nic = _part("Broadcom 57414 10/25GbE SFP28 2-Port OCP")
+    dialog.add_component(nic, 1, "OCP 1")
+    dialog.add_component(nic, 1, "OCP 2")
+    ports = dialog.result_interfaces()[before:]
+    dialog._linked_ports.update({ports[1].id, ports[3].id})
+    dialog._interfaces.remove_interfaces({ports[0].id})  # removed by hand
+
+    dialog._hardware.table.selectAll()
+    with patch.object(PlainMessageBox, "question",
+                      return_value=QMessageBox.StandardButton.Yes) as ask:
+        dialog._hardware.remove_btn.click()
+    text = ask.call_args.args[2]
+    assert text.startswith("OCP 1 Port 2, OCP 2 Port 2 have cables plugged in.")
+    assert "Also remove the 3 network ports the removed cards added?" in text
+    assert len(dialog.result_interfaces()) == before  # Yes takes them all
+
+
+def test_removing_a_card_whose_ports_are_gone_asks_nothing(app):
+    """With none of a card's ports left there's nothing to ask, and a lone
+    uncabled port is counted in the singular with Yes as the default."""
+    from PyQt6.QtWidgets import QMessageBox
+
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    dialog = _dialog(Device(name="srv", device_type=DeviceType.SERVER))
+    dialog.apply_template(find_template(SR630))
+    before = len(dialog.result_interfaces())
+    dialog.add_component(_part("Broadcom 57414 10/25GbE SFP28 2-Port OCP"), 1, "OCP 2")
+    ports = dialog.result_interfaces()[before:]
+    dialog._interfaces.remove_interfaces({ports[0].id})
+
+    dialog._hardware.table.selectRow(0)
+    with patch.object(PlainMessageBox, "question",
+                      return_value=QMessageBox.StandardButton.No) as ask:
+        dialog._hardware.remove_btn.click()
+    assert ask.call_args.args[2] == "Also remove the 1 network port the removed card added?"
+    assert ask.call_args.kwargs["defaultButton"] == QMessageBox.StandardButton.NoButton
+
+    dialog.add_component(_part("Broadcom 57414 10/25GbE SFP28 2-Port OCP"), 1, "OCP 1")
+    added = dialog.result_interfaces()[-2:]
+    dialog._interfaces.remove_interfaces({p.id for p in added})
+    dialog._hardware.table.selectRow(0)
+    with patch.object(PlainMessageBox, "question") as ask:
+        dialog._hardware.remove_btn.click()
+    ask.assert_not_called()
+
+
 def test_the_part_picker_follows_capacity_and_slots(app):
     from netplanner.gui.hardware_tab import ComponentPickerDialog
 
