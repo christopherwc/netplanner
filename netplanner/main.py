@@ -77,6 +77,9 @@ def main() -> int:
         return 1
 
     window.show()
+    # After show(), so the window is up behind the notice. Every startup
+    # chmod has run by now: the log, the data folder, the database.
+    window.warn_files_not_private()
     try:
         return app.exec()
     finally:

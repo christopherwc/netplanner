@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
 
 from netplanner.app.controller import AppController
 from netplanner.errors import PlanExistsError, ProjectFileError
+from netplanner.permissions import paths_not_private
 
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
@@ -70,6 +71,7 @@ class MainWindow(QMainWindow):
     def __init__(self, controller: AppController, settings: QSettings | None = None):
         super().__init__()
         self.controller = controller
+        self._privacy_notice_shown = False
         # `settings` lets tests inject a QSettings backed by a temp file
         # instead of writing the theme choice into the real user config.
         self._settings = settings
@@ -402,6 +404,34 @@ class MainWindow(QMainWindow):
         self.controller.save()
         required(self.statusBar(), "status bar").showMessage("Plan saved", 3000)
 
+    def warn_files_not_private(self) -> None:
+        """Tell the user, once, about files that couldn't be made private.
+
+        restrict_to_owner logs each failure, but nobody reads the log, so
+        on a drive without file permissions the plans, the configs
+        attached to them and the log would stay readable by other
+        accounts without the user ever knowing. main() calls this once
+        the window is up; a second call, or a run where every chmod
+        worked, shows nothing.
+        """
+        paths = paths_not_private()
+        if self._privacy_notice_shown or not paths:
+            return
+        self._privacy_notice_shown = True
+        listed = [_shortened(str(path)) for path in paths[:_NOT_PRIVATE_LISTED]]
+        if len(paths) > _NOT_PRIVATE_LISTED:
+            listed.append(f"and {len(paths) - _NOT_PRIVATE_LISTED} more")
+        PlainMessageBox.warning(
+            self,
+            "Files not private",
+            "NetPlanner couldn't make these files private, so other users "
+            "on this computer may be able to read them:\n\n"
+            + "\n".join(listed)
+            + "\n\nThis usually means the data folder is on a drive without "
+            "file permissions, such as a FAT-formatted USB stick or some "
+            "network drives.",
+        )
+
     def _delete(self) -> None:
         """Delete whatever is selected on the canvas (devices and/or links)."""
         self.canvas.delete_selection()
@@ -706,6 +736,8 @@ _MENU_LABEL_MAX = 120
 _PLAN_LABEL_MAX = 80
 # The id shown beside plans that share a name; a longer one is shortened.
 _PLAN_ID_MAX = 40
+# Files listed in the notice about files that couldn't be made private.
+_NOT_PRIVATE_LISTED = 5
 
 
 def _shown_pieces(text: str) -> list[str]:

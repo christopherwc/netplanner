@@ -13,6 +13,7 @@ import hashlib
 import json
 import logging
 import stat
+from pathlib import Path
 
 import pytest
 
@@ -23,6 +24,7 @@ from netplanner.errors import ConfigImportError, PersistenceError
 from netplanner.permissions import (
     PRIVATE_DIR_MODE,
     PRIVATE_FILE_MODE,
+    paths_not_private,
     restrict_to_owner,
 )
 from netplanner.persistence.db import default_db_path, make_engine
@@ -89,6 +91,32 @@ def test_a_filesystem_that_cannot_chmod_warns_instead_of_failing(tmp_path, caplo
     with caplog.at_level(logging.WARNING, logger="netplanner.permissions"):
         restrict_to_owner(missing, PRIVATE_FILE_MODE)
     assert "readable by other users" in caplog.text
+    assert paths_not_private() == []  # nobody can read a missing file
+
+
+def test_a_failed_chmod_is_recorded_once_and_still_logged(tmp_path, monkeypatch, caplog):
+    """The window tells the user about these (MainWindow.
+    warn_files_not_private), so each path is recorded, and only once
+    however often the settings file is rewritten."""
+    target = tmp_path / "plans.db"
+    target.write_text("")
+
+    def refuse(self, mode):
+        raise PermissionError(1, "Operation not permitted")
+
+    monkeypatch.setattr(Path, "chmod", refuse)
+    with caplog.at_level(logging.WARNING, logger="netplanner.permissions"):
+        assert restrict_to_owner(target, PRIVATE_FILE_MODE) is False
+        assert restrict_to_owner(target, PRIVATE_FILE_MODE) is False
+    assert paths_not_private() == [target]
+    assert caplog.text.count("readable by other users") == 2
+
+
+def test_a_chmod_that_works_records_nothing(tmp_path):
+    target = tmp_path / "plans.db"
+    target.write_text("")
+    assert restrict_to_owner(target, PRIVATE_FILE_MODE) is True
+    assert paths_not_private() == []
 
 
 # --------------------------------------------------- bounds on what we read

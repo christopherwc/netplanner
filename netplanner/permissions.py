@@ -31,7 +31,13 @@ PRIVATE_DIR_MODE = 0o700
 PRIVATE_FILE_MODE = 0o600
 
 
-def restrict_to_owner(path: Path, mode: int) -> None:
+# Every path restrict_to_owner could not narrow during this run, in the
+# order first met. A dict rather than a set keeps that order, so the
+# notice lists them the same way every time.
+_not_private: dict[Path, None] = {}
+
+
+def restrict_to_owner(path: Path, mode: int) -> bool:
     """Narrow a path to its owner, warning rather than failing.
 
     Filesystems without POSIX permissions — a FAT stick, some network
@@ -39,6 +45,11 @@ def restrict_to_owner(path: Path, mode: int) -> None:
     real confidentiality gain for a total loss of function, so the
     failure is logged instead: the weaker posture becomes visible rather
     than silently assumed.
+
+    The path is also recorded for paths_not_private(), so the window can
+    tell the user, who never reads the log. A path that isn't there is
+    logged but not recorded: nobody can read a file that doesn't exist.
+    Returns whether the mode was set.
     """
     try:
         path.chmod(mode)
@@ -48,3 +59,18 @@ def restrict_to_owner(path: Path, mode: int) -> None:
             "readable by other users on this machine",
             path, mode, exc,
         )
+        if not isinstance(exc, FileNotFoundError):
+            _not_private[path] = None
+        return False
+    return True
+
+
+def paths_not_private() -> list[Path]:
+    """The paths restrict_to_owner couldn't narrow in this run, each
+    once, in the order first met."""
+    return list(_not_private)
+
+
+def forget_paths_not_private() -> None:
+    """Clear the record. For tests, which share one process."""
+    _not_private.clear()
