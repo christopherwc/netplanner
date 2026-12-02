@@ -73,7 +73,7 @@ The window has five areas:
 | **Menu bar** | Top | *File*, *Edit*, *View* and *Plan* menus. See the [reference](#15-reference-menus-mouse-and-keyboard). |
 | **Palette** | Left dock | Every tool: equipment to place, connection types to cable with, and annotations. It scrolls when the window is too short to show them all. |
 | **Canvas** | Centre | The diagram itself. You place, move, cable and edit everything here. |
-| **Properties** | Right dock, top | Reserved for selection details. Today, device editing happens in the *Edit properties…* dialog. |
+| **Properties** | Right dock, top | Reserved for selection details. For now it says where editing lives: right-click a device → *Edit properties…*; right-click or double-click a cable, site or text box. |
 | **VLANs** | Right dock, bottom | A legend of every VLAN in the plan, with checkboxes to highlight one or more. |
 
 The window title shows the current plan name ("NetPlanner — Head Office").
@@ -652,6 +652,14 @@ highlight**, which makes it easy to hand someone a "just VLAN 30" diagram.
 
 Zoom is limited to 25%–400%. Use the scroll bars to pan.
 
+### Panels
+
+The **Palette**, **Properties** and **VLANs** panels are docks: drag one by its title
+bar to move it, drop it on another dock to share its space as a tab, or
+close it with its ✕. **View → Panels** lists all three, ticked while open
+(a dock tabbed behind another still counts as open); choose one to open or
+close it.
+
 ### Full screen
 
 **View → Full Screen** (`F11`) fills the screen with the window, and
@@ -814,6 +822,9 @@ Export PNG… · Quit
 **Edit**: Undo · Redo · Delete selected
 
 <img src="docs/images/edit-menu.png" alt="The Edit menu" width="320">
+
+**View**: Show device details · Zoom In · Zoom Out · Reset Zoom · Theme ▸ ·
+Panels ▸ (Palette, Properties, VLANs) · Full Screen
 
 **View** and **Plan**:
 
