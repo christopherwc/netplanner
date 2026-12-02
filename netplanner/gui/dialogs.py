@@ -1095,6 +1095,9 @@ class _ConfigsTab(QWidget):
         self.table.setHorizontalHeaderLabels(["File name", "Format", "Size"])
         required(self.table.horizontalHeader(), "table header").setStretchLastSection(True)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        # Every button acts on one config, so one row is selected at a time;
+        # selecting the current row again then never toggles it off.
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         # Double-clicking a row opens the viewer rather than editing in place.
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.doubleClicked.connect(self._view_selected)
@@ -1121,6 +1124,10 @@ class _ConfigsTab(QWidget):
         sync_btn.clicked.connect(self._sync_interfaces_from_selected)
         for btn in (import_btn, view_btn, rename_btn, export_btn, remove_btn, sync_btn):
             buttons_row.addWidget(btn)
+        # Everything but Import acts on the selected row, so those buttons
+        # are off while nothing is selected rather than doing nothing (#167).
+        self._row_buttons = (view_btn, rename_btn, export_btn, remove_btn, sync_btn)
+        self.table.itemSelectionChanged.connect(self._update_row_buttons)
         buttons_row.addStretch()
         layout.addLayout(buttons_row)
 
@@ -1135,8 +1142,10 @@ class _ConfigsTab(QWidget):
         self._refresh_table()
 
     # ------------------------------------------------------------ helpers
-    def _refresh_table(self) -> None:
-        """Rebuild the row list from self._configs."""
+    def _refresh_table(self, select: int = -1) -> None:
+        """Rebuild the row list from self._configs, then select row
+        `select` if there is one: rebuilding clears the selection, and the
+        row the user just renamed or imported is the one they act on next."""
         self.table.setRowCount(0)
         for cfg in self._configs:
             row = self.table.rowCount()
@@ -1146,6 +1155,14 @@ class _ConfigsTab(QWidget):
             self.table.setItem(
                 row, 2, QTableWidgetItem(f"{cfg.line_count} lines · {cfg.size_label}")
             )
+        if 0 <= select < self.table.rowCount():
+            self.table.selectRow(select)
+        self._update_row_buttons()
+
+    def _update_row_buttons(self) -> None:
+        selected = self._selected_index() >= 0
+        for btn in self._row_buttons:
+            btn.setEnabled(selected)
 
     def _selected_index(self) -> int:
         """Row index of the current selection, or -1 when nothing is picked."""
@@ -1160,6 +1177,7 @@ class _ConfigsTab(QWidget):
             "",
             "Config files (*.cfg *.conf *.txt *.rsc *.boot);;All files (*)",
         )
+        before = len(self._configs)
         for path_str in paths:
             try:
                 # Import via the controller helper so format detection and
@@ -1178,7 +1196,10 @@ class _ConfigsTab(QWidget):
                 PlainMessageBox.warning(
                     self, "Import failed", f"Could not read {path_str}:\n\n{exc}"
                 )
-        self._refresh_table()
+        # Select the last file imported, or keep the current row if none was.
+        self._refresh_table(
+            len(self._configs) - 1 if len(self._configs) > before else self._selected_index()
+        )
 
     def _view_selected(self) -> None:
         index = self._selected_index()
@@ -1196,7 +1217,7 @@ class _ConfigsTab(QWidget):
         )
         if ok and name.strip():
             current.filename = name.strip()
-            self._refresh_table()
+            self._refresh_table(index)
 
     def _export_selected(self) -> None:
         """Write a stored config back out to disk."""
@@ -1228,7 +1249,8 @@ class _ConfigsTab(QWidget):
         )
         if confirm is QMessageBox.StandardButton.Yes:
             del self._configs[index]
-            self._refresh_table()
+            # The row that slid into its place, or the new last row.
+            self._refresh_table(min(index, len(self._configs) - 1))
 
     def _sync_interfaces_from_selected(self) -> None:
         index = self._selected_index()

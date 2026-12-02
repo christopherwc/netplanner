@@ -241,6 +241,59 @@ def test_configs_tab_import_view_rename_export_remove(app, device, tmp_path):
     dialog.deleteLater()
 
 
+def test_configs_tab_keeps_the_row_selected_and_buttons_follow_it(app, device, tmp_path):
+    """Rename then Save a copy works without re-clicking the row, and the
+    row buttons are off while nothing is selected (#167)."""
+    dialog = DevicePropertiesDialog(device)
+    tab = dialog._configs
+    tab._configs.clear()
+    tab._refresh_table()
+    assert not any(b.isEnabled() for b in tab._row_buttons)  # empty table
+
+    files = []
+    for name in ("a.cfg", "b.cfg"):
+        path = tmp_path / name
+        path.write_text(f"hostname {name}\n")
+        files.append(str(path))
+    with patch(
+        "netplanner.gui.dialogs.QFileDialog.getOpenFileNames", return_value=(files, "")
+    ):
+        tab._import_configs()
+    assert tab._selected_index() == 1  # the last file imported
+    assert all(b.isEnabled() for b in tab._row_buttons)
+
+    # A cancelled import keeps the current row.
+    with patch(
+        "netplanner.gui.dialogs.QFileDialog.getOpenFileNames", return_value=([], "")
+    ):
+        tab._import_configs()
+    assert tab._selected_index() == 1
+
+    tab.table.selectRow(0)
+    with patch(
+        "netplanner.gui.dialogs.QInputDialog.getText", return_value=("renamed.cfg", True)
+    ):
+        tab._rename_selected()
+    assert tab._selected_index() == 0
+    out = tmp_path / "copy.cfg"
+    with patch(
+        "netplanner.gui.dialogs.QFileDialog.getSaveFileName", return_value=(str(out), "")
+    ):
+        tab._export_selected()  # straight after the rename, no re-click
+    assert out.read_text() == "hostname a.cfg\n"
+
+    yes = QMessageBox.StandardButton.Yes
+    with patch("netplanner.gui.dialogs.PlainMessageBox.question", return_value=yes):
+        tab._remove_selected()  # row 0 goes; b.cfg slides into its place
+        assert tab._selected_index() == 0
+        tab._remove_selected()  # the last one goes: nothing left to select
+    assert tab._selected_index() == -1
+    assert not any(b.isEnabled() for b in tab._row_buttons)
+
+    tab.table.clearSelection()
+    dialog.deleteLater()
+
+
 # --------------------------------------------------- sync interfaces from config
 _CISCO_SYNC_CONFIG = """
 interface GigabitEthernet0/0
