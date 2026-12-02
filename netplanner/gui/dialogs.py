@@ -835,13 +835,13 @@ class _InterfacesTab(QWidget):
         for row in rows:
             item = self.table.item(row, COL_NAME)
             if item is not None and item.data(Qt.ItemDataRole.UserRole) in self._linked_ports:
-                cabled.append(item.text() or "(unnamed)")
+                cabled.append(item.text().strip() or "(unnamed)")
         if cabled:
             plural = len(cabled) != 1
             answer = PlainMessageBox.question(
                 self,
                 "Remove port" + ("s" if plural else ""),
-                f"{', '.join(sorted(cabled))} "
+                f"{', '.join(reversed(cabled))} "
                 f"{'have cables' if plural else 'has a cable'} plugged in. Removing "
                 f"{'them' if plural else 'it'} leaves the "
                 f"cable{'s' if plural else ''} without a port on this device.\n\n"

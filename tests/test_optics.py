@@ -462,7 +462,7 @@ def test_link_ends_without_a_port_are_skipped():
     messages = _messages(plan)
     # The removed port is its own warning (#163)...
     assert [m for m in messages if "no longer has" in m] == [
-        "The cable from 'B' to 'A' is plugged into a port 'B' no longer has"
+        "The cable from 'B' to 'A' a is plugged into a port 'B' no longer has"
     ]
     # ...and the media check sees only A's SR optic on singlemode, with no
     # end-to-end check across the missing port.

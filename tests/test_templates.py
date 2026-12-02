@@ -850,7 +850,8 @@ def test_removing_a_cabled_port_asks_first_and_validate_flags_the_cable(app, con
     )
     (issue,) = [i for i in validate(controller.plan) if "no longer has" in i.message]
     assert issue.message == (
-        "The cable from 'rtr1' to 'rtr2' is plugged into a port 'rtr1' no longer has"
+        f"The cable from 'rtr1' to 'rtr2' {r2.interfaces[0].name} is plugged into a "
+        "port 'rtr1' no longer has"
     )
     assert issue.device_id == r1.id
 
@@ -868,7 +869,7 @@ def test_removing_several_cabled_ports_names_them_all(app, controller):
                             b_interface_id=r2.interfaces[n].id)
     dialog = _dialog_for(controller, r1)
     tab = dialog._interfaces
-    tab.table.item(1, 0).setText("")  # an unnamed port still gets a name in the question
+    tab.table.item(1, 0).setText("  ")  # an unnamed port still gets a name in the question
     _select_rows(tab, [0, 1])
     with patch.object(
         PlainMessageBox, "question", return_value=QMessageBox.StandardButton.No
@@ -876,7 +877,7 @@ def test_removing_several_cabled_ports_names_them_all(app, controller):
         tab._remove_selected()
     assert ask.call_args.args[1] == "Remove ports"
     assert ask.call_args.args[2].startswith(
-        f"(unnamed), {r1.interfaces[0].name} have cables plugged in. Removing them"
+        f"{r1.interfaces[0].name}, (unnamed) have cables plugged in. Removing them"
     )
 
 
@@ -887,3 +888,8 @@ def test_validate_link_ports_ignores_ends_without_a_port(controller):
     r2 = controller.add_device("rtr2", DeviceType.ROUTER, 300, 0)
     controller.add_link(r1.id, r2.id, LinkType.ETHERNET)  # no ports chosen: allowed
     assert not [i for i in validate(controller.plan) if "no longer has" in i.message]
+    # A gone port whose far end has no port chosen names just the device.
+    controller.add_link(r1.id, r2.id, LinkType.ETHERNET, a_interface_id="removed")
+    assert [i.message for i in validate(controller.plan) if "no longer has" in i.message] == [
+        "The cable from 'rtr1' to 'rtr2' is plugged into a port 'rtr1' no longer has"
+    ]

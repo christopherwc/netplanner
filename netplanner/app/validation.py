@@ -241,14 +241,18 @@ def _check_link_ports(plan: NetworkPlan) -> list[Issue]:
     for link in plan.links:
         # The plan is a graph: a link can't outlive either device.
         a, b = devices[link.a_device_id], devices[link.b_device_id]
-        for device, other, iface_id in (
-            (a, b, link.a_interface_id), (b, a, link.b_interface_id),
+        for device, other, iface_id, other_id in (
+            (a, b, link.a_interface_id, link.b_interface_id),
+            (b, a, link.b_interface_id, link.a_interface_id),
         ):
             if iface_id and not any(i.id == iface_id for i in device.interfaces):
+                # The far end's port tells two such cables apart.
+                far = next((i.name for i in other.interfaces if i.id == other_id), "")
+                to = f"'{other.name}' {far}" if far else f"'{other.name}'"
                 issues.append(
                     Issue(
                         Severity.WARNING,
-                        f"The cable from '{device.name}' to '{other.name}' is plugged "
+                        f"The cable from '{device.name}' to {to} is plugged "
                         f"into a port '{device.name}' no longer has",
                         device_id=device.id,
                     )
