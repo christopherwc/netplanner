@@ -36,7 +36,9 @@ from netplanner.errors import IdConflictError, PersistenceError
 from .checks import (
     MAX_COORD,
     STORED_KINDS,
+    brief,
     check_bool,
+    check_choice,
     check_color,
     check_number,
     check_number_list,
@@ -47,7 +49,14 @@ from .checks import (
     require_object,
     shown,
 )
-from .db import DeviceRow, LinkRow, PlanRow, default_db_path, make_engine
+from .db import (
+    DeviceRow,
+    LinkRow,
+    PlanRow,
+    default_db_path,
+    describe_failure,
+    make_engine,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -102,7 +111,7 @@ class PlanRepository:
             logger.exception("Save failed for %s", self._describe(plan))
             raise PersistenceError(
                 f"Could not save {self._describe(plan)} to {self.db_path}: "
-                f"{type(exc).__name__}: {exc}"
+                f"{describe_failure(exc)}"
             ) from exc
         logger.debug("Save complete for plan id=%s", plan.id)
 
@@ -149,7 +158,7 @@ class PlanRepository:
                 return row.name if row is not None else None
         except (SQLAlchemyError, OSError) as exc:
             raise PersistenceError(
-                f"Could not read {self.db_path}: {type(exc).__name__}: {exc}"
+                f"Could not read {self.db_path}: {describe_failure(exc)}"
             ) from exc
 
     @staticmethod
@@ -183,7 +192,7 @@ class PlanRepository:
             logger.exception("Load failed for plan id=%s", plan_id)
             raise PersistenceError(
                 f"Could not load plan id={plan_id} from {self.db_path}: "
-                f"{type(exc).__name__}: {exc}"
+                f"{describe_failure(exc)}"
             ) from exc
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             # The row was read but could not be turned back into a plan:
@@ -195,7 +204,7 @@ class PlanRepository:
             raise PersistenceError(
                 f"Plan id={plan_id} in {self.db_path} is stored in a form this "
                 f"version cannot read (malformed or unknown field: "
-                f"{type(exc).__name__}: {exc})"
+                f"{type(exc).__name__}: {brief(str(exc))})"
             ) from exc
         logger.debug("Loaded %s", self._describe(plan))
         return plan
@@ -253,7 +262,7 @@ class PlanRepository:
             logger.exception("Could not list plans in %s", self.db_path)
             raise PersistenceError(
                 f"Could not list stored plans in {self.db_path}: "
-                f"{type(exc).__name__}: {exc}"
+                f"{describe_failure(exc)}"
             ) from exc
 
     def delete(self, plan_id: str) -> None:
@@ -269,7 +278,7 @@ class PlanRepository:
             logger.exception("Delete failed for plan id=%s", plan_id)
             raise PersistenceError(
                 f"Could not delete plan id={plan_id} from {self.db_path}: "
-                f"{type(exc).__name__}: {exc}"
+                f"{describe_failure(exc)}"
             ) from exc
 
 
@@ -280,8 +289,8 @@ def _in_order(rows: list, order: object) -> list:
     an order that isn't a list of ids, keeps the rows' own order."""
     if not isinstance(order, list) or not all(isinstance(i, str) for i in order):
         if order is not None:
-            logger.warning("Stored order %r is not a list of ids; using the rows' order",
-                           order)
+            logger.warning("Stored order %s is not a list of ids; using the rows' order",
+                           shown(order))
         return list(rows)
     position: dict[str, int] = {}
     for index, row_id in enumerate(order):
@@ -326,8 +335,8 @@ def _device_from_dict(data: dict) -> Device:
                "enclosure_bay", "id", optional=("site_id", "loopback_ip", "enclosure_id"))
     check_position("device", data, "x", "y")
     check_number("device", data, "native_vlan", VLAN_ID_MIN, VLAN_ID_MAX, integer=True)
-    data["device_type"] = DeviceType(data["device_type"])
-    data["status"] = DeviceStatus(data.get("status", "active"))
+    data["device_type"] = check_choice("device", data, "device_type", DeviceType)
+    data["status"] = check_choice("device", data, "status", DeviceStatus, "active")
     data["interfaces"] = [_interface_from_dict(i) for i in data.get("interfaces", [])]
     # Plans saved before config attachments existed simply have none.
     data["configs"] = [_config_from_dict(c) for c in data.get("configs", [])]
@@ -490,7 +499,7 @@ def _interface_from_dict(data: dict) -> Interface:
         )
     check_number("port", data, "max_speed_mbps", 0, _MAX_SPEED_MBPS, optional=True)
     # Older plans predate VLAN support; default to plain access-mode VLAN 1.
-    data["vlan_mode"] = VlanMode(data.get("vlan_mode", "access"))
+    data["vlan_mode"] = check_choice("port", data, "vlan_mode", VlanMode, "access")
     data.setdefault("access_vlan", 1)
     # A VLAN is carried once: repeats an older build stored are dropped,
     # first-seen order kept, so a list never holds more than 4094 IDs.
@@ -543,7 +552,8 @@ def _link_from_dict(data: dict) -> Link:
     check_number("link", data, "length_m", 0, _MAX_LENGTH_M, optional=True)
     check_bool("link", data, "bandwidth_auto")
     # Absent: the Link default, Ethernet, rather than a malformed plan.
-    data["link_type"] = LinkType(data.get("link_type", LinkType.ETHERNET.value))
+    data["link_type"] = check_choice("link", data, "link_type", LinkType,
+                                     LinkType.ETHERNET.value)
     # Plans saved before speed auto-tracking existed: treat an already
     # recorded bandwidth as deliberate rather than silently starting to
     # overwrite it, and let links with no figure begin tracking.
