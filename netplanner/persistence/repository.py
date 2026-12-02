@@ -480,7 +480,9 @@ def _interface_from_dict(data: dict) -> Interface:
     # Older plans predate VLAN support; default to plain access-mode VLAN 1.
     data["vlan_mode"] = VlanMode(data.get("vlan_mode", "access"))
     data.setdefault("access_vlan", 1)
-    data.setdefault("trunk_vlans", [])
+    # A VLAN is carried once: repeats an older build stored are dropped,
+    # first-seen order kept, so a list never holds more than 4094 IDs.
+    data["trunk_vlans"] = list(dict.fromkeys(data.get("trunk_vlans", [])))
     # The fitted module comes back as a plain dict from JSON; plans saved
     # before modules existed have none.
     if data.get("transceiver") is not None:
