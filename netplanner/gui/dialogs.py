@@ -281,7 +281,12 @@ class DevicePropertiesDialog(QDialog):
         tabs.addTab(self._interfaces, "Interfaces")
 
         self._configs = _ConfigsTab(device)
-        tabs.addTab(self._configs, f"Configs ({len(device.configs)})")
+        configs_index = tabs.addTab(self._configs, f"Configs ({len(device.configs)})")
+        # The title counts the tab's working list, so it follows imports
+        # and removals made while the dialog is open (#205).
+        self._configs.count_changed.connect(
+            lambda count: tabs.setTabText(configs_index, f"Configs ({count})")
+        )
 
         # Servers get a Hardware tab: CPUs, memory, drives, controllers.
         self._device_components = list(device.components)
@@ -1249,6 +1254,9 @@ class _ConfigsTab(QWidget):
     # Interfaces tab, so the merge itself happens in
     # DevicePropertiesDialog, which owns both.
     sync_requested = pyqtSignal(object)
+    # Emitted with the number of configs each time the table is rebuilt,
+    # so the dialog's tab title can follow imports and removals (#205).
+    count_changed = pyqtSignal(int)
 
     def __init__(self, device: Device, parent=None):
         super().__init__(parent)
@@ -1337,6 +1345,7 @@ class _ConfigsTab(QWidget):
         if 0 <= select < self.table.rowCount():
             self.table.selectRow(select)
         self._update_row_buttons()
+        self.count_changed.emit(len(self._configs))
 
     def _update_row_buttons(self) -> None:
         selected = self._selected_index() >= 0
