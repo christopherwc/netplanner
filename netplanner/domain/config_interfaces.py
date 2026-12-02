@@ -51,10 +51,20 @@ class ParsedInterface:
 # The most interfaces one config yields. A device has at most a few
 # hundred ports, so this loses nothing real and bounds what a config of
 # any size can ask a sync to build.
-MAX_INTERFACES = 2048
+MAX_INTERFACES = 1024
 # The most trunk VLAN memberships one config yields, all interfaces
 # together: 256 ports each carrying every VLAN, more than a real device.
 MAX_TRUNK_MEMBERSHIPS = 256 * 4094
+# The most VLAN IDs one config's lists may expand to, all lines together:
+# about a thousand full 1-4094 ranges. Past it, further lists add none.
+MAX_EXPANDED_VLANS = 1024 * 4094
+
+
+class _Work:
+    """What one parse may still spend expanding VLAN lists."""
+
+    def __init__(self) -> None:
+        self.vlans_left = MAX_EXPANDED_VLANS
 
 
 def parse_interfaces(content: str, config_format: ConfigFormat) -> list[ParsedInterface]:
@@ -184,7 +194,7 @@ _CISCO_TRUNK_MODE_RE = re.compile(r"^\s*switchport mode trunk\b", re.IGNORECASE)
 # captured separately from the VLAN list itself so the handler below
 # knows which of the three to do.
 _CISCO_TRUNK_VLANS_RE = re.compile(
-    r"^\s*switchport trunk allowed vlan\s+(?:(add|remove|except)\s+)?(\S.*)$",
+    r"^\s*switchport trunk allowed vlan\s+(?:(add|remove|except)\b\s*)?(.*)$",
     re.IGNORECASE,
 )
 _CISCO_ACCESS_VLAN_RE = re.compile(r"^\s*switchport access vlan\s+(\d+)", re.IGNORECASE)
@@ -205,6 +215,7 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
     trunk_vlans: list[int] | set[int] = []
 
     memberships = 0
+    work = _Work()
 
     def flush() -> None:
         nonlocal memberships
@@ -250,7 +261,9 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
         if trunk_match:
             vlan_mode = VlanMode.TRUNK
             keyword = (trunk_match.group(1) or "").lower()
-            ids = _parse_vlan_ranges(trunk_match.group(2).rstrip())
+            ids = _parse_vlan_ranges(trunk_match.group(2).rstrip(), work)
+            if ids is None:
+                continue  # past the work budget: whatever came before stands
             if keyword == "add":
                 trunk_vlans = set(trunk_vlans)
                 trunk_vlans.update(ids)
@@ -295,7 +308,7 @@ def _vlan_number(text: str) -> int | None:
     return n if _is_vlan_id(n) else None
 
 
-def _parse_vlan_ranges(raw: str) -> list[int]:
+def _parse_vlan_ranges(raw: str, work: _Work) -> list[int] | None:
     """"10,20,30" or "10-12,20" -> [10, 20, 30] / [10, 11, 12, 20].
 
     IDs outside 1-4094 are dropped, and a range is clipped to it, so
@@ -306,6 +319,8 @@ def _parse_vlan_ranges(raw: str) -> list[int]:
     # next_unseen[i] leads, through the chain, to the smallest ID >= i not
     # listed yet (VLAN_ID_MAX + 1 when none is left): a range already
     # covered is skipped in one step, and each new ID is visited once.
+    if work.vlans_left <= 0:
+        return None  # spent: the line contributes nothing, as "except" does
     # An ID with no entry is unseen, so a short list costs little.
     next_unseen: dict[int, int] = {}
 
@@ -338,6 +353,9 @@ def _parse_vlan_ranges(raw: str) -> list[int]:
                 continue
         vlan = find(start) if start <= end else end + 1
         while vlan <= end:
+            if work.vlans_left <= 0:
+                return None  # a list cut short would be wrong, not shorter
+            work.vlans_left -= 1
             vlans.append(vlan)
             next_unseen[vlan] = vlan + 1
             vlan = find(vlan + 1)
@@ -391,6 +409,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
     pvid_by_name: dict[str, int] = {}
     order: dict[str, None] = {}  # insertion-ordered "seen interface names"
     memberships = 0  # trunk VLAN memberships taken so far, at most
+    work = _Work()
 
     def note(name: str) -> bool:
         """Record `name`; False once MAX_INTERFACES others are known."""
@@ -427,7 +446,9 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
                 if pvid_number is not None:
                     pvid_by_name[name] = pvid_number
         elif current_path == "interface bridge vlan":
-            vlan_ids = _parse_vlan_ranges(fields.get("vlan-ids", ""))
+            vlan_ids = _parse_vlan_ranges(fields.get("vlan-ids", ""), work)
+            if vlan_ids is None:
+                continue  # past the work budget: the line adds nothing
             for port in _split_port_list(fields.get("tagged", "")):
                 if note(port) and memberships + len(vlan_ids) <= MAX_TRUNK_MEMBERSHIPS:
                     memberships += len(vlan_ids)

@@ -7,6 +7,7 @@ the same environment as test_entities.py.
 
 from __future__ import annotations
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -893,7 +894,9 @@ def test_long_lines_parse_quickly():
     for content, config_format in long_lines:
         started = time.perf_counter()
         parse_interfaces(content, config_format)
-        assert time.perf_counter() - started < 2.0, content[:60]
+        # Linear work takes well under a second; the quadratic kind this
+        # guards against took minutes, so the bound has room for slow CI.
+        assert time.perf_counter() - started < 10.0, content[:60]
 
 
 def test_a_config_yields_at_most_max_interfaces():
@@ -946,3 +949,48 @@ def test_nested_ubiquiti_blocks_name_the_interface_at_any_depth():
     ])
     ports = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.UBIQUITI)}
     assert ports == {"eth1": "10.0.1.2/24", "eth1.20": "10.0.20.1/24"}
+
+
+def test_vlan_lists_stop_expanding_once_a_config_has_spent_its_budget():
+    """Each list expands at most the 4094 usable IDs, and all of one
+    config's lists together at most MAX_EXPANDED_VLANS: past that, later
+    lists add none, so many long lists can't make a sync crawl."""
+    from netplanner.domain.config_interfaces import MAX_EXPANDED_VLANS
+
+    lines = MAX_EXPANDED_VLANS // 4094 + 3
+    config = ("interface Gi0/1\n"
+              + "\n".join(" switchport trunk allowed vlan 1-4094" for _ in range(lines))
+              + "\ninterface Gi0/2\n switchport trunk allowed vlan 10"
+              + "\ninterface Gi0/3\n switchport trunk allowed vlan 4000-4094,5\n")
+    first, second, third = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    # The lines past the budget add nothing, and don't wipe what came before.
+    assert len(first.trunk_vlans) == 4094
+    assert second.trunk_vlans == () and third.trunk_vlans == ()
+
+    # A list the budget runs out partway through adds nothing either.
+    almost = MAX_EXPANDED_VLANS // 4094
+    config = ("interface Gi0/1\n"
+              + "\n".join(" switchport trunk allowed vlan 1-4093" for _ in range(almost))
+              + "\ninterface Gi0/2\n switchport trunk allowed vlan 1-4094\n")
+    *_, last = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert last.trunk_vlans == ()
+
+    mikrotik = ("/interface bridge vlan\n"
+                + "\n".join("add bridge=br1 vlan-ids=1-4094" for _ in range(lines))
+                + "\nadd bridge=br1 tagged=ether1 vlan-ids=10\n")
+    assert parse_interfaces(mikrotik, ConfigFormat.MIKROTIK) == []  # the line adds nothing
+
+
+@pytest.mark.parametrize("tail, expected", [
+    ("   ", ()),  # an empty bare list clears, as it always did
+    ("add  ", (10, 20)),  # an empty add, remove or except adds nothing
+    ("remove ", (10, 20)),
+    ("except", (10, 20)),
+    ("addfoo", ()),  # not a keyword: a list that holds no IDs
+])
+def test_an_empty_trunk_list_keeps_its_meaning(tail, expected):
+    config = ("interface Gi0/1\n switchport trunk allowed vlan 10,20\n"
+              f" switchport trunk allowed vlan {tail}\n")
+    (port,) = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert port.vlan_mode is VlanMode.TRUNK
+    assert port.trunk_vlans == expected
