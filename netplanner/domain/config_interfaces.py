@@ -550,9 +550,10 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
             base, vif, _quote, address = match.groups()
             keep(f"{base}.{vif}" if vif else base, address)
 
-    # Each open block carries the (base, vif) in force inside it, worked
-    # out when it opens, so an `address` line costs the same at any depth.
-    stack: list[tuple[str | None, str | None]] = []
+    # Each open block carries the interface name an `address` line
+    # directly inside it belongs to, or None, worked out when it opens, so
+    # an `address` line costs the same at any depth.
+    stack: list[str | None] = []
     deeper = 0  # blocks open past _UBIQUITI_MAX_DEPTH, counted, not stored
     for raw_line in _lines(content):
         line = raw_line.strip()
@@ -563,35 +564,38 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
                 stack.pop()
             continue
         if line.endswith("{") and len(stack) >= _UBIQUITI_MAX_DEPTH:
-            deeper += 1  # inside, the name in force stays the deepest kept
+            deeper += 1  # inside, no address is credited to anything
             continue
         if line.endswith("{"):
             parts = line[:-1].split()
             keyword = parts[0].lower() if parts else ""
             ident = parts[1] if len(parts) >= 2 else None
-            stack.append(_ubiquiti_block_state(stack[-1] if stack else (None, None),
-                                               keyword, ident))
+            stack.append(_ubiquiti_block_name(stack[-1] if stack else None,
+                                              keyword, ident))
             continue
         addr_match = _UBIQUITI_ADDRESS_RE.match(line)
-        if addr_match and stack:
-            base, vif = stack[-1]
-            if base is not None:
-                keep(f"{base}.{vif}" if vif else base, addr_match.group(2))
+        if addr_match and stack and not deeper and stack[-1] is not None:
+            keep(stack[-1], addr_match.group(2))
 
     return list(by_name.values())
 
 
-def _ubiquiti_block_state(outer: tuple[str | None, str | None], keyword: str,
-                          ident: str | None) -> tuple[str | None, str | None]:
-    """The (base, vif) in force inside a block opening with `keyword ident`.
+def _ubiquiti_block_name(outer: str | None, keyword: str,
+                         ident: str | None) -> str | None:
+    """The interface an `address` line directly inside a block opening
+    with `keyword ident` belongs to, or None.
 
-    Inside ("interfaces", -), ("ethernet", "eth1"), ("vif", "10") an
-    `address` line belongs to "eth1.10" — VyOS/EdgeOS's own naming for a
-    tagged VLAN sub-interface.
+    Only the interface block itself and its `vif N` blocks name one:
+    inside ("interfaces", -), ("ethernet", "eth1"), ("vif", "10") an
+    `address` line belongs to "eth1.10", VyOS/EdgeOS's own naming for a
+    tagged VLAN sub-interface. Any other block (dhcpv6-options, pd,
+    vif-s, firewall, ...) names none, so an `address` nested in it is
+    never credited to the interface around it. `outer` is the name the
+    enclosing block gives; a vif counts only directly inside an
+    interface block, not inside another vif.
     """
-    base, vif = outer
     if keyword in _UBIQUITI_IFACE_KEYWORDS and ident:
-        return ident, None
-    if keyword == "vif" and ident:
-        return base, ident
-    return base, vif
+        return ident
+    if keyword == "vif" and ident and outer is not None and "." not in outer:
+        return f"{outer}.{ident}"
+    return None
