@@ -61,9 +61,9 @@ one again. You can also open and save portable
 `.netplan` project files anywhere on disk (see
 [section 13](#13-saving-opening-and-sharing)).
 
-NetPlanner makes that folder, the database, its log and its settings
-file readable only by your account. If it can't, it tells you when it
-starts (see *Troubleshooting*).
+NetPlanner makes that folder, the database and its log readable only by
+your account. If it can't, it tells you when it starts (see
+*Troubleshooting*).
 
 ---
 
@@ -920,8 +920,8 @@ Hardware and modules come from the template catalog. Use **Edit properties…
 → General → Apply template…** to match the device to a catalog model first.
 
 **"NetPlanner couldn't make these files private" at startup.**
-NetPlanner sets its data folder, plan database, log and settings file so
-that only your account can read them. Your plans hold the device configs
+NetPlanner sets its data folder, plan database and log so that only
+your account can read them. Your plans hold the device configs
 you attach, which can include passwords and keys. The dialog lists the
 files where that didn't work, so other users on this computer may be
 able to read them. This usually means the folder is on a drive without
@@ -930,9 +930,11 @@ drives. NetPlanner keeps working, and the notice shows once per start.
 To fix it, keep the data folder on a drive with file permissions. The
 data folder and the log live under `$XDG_DATA_HOME/netplanner`
 (`~/.local/share/netplanner` when it isn't set), so set `XDG_DATA_HOME`
-to a folder on such a drive before starting NetPlanner. The settings
-file lives in your config folder (`~/.config/NetPlanner` on Linux),
-which `XDG_DATA_HOME` doesn't move.
+to a folder on such a drive before starting NetPlanner. It also narrows
+the settings file each time it saves a preference; a failure there is
+usually only logged. That file lives in your config folder
+(`~/.config/NetPlanner` on Linux), which `XDG_DATA_HOME` doesn't move;
+`XDG_CONFIG_HOME` does.
 
 **Something went wrong and an error dialog appeared.**
 NetPlanner keeps running after a failed menu action. The dialog names the
