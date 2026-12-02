@@ -527,12 +527,21 @@ def _split_port_list(raw: str) -> list[str]:
 # (address '192.0.2.1/24'); EdgeOS's doesn't. Either quote is accepted
 # around the address, but only a matching pair, so a stray quote never
 # becomes part of it. The rest of the line must be in the exported form.
+# The VyOS/EdgeOS interface types an `address` can sit on, one list for
+# the set-command pattern and the brace parser alike (#179). Not pppoe:
+# EdgeOS nests `pppoe 0 {` inside an ethernet block, where it would name
+# an interface "0", and a PPPoE session's address is dynamic anyway.
+_UBIQUITI_IFACE_TYPES = (
+    "bonding", "bridge", "dummy", "ethernet", "geneve", "l2tpv3", "loopback",
+    "macsec", "openvpn", "pseudo-ethernet", "switch", "tunnel",
+    "virtual-ethernet", "vti", "vxlan", "wireguard", "wireless", "wwan",
+)
 _UBIQUITI_SET_RE = re.compile(
-    r"^set interfaces (?:ethernet|switch|bridge|loopback|wireless) (\S+)"
+    rf"^set interfaces (?:{'|'.join(map(re.escape, _UBIQUITI_IFACE_TYPES))}) (\S+)"
     r"(?: vif (\d+))? address (['\"]?)([\d./]+)\3(?:\s|$)"
 )
 _UBIQUITI_ADDRESS_RE = re.compile(r"""^address\s+(['"]?)([\d./]+)\1;?$""")
-_UBIQUITI_IFACE_KEYWORDS = frozenset({"ethernet", "switch", "bridge", "loopback", "wireless"})
+_UBIQUITI_IFACE_KEYWORDS = frozenset(_UBIQUITI_IFACE_TYPES)
 # Real configs nest a few levels; past this, blocks are counted only.
 _UBIQUITI_MAX_DEPTH = 64
 

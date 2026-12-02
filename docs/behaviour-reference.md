@@ -657,9 +657,14 @@ and MikroTik `vlan-ids`):
 
 **Ubiquiti EdgeOS/VyOS** (`_parse_ubiquiti`), IP addresses only:
 
+- The interface types are `bonding`, `bridge`, `dummy`, `ethernet`,
+  `geneve`, `l2tpv3`, `loopback`, `macsec`, `openvpn`,
+  `pseudo-ethernet`, `switch`, `tunnel`, `virtual-ethernet`, `vti`,
+  `vxlan`, `wireguard`, `wireless` and `wwan`; not `pppoe`, which
+  EdgeOS nests inside an ethernet block.
 - Flat form, read first: a stripped line matching
-  `^set interfaces (ethernet|switch|bridge|loopback|wireless) NAME
-  [vif N] address A`, case-sensitive, gives `NAME` or `NAME.N` with
+  `^set interfaces TYPE NAME [vif N] address A`, with `TYPE` one of
+  the interface types, case-sensitive, gives `NAME` or `NAME.N` with
   address `A`. `A` may sit in a matching pair of single or double
   quotes (VyOS quotes it, EdgeOS doesn't); an unmatched quote makes the
   line not match. After `A` (and its closing quote) the line must end
@@ -668,8 +673,7 @@ and MikroTik `vlan-ids`):
   - A line ending in `{` opens a block. Its first word, lowercased, is
     the keyword, and its second word is the identifier. A block names
     an interface only when it is: an interface block, whose keyword is
-    `ethernet`, `switch`, `bridge`, `loopback` or `wireless` (any case),
-    named by its identifier; or a `vif` block directly inside an
+    one of the interface types (any case), named by its identifier; or a `vif` block directly inside an
     interface block, named by the interface plus `.identifier`. Every
     other block names nothing, including a `vif` inside a `vif` and
     blocks such as `dhcpv6-options`, `pd`, `vif-s` and `vif-c`; a block
