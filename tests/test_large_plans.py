@@ -18,8 +18,9 @@ from netplanner.app.validation import (
     _check_overlapping_subnets,
 )
 from netplanner.domain.catalog import find_template, nodes_for
-from netplanner.domain.entities import Device, DeviceType, Subnet
+from netplanner.domain.entities import Device, DeviceType, Interface, Subnet
 from netplanner.domain.model import NetworkPlan
+from netplanner.export.vlans import plan_vlan_usage
 
 SUPERBLADE = "Supermicro/SBE-610J"
 
@@ -96,6 +97,33 @@ def test_five_thousand_subnets_are_not_compared_pairwise():
     with patch.object(IPv4Network, "overlaps", counted):
         assert _check_overlapping_subnets(plan) == []
     assert calls < 50_000
+
+
+class _Name(str):
+    """A device name that counts how often it is compared for equality."""
+
+    compared = 0
+
+    def __eq__(self, other):
+        _Name.compared += 1
+        return str.__eq__(self, other)
+
+    __hash__ = str.__hash__
+
+
+def test_vlan_legend_lists_devices_without_rescanning_the_list():
+    """3000 devices on one VLAN: checking each against the names listed
+    so far compares 4.5 million pairs."""
+    plan = NetworkPlan()
+    for i in range(3000):
+        plan.add_device(Device(name=_Name(f"d{i}"), interfaces=[Interface(name="e0")]))
+    plan.add_device(Device(name=_Name("d0"), interfaces=[Interface(name="e0")]))
+    _Name.compared = 0
+    (usage,) = plan_vlan_usage(plan)
+    assert _Name.compared < 10_000
+    assert usage.device_names == [f"d{i}" for i in range(3000)]
+    assert usage.native_on == [*(f"d{i}" for i in range(3000)), "d0"]
+    assert (usage.access_interfaces, usage.device_count) == (3001, 3000)
 
 
 def _counting_devices():
