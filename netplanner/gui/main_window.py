@@ -147,9 +147,14 @@ class MainWindow(QMainWindow):
         details_action.toggled.connect(self.canvas.set_show_details)
         view_menu.addAction(details_action)
         view_menu.addSeparator()
-        view_menu.addAction(
-            self._action("Zoom &In", QKeySequence.StandardKey.ZoomIn, self.canvas.zoom_in)
-        )
+        zoom_in = self._action("Zoom &In", None, self.canvas.zoom_in)
+        # The standard ZoomIn binding is Ctrl++, which on most keyboards
+        # needs Shift; Ctrl+= is the same key unshifted, and what the docs
+        # and other apps use.
+        ctrl_equal = QKeySequence("Ctrl+=")
+        standard = QKeySequence.keyBindings(QKeySequence.StandardKey.ZoomIn)
+        zoom_in.setShortcuts([k for k in standard if k != ctrl_equal] + [ctrl_equal])
+        view_menu.addAction(zoom_in)
         view_menu.addAction(
             self._action("Zoom &Out", QKeySequence.StandardKey.ZoomOut, self.canvas.zoom_out)
         )
