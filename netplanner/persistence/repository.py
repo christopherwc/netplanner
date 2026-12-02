@@ -47,7 +47,14 @@ from .checks import (
     require_object,
     shown,
 )
-from .db import DeviceRow, LinkRow, PlanRow, default_db_path, make_engine
+from .db import (
+    DeviceRow,
+    LinkRow,
+    PlanRow,
+    default_db_path,
+    describe_failure,
+    make_engine,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -102,7 +109,7 @@ class PlanRepository:
             logger.exception("Save failed for %s", self._describe(plan))
             raise PersistenceError(
                 f"Could not save {self._describe(plan)} to {self.db_path}: "
-                f"{type(exc).__name__}: {exc}"
+                f"{describe_failure(exc)}"
             ) from exc
         logger.debug("Save complete for plan id=%s", plan.id)
 
@@ -149,7 +156,7 @@ class PlanRepository:
                 return row.name if row is not None else None
         except (SQLAlchemyError, OSError) as exc:
             raise PersistenceError(
-                f"Could not read {self.db_path}: {type(exc).__name__}: {exc}"
+                f"Could not read {self.db_path}: {describe_failure(exc)}"
             ) from exc
 
     @staticmethod
@@ -183,7 +190,7 @@ class PlanRepository:
             logger.exception("Load failed for plan id=%s", plan_id)
             raise PersistenceError(
                 f"Could not load plan id={plan_id} from {self.db_path}: "
-                f"{type(exc).__name__}: {exc}"
+                f"{describe_failure(exc)}"
             ) from exc
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             # The row was read but could not be turned back into a plan:
@@ -250,7 +257,7 @@ class PlanRepository:
             logger.exception("Could not list plans in %s", self.db_path)
             raise PersistenceError(
                 f"Could not list stored plans in {self.db_path}: "
-                f"{type(exc).__name__}: {exc}"
+                f"{describe_failure(exc)}"
             ) from exc
 
     def delete(self, plan_id: str) -> None:
@@ -266,7 +273,7 @@ class PlanRepository:
             logger.exception("Delete failed for plan id=%s", plan_id)
             raise PersistenceError(
                 f"Could not delete plan id={plan_id} from {self.db_path}: "
-                f"{type(exc).__name__}: {exc}"
+                f"{describe_failure(exc)}"
             ) from exc
 
 

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from sqlalchemy import JSON, ForeignKey, String, create_engine
 from sqlalchemy.engine import Engine
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError, StatementError
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 from netplanner.errors import PersistenceError
@@ -24,6 +24,22 @@ from netplanner.permissions import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def describe_failure(exc: BaseException) -> str:
+    """The error class and its short reason, for a PersistenceError.
+
+    SQLAlchemy's text for a failed statement appends the SQL and its
+    parameter list. The message names what failed instead: the class
+    and the database driver's reason, e.g. "IntegrityError: UNIQUE
+    constraint failed: devices.id". The full exception stays chained
+    for the log, with the statement but not its values (see
+    hide_parameters in make_engine).
+    """
+    if isinstance(exc, StatementError) and exc.orig is not None:
+        return f"{type(exc).__name__}: {exc.orig}"
+    return f"{type(exc).__name__}: {exc}"
+
 
 def default_db_path() -> Path:
     """Where plans live, creating the directory if it is missing.
@@ -101,7 +117,9 @@ def make_engine(db_path: Path | None = None) -> Engine:
     """
     path = db_path or default_db_path()
     logger.debug("Opening SQLite engine at %s", path)
-    engine = create_engine(f"sqlite:///{path}")
+    # hide_parameters leaves a failed statement's values out of the
+    # exception text, so the log shows the statement without them.
+    engine = create_engine(f"sqlite:///{path}", hide_parameters=True)
     try:
         Base.metadata.create_all(engine)
     except (SQLAlchemyError, OSError) as exc:
@@ -111,7 +129,7 @@ def make_engine(db_path: Path | None = None) -> Engine:
         engine.dispose()
         logger.exception("Could not open the database at %s", path)
         raise PersistenceError(
-            f"Could not open the database {path}: {type(exc).__name__}: {exc}"
+            f"Could not open the database {path}: {describe_failure(exc)}"
         ) from exc
     # After create_all, so the file exists to be chmod'ed on first run.
     restrict_to_owner(path, PRIVATE_FILE_MODE)

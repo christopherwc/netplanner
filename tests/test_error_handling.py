@@ -10,6 +10,7 @@ and to what, because that message is all a user sees in the dialog.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sys
 from pathlib import Path
@@ -19,7 +20,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from netplanner.domain.entities import Device, DeviceType, Interface, VlanMode
+from netplanner.domain.entities import ConfigFile, Device, DeviceType, Interface, VlanMode
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ConfigImportError, PersistenceError
 from netplanner.persistence.db import DeviceRow, PlanRow, default_db_path, make_session_factory
@@ -126,6 +127,7 @@ def test_list_plans_wraps_database_failure(tmp_path):
     with pytest.raises(PersistenceError) as excinfo:
         repo.list_plans()
     assert "list stored plans" in str(excinfo.value)
+    assert "SELECT" not in str(excinfo.value)
 
 
 def test_delete_wraps_database_failure(tmp_path):
@@ -139,6 +141,89 @@ def test_delete_wraps_database_failure(tmp_path):
     with pytest.raises(PersistenceError) as excinfo:
         repo.delete("some-id")
     assert "some-id" in str(excinfo.value)
+    assert "DELETE" not in str(excinfo.value)
+    assert "database is locked" in str(excinfo.value)
+
+
+# Placed in the device's notes and in an attached config, then looked
+# for in the error message and the log after a statement fails.
+NOTES_MARKER = "MARKER-notes-7f3a"
+CONFIG_MARKER = "MARKER-config-c91e"
+
+
+def _plan_with_marked_device() -> NetworkPlan:
+    plan = NetworkPlan("statement failures")
+    device = Device(name="sw1", device_type=DeviceType.SWITCH, notes=NOTES_MARKER)
+    device.configs.append(ConfigFile(filename="sw1.cfg", content=CONFIG_MARKER))
+    plan.add_device(device)
+    return plan
+
+
+@pytest.mark.parametrize("statement", ["INSERT", "UPDATE"])
+def test_a_failed_save_names_what_failed_without_the_statement(tmp_path, caplog, statement):
+    """Error messages name what failed without the statement and its values.
+
+    A trigger makes SQLite refuse the write, so the failure comes from
+    a real statement carrying the device payload. UPDATE is the re-save
+    of a plan already stored; INSERT its first save.
+    """
+    db_path = tmp_path / "plans.db"
+    repo = PlanRepository(db_path=db_path)
+    plan = _plan_with_marked_device()
+    if statement == "UPDATE":
+        repo.save(plan)
+        plan.devices[0].name = "sw1-renamed"
+    with repo._engine.begin() as conn:
+        conn.exec_driver_sql(
+            f"CREATE TRIGGER refuse BEFORE {statement} ON devices "
+            "BEGIN SELECT RAISE(ABORT, 'writes refused'); END"
+        )
+
+    with (
+        caplog.at_level(logging.DEBUG, logger="netplanner"),
+        pytest.raises(PersistenceError) as excinfo,
+    ):
+        repo.save(plan)
+    repo.close()
+
+    message = str(excinfo.value)
+    assert message.startswith("Could not save plan 'statement failures'")
+    assert str(db_path) in message
+    assert "IntegrityError: writes refused" in message
+    for absent in (NOTES_MARKER, CONFIG_MARKER, statement, "[SQL"):
+        assert absent not in message
+
+    # The log keeps the class, the reason and the traceback with the
+    # statement, but not the values bound to it.
+    formatter = logging.Formatter()
+    logged = "\n".join(formatter.format(r) for r in caplog.records)
+    assert "Traceback" in logged
+    assert "IntegrityError" in logged
+    assert "writes refused" in logged
+    assert NOTES_MARKER not in logged
+    assert CONFIG_MARKER not in logged
+
+
+def test_a_failed_read_names_the_reason_without_the_statement(tmp_path):
+    """A query that fails reports the driver's reason, not the SQL."""
+    repo = PlanRepository(db_path=tmp_path / "plans.db")
+    with repo._engine.begin() as conn:
+        conn.exec_driver_sql("DROP TABLE links")
+        conn.exec_driver_sql("DROP TABLE devices")
+        conn.exec_driver_sql("DROP TABLE plans")
+
+    for call, what in ((lambda: repo.list_plans(), "Could not list stored plans"),
+                       (lambda: repo.stored_name("some-id"), "Could not read"),
+                       (lambda: repo.load("some-id"), "Could not load plan id=some-id"),
+                       (lambda: repo.delete("some-id"), "Could not delete plan id=some-id")):
+        with pytest.raises(PersistenceError) as excinfo:
+            call()
+        message = str(excinfo.value)
+        assert message.startswith(what)
+        assert "OperationalError: no such table: plans" in message
+        assert "SELECT" not in message
+        assert "[SQL" not in message
+    repo.close()
 
 
 # ------------------------------------------------------------- project files
