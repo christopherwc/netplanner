@@ -55,6 +55,60 @@ def test_isolated_device_warns():
     assert any("no links" in i.message for i in issues)
 
 
+def test_a_link_on_a_port_its_device_no_longer_has_is_reported():
+    plan = NetworkPlan("Test plan")
+    a = plan.add_device(Device(name="core-rtr", interfaces=[Interface(name="eth0")]))
+    b = plan.add_device(Device(name="access-sw", interfaces=[Interface(name="Gig0/1")]))
+    plan.add_link(Link(
+        a_device_id=a.id, b_device_id=b.id,
+        a_interface_id=a.interfaces[0].id, b_interface_id=b.interfaces[0].id,
+    ))
+    assert not [i for i in validate(plan) if "no longer has" in i.message]
+
+    b.interfaces.clear()  # the port goes; the cable still names it
+    issues = [i for i in validate(plan) if "no longer has" in i.message]
+
+    assert [(i.severity, i.message, i.device_id) for i in issues] == [(
+        Severity.ERROR,
+        "The link between 'core-rtr' and 'access-sw' is plugged into a port "
+        "'access-sw' no longer has; delete the link and draw it again to a port",
+        b.id,
+    )]
+
+
+def _ported_link() -> tuple[NetworkPlan, Device, Device]:
+    plan = NetworkPlan("Test plan")
+    a = plan.add_device(Device(name="core-rtr", interfaces=[Interface(name="eth0")]))
+    b = plan.add_device(Device(name="access-sw", interfaces=[Interface(name="Gig0/1")]))
+    plan.add_link(Link(
+        a_device_id=a.id, b_device_id=b.id,
+        a_interface_id=a.interfaces[0].id, b_interface_id=b.interfaces[0].id,
+    ))
+    return plan, a, b
+
+
+def test_a_missing_port_on_the_a_end_is_reported_against_that_device():
+    plan, a, _b = _ported_link()
+    a.interfaces.clear()
+    issues = [i for i in validate(plan) if "no longer has" in i.message]
+    assert [(i.device_id, "port 'core-rtr' no longer has" in i.message) for i in issues] == [
+        (a.id, True)
+    ]
+
+
+def test_a_link_missing_both_ports_gives_one_issue_per_end():
+    plan, a, b = _ported_link()
+    a.interfaces.clear()
+    b.interfaces.clear()
+    issues = [i for i in validate(plan) if "no longer has" in i.message]
+    assert [i.device_id for i in issues] == [a.id, b.id]
+
+
+def test_a_link_drawn_device_to_device_names_no_port_to_miss():
+    plan = make_plan()  # its link names no ports
+    assert not [i for i in validate(plan) if "no longer has" in i.message]
+
+
 def test_auto_naming():
     from unittest.mock import MagicMock
 
