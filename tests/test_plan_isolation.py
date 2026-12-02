@@ -8,6 +8,7 @@ one gives the imported devices and links fresh ids instead.
 
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -181,6 +182,99 @@ def test_the_loader_refuses_malformed_ids(tmp_path, patch_doc, message):
     path.write_text(json.dumps(doc))
     with pytest.raises(PersistenceError, match=message):
         load_project(path)
+
+
+def _plan_with_everything() -> NetworkPlan:
+    """_plan_a plus one of each object a plan keeps in a dict by id."""
+    from netplanner.domain.entities import Site, Subnet, TextBox, Underlay, Vlan
+
+    plan = _plan_a()
+    plan.add_site(Site(name="Server Room"))
+    plan.add_vlan(Vlan(vlan_id=10, name="users"))
+    plan.add_subnet(Subnet(cidr="10.0.10.0/24", name="users"))
+    plan.add_textbox(TextBox(text="DMZ"))
+    plan.add_underlay(Underlay(image_png_b64="", name="floor.png"))
+    return plan
+
+
+_STORED = [
+    ("sites", "two sites share an id"),
+    ("vlans", "two VLANs share an id"),
+    ("subnets", "two subnets share an id"),
+    ("textboxes", "two text boxes share an id"),
+    ("underlays", "two underlays share an id"),
+]
+
+
+def _tampered_file(tmp_path, change) -> Path:
+    import json
+
+    path = tmp_path / "a.netplan"
+    save_project(_plan_with_everything(), path)
+    doc = json.loads(path.read_text())
+    change(doc)
+    path.write_text(json.dumps(doc))
+    return path
+
+
+def _tampered_row(tmp_path, change) -> tuple[PlanRepository, str]:
+    from netplanner.persistence.db import PlanRow
+
+    repo = PlanRepository(db_path=tmp_path / "plans.db")
+    plan = _plan_with_everything()
+    repo.save(plan)
+    with repo._session_factory() as session:
+        row = session.get(PlanRow, plan.id)
+        meta = dict(row.meta)
+        change(meta)
+        row.meta = meta  # a new object, so SQLAlchemy sees the change
+        session.commit()
+    return repo, plan.id
+
+
+def _repeat_first(key):
+    def change(doc):
+        doc[key] = [*doc[key], dict(doc[key][0], name="copy")]
+    return change
+
+
+def _repeat_first_without_id(key):
+    def change(doc):
+        bare = {k: v for k, v in doc[key][0].items() if k != "id"}
+        doc[key] = [*doc[key], bare, dict(bare)]
+    return change
+
+
+@pytest.mark.parametrize(("key", "message"), _STORED)
+def test_the_file_loader_refuses_a_repeated_id(tmp_path, key, message):
+    """A plan keeps these in a dict by id, so a repeat would silently
+    drop the earlier one."""
+    from netplanner.errors import PersistenceError
+    from netplanner.persistence.project_file import load_project
+
+    with pytest.raises(PersistenceError, match=message):
+        load_project(_tampered_file(tmp_path, _repeat_first(key)))
+
+
+@pytest.mark.parametrize(("key", "message"), _STORED)
+def test_the_database_refuses_a_repeated_id(tmp_path, key, message):
+    from netplanner.errors import PersistenceError
+
+    repo, plan_id = _tampered_row(tmp_path, _repeat_first(key))
+    with repo, pytest.raises(PersistenceError, match=message):
+        repo.load(plan_id)
+
+
+@pytest.mark.parametrize("key", [key for key, _ in _STORED])
+def test_entries_without_an_id_are_not_repeats(tmp_path, key):
+    """Each is given a fresh id when it is rebuilt, so all three load."""
+    from netplanner.persistence.project_file import load_project
+
+    change = _repeat_first_without_id(key)
+    assert len(getattr(load_project(_tampered_file(tmp_path, change)), key)) == 3
+    repo, plan_id = _tampered_row(tmp_path, change)
+    with repo:
+        assert len(getattr(repo.load(plan_id), key)) == 3
 
 
 def test_with_fresh_ids_keeps_everything_but_device_and_link_ids():

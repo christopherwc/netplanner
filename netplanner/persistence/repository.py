@@ -35,6 +35,7 @@ from netplanner.errors import IdConflictError, PersistenceError
 
 from .checks import (
     MAX_COORD,
+    STORED_KINDS,
     check_bool,
     check_color,
     check_number,
@@ -42,6 +43,7 @@ from .checks import (
     check_number_map,
     check_position,
     check_text,
+    check_unique_ids,
     require_object,
     shown,
 )
@@ -209,6 +211,10 @@ class PlanRepository:
             plan = NetworkPlan(name=row.name, plan_id=row.id)
             # Rows written before the meta column existed store NULL.
             meta = row.meta or {}
+            # Devices and links are rows keyed by id, so only the lists
+            # kept in meta can repeat one.
+            for key, what in STORED_KINDS:
+                check_unique_ids(what, meta.get(key, []))
             for meta_subnet in meta.get("subnets", []):
                 plan.add_subnet(_subnet_from_dict(meta_subnet))
             for meta_vlan in meta.get("vlans", []):

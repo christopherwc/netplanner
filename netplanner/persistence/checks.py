@@ -121,3 +121,29 @@ def check_number_map(what: str, data: dict, name: str, low: float, high: float) 
         )
     for value in mapping.values():
         check_number(what, {name: value}, name, low, high)
+
+
+# The plan's catalog and annotation lists: the key each is stored under
+# and the name an error message gives it. A plan keeps each in a dict by
+# id, so two entries with one id would silently become one when the plan
+# is built.
+STORED_KINDS = (
+    ("sites", "sites"),
+    ("vlans", "VLANs"),
+    ("subnets", "subnets"),
+    ("textboxes", "text boxes"),
+    ("underlays", "underlays"),
+)
+
+
+def check_unique_ids(what: str, items: list) -> None:
+    """No two entries in `items` share an id.
+
+    An entry without an id is given a fresh one when it is rebuilt, so
+    only given ids count; an entry that isn't an object is left for the
+    rebuild to refuse.
+    """
+    ids = [item["id"] for item in items
+           if isinstance(item, dict) and item.get("id") is not None]
+    if len(ids) != len(set(map(str, ids))):
+        raise ValueError(f"two {what} share an id")
