@@ -382,8 +382,9 @@ config-sync name matching.
   (*Edit → Delete selected* works too). Rubber-band select to remove
   several at once. Deleting a device also removes the cables attached
   to it — you're warned first, and a single undo brings the device and
-  all of its cabling back, interface assignments intact. Deleting a
-  cable frees the ports at both ends for reuse.
+  all of its cabling back, interface assignments intact. Every way of
+  deleting asks first, and names the devices and cables it will remove.
+  Deleting a cable frees the ports at both ends for reuse.
 - **Validation** — Plan → Validate flags duplicate IPs, duplicate MACs
   (typically a copy-paste typo), overlapping subnets (entered in
   *Plan → Subnets…*), and devices with no links.
