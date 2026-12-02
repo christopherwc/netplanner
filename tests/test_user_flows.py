@@ -786,12 +786,15 @@ def test_canvas_labels_draw_a_line_break_as_a_space(window):
 
 def test_view_panels_brings_a_closed_dock_back(window):
     """A closed Palette has a menu way back: View → Panels (#170)."""
-    window.show()
     dock = window.palette_dock
+    toggle = dock.toggleViewAction()
+    assert toggle.isChecked()
     dock.close()
     assert dock.isHidden()
+    assert not toggle.isChecked()  # the menu's tick follows the dock
     trigger(window, f"View/Panels/{dock.windowTitle()}")
     assert not dock.isHidden()
+    assert toggle.isChecked()
     view = next(a.menu() for a in window.menuBar().actions() if a.text() == "&View")
     menu = next(a.menu() for a in view.actions() if a.text() == "&Panels")
     titles = [a.text() for a in menu.actions()]
