@@ -407,6 +407,8 @@ config-sync name matching.
   key elsewhere) toggles full screen, and its tick follows the window.
   The palette scrolls rather than forcing the window taller than the
   screen, so it fits a 768 px display.
+- **Panels** — *View → Panels* opens or closes the Palette, Properties
+  and VLANs docks, so a dock closed with its ✕ can always be brought back.
 - **Theme** — *View → Theme*: **System** (default — matches whatever
   your desktop hands the app, unchanged from before this existed),
   **Light**, or **Dark**. Light and Dark force a consistent palette via
