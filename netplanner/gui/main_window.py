@@ -157,6 +157,13 @@ class MainWindow(QMainWindow):
             self._action("&Reset Zoom", QKeySequence("Ctrl+0"), self.canvas.reset_zoom)
         )
         self._build_theme_menu(view_menu)
+        # A closed dock has no other way back but Qt's right-click menu on
+        # the dock area, which nobody finds; without the Palette nothing
+        # can be placed (#170). Each dock's own toggle action stays in step
+        # with it however it's closed or reopened.
+        panels_menu = required(view_menu.addMenu("&Panels"), "Panels menu")
+        for dock in (self.palette_dock, self.properties_panel, self.vlan_panel):
+            panels_menu.addAction(dock.toggleViewAction())
         view_menu.addSeparator()
         self._full_screen_action = self._action(
             "&Full Screen", None, self._weak_call("_toggle_full_screen")

@@ -646,6 +646,12 @@ highlight**, which makes it easy to hand someone a "just VLAN 30" diagram.
 
 Zoom is limited to 25%–400%. Use the scroll bars to pan.
 
+### Panels
+
+The **Palette**, **Properties** and **VLANs** panels are docks: drag one by its title
+bar to move it, or close it with its ✕. **View → Panels** lists all three,
+ticked while shown; choose one to bring it back or hide it.
+
 ### Full screen
 
 **View → Full Screen** (`F11`) fills the screen with the window, and
