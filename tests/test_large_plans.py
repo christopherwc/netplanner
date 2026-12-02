@@ -7,10 +7,19 @@ being at the mercy of a busy machine.
 
 from __future__ import annotations
 
+import os
 import random
 from ipaddress import IPv4Network
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
+import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PyQt6.QtGui import QImage, QPainter
+from PyQt6.QtWidgets import QApplication
+
+from netplanner.app.controller import AppController
 from netplanner.app.validation import (
     Issue,
     Severity,
@@ -20,7 +29,9 @@ from netplanner.app.validation import (
 from netplanner.domain.catalog import find_template, nodes_for
 from netplanner.domain.entities import Device, DeviceType, Interface, Subnet
 from netplanner.domain.model import NetworkPlan
+from netplanner.export import nodecard
 from netplanner.export.vlans import plan_vlan_usage
+from netplanner.gui.canvas import PlanScene
 
 SUPERBLADE = "Supermicro/SBE-610J"
 
@@ -43,7 +54,7 @@ def _pairwise_overlaps(plan: NetworkPlan) -> list[str]:
 
 def _random_plan(seed: int) -> NetworkPlan:
     """Nested, repeated, disjoint and malformed subnets, in random order."""
-    rnd = random.Random(seed)
+    rnd = random.Random(seed)  # noqa: S311 - reproducible test data, not secrets
     plan = NetworkPlan()
     for _ in range(rnd.randrange(1, 60)):
         prefix = rnd.randrange(8, 33)
@@ -165,3 +176,36 @@ def test_enclosure_bays_scan_the_plan_a_fixed_number_of_times():
     assert calls["devices"] <= 2
     assert len(issues) == 200 * 2
     assert [i.message for i in issues[:4]] == expected
+
+
+@pytest.fixture(scope="module")
+def app():
+    yield QApplication.instance() or QApplication([])
+
+
+def test_a_repaint_lays_each_card_out_once(app):
+    """Qt asks for an item's boundingRect several times per paint; each
+    used to lay the card out again. Now a paint lays out its own card
+    and nothing else does, however often the scene is drawn."""
+    controller = AppController(repository=MagicMock())
+    controller.plan = _enclosure_plan(20)
+    scene = PlanScene(controller)
+    scene.rebuild()
+    devices = len(controller.plan.devices)
+    image = QImage(800, 600, QImage.Format.Format_ARGB32)
+
+    def render() -> None:
+        painter = QPainter(image)
+        scene.render(painter)
+        painter.end()
+
+    render()  # the first paint works out each card's size
+    real = nodecard.build_card
+    with patch.object(nodecard, "build_card", side_effect=real) as build_card:
+        for _ in range(3):
+            render()
+    assert build_card.call_count == 3 * devices
+    for item in scene._device_items.values():
+        card = real(item.device, plan=controller.plan)
+        assert (item.boundingRect().width(), item.boundingRect().height()) == (
+            card.width, card.height)
