@@ -839,7 +839,7 @@ Panels ▸ (Palette, Properties, VLANs) · Full Screen
 |---|---|---|
 | Click | Palette tool, then canvas | Place a device, template model, site or text box (the tool stays armed) |
 | Click, click | Connection tool, then two devices | Pick a free port on each and create a cable |
-| Double-click | Empty canvas (Select mode) | New generic device, after asking for a name |
+| Double-click | Empty canvas (Select mode) | New generic device, after asking for a name (one no other device has) |
 | Double-click | Device | Rename |
 | Double-click | Cable | Edit link |
 | Double-click | Site / text box | Edit site / text |

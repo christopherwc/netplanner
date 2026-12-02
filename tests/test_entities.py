@@ -29,16 +29,23 @@ def test_duplicate_ip_detected():
     assert any(i.severity == Severity.ERROR and "Duplicate IP" in i.message for i in issues)
 
 
-def test_duplicate_device_names_warn_ignoring_case_and_spaces():
-    """#171: two devices named alike make labels and exports ambiguous."""
+def test_duplicate_device_names_flag_every_device_sharing_one():
+    """#171: two devices named alike make labels and exports ambiguous.
+    Case, surrounding spaces and Unicode form don't make names differ,
+    and every device in the clash is flagged, not just the later one."""
     plan = make_plan()
-    first = plan.devices[0].name
-    plan.add_device(Device(name=f" {first.upper()} "))
-    issues = [i for i in validate(plan) if "used more than once" in i.message]
-    assert len(issues) == 1
-    assert issues[0].severity == Severity.WARNING
-    assert f"(also '{first}')" in issues[0].message
-    assert issues[0].device_id == plan.devices[-1].id
+    first = plan.devices[0]
+    twin = Device(name=f" {first.name.upper()} ")
+    plan.add_device(twin)
+    plan.add_device(Device(name="caf\u00e9"))
+    plan.add_device(Device(name="cafe\u0301"))  # the same word, decomposed
+    plan.add_device(Device(name=""))
+    plan.add_device(Device(name="   "))  # blank names have nothing to clash
+    issues = [i for i in validate(plan) if "is shared by" in i.message]
+    assert all(i.severity == Severity.WARNING for i in issues)
+    flagged = {i.device_id for i in issues}
+    assert flagged == {first.id, twin.id, plan.devices[-4].id, plan.devices[-3].id}
+    assert f"Device name '{first.name}' is shared by 2 devices" in {i.message for i in issues}
 
 
 def test_isolated_device_warns():

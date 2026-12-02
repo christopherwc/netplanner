@@ -91,8 +91,8 @@ To keep the roadmap honest, here is the baseline it starts from:
   vendor is detected automatically and the viewer is read-only.
   Interfaces can be synced from a config for **Cisco IOS**, **MikroTik
   RouterOS** and **Ubiquiti/VyOS**.
-- **Validation**: duplicate IPs, duplicate MACs, overlapping subnets,
-  isolated devices and empty trunks.
+- **Validation**: duplicate device names, duplicate IPs, duplicate MACs,
+  overlapping subnets, isolated devices and empty trunks.
 - **Persistence and export**: plans in SQLite through SQLAlchemy
   (created with `create_all`, with no migration path), the equipment
   catalog in shipped JSON files that users can't extend, portable
@@ -409,8 +409,9 @@ The new home for everything that is a JSON file or an
       address.
 - [ ] Better validation: IP outside its subnet, gateway not in subnet,
       VLAN mismatch across a link (access ↔ trunk, native VLAN mismatch),
-      a link speed that the ports can't negotiate, and duplicate device
-      names.
+      and a link speed that the ports can't negotiate.
+- [x] Duplicate device names: refused on rename and on a new device, and
+      reported by Validate.
 - [ ] Bulk import and export of devices and interfaces as CSV.
 - [ ] Printing and multi-page or tiled PDF for large diagrams.
 - [ ] Layers / visibility toggles: physical, security, annotations.

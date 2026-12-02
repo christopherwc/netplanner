@@ -12,7 +12,15 @@ from ipaddress import ip_interface
 
 from netplanner.domain.catalog import find_template, optics
 from netplanner.domain.catalog.hardware import compatibility_warnings
-from netplanner.domain.entities import Device, Interface, Link, LinkType, Transceiver, VlanMode
+from netplanner.domain.entities import (
+    Device,
+    Interface,
+    Link,
+    LinkType,
+    Transceiver,
+    VlanMode,
+    device_name_key,
+)
 from netplanner.domain.model import NetworkPlan
 
 
@@ -45,26 +53,30 @@ def validate(plan: NetworkPlan) -> list[Issue]:
 
 
 def _check_duplicate_device_names(plan: NetworkPlan) -> list[Issue]:
-    """Flag devices sharing a name (ignoring case and surrounding spaces).
+    """Flag every device whose name another device shares, as
+    device_name_key compares them.
 
     Renaming refuses a taken name, but plans saved before it did, or
     imported, can still hold two; labels and exports would be ambiguous.
+    Blank names aren't compared: those devices have no name to clash.
     """
-    first: dict[str, str] = {}  # key -> first device's name
-    issues = []
+    groups: dict[str, list] = {}
     for device in plan.devices:
-        key = device.name.strip().casefold()
-        if key in first:
+        key = device_name_key(device.name)
+        if key:
+            groups.setdefault(key, []).append(device)
+    issues = []
+    for devices in groups.values():
+        if len(devices) < 2:
+            continue
+        for device in devices:
             issues.append(
                 Issue(
                     Severity.WARNING,
-                    f"Device name '{device.name}' is used more than once "
-                    f"(also '{first[key]}')",
+                    f"Device name '{device.name}' is shared by {len(devices)} devices",
                     device_id=device.id,
                 )
             )
-        else:
-            first[key] = device.name
     return issues
 
 
