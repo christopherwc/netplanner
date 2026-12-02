@@ -177,7 +177,7 @@ Sections [4](#4-working-with-devices) and
 
 ### Step 6: Check and export
 
-1. **Plan → Validate** checks for duplicate IPs and MACs, overlapping
+1. **Plan → Validate** checks for duplicate device names, IPs and MACs, overlapping
    subnets and unconnected devices.
 2. **File → Save** (`Ctrl+S`) stores the plan in your local database.
 3. **File → Export PDF…** produces a diagram you can hand to anyone.
@@ -220,7 +220,7 @@ compact glyph-and-name nodes:
 |---|---|
 | Select | Click a device, cable, site or text box. Drag on empty canvas to rubber-band select several items. |
 | Move | Drag a device. Cables follow, and site membership updates automatically. |
-| Rename | Double-click the device, or right-click → **Rename…** |
+| Rename | Double-click the device, or right-click → **Rename…**. A name another device already has (in any case) is refused. |
 | Edit everything else | Right-click → **Edit properties…** |
 | Delete | Select and press **Delete** (or **Backspace**), use **Edit → Delete selected**, or right-click → **Delete device**. |
 
@@ -718,6 +718,9 @@ white page.
 
 **Plan → Validate** checks the plan for common mistakes:
 
+- **Duplicate device names**, ignoring case and surrounding spaces. Renaming
+  or adding a device refuses a name another device has, but a plan saved
+  before that, or imported, can still hold two.
 - **Duplicate IP addresses**
 - **Duplicate MAC addresses**, usually a copy-paste error
 - **Overlapping subnets**, from the plan's address list (see below)
@@ -836,7 +839,7 @@ Panels ▸ (Palette, Properties, VLANs) · Full Screen
 |---|---|---|
 | Click | Palette tool, then canvas | Place a device, template model, site or text box (the tool stays armed) |
 | Click, click | Connection tool, then two devices | Pick a free port on each and create a cable |
-| Double-click | Empty canvas (Select mode) | New generic device, after asking for a name |
+| Double-click | Empty canvas (Select mode) | New generic device, after asking for a name (one no other device has) |
 | Double-click | Device | Rename |
 | Double-click | Cable | Edit link |
 | Double-click | Site / text box | Edit site / text |

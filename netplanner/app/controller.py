@@ -57,6 +57,7 @@ from netplanner.domain.entities import (
     TextBox,
     Underlay,
     detect_config_format,
+    device_name_key,
     negotiated_speed_mbps,
 )
 from netplanner.domain.interfaces import default_interfaces
@@ -233,9 +234,9 @@ class AppController:
         from netplanner.export.styles import style_for
 
         prefix = style_for(device_type).name_prefix
-        existing = {d.name for d in self.plan.devices}
+        taken = {device_name_key(d.name) for d in self.plan.devices}
         n = 1
-        while f"{prefix}{n}" in existing:
+        while device_name_key(f"{prefix}{n}") in taken:
             n += 1
         return f"{prefix}{n}"
 
@@ -328,6 +329,14 @@ class AppController:
             return ""
         iface = next((i for i in device.interfaces if i.id == interface_id), None)
         return iface.name if iface else ""
+
+    def device_name_taken(self, name: str, except_id: str | None = None) -> bool:
+        """True if a device other than `except_id` already has `name`, as
+        device_name_key compares names."""
+        key = device_name_key(name)
+        return any(
+            d.id != except_id and device_name_key(d.name) == key for d in self.plan.devices
+        )
 
     def rename_device(self, device_id: str, new_name: str) -> None:
         """Rename a device (undoable)."""
