@@ -22,7 +22,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PyQt6", reason="PyQt6 not installed")
 
-from PyQt6.QtCore import QSettings, Qt
+from PyQt6.QtCore import QPoint, QSettings, Qt
 from PyQt6.QtGui import QAction, QKeySequence
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QMenu, QMessageBox, QPushButton
@@ -809,3 +809,52 @@ def test_canvas_labels_draw_a_line_break_as_a_space(window):
         painter = QPainter(image)
         scene.render(painter)
         painter.end()
+
+
+def test_view_panels_brings_a_closed_dock_back(window):
+    """A closed Palette has a menu way back: View → Panels (#170)."""
+    dock = window.palette_dock
+    toggle = dock.toggleViewAction()
+    assert toggle.isChecked()
+    dock.close()
+    assert dock.isHidden()
+    assert not toggle.isChecked()  # the menu's tick follows the dock
+    trigger(window, f"View/Panels/{dock.windowTitle()}")
+    assert not dock.isHidden()
+    assert toggle.isChecked()
+    view = next(a.menu() for a in window.menuBar().actions() if a.text() == "&View")
+    menu = next(a.menu() for a in view.actions() if a.text() == "&Panels")
+    titles = [a.text() for a in menu.actions()]
+    assert titles == [window.palette_dock.windowTitle(),
+                      window.properties_panel.windowTitle(),
+                      window.vlan_panel.windowTitle()]
+
+
+def test_properties_dock_points_to_where_editing_lives(window):
+    """The dock is a placeholder (#75), so it says how to edit, not "select" (#169)."""
+    from PyQt6.QtWidgets import QLabel
+
+    from netplanner.gui.panels import PropertiesPanel
+
+    dock = window.findChild(PropertiesPanel)
+    text = " ".join(label.text() for label in dock.findChildren(QLabel))
+    assert "Select a device" not in text
+    # The entry it names is the one a device's right-click menu really has.
+    sw = place(window, "Switch", 300, 300)
+    seen: list[str] = []
+
+    def record(menu, *_args):
+        seen.extend(a.text() for a in menu.actions())
+        return None
+
+    class RightClick:
+        def screenPos(self):
+            return QPoint(0, 0)
+
+        def accept(self):
+            pass
+
+    with patch.object(QMenu, "exec", record):
+        window.canvas._scene._device_items[sw.id].contextMenuEvent(RightClick())
+    named = [entry for entry in seen if entry and entry in text]
+    assert named, f"dock names none of {seen}"
