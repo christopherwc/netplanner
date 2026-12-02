@@ -721,6 +721,9 @@ white page.
 - **Overlapping subnets**, from the plan's address list (see below)
 - **Devices with no links**
 - **Trunk ports with no VLANs assigned**
+- **Links plugged into a port that no longer exists**, for example after
+  applying a template that dropped a cabled port. Delete the link and
+  draw it again to a port.
 - **Server hardware advice**, on servers placed from a catalog template:
   mixed CPU, DIMM or PSU models, memory population and speed, CPU power
   beyond the cooling limit, and a drive that fits no bay of the chassis

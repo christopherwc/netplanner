@@ -37,6 +37,7 @@ def validate(plan: NetworkPlan) -> list[Issue]:
     issues += _check_overlapping_subnets(plan)
     issues += _check_empty_trunks(plan)
     issues += _check_module_fit(plan)
+    issues += _check_link_ports(plan)
     issues += _check_link_media(plan)
     issues += _check_server_hardware(plan)
     issues += _check_enclosure_bays(plan)
@@ -184,6 +185,32 @@ def _check_module_fit(plan: NetworkPlan) -> list[Issue]:
                         Severity.WARNING,
                         f"Interface '{iface.name}' on '{device.name}' is a {iface.cage} "
                         f"port, but has a {module.form} module fitted ({module.label})",
+                        device_id=device.id,
+                    )
+                )
+    return issues
+
+
+def _check_link_ports(plan: NetworkPlan) -> list[Issue]:
+    """Flag a link plugged into a port its device no longer has.
+
+    Removing a port, or applying a template without it, leaves any cable
+    on it naming an interface id that resolves to nothing. The link
+    still draws, device to device, so nothing else would show it.
+    """
+    issues = []
+    # As in _check_link_media, a link's devices are always on the plan.
+    devices = {d.id: d for d in plan.devices}
+    for link in plan.links:
+        a, b = devices[link.a_device_id], devices[link.b_device_id]
+        for device, iface_id in ((a, link.a_interface_id), (b, link.b_interface_id)):
+            if iface_id and plan.interface_for(device.id, iface_id) is None:
+                issues.append(
+                    Issue(
+                        Severity.ERROR,
+                        f"The link between '{a.name}' and '{b.name}' is plugged into a "
+                        f"port '{device.name}' no longer has; delete the link and draw "
+                        "it again to a port",
                         device_id=device.id,
                     )
                 )
