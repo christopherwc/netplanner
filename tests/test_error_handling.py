@@ -407,7 +407,6 @@ def _networked_file(tmp_path, where, change) -> Path:
     ("port", {"access_vlan": 0}, "access_vlan"),
     ("port", {"trunk_vlans": "10,20"}, "trunk_vlans"),
     ("port", {"trunk_vlans": [10, 5000]}, "trunk_vlans"),
-    ("port", {"trunk_vlans": [10] * (4 * 4094 + 1)}, "trunk_vlans"),  # more than it can hold
     ("port", {"max_speed_mbps": "1000"}, "max_speed_mbps"),
     ("port", {"max_speed_mbps": 10**400}, "max_speed_mbps"),
     ("port", {"terminal": "no"}, "terminal"),
@@ -694,15 +693,22 @@ def test_a_failed_open_does_not_leak_the_engine(tmp_path):
     assert created[0].pool.checkedin() == 0
 
 
-def test_a_trunk_list_with_repeats_from_an_older_build_still_loads(tmp_path):
-    """Older syncs could store a VLAN more than once; such a list, up to
-    four times the IDs there are, still loads as written."""
+def test_a_trunk_list_with_repeats_loads_with_each_vlan_once(tmp_path):
+    """Older syncs, and a pasted VLAN cell, could store a VLAN many times
+    over. Such a plan still opens, from the database or a file, with each
+    VLAN listed once in first-seen order, so no port holds more than the
+    4094 IDs there are and nothing counts it twice."""
+    from netplanner.persistence.project_file import load_project, save_project
     from netplanner.persistence.repository import PlanRepository
 
     plan = NetworkPlan(name="older")
     plan.add_device(Device(name="sw1", device_type=DeviceType.SWITCH, interfaces=[
-        Interface(name="Gi0/1", vlan_mode=VlanMode.TRUNK, trunk_vlans=[10, 20] * 2000)]))
+        Interface(name="Gi0/1", vlan_mode=VlanMode.TRUNK,
+                  trunk_vlans=[20, 10] * 3000 + list(range(1, 4095)) * 5)]))
+    expected = [20, 10] + [v for v in range(1, 4095) if v not in (10, 20)]
     with PlanRepository(db_path=tmp_path / "p.db") as repo:
         repo.save(plan)
-        loaded = repo.load(plan.id)
-    assert loaded.devices[0].interfaces[0].trunk_vlans == [10, 20] * 2000
+        assert repo.load(plan.id).devices[0].interfaces[0].trunk_vlans == expected
+    save_project(plan, tmp_path / "p.netplan")
+    loaded = load_project(tmp_path / "p.netplan")
+    assert loaded.devices[0].interfaces[0].trunk_vlans == expected

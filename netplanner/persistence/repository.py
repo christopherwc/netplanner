@@ -461,10 +461,7 @@ def _interface_from_dict(data: dict) -> Interface:
                optional=("ip_address", "subnet_id", "cage", "mac_address"))
     check_bool("port", data, "terminal")
     check_number("port", data, "access_vlan", VLAN_ID_MIN, VLAN_ID_MAX, integer=True)
-    # A port carries each of the 4094 VLANs at most once; room for a list
-    # an older build wrote with repeats, and no more.
-    check_number_list("port", data, "trunk_vlans", VLAN_ID_MIN, VLAN_ID_MAX, integer=True,
-                      max_items=4 * VLAN_ID_MAX)
+    check_number_list("port", data, "trunk_vlans", VLAN_ID_MIN, VLAN_ID_MAX, integer=True)
     # Plans written before the rate became a field of its own carried it
     # as "speed_mbps_override": a figure only for ports the media class
     # did not cover, with everything else falling back to that class.
@@ -483,7 +480,9 @@ def _interface_from_dict(data: dict) -> Interface:
     # Older plans predate VLAN support; default to plain access-mode VLAN 1.
     data["vlan_mode"] = VlanMode(data.get("vlan_mode", "access"))
     data.setdefault("access_vlan", 1)
-    data.setdefault("trunk_vlans", [])
+    # A VLAN is carried once: repeats an older build stored are dropped,
+    # first-seen order kept, so a list never holds more than 4094 IDs.
+    data["trunk_vlans"] = list(dict.fromkeys(data.get("trunk_vlans", [])))
     # The fitted module comes back as a plain dict from JSON; plans saved
     # before modules existed have none.
     if data.get("transceiver") is not None:

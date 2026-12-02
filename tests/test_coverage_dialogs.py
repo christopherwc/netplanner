@@ -743,3 +743,4 @@ def test_vlan_cells_that_do_not_convert_are_ignored():
     assert _parse_vlans(VlanMode.ACCESS, "9" * 5000) == (1, [])
     assert _parse_vlans(VlanMode.ACCESS, "20") == (20, [])
     assert _parse_vlans(VlanMode.TRUNK, "10,\u00b2,20," + "9" * 5000) == (1, [10, 20])
+    assert _parse_vlans(VlanMode.TRUNK, "20,10,20," + "10," * 5000) == (1, [20, 10])
