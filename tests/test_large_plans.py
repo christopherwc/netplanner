@@ -16,8 +16,9 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PyQt6.QtCore import QPoint
 from PyQt6.QtGui import QImage, QPainter
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QMenu
 
 from netplanner.app.controller import AppController
 from netplanner.app.validation import (
@@ -27,11 +28,12 @@ from netplanner.app.validation import (
     _check_overlapping_subnets,
 )
 from netplanner.domain.catalog import find_template, nodes_for
-from netplanner.domain.entities import Device, DeviceType, Interface, Subnet
+from netplanner.domain.entities import ConfigFile, Device, DeviceType, Interface, Subnet
 from netplanner.domain.model import NetworkPlan
 from netplanner.export import nodecard
 from netplanner.export.vlans import plan_vlan_usage
 from netplanner.gui.canvas import DeviceItem, PlanScene
+from netplanner.gui.main_window import MainWindow
 
 SUPERBLADE = "Supermicro/SBE-610J"
 
@@ -215,6 +217,66 @@ def _assert_cards_fit(scene: PlanScene, plan: NetworkPlan) -> None:
         card = nodecard.build_card(item.device, plan=plan)
         rect = item.boundingRect()
         assert (rect.width(), rect.height()) == (card.width, card.height), item.device.name
+
+
+class _MenuEvent:
+    """The one thing a card's context menu asks of its event."""
+
+    def screenPos(self) -> QPoint:
+        return QPoint(10, 10)
+
+    def accept(self) -> None:
+        pass
+
+
+@pytest.fixture()
+def window(app):
+    win = MainWindow(AppController(repository=MagicMock()))
+    yield win
+    win.close()
+    win.deleteLater()
+
+
+def test_a_card_keeps_its_size_in_step_with_edits_and_undo(window):
+    """The card size is kept on the item, so every edit that changes it
+    must leave a card of the new size: here ports, notes and a config,
+    added through the properties dialog, then undone and redone from
+    the Edit menu's handlers."""
+    ctl, scene = window.controller, window.canvas._scene
+    device = ctl.add_device("sw1", DeviceType.SWITCH, 0, 0)
+    window._refresh_all()
+    image = QImage(400, 400, QImage.Format.Format_ARGB32)
+    painter = QPainter(image)
+    scene.render(painter)  # fills in each card's size
+    painter.end()
+    before = scene._device_items[device.id].boundingRect().height()
+
+    ports = [*device.interfaces[:2], *(Interface(name=f"x{i}") for i in range(2))]
+    device.interfaces = device.interfaces[:2]  # few enough that each port shows
+    window._refresh_all()
+    small = scene._device_items[device.id].boundingRect().height()
+    assert small < before
+    dialog = "netplanner.gui.canvas.DevicePropertiesDialog"
+    with patch.object(QMenu, "exec", lambda menu, *a: next(
+            a for a in menu.actions() if a.text().startswith("Edit properties"))), \
+            patch(f"{dialog}.exec", return_value=1), \
+            patch(f"{dialog}.result_interfaces", return_value=ports), \
+            patch(f"{dialog}.result_notes", return_value="spine uplink " * 12), \
+            patch(f"{dialog}.result_configs",
+                  return_value=[ConfigFile(filename="sw1.cfg", content="hostname sw1\n")]):
+        scene._device_items[device.id].contextMenuEvent(_MenuEvent())
+    grown = scene._device_items[device.id].boundingRect().height()
+    assert grown > small
+    _assert_cards_fit(scene, ctl.plan)
+
+    heights = [grown]
+    for step in (window._undo, window._undo, window._redo, window._redo):
+        step()
+        _assert_cards_fit(scene, ctl.plan)
+        heights.append(scene._device_items[device.id].boundingRect().height())
+    # Configs, then the properties, come off and go back on.
+    assert heights[2] == small and heights[4] == grown
+    assert heights[1] < grown and heights[3] == heights[1]
 
 
 def test_renaming_an_enclosure_repaints_its_nodes_cards(app):
