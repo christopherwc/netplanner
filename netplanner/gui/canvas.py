@@ -988,10 +988,12 @@ class LinkItem(QGraphicsLineItem):
         if chosen is edit_action:
             self._edit()
         elif chosen is delete_action:
-            self.controller.delete_link(self.link)
+            # Through delete_items, like the Delete key and every other
+            # item's "Delete …" entry, so a cable is never removed without
+            # the same confirmation.
             scene = self.scene()
             if isinstance(scene, PlanScene):
-                scene.rebuild()
+                scene.delete_items([self])
         event.accept()
 
     def mouseDoubleClickEvent(self, event) -> None:
@@ -1532,7 +1534,11 @@ class PlanScene(QGraphicsScene):
                 + ", ".join(i.device.name for i in devices)
             )
         if links:
-            summary.append(f"{len(links)} link(s)")
+            # Named, like devices are: between two devices with several
+            # parallel cables, the count alone can't say which one goes.
+            named = "; ".join(i._endpoint_summary() for i in links[:3])
+            more = f"; and {len(links) - 3} more" if len(links) > 3 else ""
+            summary.append(f"{len(links)} link(s) ({named}{more})")
         if texts:
             summary.append(f"{len(texts)} text box(es)")
         if sites:
