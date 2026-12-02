@@ -461,7 +461,20 @@ class DevicePropertiesDialog(QDialog):
         already produces for this dialog, and Cancel discards it along
         with every other edit.
         """
-        parsed = parse_interfaces(config.content, config.config_format)
+        # This slot is wired straight to a signal, where an exception
+        # escaping would end the app; the parsers aim never to raise, and
+        # this keeps a slip in one to an error message.
+        try:
+            parsed = parse_interfaces(config.content, config.config_format)
+        except Exception:
+            logger.exception("Parsing interfaces from '%s' failed", config.filename)
+            PlainMessageBox.warning(
+                self,
+                "Sync interfaces",
+                f"The interfaces in '{config.filename}' couldn't be read, so "
+                "nothing was changed.",
+            )
+            return
         if not parsed:
             PlainMessageBox.information(
                 self,

@@ -708,3 +708,26 @@ def test_message_boxes_show_their_text_as_written(app, monkeypatch):
     app.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
     assert parent.findChildren(QMessageBox) == []
     parent.deleteLater()
+
+
+def test_a_parse_failure_in_sync_is_reported_and_changes_nothing(app, monkeypatch):
+    """Sync interfaces is wired straight to a signal; if a parser ever
+    raised, the dialog reports it and leaves the interfaces alone."""
+    from netplanner.domain.entities import ConfigFile, ConfigFormat, Device, DeviceType
+    from netplanner.gui import dialogs
+
+    device = Device(name="sw1", device_type=DeviceType.SWITCH)
+    dialog = dialogs.DevicePropertiesDialog(device)
+    before = dialog.result_interfaces()
+
+    def fails(*args):
+        raise ValueError("unreadable")
+
+    monkeypatch.setattr(dialogs, "parse_interfaces", fails)
+    with patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warning:
+        dialog._sync_interfaces_from_config(
+            ConfigFile(filename="r1.cfg", content="x", config_format=ConfigFormat.CISCO_IOS))
+    warning.assert_called_once()
+    assert "couldn't be read" in warning.call_args.args[2]
+    assert dialog.result_interfaces() == before
+    dialog.deleteLater()
