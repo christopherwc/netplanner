@@ -379,8 +379,8 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
     """Best-effort guess at a config's vendor from its contents.
 
     Uses signature lines each vendor emits in exported configs. Falls
-    back to PLAIN_TEXT rather than guessing wrong — the user can always
-    override the format in the dialog.
+    back to PLAIN_TEXT rather than guessing wrong; the user can change it
+    with Format… on the device's Configs tab.
     """
     head = "\n".join(text.splitlines()[:80]).lower()
 
@@ -397,7 +397,19 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
         return ConfigFormat.UBIQUITI
     if filename.endswith(".cfg") and "{" in head and "}" in head:
         return ConfigFormat.UBIQUITI
+    # An EdgeOS or VyOS config.boot often opens with a long firewall block,
+    # so its markers sit past the head (#166): the footer it always ends
+    # with, or the brace-style interfaces block anywhere in the file.
+    if "vyatta-config-version" in text or (
+        _BRACE_INTERFACES_RE.search(text) and _BRACE_ETHERNET_RE.search(text)
+    ):
+        return ConfigFormat.UBIQUITI
     return ConfigFormat.PLAIN_TEXT
+
+
+# A top-level "interfaces {" block, and an indented "ethernet ethN {" in it.
+_BRACE_INTERFACES_RE = re.compile(r"^interfaces\s*\{\s*$", re.MULTILINE)
+_BRACE_ETHERNET_RE = re.compile(r"^\s+ethernet\s+eth\d+\s*\{\s*$", re.MULTILINE)
 
 
 @dataclass

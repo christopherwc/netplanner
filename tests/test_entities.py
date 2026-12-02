@@ -938,6 +938,44 @@ def test_config_format_detection_per_vendor():
     assert detect_config_format("just some notes about this box\n") is ConfigFormat.PLAIN_TEXT
 
 
+def _edgeos_config_boot(footer: bool = True) -> str:
+    """A synthetic config.boot whose markers are all past line 80: it
+    opens with a long firewall block, as real ones often do (#166)."""
+    rules = "".join(
+        f"        rule {n} {{\n            action accept\n        }}\n" for n in range(1, 27)
+    )
+    text = (
+        "firewall {\n    name WAN_IN {\n" + rules + "    }\n}\n"
+        "interfaces {\n"
+        "    bonding bond0 {\n    }\n"
+        "    ethernet eth0 {\n        address 203.0.113.2/30\n    }\n"
+        "}\n"
+        "system {\n    host-name gw\n}\n"
+    )
+    if footer:
+        text += '/* Warning: Do not remove the following line. */\n'
+        text += '/* === vyatta-config-version: "system@4:ubnt-pptp@1" === */\n'
+    return text
+
+
+def test_edgeos_config_boot_is_detected_past_the_first_80_lines():
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    with_footer = _edgeos_config_boot()
+    assert "ethernet eth0" not in "\n".join(with_footer.splitlines()[:80])
+    assert detect_config_format(with_footer, "config.boot") is ConfigFormat.UBIQUITI
+    # ...which is what lets Sync interfaces read it.
+    from netplanner.domain.config_interfaces import parse_interfaces
+
+    parsed = parse_interfaces(with_footer, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("eth0", "203.0.113.2/30")]
+    # Without the footer, the brace-style interfaces block is enough.
+    assert detect_config_format(_edgeos_config_boot(footer=False)) is ConfigFormat.UBIQUITI
+    # Braces with no ethernet ethN, as in a Junos config, stay plain text.
+    junos = "interfaces {\n    ge-0/0/0 {\n        unit 0;\n    }\n}\n"
+    assert detect_config_format(junos) is ConfigFormat.PLAIN_TEXT
+
+
 def test_config_file_metadata():
     from netplanner.domain.entities import ConfigFile, ConfigFormat
 
