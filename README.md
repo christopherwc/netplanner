@@ -302,7 +302,8 @@ config-sync name matching.
 - **Configuration files** — attach real device configs to any device via
   *Edit properties…* → **Configs**. Import one or more files from disk;
   the vendor format is auto-detected (**Cisco IOS**, **MikroTik
-  RouterOS**, **Ubiquiti**, or plain text) and files are stored *inside*
+  RouterOS**, **Ubiquiti**, or plain text; **Format…** corrects a wrong
+  guess) and files are stored *inside*
   the plan, so a saved plan or exported `.netplan` carries its configs
   and stays readable on another machine. Double-click a file to open a
   read-only viewer with line numbers, find-as-you-type, and vendor-aware
