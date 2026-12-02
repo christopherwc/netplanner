@@ -647,6 +647,10 @@ class AppController:
         started (#139). Every edit goes through the command stack."""
         return self.commands.is_dirty
 
+    def saved_plans(self) -> list[tuple[str, str]]:
+        """(id, name) of every plan stored in the database, in no order."""
+        return self.repository.list_plans()
+
     def load(self, plan_id: str) -> None:
         """Load a stored plan by id; resets undo history."""
         self.plan = self.repository.load(plan_id)
