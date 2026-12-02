@@ -39,9 +39,8 @@ Conventions used below:
   is a valid range and `1_0` is VLAN 10. Go's `strconv.Atoi` rejects
   all of these. Single VLAN numbers are gated first: Cisco's
   `switchport access vlan` by the regex `\d+` (Unicode decimal digits),
-  MikroTik's `pvid` and `vlan-id` by `str.isdigit()`. A value that
-  passes the gate but that `int()` can't convert, such as `²`, is
-  ignored.
+  MikroTik's `pvid` and `vlan-id` by `str.isdigit()`. A digit-like
+  character that passes the gate but that `int()` rejects is ignored.
 - "Link order" is the order `NetworkPlan.links` returns, defined in
   [1.6](#16-link-order).
 - Tests are cited as `file::test_name` under `tests/`.
@@ -164,8 +163,10 @@ is opened with the link's current derived speed:
   derived speed, or says "not available" when that speed is `None` or
   `0`.
 - The figure field opens on the stored `bandwidth_mbps` (`None` shows
-  as 0). A figure of 1000 or more is shown in Gbps with 2 decimals,
-  anything less in Mbps with none. The field is capped at 400,000 Mbps
+  as 0). When the box starts ticked and the derived speed is non-zero,
+  the field is then set to the derived speed instead. Either way, a
+  figure of 1000 or more is shown in Gbps with 2 decimals, anything
+  less in Mbps with none, the unit chosen from the figure shown. The field is capped at 400,000 Mbps
   (400 Gbps).
 - `bandwidth_auto` on OK is whether the box is ticked. So accepting
   the dialog on a link whose derived speed is `None` always stores
@@ -532,8 +533,8 @@ together:
 | Limit | Value | Effect when reached |
 |---|---|---|
 | `MAX_INTERFACES` | 1024 | no further interface names are taken (per parser below) |
-| `MAX_TRUNK_MEMBERSHIPS` | 256 × 4094 = 1,048,064 | trunk VLAN memberships past it are not taken (per parser below) |
-| `MAX_EXPANDED_VLANS` | 1024 × 4094 = 4,192,256 | VLAN IDs the lists may expand to; a list that would go past it yields nothing, and so do all later lists |
+| `MAX_TRUNK_MEMBERSHIPS` | 256 × 4094 = 1,048,064 | trunk VLAN memberships past it are not taken; what counts differs per parser (below) |
+| `MAX_EXPANDED_VLANS` | 1024 × 4094 = 4,192,256 | VLAN IDs the lists may expand to; a list that would go past it yields nothing, and so does every later list, even an empty or missing one |
 | Ubiquiti block depth | 64 | deeper blocks are counted, not stored |
 
 **VLAN lists** (`_parse_vlan_ranges`, used for Cisco `allowed vlan`
@@ -548,10 +549,15 @@ and MikroTik `vlan-ids`):
   the ID is outside 1–4094. So `all` and `none` give no IDs.
 - The result lists each ID once, in the order it first appears:
   `30,10,20,10,15-11` gives `30, 10, 20`.
-- Each ID added costs one unit of the `MAX_EXPANDED_VLANS` budget; an
-  ID already listed costs nothing. If the budget runs out part-way
+- Each ID added costs one unit of the `MAX_EXPANDED_VLANS` budget,
+  which is shared by every list in one parse. An ID repeated within one
+  list costs nothing more, but the same IDs on a later line (each Cisco
+  `add` line included) count again. If the budget runs out part-way
   through a list, the whole list yields nothing rather than a shortened
   list.
+- Once the budget is spent, every later call yields nothing (rather
+  than an empty list), even for an empty or missing list. The effects
+  are given per parser below.
 
 **Cisco IOS** (`_parse_cisco`):
 
@@ -584,9 +590,12 @@ and MikroTik `vlan-ids`):
     - `add` and `remove` merge with the list so far; from then on the
       block's list is sorted when the block ends.
     - `except` leaves the list as it is.
-    - An empty `add`, `remove` or `except` list changes nothing.
-    - A list past the expansion budget changes nothing, but the line
-      still sets TRUNK.
+    - An empty `add`, `remove` or `except` list changes no IDs, but
+      `add` and `remove` still switch the list to sorted: `30,10`
+      then an empty `add` gives `10, 30`.
+    - A list past the expansion budget, or any list once the budget
+      is spent, changes nothing, but the line still sets TRUNK. So
+      after that point an empty bare list no longer clears.
     - `switchport trunk allowed vlan` with nothing after it, not even
       a space, is not recognised.
   - `switchport access vlan N` (`N` matched by `\d+`) sets ACCESS, and
@@ -610,7 +619,8 @@ and MikroTik `vlan-ids`):
 - Every other line is read only if it starts with `add` or `set`. This
   is a plain prefix test, so `addx ...` is read too.
 - Fields are `key=value` pairs, where a key starts where a word does;
-  a value in double quotes has them stripped. A line ending in `\` is
+  any leading or trailing double quotes are stripped from a value,
+  paired or not. A line ending in `\` is
   not joined to the next one, so fields on a continuation line are
   lost.
 - Names are emitted once each, case kept, in the order first noted:
@@ -619,8 +629,9 @@ and MikroTik `vlan-ids`):
   - `interface bridge port`: `interface=`, with or without a `pvid`.
   - `interface bridge vlan`: each entry of `tagged=`, then each entry
     of `untagged=` (comma lists, empty entries skipped). If the line's
-    `vlan-ids` list is past the expansion budget, the line adds
-    nothing, names included.
+    `vlan-ids` list is past the expansion budget, or the budget is
+    already spent (even when the line has no `vlan-ids`), the line
+    adds nothing, names included.
   - `interface vlan`: the parent `interface=`, only when `vlan-id=` is
     a valid ID (below). The sub-interface's own `name=` is never
     emitted.
@@ -637,9 +648,12 @@ and MikroTik `vlan-ids`):
   3. ACCESS with the `pvid`, when one counted.
   4. Otherwise no mode.
 - Limits: once 1024 distinct names are noted, a line about a new name
-  is skipped (lines about names already noted still apply). A
-  `tagged=` entry whose VLANs would take the running membership total
-  past `MAX_TRUNK_MEMBERSHIPS` is noted as a name but adds no VLANs.
+  is skipped (lines about names already noted still apply). The
+  membership total counts only `tagged=` entries: each adds its line's
+  `vlan-ids` count, already-held VLANs included. A `tagged=` entry
+  that would take the total past `MAX_TRUNK_MEMBERSHIPS` is noted as a
+  name but adds no VLANs. VLANs a port gets as the parent of an
+  `/interface vlan` are not counted and not capped.
 
 **Ubiquiti EdgeOS/VyOS** (`_parse_ubiquiti`), IP addresses only:
 
