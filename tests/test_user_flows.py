@@ -782,3 +782,15 @@ def test_canvas_labels_draw_a_line_break_as_a_space(window):
         painter = QPainter(image)
         scene.render(painter)
         painter.end()
+
+
+def test_properties_dock_points_to_where_editing_lives(window):
+    """The dock is a placeholder (#75), so it says how to edit, not "select" (#169)."""
+    from PyQt6.QtWidgets import QLabel
+
+    from netplanner.gui.panels import PropertiesPanel
+
+    dock = window.findChild(PropertiesPanel)
+    text = " ".join(label.text() for label in dock.findChildren(QLabel))
+    assert "Edit properties…" in text
+    assert "Select a device" not in text

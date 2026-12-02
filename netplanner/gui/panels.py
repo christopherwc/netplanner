@@ -7,6 +7,13 @@ from PyQt6.QtWidgets import QDockWidget, QLabel, QVBoxLayout, QWidget
 
 from netplanner.app.controller import AppController
 
+# Until the docked inspector exists (#75), the panel says where editing
+# lives instead of inviting a selection that does nothing.
+PLACEHOLDER_TEXT = (
+    "To edit a device, right-click it and choose Edit properties…\n\n"
+    "Double-click a device to rename it, or a cable to edit it."
+)
+
 
 class PropertiesPanel(QDockWidget):
     """Placeholder properties panel; wire selection -> fields here."""
@@ -16,7 +23,9 @@ class PropertiesPanel(QDockWidget):
         self.controller = controller
         body = QWidget()
         layout = QVBoxLayout(body)
-        layout.addWidget(QLabel("Select a device to edit its properties."))
+        hint = QLabel(PLACEHOLDER_TEXT)
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
         layout.addStretch()
         self.setWidget(body)
 
