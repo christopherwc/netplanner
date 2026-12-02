@@ -1036,12 +1036,12 @@ def _parse_vlans(vlan_mode: VlanMode, text: str) -> tuple[int, list[int]]:
     empty trunk list) is used when nothing valid was entered.
     """
     if vlan_mode is VlanMode.TRUNK:
-        vlans = []
+        vlans: dict[int, None] = {}  # each VLAN once, in the order typed
         for part in text.split(","):
             vlan = _cell_vlan(part.strip())
             if vlan is not None:
-                vlans.append(vlan)
-        return 1, vlans
+                vlans[vlan] = None
+        return 1, list(vlans)
     vlan = _cell_vlan(text)
     return (vlan, []) if vlan is not None else (1, [])
 
