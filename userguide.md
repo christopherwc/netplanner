@@ -453,7 +453,9 @@ Double-click a cable, or right-click it → **Edit link…**:
   resume tracking.
 
 Deleting a cable (select it and press **Delete**, or right-click →
-**Delete link**) frees the ports at both ends for reuse.
+**Delete link**) asks first, naming the cable by its two ends
+(`sw1 Gig0/1 ↔ rtr1 Gig0/0`), and frees the ports at both ends for reuse.
+**Ctrl+Z** brings it back.
 
 ---
 
