@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from typing import ClassVar, cast
 
 from PyQt6.QtCore import Qt, pyqtSignal
@@ -1058,8 +1059,10 @@ class _ConfigsTab(QWidget):
     def __init__(self, device: Device, parent=None):
         super().__init__(parent)
         self.device = device
-        # Work on a copy; the dialog only commits on OK.
-        self._configs: list[ConfigFile] = list(device.configs)
+        # Work on copies, each config too: a rename here used to change the
+        # plan's own ConfigFile at once, even on Cancel, outside undo and
+        # the unsaved-changes tracking (#139). The dialog commits on OK.
+        self._configs: list[ConfigFile] = [replace(c) for c in device.configs]
 
         layout = QVBoxLayout(self)
 

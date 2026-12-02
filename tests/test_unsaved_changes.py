@@ -180,3 +180,29 @@ def test_the_question_shows_the_plan_name_on_one_line(window, controller):
     text = question.call_args.args[2]
     assert "Lab↵Discard keeps them" in text
     assert text.count("\n") == 2  # only the question's own break
+
+
+def test_renaming_a_config_reaches_the_plan_only_through_ok(app, controller):
+    """The configs tab renamed the plan's own ConfigFile at once, even on
+    Cancel, outside undo and the unsaved-changes tracking. It works on
+    copies now: the plan changes only when OK commits the edit."""
+    from netplanner.domain.entities import ConfigFile
+    from netplanner.gui.dialogs import _ConfigsTab
+
+    device = controller.add_device("sw1", DeviceType.SWITCH, 0, 0)
+    controller.edit_configs(device.id, [ConfigFile(filename="old.cfg", content="x")])
+    controller.save()
+    tab = _ConfigsTab(device)
+    tab.table.selectRow(0)
+    with patch("netplanner.gui.dialogs.QInputDialog.getText",
+               return_value=("renamed.cfg", True)):
+        tab._rename_selected()
+    assert device.configs[0].filename == "old.cfg"  # Cancel would keep this
+    assert not controller.has_unsaved_changes
+    assert tab.result_configs() != device.configs  # so OK pushes an edit
+    controller.edit_configs(device.id, tab.result_configs())
+    assert device.configs[0].filename == "renamed.cfg"
+    assert controller.has_unsaved_changes
+    controller.undo()
+    assert device.configs[0].filename == "old.cfg"
+    tab.deleteLater()

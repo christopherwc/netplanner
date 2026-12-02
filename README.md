@@ -414,7 +414,8 @@ The [User Guide](userguide.md) walks through every feature with screenshots.
   is still there but won't open says why and offers to remove it.
 - **Persistence** — plans are saved to SQLite
   (`~/.local/share/netplanner/plans.db`); portable `.netplan` JSON
-  import/export is also available.
+  import/export is also available. Replacing or closing a plan with
+  unsaved changes asks to save, discard or cancel first.
 - **Export** — one-click PDF (reportlab) and PNG (Pillow) that match the
   canvas exactly: same colors, line styles, fan-out, and port labels.
 
