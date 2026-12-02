@@ -211,8 +211,11 @@ class PlanRepository:
             plan = NetworkPlan(name=row.name, plan_id=row.id)
             # Rows written before the meta column existed store NULL.
             meta = row.meta or {}
-            # Devices and links are rows keyed by id, so only the lists
-            # kept in meta can repeat one.
+            # Devices and links are rebuilt from the id in each row's
+            # payload, not the row's key, so those are checked as well as
+            # the lists kept in meta.
+            check_unique_ids("devices", [d_row.payload for d_row in row.devices])
+            check_unique_ids("links", [l_row.payload for l_row in row.links])
             for key, what in STORED_KINDS:
                 check_unique_ids(what, meta.get(key, []))
             for meta_subnet in meta.get("subnets", []):

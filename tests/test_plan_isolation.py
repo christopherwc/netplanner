@@ -460,3 +460,29 @@ def test_the_size_limit_holds_on_the_one_read(tmp_path, monkeypatch):
         AssertionError("size must not come from a separate stat")))
     with pytest.raises(PersistenceError, match="over the 100-byte limit"):
         load_project(path)
+
+
+@pytest.mark.parametrize(("rows", "message"), [
+    ("devices", "two devices share an id"),
+    ("links", "two links share an id"),
+])
+def test_the_database_refuses_device_or_link_rows_with_one_id(tmp_path, rows, message):
+    """Devices and links are rebuilt from the id in each row's payload,
+    not the row's key, so two rows naming one id would otherwise merge
+    into one object without a word."""
+    from netplanner.domain.entities import Link
+    from netplanner.errors import PersistenceError
+    from netplanner.persistence.db import PlanRow
+
+    repo = PlanRepository(db_path=tmp_path / "plans.db")
+    plan = _plan_with_everything()
+    a, b = plan.devices[1], plan.devices[2]
+    plan.add_link(Link(a_device_id=a.id, b_device_id=b.id))
+    repo.save(plan)
+    with repo._session_factory() as session:
+        row = session.get(PlanRow, plan.id)
+        first, *_, last = getattr(row, rows)
+        last.payload = dict(last.payload, id=first.payload["id"])
+        session.commit()
+    with repo, pytest.raises(PersistenceError, match=message):
+        repo.load(plan.id)
