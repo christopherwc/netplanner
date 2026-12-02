@@ -12,7 +12,15 @@ from ipaddress import ip_interface
 
 from netplanner.domain.catalog import find_template, optics
 from netplanner.domain.catalog.hardware import compatibility_warnings
-from netplanner.domain.entities import Device, Interface, Link, LinkType, Transceiver, VlanMode
+from netplanner.domain.entities import (
+    Device,
+    Interface,
+    Link,
+    LinkType,
+    Transceiver,
+    VlanMode,
+    device_name_key,
+)
 from netplanner.domain.model import NetworkPlan
 
 
@@ -31,6 +39,7 @@ class Issue:
 
 def validate(plan: NetworkPlan) -> list[Issue]:
     issues: list[Issue] = []
+    issues += _check_duplicate_device_names(plan)
     issues += _check_duplicate_ips(plan)
     issues += _check_duplicate_macs(plan)
     issues += _check_isolated_devices(plan)
@@ -41,6 +50,34 @@ def validate(plan: NetworkPlan) -> list[Issue]:
     issues += _check_link_media(plan)
     issues += _check_server_hardware(plan)
     issues += _check_enclosure_bays(plan)
+    return issues
+
+
+def _check_duplicate_device_names(plan: NetworkPlan) -> list[Issue]:
+    """Flag every device whose name another device shares, as
+    device_name_key compares them.
+
+    Renaming refuses a taken name, but plans saved before it did, or
+    imported, can still hold two; labels and exports would be ambiguous.
+    Blank names aren't compared: those devices have no name to clash.
+    """
+    groups: dict[str, list] = {}
+    for device in plan.devices:
+        key = device_name_key(device.name)
+        if key:
+            groups.setdefault(key, []).append(device)
+    issues = []
+    for devices in groups.values():
+        if len(devices) < 2:
+            continue
+        for device in devices:
+            issues.append(
+                Issue(
+                    Severity.WARNING,
+                    f"Device name '{device.name}' is shared by {len(devices)} devices",
+                    device_id=device.id,
+                )
+            )
     return issues
 
 

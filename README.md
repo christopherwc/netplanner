@@ -386,7 +386,7 @@ config-sync name matching.
   all of its cabling back, interface assignments intact. Every way of
   deleting asks first, and names the devices and cables it will remove.
   Deleting a cable frees the ports at both ends for reuse.
-- **Validation** — Plan → Validate flags duplicate IPs, duplicate MACs
+- **Validation** — Plan → Validate flags duplicate device names, duplicate IPs, duplicate MACs
   (typically a copy-paste typo), overlapping subnets (entered in
   *Plan → Subnets…*), and devices with no links.
 
