@@ -13,14 +13,15 @@ Interaction model:
 
 from __future__ import annotations
 
-import contextlib
+import logging
 
-from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
+from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import (
     QBrush,
     QColor,
     QCursor,
     QFont,
+    QImageReader,
     QPainter,
     QPainterPath,
     QPainterPathStroker,
@@ -58,6 +59,7 @@ from netplanner.export.geometry import (
 from netplanner.export.labels import one_line, site_title
 from netplanner.export.renderer import SITE_NOTES_MAX_LINES, wrap_site_notes
 from netplanner.export.styles import DIAGRAM_BG, link_style_for
+from netplanner.export.underlays import MAX_UNDERLAY_PIXELS
 from netplanner.gui.dialogs import (
     DevicePropertiesDialog,
     LinkPropertiesDialog,
@@ -72,6 +74,8 @@ from netplanner.gui.qtutil import PlainMessageBox, required
 # PDF/PNG exporters always agree on node geometry.
 NODE_W, NODE_H = 120, 60
 _CANCELLED = object()  # sentinel: user dismissed the interface picker
+
+logger = logging.getLogger(__name__)
 
 
 # The device right-click entry that opens DevicePropertiesDialog; the
@@ -769,6 +773,47 @@ class SiteItem(QGraphicsItem):
                 scene.rebuild()
 
 
+# What an underlay's placeholder says when its picture is not drawn.
+UNREADABLE = "could not be read"
+TOO_LARGE = "is too large to draw"
+
+
+def decode_underlay(underlay: Underlay) -> tuple[QPixmap, str]:
+    """The underlay's picture, and why it is not drawn ("" when it is).
+
+    The picture's dimensions are read from its header before anything
+    is decoded, and one past the limit the exporters apply is left
+    undecoded, as the importer and exporter do. The importer never
+    stores anything that large, so only a hand-edited or damaged plan
+    reaches that branch. Either way the result is a null pixmap, which
+    UnderlayItem draws as a labelled placeholder rather than failing
+    the whole rebuild, and a warning in the log.
+    """
+    try:
+        data = underlay.image_png
+    except ValueError:  # binascii.Error: the stored text is not base64
+        data = b""
+    buffer = QBuffer()
+    buffer.setData(QByteArray(data))
+    buffer.open(QIODevice.OpenModeFlag.ReadOnly)
+    reader = QImageReader(buffer)
+    size = reader.size()  # header only; nothing decoded yet
+    if size.isValid() and size.width() * size.height() > MAX_UNDERLAY_PIXELS:
+        logger.warning(
+            "Underlay %r is %dx%d pixels, over the %d-pixel limit; not drawn",
+            underlay.name, size.width(), size.height(), MAX_UNDERLAY_PIXELS,
+        )
+        return QPixmap(), TOO_LARGE
+    if size.isValid():
+        image = reader.read()
+        if not image.isNull():
+            return QPixmap.fromImage(image), ""
+    logger.warning(
+        "Underlay %r could not be read (%s); not drawn", underlay.name, reader.errorString()
+    )
+    return QPixmap(), UNREADABLE
+
+
 class UnderlayItem(QGraphicsItem):
     """An imported floor plan or drawing, behind everything else.
 
@@ -784,10 +829,18 @@ class UnderlayItem(QGraphicsItem):
     GRIP = 18.0
     MIN_W = 80.0
 
-    def __init__(self, underlay: Underlay, pixmap: QPixmap, controller: AppController):
+    def __init__(
+        self,
+        underlay: Underlay,
+        pixmap: QPixmap,
+        controller: AppController,
+        problem: str = UNREADABLE,
+    ):
         super().__init__()
         self.underlay = underlay
         self.pixmap = pixmap
+        # What the placeholder says when the pixmap is null.
+        self.problem = problem or UNREADABLE
         self.controller = controller
         self.setPos(underlay.x, underlay.y)
         # Behind sites (-20), links (-1) and cards (0).
@@ -827,7 +880,7 @@ class UnderlayItem(QGraphicsItem):
             painter.drawRect(rect)
             painter.drawText(
                 rect, Qt.AlignmentFlag.AlignCenter,
-                f"Underlay '{one_line(self.underlay.name)}' could not be read",
+                f"Underlay '{one_line(self.underlay.name)}' {self.problem}",
             )
             return
         painter.save()
@@ -1191,11 +1244,12 @@ class PlanScene(QGraphicsScene):
         self._text_items: dict[str, TextBoxItem] = {}
         self._site_items: dict[str, SiteItem] = {}
         self._underlay_items: dict[str, UnderlayItem] = {}
-        # Decoded underlay pictures, by underlay id. rebuild() runs on
+        # Decoded underlay pictures, by underlay id, each with the reason
+        # it is not drawn ("" when it is). rebuild() runs on
         # every edit, and decoding a multi-megabyte PNG each time would
         # make placing a device lag; an underlay's picture never
         # changes once imported, so the id is a sufficient key.
-        self._pixmaps: dict[str, QPixmap] = {}
+        self._pixmaps: dict[str, tuple[QPixmap, str]] = {}
         # Everything update_links() draws and must remove again on the
         # next rebuild: the cables themselves plus their label and port
         # text. Typed as the base class because the list exists to be
@@ -1219,7 +1273,8 @@ class PlanScene(QGraphicsScene):
         # different plan loaded) so the cache can't outgrow the plan.
         self._pixmaps = {k: v for k, v in self._pixmaps.items() if k in underlays}
         for underlay in underlays.values():
-            underlay_item = UnderlayItem(underlay, self._pixmap_for(underlay), self.controller)
+            pixmap, problem = self._pixmap_for(underlay)
+            underlay_item = UnderlayItem(underlay, pixmap, self.controller, problem)
             self.addItem(underlay_item)
             self._underlay_items[underlay.id] = underlay_item
         for device in self.controller.plan.devices:
@@ -1241,21 +1296,17 @@ class PlanScene(QGraphicsScene):
         self.update_links()
         self.plan_changed.emit()
 
-    def _pixmap_for(self, underlay: Underlay) -> QPixmap:
+    def _pixmap_for(self, underlay: Underlay) -> tuple[QPixmap, str]:
         """The decoded picture for an underlay, decoded once per id.
 
-        A picture that will not decode (a hand-edited or damaged plan)
-        yields a null pixmap, which UnderlayItem draws as a labelled
-        placeholder rather than failing the whole rebuild.
+        See decode_underlay: a picture that is unreadable or too large
+        yields a null pixmap and the reason, which UnderlayItem shows.
         """
-        pixmap = self._pixmaps.get(underlay.id)
-        if pixmap is None:
-            pixmap = QPixmap()
-            # binascii.Error, a ValueError: the stored text is not base64.
-            with contextlib.suppress(ValueError):
-                pixmap.loadFromData(underlay.image_png)
-            self._pixmaps[underlay.id] = pixmap
-        return pixmap
+        decoded = self._pixmaps.get(underlay.id)
+        if decoded is None:
+            decoded = decode_underlay(underlay)
+            self._pixmaps[underlay.id] = decoded
+        return decoded
 
     def update_links(self) -> None:
         """Redraw links only (cheaper than rebuild; used while dragging).

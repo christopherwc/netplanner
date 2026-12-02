@@ -14,6 +14,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import logging
 import os
 from unittest.mock import MagicMock, patch
 
@@ -25,7 +26,7 @@ pytest.importorskip("PyQt6", reason="PyQt6 not installed")
 
 from PIL import Image
 from PyQt6.QtCore import QBuffer, QIODevice, QPointF, Qt
-from PyQt6.QtGui import QColor, QImage, QPainter, QPixmap
+from PyQt6.QtGui import QColor, QImage, QImageReader, QPainter, QPixmap
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QGraphicsItem, QMenu, QMessageBox
 from reportlab.lib.pdfencrypt import StandardEncryption
@@ -44,8 +45,8 @@ from netplanner.errors import ExportError, PersistenceError, UnderlayImportError
 from netplanner.export.pdf_exporter import export_pdf
 from netplanner.export.png_exporter import export_png
 from netplanner.export.renderer import MARGIN, UnderlayShape, build_scene
-from netplanner.export.underlays import faded_underlay
-from netplanner.gui.canvas import NetworkCanvas, UnderlayItem
+from netplanner.export.underlays import MAX_UNDERLAY_PIXELS, faded_underlay
+from netplanner.gui.canvas import TOO_LARGE, UNREADABLE, NetworkCanvas, UnderlayItem
 from netplanner.gui.main_window import MainWindow
 from netplanner.gui.underlay_import import is_pdf, load_underlay
 from netplanner.persistence.project_file import load_project, save_project
@@ -509,6 +510,68 @@ def test_a_damaged_picture_paints_a_placeholder(controller, scene):
     scene.rebuild()
     assert item_of(scene).pixmap.isNull()
     render(scene)
+
+
+def placeholder_text(item: UnderlayItem) -> str:
+    """The text the item paints, read from a stand-in painter."""
+    painter = MagicMock()
+    item.paint(painter, None)
+    return painter.drawText.call_args.args[-1]
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        "!!!",  # decodes to no bytes at all
+        "abc",  # not valid base64: a ValueError
+        base64.b64encode(png_bytes()[:50]).decode(),  # a header, then too little
+    ],
+    ids=["empty", "not-base64", "truncated"],
+)
+def test_a_damaged_picture_is_logged_and_labelled_unreadable(controller, scene, caplog, stored):
+    controller.plan.add_underlay(make_underlay(image_png_b64=stored, name="bad.png"))
+    with caplog.at_level(logging.WARNING, logger=CANVAS_NS):
+        scene.rebuild()
+    item = item_of(scene)
+    assert item.problem == UNREADABLE
+    assert placeholder_text(item) == "Underlay 'bad.png' could not be read"
+    assert "'bad.png' could not be read" in caplog.text
+
+
+def test_a_picture_past_the_size_limit_is_not_decoded(controller, scene, caplog):
+    # One color compresses to a few kilobytes, but the header says
+    # 5000x5000, past what the importer stores and the exporters draw.
+    out = io.BytesIO()
+    Image.new("1", (5000, 5000)).save(out, "PNG")
+    assert MAX_UNDERLAY_PIXELS < 5000 * 5000
+    controller.plan.add_underlay(
+        make_underlay(image_png_b64=base64.b64encode(out.getvalue()).decode(), name="big.png")
+    )
+    with caplog.at_level(logging.WARNING, logger=CANVAS_NS), patch.object(
+        QImageReader, "read", side_effect=AssertionError("decoded")
+    ):
+        scene.rebuild()
+    item = item_of(scene)
+    assert item.pixmap.isNull()
+    assert item.problem == TOO_LARGE
+    assert placeholder_text(item) == "Underlay 'big.png' is too large to draw"
+    assert "'big.png' is 5000x5000 pixels" in caplog.text
+    render(scene)
+
+
+def test_a_valid_picture_decodes_as_it_did_before(underlaid, scene, caplog):
+    expected = QPixmap()
+    expected.loadFromData(png_bytes())
+    item = item_of(scene)
+    assert not item.pixmap.isNull()
+    assert item.pixmap.toImage() == expected.toImage()
+    assert caplog.text == ""
+
+
+def test_a_null_pixmap_without_a_reason_reads_as_unreadable(underlaid):
+    underlay = next(iter(underlaid.plan.underlays.values()))
+    item = UnderlayItem(underlay, QPixmap(), underlaid, "")
+    assert placeholder_text(item) == "Underlay 'floor.png' could not be read"
 
 
 def test_pictures_are_decoded_once_and_dropped_with_their_underlay(underlaid, scene):
