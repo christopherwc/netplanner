@@ -285,6 +285,16 @@ def test_fade_refuses_a_picture_no_import_could_have_made(monkeypatch):
         faded_underlay(_shape())
 
 
+
+def test_fade_refuses_a_side_past_the_cap_as_the_canvas_does():
+    """A long, thin picture is under the pixel count but past the side cap,
+    so export refuses it as the canvas does, rather than drawing on paper
+    what the canvas shows as too large."""
+    shape = _shape(image_png_b64=base64.b64encode(png_bytes(5000, 10)).decode())
+    assert MAX_UNDERLAY_PIXELS >= 5000 * 10
+    with pytest.raises(ValueError, match="5000x10 pixels, over the"):
+        faded_underlay(shape)
+
 def _plan_with_underlay_and_site() -> NetworkPlan:
     ctrl = AppController(repository=MagicMock())
     ctrl.add_underlay("f.png", png_bytes(200, 100), -100, -100, 800, 400)
