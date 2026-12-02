@@ -387,6 +387,16 @@ The **Interfaces** tab lists every port on the device, one per row:
 Use **Add interface** and **Remove selected** to change the port list.
 **Add module…** is covered in [section 5](#adding-modules).
 
+**OK** checks the table before closing. If a port's name has been
+cleared, or a VLAN(s) cell holds something that isn't a VLAN ID from 1
+to 4094 (or, for a trunk, a comma-separated list of them), the dialog
+stays open and names the row and the problem. To delete a port, use
+**Remove selected**; clearing its name never deletes it. A row you
+added with **Add interface** and never named is simply left out.
+**Sync interfaces** and **Apply template** make the same check first,
+and also refuse a new row that has no name yet, so nothing you're
+partway through typing is lost.
+
 ### Speeds: maximum vs negotiated
 
 A port's **maximum** is what the hardware is rated for. You type it
