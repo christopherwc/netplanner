@@ -10,7 +10,7 @@ import unicodedata
 import weakref
 from pathlib import Path
 
-from PyQt6.QtCore import QSettings, Qt
+from PyQt6.QtCore import QEvent, QSettings, Qt
 from PyQt6.QtGui import QAction, QActionGroup, QKeySequence
 from PyQt6.QtWidgets import (
     QApplication,
@@ -39,6 +39,18 @@ logger = logging.getLogger(__name__)
 # reads any JSON in the right shape — so the filter offers it without
 # forcing it.
 PROJECT_FILTER = "NetPlanner projects (*.netplan);;All files (*)"
+
+
+def full_screen_shortcuts() -> list[QKeySequence]:
+    """Every key the platform binds to full screen, or F11 if it binds none.
+
+    All of them, not just the first: setShortcut(StandardKey) keeps only
+    one, which drops Alt+Enter on Windows. Some Linux desktops (KDE
+    without its platform theme) bind nothing at all, and the action
+    would then have no key, so F11 stands in.
+    """
+    keys = QKeySequence.keyBindings(QKeySequence.StandardKey.FullScreen)
+    return keys or [QKeySequence("F11")]
 
 
 class MainWindow(QMainWindow):
@@ -145,6 +157,13 @@ class MainWindow(QMainWindow):
             self._action("&Reset Zoom", QKeySequence("Ctrl+0"), self.canvas.reset_zoom)
         )
         self._build_theme_menu(view_menu)
+        view_menu.addSeparator()
+        self._full_screen_action = self._action(
+            "&Full Screen", None, self._weak_call("_toggle_full_screen")
+        )
+        self._full_screen_action.setShortcuts(full_screen_shortcuts())
+        self._full_screen_action.setCheckable(True)
+        view_menu.addAction(self._full_screen_action)
 
         plan_menu = required(bar.addMenu("&Plan"), "Plan menu")
         # The three layouts networkx offers, as the README lists them (#111).
@@ -266,6 +285,22 @@ class MainWindow(QMainWindow):
         apply_theme(app, theme, self._system_defaults)
         save_theme(theme, self._settings)
         self._theme = theme
+
+    def _toggle_full_screen(self) -> None:
+        # XOR keeps the other state bits, so leaving full screen returns
+        # a maximized window to maximized rather than to its normal size.
+        self.setWindowState(self.windowState() ^ Qt.WindowState.WindowFullScreen)
+
+    def changeEvent(self, event: QEvent | None) -> None:
+        """Keep View → Full Screen ticked to match the real window state.
+
+        The window manager, or the action's own shortcut while the menu
+        is closed, can change it too, so the tick follows the window
+        rather than the action's last click.
+        """
+        super().changeEvent(event)
+        if event is not None and event.type() == QEvent.Type.WindowStateChange:
+            self._full_screen_action.setChecked(self.isFullScreen())
 
     def _populate_recent_menu(self) -> None:
         """Rebuild Open Recent right before it's shown, from the current
