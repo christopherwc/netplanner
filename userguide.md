@@ -928,10 +928,12 @@ able to read them. This usually means the folder is on a drive without
 file permissions, such as a FAT-formatted USB stick or some network
 drives. NetPlanner keeps working, and the notice shows once per start.
 To fix it, keep the data folder on a drive with file permissions. The
-data folder and the log live under `$XDG_DATA_HOME/netplanner`
+data folder lives under `$XDG_DATA_HOME/netplanner`
 (`~/.local/share/netplanner` when it isn't set), so set `XDG_DATA_HOME`
-to a folder on such a drive before starting NetPlanner. It also narrows
-the settings file each time it saves a preference; a failure there is
+to a folder on such a drive before starting NetPlanner. The log lives in
+its `logs` folder unless `NETPLANNER_LOG_DIR` names another; set that to
+a folder on such a drive too if you use it. NetPlanner also narrows the
+settings file each time it saves a preference; a failure there is
 usually only logged. That file lives in your config folder
 (`~/.config/NetPlanner` on Linux), which `XDG_DATA_HOME` doesn't move;
 `XDG_CONFIG_HOME` does.
