@@ -112,6 +112,65 @@ def test_a_failed_chmod_is_recorded_once_and_still_logged(tmp_path, monkeypatch,
     assert caplog.text.count("readable by other users") == 2
 
 
+class _FakeStat:
+    def __init__(self, mode):
+        self.st_mode = stat.S_IFREG | mode
+
+
+@pytest.mark.parametrize("left", [0o755, 0o644])
+def test_a_chmod_that_reports_success_but_does_not_take_is_recorded(
+    tmp_path, monkeypatch, caplog, left
+):
+    """vfat mounted with `quiet` and some CIFS mounts accept a chmod and
+    change nothing, so the mode is read back rather than trusted."""
+    target = tmp_path / "plans.db"
+    target.write_text("")
+    monkeypatch.setattr(Path, "chmod", lambda self, mode: None)
+    monkeypatch.setattr(Path, "stat", lambda self, **kw: _FakeStat(left))
+    with caplog.at_level(logging.WARNING, logger="netplanner.permissions"):
+        assert restrict_to_owner(target, PRIVATE_FILE_MODE) is False
+        assert restrict_to_owner(target, PRIVATE_FILE_MODE) is False
+    assert paths_not_private() == [target]
+    assert "did not take" in caplog.text
+    assert f"it is {left:o}" in caplog.text
+
+
+def test_a_mode_read_back_as_requested_records_nothing(tmp_path, monkeypatch):
+    target = tmp_path / "plans.db"
+    target.write_text("")
+    monkeypatch.setattr(Path, "chmod", lambda self, mode: None)
+    monkeypatch.setattr(Path, "stat", lambda self, **kw: _FakeStat(PRIVATE_FILE_MODE))
+    assert restrict_to_owner(target, PRIVATE_FILE_MODE) is True
+    assert paths_not_private() == []
+
+
+def test_a_mode_that_cannot_be_read_back_is_recorded(tmp_path, monkeypatch, caplog):
+    target = tmp_path / "plans.db"
+    target.write_text("")
+
+    def unreadable(self, **kw):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(Path, "chmod", lambda self, mode: None)
+    monkeypatch.setattr(Path, "stat", unreadable)
+    with caplog.at_level(logging.WARNING, logger="netplanner.permissions"):
+        assert restrict_to_owner(target, PRIVATE_FILE_MODE) is False
+    assert paths_not_private() == [target]
+    assert "readable by other users" in caplog.text
+
+
+def test_a_path_gone_before_its_mode_is_read_back_is_not_recorded(tmp_path, monkeypatch):
+    target = tmp_path / "plans.db"
+
+    def gone(self, **kw):
+        raise FileNotFoundError(2, "No such file or directory")
+
+    monkeypatch.setattr(Path, "chmod", lambda self, mode: None)
+    monkeypatch.setattr(Path, "stat", gone)
+    assert restrict_to_owner(target, PRIVATE_FILE_MODE) is False
+    assert paths_not_private() == []
+
+
 def test_a_chmod_that_works_records_nothing(tmp_path):
     target = tmp_path / "plans.db"
     target.write_text("")

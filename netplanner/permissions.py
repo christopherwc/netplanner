@@ -19,6 +19,7 @@ the other to get it.
 from __future__ import annotations
 
 import logging
+import stat
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -46,13 +47,18 @@ def restrict_to_owner(path: Path, mode: int) -> bool:
     failure is logged instead: the weaker posture becomes visible rather
     than silently assumed.
 
+    Some of those report success without changing anything (vfat
+    mounted with `quiet`, some CIFS mounts), so the mode is read back
+    afterwards and a mode that didn't take counts as a failure too.
+
     The path is also recorded for paths_not_private(), so the window can
     tell the user, who never reads the log. A path that isn't there is
     logged but not recorded: nobody can read a file that doesn't exist.
-    Returns whether the mode was set.
+    Returns whether the path now has the mode.
     """
     try:
         path.chmod(mode)
+        actual = stat.S_IMODE(path.stat().st_mode) & 0o777
     except OSError as exc:
         logger.warning(
             "Could not restrict permissions on %s to %o (%s); it may be "
@@ -61,6 +67,14 @@ def restrict_to_owner(path: Path, mode: int) -> bool:
         )
         if not isinstance(exc, FileNotFoundError):
             _not_private[path] = None
+        return False
+    if actual != mode:
+        logger.warning(
+            "Restricting permissions on %s to %o did not take; it is %o "
+            "and may be readable by other users on this machine",
+            path, mode, actual,
+        )
+        _not_private[path] = None
         return False
     return True
 
