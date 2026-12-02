@@ -731,3 +731,15 @@ def test_a_parse_failure_in_sync_is_reported_and_changes_nothing(app, monkeypatc
     assert "couldn't be read" in warning.call_args.args[2]
     assert dialog.result_interfaces() == before
     dialog.deleteLater()
+
+
+def test_vlan_cells_that_do_not_convert_are_ignored():
+    """A VLAN cell can hold digits int() won't take; the row keeps its
+    safe default rather than the dialog raising on OK."""
+    from netplanner.domain.entities import VlanMode
+    from netplanner.gui.dialogs import _parse_vlans
+
+    assert _parse_vlans(VlanMode.ACCESS, "\u00b2") == (1, [])
+    assert _parse_vlans(VlanMode.ACCESS, "9" * 5000) == (1, [])
+    assert _parse_vlans(VlanMode.ACCESS, "20") == (20, [])
+    assert _parse_vlans(VlanMode.TRUNK, "10,\u00b2,20," + "9" * 5000) == (1, [10, 20])

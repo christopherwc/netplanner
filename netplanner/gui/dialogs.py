@@ -1038,13 +1038,25 @@ def _parse_vlans(vlan_mode: VlanMode, text: str) -> tuple[int, list[int]]:
     if vlan_mode is VlanMode.TRUNK:
         vlans = []
         for part in text.split(","):
-            part = part.strip()
-            if part.isdigit() and VLAN_MIN <= int(part) <= VLAN_MAX:
-                vlans.append(int(part))
+            vlan = _cell_vlan(part.strip())
+            if vlan is not None:
+                vlans.append(vlan)
         return 1, vlans
-    if text.isdigit() and VLAN_MIN <= int(text) <= VLAN_MAX:
-        return int(text), []
-    return 1, []
+    vlan = _cell_vlan(text)
+    return (vlan, []) if vlan is not None else (1, [])
+
+
+def _cell_vlan(text: str) -> int | None:
+    """A VLAN ID typed in a cell, or None. Text of digits can still fail
+    to convert (a digit-like character int() doesn't take, or more digits
+    than it reads), so the conversion is checked, not trusted."""
+    if not text.isdigit():
+        return None
+    try:
+        vlan = int(text)
+    except ValueError:
+        return None
+    return vlan if VLAN_MIN <= vlan <= VLAN_MAX else None
 
 
 def _hint_label() -> QLabel:

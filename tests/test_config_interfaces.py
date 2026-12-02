@@ -809,23 +809,57 @@ def test_no_config_text_makes_a_parser_raise(content, config_format):
     parse_interfaces(content, config_format)
 
 
-CONFIG_LINES = [
-    "interface Gi0/1", " switchport access vlan ", " switchport mode trunk",
-    " switchport trunk allowed vlan ", " ip address ", "/interface bridge port",
-    "/interface vlan", "/interface bridge vlan", "add interface=ether1 pvid=",
-    "add interface=ether1 vlan-id=", "add tagged=ether1 vlan-ids=", "interfaces {",
-    "ethernet eth0 {", "address ", "vif 10", "}",
-]
+# Values the parsers must take or ignore without raising: plain numbers,
+# lists and ranges, digit-like characters, very long digit strings.
+VALUES = st.one_of(
+    st.from_regex(r"\A[0-9]{1,5}\Z"),
+    st.from_regex(r"\A[0-9]{1,4}(-[0-9]{1,5})?(,[0-9]{1,4}(-[0-9]{1,5})?){0,4}\Z"),
+    st.sampled_from(["\u00b2", "\u0661\u0660", "\u2082", "\uff11", "9" * 5000,
+                     "+5", " 5", "1_0", "1-4094", "0-0", "", "x"]),
+    st.text(max_size=6),
+)
+# Per format: the headers it recognises, and line starts awaiting a value.
+SHAPES = {
+    ConfigFormat.CISCO_IOS: (
+        ["interface Gi0/1", "interface Te1/0/2"],
+        [" switchport access vlan ", " switchport trunk allowed vlan ",
+         " switchport trunk allowed vlan add ", " switchport trunk allowed vlan remove ",
+         " ip address 10.0.0.1 ", " switchport mode trunk"],
+    ),
+    ConfigFormat.MIKROTIK: (
+        ["/interface bridge port", "/interface vlan", "/interface bridge vlan", "/ip address"],
+        ["add bridge=br1 interface=ether1 pvid=", "add interface=ether1 name=v1 vlan-id=",
+         "add bridge=br1 tagged=ether1 vlan-ids=", "add bridge=br1 untagged=ether2 vlan-ids=",
+         "add address=10.0.0.1/24 interface="],
+    ),
+    ConfigFormat.UBIQUITI: (
+        ["interfaces {", "ethernet eth0 {", "}"],
+        ["address ", "vif ", "set interfaces ethernet eth0 vif ",
+         "set interfaces ethernet eth0 address "],
+    ),
+}
+
+
+@st.composite
+def shaped_configs(draw):
+    """A config in one format: its headers kept whole, and value lines
+    under them ending in awkward values, so the fuzzing reaches the value
+    handling rather than stopping at the first unrecognised line."""
+    config_format = draw(st.sampled_from(sorted(SHAPES, key=lambda f: f.value)))
+    headers, starts = SHAPES[config_format]
+    lines = []
+    for _ in range(draw(st.integers(1, 6))):
+        lines.append(draw(st.sampled_from(headers)))
+        for _ in range(draw(st.integers(1, 4))):
+            lines.append(draw(st.sampled_from(starts)) + draw(VALUES))
+    return "\n".join(lines), config_format
 
 
 @settings(max_examples=300, deadline=None)
-@given(st.lists(st.tuples(st.sampled_from(CONFIG_LINES), st.text(max_size=8)), max_size=12),
-       st.sampled_from(list(ConfigFormat)))
-def test_config_shaped_text_makes_no_parser_raise(lines, config_format):
-    """Lines the parsers recognise, each ending in arbitrary text, so the
-    fuzzing reaches the value handling rather than stopping at the first
-    unrecognised line."""
-    parse_interfaces("\n".join(line + value for line, value in lines), config_format)
+@given(shaped_configs())
+def test_config_shaped_text_makes_no_parser_raise(config):
+    content, config_format = config
+    parse_interfaces(content, config_format)
 
 
 def test_a_vlan_list_lists_each_id_once_in_first_seen_order():
