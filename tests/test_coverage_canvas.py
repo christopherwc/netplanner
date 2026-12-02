@@ -471,14 +471,39 @@ def test_link_endpoint_summary_with_missing_device(populated, scene):
     link_item.link.a_device_id = original
 
 
-def test_link_context_menu_delete(populated, scene):
+@pytest.mark.parametrize(
+    ("answer", "removed"),
+    [(QMessageBox.StandardButton.Yes, 1), (QMessageBox.StandardButton.No, 0)],
+)
+def test_link_context_menu_delete_confirms(populated, scene, answer, removed):
+    """Delete link asks first, like the Delete key and every other item."""
     link_item = next(i for i in scene._link_items if isinstance(i, LinkItem))
     count = len(populated.plan.links)
     with patch.object(
         QMenu, "exec", lambda self, *a: pick_action(self, "Delete link")
-    ):
+    ), patch(f"{CANVAS_NS}.PlainMessageBox.question", return_value=answer) as asked:
         link_item.contextMenuEvent(ctx_event())
-    assert len(populated.plan.links) == count - 1
+    assert asked.call_count == 1
+    assert f"1 link(s) ({link_item._endpoint_summary()})" in asked.call_args.args[2]
+    assert len(populated.plan.links) == count - removed
+
+
+def test_delete_many_links_names_three_then_counts(populated, scene):
+    """More than three cables: the first three are named, the rest counted."""
+    a, b = populated.plan.devices[0], populated.plan.devices[1]
+    for _ in range(4):
+        populated.add_link(a.id, b.id, LinkType.ETHERNET)
+    scene.rebuild()
+    items = [i for i in scene._link_items if isinstance(i, LinkItem)]
+    assert len(items) > 3
+    with patch(
+        f"{CANVAS_NS}.PlainMessageBox.question", return_value=QMessageBox.StandardButton.No
+    ) as asked:
+        scene.delete_items(items)
+    text = asked.call_args.args[2]
+    assert f"{len(items)} link(s) (" in text
+    assert f"; and {len(items) - 3} more)" in text
+    assert text.count("↔") == 3
 
 
 def test_link_context_menu_edit_cancelled(populated, scene):

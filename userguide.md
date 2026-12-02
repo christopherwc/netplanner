@@ -453,7 +453,9 @@ Double-click a cable, or right-click it → **Edit link…**:
   resume tracking.
 
 Deleting a cable (select it and press **Delete**, or right-click →
-**Delete link**) frees the ports at both ends for reuse.
+**Delete link**) asks first, naming the cable by its two ends
+(`sw1 Gig0/1 ↔ rtr1 Gig0/0`), and frees the ports at both ends for reuse.
+**Ctrl+Z** brings it back.
 
 ---
 
@@ -545,7 +547,7 @@ Support by vendor:
 |---|---|---|
 | Cisco IOS | `ip address` | `switchport access vlan`, `switchport mode trunk` and `switchport trunk allowed vlan` (including ranges like `10-12,20` and `add`/`remove` lines; `except` is recognised but not applied) |
 | MikroTik RouterOS | `/ip address` | Bridge VLAN filtering (`/interface bridge vlan` tagged/untagged lists, or `pvid`), and `/interface vlan` sub-interfaces |
-| Ubiquiti / VyOS | Yes | Not synced |
+| Ubiquiti / VyOS | `set interfaces … address` commands (quoted, as VyOS exports them, or bare) and `address` lines in brace blocks | Not synced |
 | Plain text | — | — |
 
 ---

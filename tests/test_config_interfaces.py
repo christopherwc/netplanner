@@ -446,6 +446,46 @@ def test_ubiquiti_set_style_flat_commands():
     assert by_name["eth1.10"].ip_address == "10.0.10.1/24"
 
 
+def test_ubiquiti_set_commands_with_quoted_values():
+    """VyOS's "show configuration commands" quotes every value (#165)."""
+    config = (
+        "set interfaces ethernet eth0 address '203.0.113.2/30'\n"
+        "set interfaces ethernet eth1 vif 20 address '10.0.20.1/24'\n"
+        'set interfaces bridge br0 address "10.10.0.1/24"\n'
+        "set system host-name 'vyos-test'\n"
+    )
+    by_name = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.UBIQUITI)}
+    assert by_name == {
+        "eth0": "203.0.113.2/30",
+        "eth1.20": "10.0.20.1/24",
+        "br0": "10.10.0.1/24",
+    }
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "set interfaces ethernet eth0 address '203.0.113.2/30\"",  # mismatched quotes
+        "set interfaces ethernet eth0 address '203.0.113.2/30",  # unterminated
+        "set interfaces ethernet eth0 address 203.0.113.2/30x",  # trailing junk
+        "set interfaces ethernet eth0 address 'dhcp'",  # not a static address
+    ],
+)
+def test_ubiquiti_set_command_rejects_malformed_addresses(line):
+    assert parse_interfaces(line, ConfigFormat.UBIQUITI) == []
+
+
+def test_ubiquiti_brace_style_accepts_either_quote():
+    config = (
+        "interfaces {\n    ethernet eth0 {\n        address '192.0.2.1/24'\n    }\n"
+        '    ethernet eth1 {\n        address "198.51.100.1/24";\n    }\n'
+        "    ethernet eth2 {\n        address '192.0.2.9/24\"\n    }\n"
+        '    ethernet eth3 {\n        address "192.0.2.17/24\n    }\n}\n'
+    )
+    by_name = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.UBIQUITI)}
+    assert by_name == {"eth0": "192.0.2.1/24", "eth1": "198.51.100.1/24"}
+
+
 def test_ubiquiti_brace_style_nested_blocks():
     config = """
 interfaces {
