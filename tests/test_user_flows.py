@@ -811,6 +811,25 @@ def test_canvas_labels_draw_a_line_break_as_a_space(window):
         painter.end()
 
 
+def test_view_panels_brings_a_closed_dock_back(window):
+    """A closed Palette has a menu way back: View → Panels (#170)."""
+    dock = window.palette_dock
+    toggle = dock.toggleViewAction()
+    assert toggle.isChecked()
+    dock.close()
+    assert dock.isHidden()
+    assert not toggle.isChecked()  # the menu's tick follows the dock
+    trigger(window, f"View/Panels/{dock.windowTitle()}")
+    assert not dock.isHidden()
+    assert toggle.isChecked()
+    view = next(a.menu() for a in window.menuBar().actions() if a.text() == "&View")
+    menu = next(a.menu() for a in view.actions() if a.text() == "&Panels")
+    titles = [a.text() for a in menu.actions()]
+    assert titles == [window.palette_dock.windowTitle(),
+                      window.properties_panel.windowTitle(),
+                      window.vlan_panel.windowTitle()]
+
+
 def test_properties_dock_points_to_where_editing_lives(window):
     """The dock is a placeholder (#75), so it says how to edit, not "select" (#169)."""
     from PyQt6.QtWidgets import QLabel

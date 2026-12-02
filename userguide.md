@@ -658,6 +658,14 @@ highlight**, which makes it easy to hand someone a "just VLAN 30" diagram.
 
 Zoom is limited to 25%–400%. Use the scroll bars to pan.
 
+### Panels
+
+The **Palette**, **Properties** and **VLANs** panels are docks: drag one by its title
+bar to move it, drop it on another dock to share its space as a tab, or
+close it with its ✕. **View → Panels** lists all three, ticked while open
+(a dock tabbed behind another still counts as open); choose one to open or
+close it.
+
 ### Full screen
 
 **View → Full Screen** (`F11`) fills the screen with the window, and
@@ -823,6 +831,9 @@ Export PNG… · Quit
 **Edit**: Undo · Redo · Delete selected
 
 <img src="docs/images/edit-menu.png" alt="The Edit menu" width="320">
+
+**View**: Show device details · Zoom In · Zoom Out · Reset Zoom · Theme ▸ ·
+Panels ▸ (Palette, Properties, VLANs) · Full Screen
 
 **View** and **Plan**:
 
