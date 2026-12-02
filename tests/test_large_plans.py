@@ -31,7 +31,7 @@ from netplanner.domain.entities import Device, DeviceType, Interface, Subnet
 from netplanner.domain.model import NetworkPlan
 from netplanner.export import nodecard
 from netplanner.export.vlans import plan_vlan_usage
-from netplanner.gui.canvas import PlanScene
+from netplanner.gui.canvas import DeviceItem, PlanScene
 
 SUPERBLADE = "Supermicro/SBE-610J"
 
@@ -205,7 +205,43 @@ def test_a_repaint_lays_each_card_out_once(app):
         for _ in range(3):
             render()
     assert build_card.call_count == 3 * devices
+    _assert_cards_fit(scene, controller.plan)
+
+
+def _assert_cards_fit(scene: PlanScene, plan: NetworkPlan) -> None:
+    """Every card on the scene is the size its content lays out to now."""
+    assert set(scene._device_items) == {d.id for d in plan.devices}
     for item in scene._device_items.values():
-        card = real(item.device, plan=controller.plan)
-        assert (item.boundingRect().width(), item.boundingRect().height()) == (
-            card.width, card.height)
+        card = nodecard.build_card(item.device, plan=plan)
+        rect = item.boundingRect()
+        assert (rect.width(), rect.height()) == (card.width, card.height), item.device.name
+
+
+def test_renaming_an_enclosure_repaints_its_nodes_cards(app):
+    """A seated node's card says which enclosure it is in, so renaming
+    the enclosure must redraw those cards too, not just its own."""
+    controller = AppController(repository=MagicMock())
+    controller.plan = _enclosure_plan(2)
+    scene = PlanScene(controller)
+    scene.rebuild()
+    frame = controller.plan.devices[0]
+    nodes = controller.plan.nodes_in(frame.id)
+    repainted = set()
+    with patch("netplanner.gui.canvas.QInputDialog.getText",
+               return_value=("chassisA", True)), \
+            patch.object(DeviceItem, "update",
+                         lambda item, *a: repainted.add(item.device.id)):
+        scene._device_items[frame.id]._rename()
+    assert repainted == {frame.id, *(n.id for n in nodes)}
+    for node in nodes:
+        card = nodecard.build_card(node, plan=controller.plan)
+        assert card.enclosure_line.endswith("of chassisA")
+    scene.repaint_devices(["not on the scene"])  # skipped, not an error
+
+    # A card not on a scene has no other cards to repaint; the rename
+    # still goes through.
+    loose = DeviceItem(frame, controller)
+    with patch("netplanner.gui.canvas.QInputDialog.getText",
+               return_value=("chassisB", True)):
+        loose._rename()
+    assert frame.name == "chassisB"
