@@ -1698,14 +1698,31 @@ class LinkPropertiesDialog(QDialog):
         # link's own, so a measured or contracted rate is never
         # overwritten by a later port edit.
         self._derived = derived_speed_mbps
-        derived_text = _format_mbps(derived_speed_mbps) if derived_speed_mbps else "not available"
+        derived_text = (
+            "not available" if derived_speed_mbps is None else _format_mbps(derived_speed_mbps)
+        )
         self.auto_check = QCheckBox(f"Track interface speeds (currently {derived_text})")
         self.auto_check.setToolTip(
             "Keep bandwidth equal to the slower of the two connected "
             "interfaces, updating automatically if either port's type changes."
         )
-        self.auto_check.setEnabled(derived_speed_mbps is not None)
-        self.auto_check.setChecked(bool(link.bandwidth_auto) and derived_speed_mbps is not None)
+        # A tracking link with a port keeps its tick when the port's speed
+        # isn't known yet: OK after editing only the label must not turn
+        # tracking off, or the speed isn't filled in once the port gets a
+        # type (#197). The box stays enabled so the user can still untick
+        # it and type a figure; while it's ticked with no speed, the field
+        # reads "not set" and OK saves none, as the model's recompute
+        # would. A link with a figure of its own opens unticked instead, so
+        # OK keeps the figure rather than saving it as tracking for the next
+        # recompute to wipe. A link with no port has nothing to track.
+        has_speed = derived_speed_mbps is not None
+        keeps_tracking = (
+            bool(link.bandwidth_auto)
+            and bool(link.a_interface_id or link.b_interface_id)
+            and not link.bandwidth_mbps
+        )
+        self.auto_check.setEnabled(has_speed or keeps_tracking)
+        self.auto_check.setChecked(bool(link.bandwidth_auto) and (has_speed or keeps_tracking))
         self.auto_check.toggled.connect(self._on_auto_toggled)
         form.addRow("", self.auto_check)
 
@@ -1784,15 +1801,15 @@ class LinkPropertiesDialog(QDialog):
         self.bandwidth_spin.setReadOnly(checked)
         self.bandwidth_spin.setEnabled(not checked)
         self.unit_combo.setEnabled(not checked)
-        if checked and self._derived:
-            self._set_mbps(self._derived)
+        if checked:
+            self._set_mbps(self._derived or 0)  # 0 shows "not set"
 
     def result_bandwidth_auto(self) -> bool:
         return self.auto_check.isChecked()
 
     def result_bandwidth(self) -> int | None:
-        if self.auto_check.isChecked() and self._derived:
-            return self._derived
+        if self.auto_check.isChecked():
+            return self._derived  # as the model's recompute would store it
         return self._current_mbps()  # 0 means "not set"
 
 
