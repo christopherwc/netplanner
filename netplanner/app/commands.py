@@ -45,6 +45,10 @@ class CommandStack:
     def __init__(self) -> None:
         self._undo: list[Command] = []
         self._redo: list[Command] = []
+        # The command on top when the plan was last saved (None: nothing
+        # done yet). The plan has unsaved changes whenever the top differs,
+        # so undoing back to the saved state counts as saved again (#139).
+        self._clean: Command | None = None
 
     def push(self, command: Command) -> None:
         logger.debug("Command: %s", command.description)
@@ -65,6 +69,15 @@ class CommandStack:
             cmd = self._redo.pop()
             cmd.execute()
             self._undo.append(cmd)
+
+    def mark_clean(self) -> None:
+        """Record that the plan as it stands now is saved."""
+        self._clean = self._undo[-1] if self._undo else None
+
+    @property
+    def is_dirty(self) -> bool:
+        """Whether the plan differs from the state last marked clean."""
+        return (self._undo[-1] if self._undo else None) is not self._clean
 
     @property
     def can_undo(self) -> bool:
