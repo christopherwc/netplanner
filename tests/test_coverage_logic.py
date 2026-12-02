@@ -711,3 +711,13 @@ def test_repository_load_failure_wrapped(tmp_path, monkeypatch):
     with pytest.raises(PersistenceError) as excinfo:
         repo.load("some-id")
     assert "bad read" in str(excinfo.value)
+
+
+def test_device_type_labels_keep_acronyms():
+    """AP and REX stay in capitals; every other word is title-cased (#174)."""
+    labels = {t: t.label for t in DeviceType}
+    assert labels[DeviceType.AP_RADIO] == "AP Radio"
+    assert labels[DeviceType.REX_SENSOR] == "REX Sensor"
+    assert labels[DeviceType.ACCESS_POINT] == "Access Point"
+    assert labels[DeviceType.ACCESS_CONTROL_PANEL] == "Access Control Panel"
+    assert labels[DeviceType.SECURITY_CAMERA] == "Security Camera"
