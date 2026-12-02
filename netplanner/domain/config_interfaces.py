@@ -414,11 +414,15 @@ def _split_port_list(raw: str) -> list[str]:
 # same configuration shown as nested brace blocks. Both are parsed;
 # whichever the file actually uses contributes results, the other
 # simply matches nothing.
+# VyOS's "show configuration commands" quotes every value
+# (address '192.0.2.1/24'); EdgeOS and hand-written files usually don't.
+# Either quote is accepted, but only a matching pair, so a stray quote
+# never turns into part of an address.
 _UBIQUITI_SET_RE = re.compile(
     r"^set interfaces (?:ethernet|switch|bridge|loopback|wireless) (\S+)"
-    r"(?: vif (\d+))? address ([\d./]+)"
+    r"(?: vif (\d+))? address (['\"]?)([\d./]+)\3(?:\s|$)"
 )
-_UBIQUITI_ADDRESS_RE = re.compile(r'^address\s+"?([\d./]+)"?;?$')
+_UBIQUITI_ADDRESS_RE = re.compile(r"""^address\s+(['"]?)([\d./]+)\1;?$""")
 _UBIQUITI_IFACE_KEYWORDS = frozenset({"ethernet", "switch", "bridge", "loopback", "wireless"})
 
 
@@ -428,7 +432,7 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
     for line in content.splitlines():
         match = _UBIQUITI_SET_RE.match(line.strip())
         if match:
-            base, vif, address = match.groups()
+            base, vif, _quote, address = match.groups()
             name = f"{base}.{vif}" if vif else base
             by_name[name] = ParsedInterface(name=name, ip_address=address)
 
@@ -452,7 +456,7 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
         if addr_match:
             name = _ubiquiti_stack_interface_name(stack)
             if name:
-                by_name[name] = ParsedInterface(name=name, ip_address=addr_match.group(1))
+                by_name[name] = ParsedInterface(name=name, ip_address=addr_match.group(2))
 
     return list(by_name.values())
 
