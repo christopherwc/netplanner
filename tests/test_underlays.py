@@ -538,12 +538,23 @@ def test_a_damaged_picture_is_logged_and_labelled_unreadable(controller, scene, 
     assert "'bad.png' could not be read" in caplog.text
 
 
-def test_a_picture_past_the_size_limit_is_not_decoded(controller, scene, caplog):
-    # One color compresses to a few kilobytes, but the header says
-    # 5000x5000, past what the importer stores and the exporters draw.
+@pytest.mark.parametrize(
+    ("width", "height", "under_pixel_limit"),
+    [
+        (5000, 5000, False),  # past the pixel count and both sides
+        (5000, 10, True),  # under the pixel count, but one side past the cap
+    ],
+    ids=["pixels", "side"],
+)
+def test_a_picture_past_the_size_limit_is_not_decoded(
+    controller, scene, caplog, width, height, under_pixel_limit
+):
+    # One color compresses to a few kilobytes, but the header gives
+    # dimensions past what the importer stores and the exporters draw.
     out = io.BytesIO()
-    Image.new("1", (5000, 5000)).save(out, "PNG")
-    assert MAX_UNDERLAY_PIXELS < 5000 * 5000
+    Image.new("1", (width, height)).save(out, "PNG")
+    assert max(width, height) > UNDERLAY_MAX_SIDE_PX
+    assert (width * height <= MAX_UNDERLAY_PIXELS) is under_pixel_limit
     controller.plan.add_underlay(
         make_underlay(image_png_b64=base64.b64encode(out.getvalue()).decode(), name="big.png")
     )
@@ -555,17 +566,20 @@ def test_a_picture_past_the_size_limit_is_not_decoded(controller, scene, caplog)
     assert item.pixmap.isNull()
     assert item.problem == TOO_LARGE
     assert placeholder_text(item) == "Underlay 'big.png' is too large to draw"
-    assert "'big.png' is 5000x5000 pixels" in caplog.text
+    assert f"'big.png' is {width}x{height} pixels" in caplog.text
     render(scene)
 
 
-def test_a_valid_picture_decodes_as_it_did_before(underlaid, scene, caplog):
+def test_a_valid_picture_decodes_as_it_did_before(controller, scene, caplog):
     expected = QPixmap()
     expected.loadFromData(png_bytes())
+    controller.add_underlay("floor.png", png_bytes(), 0, 0, 800, 400)
+    with caplog.at_level(logging.WARNING, logger=CANVAS_NS):
+        scene.rebuild()
     item = item_of(scene)
     assert not item.pixmap.isNull()
     assert item.pixmap.toImage() == expected.toImage()
-    assert caplog.text == ""
+    assert [r for r in caplog.records if r.name == CANVAS_NS] == []
 
 
 def test_a_null_pixmap_without_a_reason_reads_as_unreadable(underlaid):

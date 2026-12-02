@@ -391,7 +391,7 @@ def _underlay_from_dict(data: object) -> Underlay:
     """Rebuild an Underlay, refusing fields of the wrong type or out of range.
 
     The picture is only checked to be text. One that doesn't decode is
-    drawn as a labelled placeholder (see the canvas's _pixmap_for), so
+    drawn as a labelled placeholder (see the canvas's decode_underlay), so
     the plan still opens and the user can delete it; refusing the whole
     plan over it would lock them out of everything else in it. Width
     and height start at 1 because resizing scales by the starting size.

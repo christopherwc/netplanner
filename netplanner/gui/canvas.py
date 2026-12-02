@@ -41,6 +41,7 @@ from PyQt6.QtWidgets import (
 from netplanner.app.controller import AppController
 from netplanner.domain.catalog import DeviceTemplate, find_template, nodes_for
 from netplanner.domain.entities import (
+    UNDERLAY_MAX_SIDE_PX,
     Device,
     DeviceType,
     Link,
@@ -782,12 +783,15 @@ def decode_underlay(underlay: Underlay) -> tuple[QPixmap, str]:
     """The underlay's picture, and why it is not drawn ("" when it is).
 
     The picture's dimensions are read from its header before anything
-    is decoded, and one past the limit the exporters apply is left
-    undecoded, as the importer and exporter do. The importer never
-    stores anything that large, so only a hand-edited or damaged plan
-    reaches that branch. Either way the result is a null pixmap, which
-    UnderlayItem draws as a labelled placeholder rather than failing
-    the whole rebuild, and a warning in the log.
+    is decoded. It is left undecoded when either side is over
+    UNDERLAY_MAX_SIDE_PX, the side the importer scales pictures down
+    to, or when its pixel count is over MAX_UNDERLAY_PIXELS, the limit
+    the exporters refuse past. The importer never stores anything that
+    large, so only a hand-edited or damaged plan reaches that branch.
+    A picture whose size the header does not give is refused too, as
+    the importer refuses it. Either way the result is a null pixmap,
+    which UnderlayItem draws as a labelled placeholder rather than
+    failing the whole rebuild, and a warning in the log.
     """
     try:
         data = underlay.image_png
@@ -798,10 +802,14 @@ def decode_underlay(underlay: Underlay) -> tuple[QPixmap, str]:
     buffer.open(QIODevice.OpenModeFlag.ReadOnly)
     reader = QImageReader(buffer)
     size = reader.size()  # header only; nothing decoded yet
-    if size.isValid() and size.width() * size.height() > MAX_UNDERLAY_PIXELS:
+    if size.isValid() and (
+        max(size.width(), size.height()) > UNDERLAY_MAX_SIDE_PX
+        or size.width() * size.height() > MAX_UNDERLAY_PIXELS
+    ):
         logger.warning(
-            "Underlay %r is %dx%d pixels, over the %d-pixel limit; not drawn",
-            underlay.name, size.width(), size.height(), MAX_UNDERLAY_PIXELS,
+            "Underlay %r is %dx%d pixels, over the %dx%d limit; not drawn",
+            underlay.name, size.width(), size.height(),
+            UNDERLAY_MAX_SIDE_PX, UNDERLAY_MAX_SIDE_PX,
         )
         return QPixmap(), TOO_LARGE
     if size.isValid():
