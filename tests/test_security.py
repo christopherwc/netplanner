@@ -135,9 +135,17 @@ _CONFIG = "hostname sw1\n!\ninterface Gi0/1\n description uplink\n!\nend\n" * 20
     "raw",
     [
         bytes(range(256)) * 8,  # every byte value
-        _RANDOM,  # what compressed images, archives and firmware look like
-        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + _RANDOM,
-        b"\x00" * 64,  # all padding, no text
+        _RANDOM,  # compressed data, encrypted backups
+        b"\xff" * 4096,  # erased flash
+        _RANDOM[:1024] + b"\xff" * 60000,  # firmware with padding
+        b"\x00" * 64,
+        # Known signatures, refused even when what follows looks like text.
+        b"\x89PNG\r\n\x1a\n" + _CONFIG.encode(),
+        b"%PDF-1.7\n" + _CONFIG.encode(),
+        b"PK\x03\x04" + _CONFIG.encode(),
+        b"SQLite format 3\x00" + _CONFIG.encode(),
+        # UTF-16 without a byte-order mark: half NULs, refused with the hint.
+        _CONFIG.encode("utf-16-le"),
     ],
 )
 def test_a_binary_file_is_refused_as_a_config(tmp_path, raw):
@@ -149,29 +157,19 @@ def test_a_binary_file_is_refused_as_a_config(tmp_path, raw):
 
 
 @pytest.mark.parametrize(
-    ("raw", "expected"),
-    [
-        # Windows tools: UTF-16 with a BOM, either byte order, and UTF-32.
-        (_CONFIG.encode("utf-16"), _CONFIG),
-        (b"\xfe\xff" + _CONFIG.encode("utf-16-be"), _CONFIG),
-        (_CONFIG.encode("utf-32"), _CONFIG),
-        # UTF-16 without a BOM, either byte order.
-        (_CONFIG.encode("utf-16-le"), _CONFIG),
-        (_CONFIG.encode("utf-16-be"), _CONFIG),
-        # A UTF-8 BOM is dropped, not kept as the first character.
-        (b"\xef\xbb\xbf" + _CONFIG.encode(), _CONFIG),
-        # Telnet's CR NUL line ends, NUL padding from a flash copy, and one
-        # stray NUL from line noise in a long capture.
-        (_CONFIG.replace("\n", "\r\n").encode().replace(b"\r", b"\r\x00"),
-         _CONFIG.replace("\n", "\r\n")),
-        (_CONFIG.encode() + b"\x00" * 512, _CONFIG),
-        (b"\x00" + _CONFIG.encode(), "\x00" + _CONFIG),
-    ],
+    "encoding", ["utf-16", "utf-32", "utf-8-sig"],
 )
-def test_text_in_other_encodings_imports_as_text(tmp_path, raw, expected):
+def test_a_byte_order_mark_names_the_encoding(tmp_path, encoding):
+    """Windows tools save UTF-16 with a BOM; the text comes through intact."""
     path = tmp_path / "sw1.cfg"
-    path.write_bytes(raw)
-    assert AppController.read_config_file(path).content == expected
+    path.write_bytes(_CONFIG.encode(encoding))
+    assert AppController.read_config_file(path).content == _CONFIG
+
+
+def test_a_big_endian_utf16_export_imports(tmp_path):
+    path = tmp_path / "sw1.cfg"
+    path.write_bytes(b"\xfe\xff" + _CONFIG.encode("utf-16-be"))
+    assert AppController.read_config_file(path).content == _CONFIG
 
 
 @pytest.mark.parametrize(
@@ -181,15 +179,21 @@ def test_text_in_other_encodings_imports_as_text(tmp_path, raw, expected):
         ("interface Gi0/1\n description 上联到核心交换机\n" * 40).encode("gbk"),
         ("/interface comment ether1 comment=\"Аплинк\"\n" * 40).encode("cp1251"),
         b"banner motd \x03Caf\xe9 r\xe9seau\x03\n",
-        # A pager capture: --More-- erased with backspaces, a BEL, ESC colours.
+        # Captures: telnet CR NUL, pager backspaces, BEL, ESC colours, ^Z.
+        _CONFIG.replace("\n", "\r\n").encode().replace(b"\r", b"\r\x00"),
         b"\x1b[0mhostname sw1\r\n --More-- \x08\x08\x08\x08\x08\x08\x08\x08\x07\r\n" * 30,
+        b"hostname sw1\nend\n\x1a",
+        # NUL padding from a flash or TFTP copy, and a stray NUL mid-file.
+        _CONFIG.encode() + b"\x00" * 512,
+        _CONFIG.encode() + b"\x00" * 200 + _CONFIG.encode(),
         b"",  # an empty file is an empty config, as before
     ],
 )
-def test_real_world_text_is_not_mistaken_for_binary(tmp_path, raw):
+def test_real_world_text_imports_unchanged(tmp_path, raw):
+    """Text that isn't clean UTF-8 still imports, decoded exactly as before."""
     path = tmp_path / "capture.txt"
     path.write_bytes(raw)
-    AppController.read_config_file(path)  # doesn't raise
+    assert AppController.read_config_file(path).content == raw.decode("utf-8", "replace")
 
 
 def test_a_utf8_bom_no_longer_hides_an_edgeos_set_export(tmp_path):
