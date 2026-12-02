@@ -795,3 +795,93 @@ def test_cisco_branch_routers_have_no_out_of_band_management_port():
         assert not any(p.role == "management" for p in t.ports), t.model
         assert not any(mgmt_name.match(p.name) for p in t.ports), t.model
         assert any(p.role == "console" for p in t.ports), t.model
+
+
+def _select_rows(tab, rows):
+    from PyQt6.QtCore import QItemSelectionModel
+
+    tab.table.clearSelection()
+    model = tab.table.selectionModel()
+    for row in rows:
+        model.select(
+            tab.table.model().index(row, 0),
+            QItemSelectionModel.SelectionFlag.Select | QItemSelectionModel.SelectionFlag.Rows,
+        )
+
+
+def test_removing_a_cabled_port_asks_first_and_validate_flags_the_cable(app, controller):
+    """#163: removing a port with a cable in it asks, as Apply template
+    does, and Validate reports the cable left without its port."""
+    from PyQt6.QtWidgets import QMessageBox
+
+    from netplanner.app.validation import validate
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    r1 = controller.add_device("rtr1", DeviceType.ROUTER, 0, 0)
+    r2 = controller.add_device("rtr2", DeviceType.ROUTER, 300, 0)
+    controller.add_link(r1.id, r2.id, LinkType.ETHERNET,
+                        a_interface_id=r1.interfaces[0].id,
+                        b_interface_id=r2.interfaces[0].id)
+    dialog = _dialog_for(controller, r1)
+    tab = dialog._interfaces
+    count = tab.table.rowCount()
+
+    _select_rows(tab, [1])  # not cabled: removed without a question
+    with patch.object(PlainMessageBox, "question") as ask:
+        tab._remove_selected()
+    ask.assert_not_called()
+    assert tab.table.rowCount() == count - 1
+
+    _select_rows(tab, [0])
+    with patch.object(
+        PlainMessageBox, "question", return_value=QMessageBox.StandardButton.No
+    ) as ask:
+        tab._remove_selected()
+    assert f"{r1.interfaces[0].name} has a cable plugged in" in ask.call_args.args[2]
+    assert tab.table.rowCount() == count - 1  # declined: kept
+
+    assert not [i for i in validate(controller.plan) if "no longer has" in i.message]
+    with patch.object(PlainMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
+        tab._remove_selected()
+    assert tab.table.rowCount() == count - 2
+    controller.edit_device_properties(
+        r1.id, dialog.result_device_model(), None, dialog.result_notes(), 1,
+        r1.status, dialog.result_interfaces(),
+    )
+    # Validate's link-ports rule (#204) then reports the cable.
+    (issue,) = [i for i in validate(controller.plan) if "no longer has" in i.message]
+    assert issue.device_id == r1.id
+
+
+def test_removing_several_cabled_ports_names_them_all(app, controller):
+    from PyQt6.QtWidgets import QMessageBox
+
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    r1 = controller.add_device("rtr1", DeviceType.ROUTER, 0, 0)
+    r2 = controller.add_device("rtr2", DeviceType.ROUTER, 300, 0)
+    for n in range(2):
+        controller.add_link(r1.id, r2.id, LinkType.ETHERNET,
+                            a_interface_id=r1.interfaces[n].id,
+                            b_interface_id=r2.interfaces[n].id)
+    dialog = _dialog_for(controller, r1)
+    tab = dialog._interfaces
+    tab.table.item(1, 0).setText("  ")  # an unnamed port still gets a name in the question
+    _select_rows(tab, [0, 1])
+    with patch.object(
+        PlainMessageBox, "question", return_value=QMessageBox.StandardButton.No
+    ) as ask:
+        tab._remove_selected()
+    assert ask.call_args.args[1] == "Remove ports"
+    assert ask.call_args.args[2].startswith(
+        f"{r1.interfaces[0].name}, (unnamed) have cables plugged in. Removing them"
+    )
+
+
+def test_validate_link_ports_ignores_ends_without_a_port(controller):
+    from netplanner.app.validation import validate
+
+    r1 = controller.add_device("rtr1", DeviceType.ROUTER, 0, 0)
+    r2 = controller.add_device("rtr2", DeviceType.ROUTER, 300, 0)
+    controller.add_link(r1.id, r2.id, LinkType.ETHERNET)  # no ports chosen: allowed
+    assert not [i for i in validate(controller.plan) if "no longer has" in i.message]
