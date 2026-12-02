@@ -1135,3 +1135,48 @@ def test_ubiquiti_vifs_of_an_interface_with_a_dot_in_its_name_still_count():
     )
     parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
     assert [(p.name, p.ip_address) for p in parsed] == [("eth0.5.7", "10.5.7.1/24")]
+
+
+@pytest.mark.parametrize("kind, name", [
+    ("bonding", "bond0"), ("wireguard", "wg0"), ("tunnel", "tun0"), ("vti", "vti1"),
+    ("dummy", "dum0"), ("pseudo-ethernet", "peth0"), ("ipv6-tunnel", "v6tun0"),
+    ("vxlan", "vxlan10"),
+])
+def test_ubiquiti_reads_every_vyos_interface_type(kind, name):
+    """#179: addresses on bonding, wireguard, tunnel and the other VyOS
+    interface types sync, in the set form and the brace form alike."""
+    set_form = f"set interfaces {kind} {name} address '10.0.0.1/24'\n"
+    brace_form = (
+        "interfaces {\n"
+        f"    {kind} {name} {{\n"
+        "        address 10.0.0.1/24\n"
+        "    }\n"
+        "}\n"
+    )
+    for config in (set_form, brace_form):
+        parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+        assert [(p.name, p.ip_address) for p in parsed] == [(name, "10.0.0.1/24")]
+
+
+def test_ubiquiti_bonding_vifs_sync():
+    """A bond's tagged sub-interfaces are named like an ethernet's."""
+    config = "set interfaces bonding bond0 vif 20 address '10.0.20.1/24'\n"
+    parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("bond0.20", "10.0.20.1/24")]
+
+
+def test_ubiquiti_edgeos_pppoe_block_names_no_interface():
+    """EdgeOS nests `pppoe 0 {` inside an ethernet block; it names no
+    interface "0", and the ethernet keeps its own address."""
+    config = (
+        "interfaces {\n"
+        "    ethernet eth0 {\n"
+        "        address 192.0.2.1/24\n"
+        "        pppoe 0 {\n"
+        "            address 198.51.100.9/32\n"
+        "        }\n"
+        "    }\n"
+        "}\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("eth0", "192.0.2.1/24")]
