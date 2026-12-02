@@ -489,6 +489,30 @@ def test_adding_and_removing_parts_in_the_dialog(app):
     assert dialog.result_components() == []
 
 
+def test_removing_a_card_names_its_cabled_ports(app):
+    """#211: the question about a NIC's ports says which have a cable."""
+    from PyQt6.QtWidgets import QMessageBox
+
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    dialog = _dialog(Device(name="srv", device_type=DeviceType.SERVER))
+    dialog.apply_template(find_template(SR630))
+    before = len(dialog.result_interfaces())
+    dialog.add_component(_part("Broadcom 57414 10/25GbE SFP28 2-Port OCP"), 1, "OCP 2")
+    ports = dialog.result_interfaces()[before:]
+    dialog._interfaces._linked_ports.add(ports[1].id)  # Port 2 is cabled
+
+    dialog._hardware.table.selectRow(0)
+    with patch.object(PlainMessageBox, "question",
+                      return_value=QMessageBox.StandardButton.No) as ask:
+        dialog._hardware.remove_btn.click()
+    text = ask.call_args.args[2]
+    assert text.startswith("OCP 2 Port 2 has a cable plugged in.")
+    assert "OCP 2 Port 1" not in text
+    assert "Also remove the 2 network port(s)" in text
+    assert len(dialog.result_interfaces()) == before + 2  # No keeps the ports
+
+
 def test_the_part_picker_follows_capacity_and_slots(app):
     from netplanner.gui.hardware_tab import ComponentPickerDialog
 

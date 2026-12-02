@@ -136,6 +136,17 @@ class _RowProblem(NamedTuple):
 BANDWIDTH_UNITS = (("Mbps", 1), ("Gbps", 1000))
 
 
+def _cabled_ports_warning(names: list[str]) -> str:
+    """'Gig0/1 has a cable plugged in. Removing it leaves …' for a
+    question about removing ports that are cabled."""
+    plural = len(names) != 1
+    return (
+        f"{', '.join(names)} {'have cables' if plural else 'has a cable'} plugged in. "
+        f"Removing {'them' if plural else 'it'} leaves the "
+        f"cable{'s' if plural else ''} without a port on this device."
+    )
+
+
 def _format_mbps(mbps: int) -> str:
     """Render a Mbps figure in whichever unit reads better."""
     return format_speed_mbps(mbps)
@@ -457,10 +468,15 @@ class DevicePropertiesDialog(QDialog):
         port_ids = {i for c in taken for i in c.interface_ids}
         if not port_ids:
             return
+        # Name the card's cabled ports, as Remove selected does (#211):
+        # removing them leaves their cables without a port.
+        cabled = self._interfaces.cabled_port_names(port_ids)
+        warning = f"{_cabled_ports_warning(cabled)}\n\n" if cabled else ""
         answer = PlainMessageBox.question(
             self,
             "Remove component",
-            f"Also remove the {len(port_ids)} network port(s) the removed card(s) added?",
+            f"{warning}Also remove the {len(port_ids)} network port(s) "
+            "the removed card(s) added?",
         )
         if answer == QMessageBox.StandardButton.Yes:
             self._interfaces.remove_interfaces(port_ids)
@@ -898,26 +914,37 @@ class _InterfacesTab(QWidget):
         """Remove the selected rows, asking first when any has a cable
         plugged in: the cable would be left without a port (#163)."""
         rows = sorted({i.row() for i in self.table.selectedIndexes()}, reverse=True)
-        cabled = []
-        for row in rows:
-            item = self.table.item(row, COL_NAME)
-            if item is not None and item.data(Qt.ItemDataRole.UserRole) in self._linked_ports:
-                cabled.append(item.text().strip() or "(unnamed)")
+        cabled = self._cabled_names(sorted(rows))
         if cabled:
-            plural = len(cabled) != 1
             answer = PlainMessageBox.question(
                 self,
-                "Remove port" + ("s" if plural else ""),
-                f"{', '.join(reversed(cabled))} "
-                f"{'have cables' if plural else 'has a cable'} plugged in. Removing "
-                f"{'them' if plural else 'it'} leaves the "
-                f"cable{'s' if plural else ''} without a port on this device.\n\n"
-                "Remove anyway?",
+                "Remove port" + ("s" if len(cabled) != 1 else ""),
+                f"{_cabled_ports_warning(cabled)}\n\nRemove anyway?",
             )
             if answer != QMessageBox.StandardButton.Yes:
                 return
         for row in rows:
             self.table.removeRow(row)
+
+    def cabled_port_names(self, ids: set[str]) -> list[str]:
+        """Names of the ports with these ids that have a cable plugged in,
+        in table order."""
+        rows = [
+            row for row in range(self.table.rowCount())
+            if required(self.table.item(row, COL_NAME), "name cell").data(
+                Qt.ItemDataRole.UserRole
+            ) in ids
+        ]
+        return self._cabled_names(rows)
+
+    def _cabled_names(self, rows: list[int]) -> list[str]:
+        """Names of the cabled ports among `rows`, in the order given."""
+        names = []
+        for row in rows:
+            item = self.table.item(row, COL_NAME)
+            if item is not None and item.data(Qt.ItemDataRole.UserRole) in self._linked_ports:
+                names.append(item.text().strip() or "(unnamed)")
+        return names
 
     def _on_unit_changed(self, unit_combo: _UnitCombo) -> None:
         """Re-express this row's maximum in the newly chosen unit.
