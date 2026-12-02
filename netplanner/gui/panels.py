@@ -6,12 +6,14 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QDockWidget, QLabel, QVBoxLayout, QWidget
 
 from netplanner.app.controller import AppController
+from netplanner.gui.canvas import EDIT_PROPERTIES_LABEL
 
-# Until the docked inspector exists (#75), the panel says where editing
-# lives instead of inviting a selection that does nothing.
+# Selection doesn't fill this panel yet (a docked inspector is planned
+# under the GUI rehaul, #75), so it says where editing lives instead of
+# inviting a selection that does nothing.
 PLACEHOLDER_TEXT = (
-    "To edit a device, right-click it and choose Edit properties…\n\n"
-    "Double-click a device to rename it, or a cable to edit it."
+    f"To edit a device, right-click it and choose {EDIT_PROPERTIES_LABEL}\n\n"
+    "To edit a cable, site or text box, right-click or double-click it."
 )
 
 

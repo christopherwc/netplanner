@@ -73,7 +73,7 @@ The window has five areas:
 | **Menu bar** | Top | *File*, *Edit*, *View* and *Plan* menus. See the [reference](#15-reference-menus-mouse-and-keyboard). |
 | **Palette** | Left dock | Every tool: equipment to place, connection types to cable with, and annotations. It scrolls when the window is too short to show them all. |
 | **Canvas** | Centre | The diagram itself. You place, move, cable and edit everything here. |
-| **Properties** | Right dock, top | Reserved for selection details. Today, device editing happens in the *Edit properties…* dialog. |
+| **Properties** | Right dock, top | Reserved for selection details. For now it says where editing lives: right-click a device → *Edit properties…*; right-click or double-click a cable, site or text box. |
 | **VLANs** | Right dock, bottom | A legend of every VLAN in the plan, with checkboxes to highlight one or more. |
 
 The window title shows the current plan name ("NetPlanner — Head Office").
