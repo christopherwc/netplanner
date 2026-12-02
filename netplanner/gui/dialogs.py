@@ -276,7 +276,7 @@ class DevicePropertiesDialog(QDialog):
                 f"No templates for {device.device_type.label} devices yet."
             )
 
-        self._interfaces = _InterfacesTab(device, peer_speeds)
+        self._interfaces = _InterfacesTab(device, peer_speeds, linked_ports=self._linked_ports)
         self._interfaces.add_module_btn.clicked.connect(self._choose_module)
         tabs.addTab(self._interfaces, "Interfaces")
 
@@ -626,12 +626,16 @@ class _InterfacesTab(QWidget):
         device: Device,
         peer_speeds: dict[str, int | None] | None = None,
         parent=None,
+        *,
+        linked_ports: set[str] | None = None,
     ):
         super().__init__(parent)
         layout = QVBoxLayout(self)
         # interface id -> the rate of the port at the other end of its
         # link, or None when nothing is patched in.
         self._peer_speeds = peer_speeds or {}
+        # Ports with a cable in them: removing one asks first (#163).
+        self._linked_ports = linked_ports or set()
 
         self.table = QTableWidget(0, len(_COLUMN_LABELS))
         self.table.setHorizontalHeaderLabels(_COLUMN_LABELS)
@@ -891,7 +895,27 @@ class _InterfacesTab(QWidget):
         return combo.currentData() if isinstance(combo, QComboBox) else None
 
     def _remove_selected(self) -> None:
+        """Remove the selected rows, asking first when any has a cable
+        plugged in: the cable would be left without a port (#163)."""
         rows = sorted({i.row() for i in self.table.selectedIndexes()}, reverse=True)
+        cabled = []
+        for row in rows:
+            item = self.table.item(row, COL_NAME)
+            if item is not None and item.data(Qt.ItemDataRole.UserRole) in self._linked_ports:
+                cabled.append(item.text().strip() or "(unnamed)")
+        if cabled:
+            plural = len(cabled) != 1
+            answer = PlainMessageBox.question(
+                self,
+                "Remove port" + ("s" if plural else ""),
+                f"{', '.join(reversed(cabled))} "
+                f"{'have cables' if plural else 'has a cable'} plugged in. Removing "
+                f"{'them' if plural else 'it'} leaves the "
+                f"cable{'s' if plural else ''} without a port on this device.\n\n"
+                "Remove anyway?",
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
         for row in rows:
             self.table.removeRow(row)
 
