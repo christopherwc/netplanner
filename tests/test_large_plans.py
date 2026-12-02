@@ -11,9 +11,17 @@ import random
 from ipaddress import IPv4Network
 from unittest.mock import patch
 
-from netplanner.app.validation import Issue, Severity, _check_overlapping_subnets
-from netplanner.domain.entities import Subnet
+from netplanner.app.validation import (
+    Issue,
+    Severity,
+    _check_enclosure_bays,
+    _check_overlapping_subnets,
+)
+from netplanner.domain.catalog import find_template, nodes_for
+from netplanner.domain.entities import Device, DeviceType, Subnet
 from netplanner.domain.model import NetworkPlan
+
+SUPERBLADE = "Supermicro/SBE-610J"
 
 
 def _pairwise_overlaps(plan: NetworkPlan) -> list[str]:
@@ -88,3 +96,44 @@ def test_five_thousand_subnets_are_not_compared_pairwise():
     with patch.object(IPv4Network, "overlaps", counted):
         assert _check_overlapping_subnets(plan) == []
     assert calls < 50_000
+
+
+def _counting_devices():
+    """Count whole-plan device scans: each read of plan.devices is one."""
+    calls = {"devices": 0}
+    real = NetworkPlan.devices.fget
+
+    def counted(self):
+        calls["devices"] += 1
+        return real(self)
+
+    return calls, patch.object(NetworkPlan, "devices", property(counted))
+
+
+def _enclosure_plan(enclosures: int) -> NetworkPlan:
+    """Enclosures from a template, three nodes each: two share a bay,
+    and one names a bay the enclosure doesn't have."""
+    host = find_template(SUPERBLADE)
+    node = nodes_for(host)[0]
+    plan = NetworkPlan()
+    for e in range(enclosures):
+        frame = plan.add_device(Device(
+            name=f"enc{e}", device_type=DeviceType.ENCLOSURE,
+            manufacturer=host.manufacturer, device_model=host.model))
+        for n, bay in enumerate((host.node_bays[0], host.node_bays[0], "no such bay")):
+            plan.add_device(Device(
+                name=f"enc{e}-n{n}", device_type=DeviceType.SERVER,
+                manufacturer=node.manufacturer, device_model=node.model,
+                enclosure_id=frame.id, enclosure_bay=bay))
+    return plan
+
+
+def test_enclosure_bays_scan_the_plan_a_fixed_number_of_times():
+    plan = _enclosure_plan(200)
+    expected = [i.message for i in _check_enclosure_bays(_enclosure_plan(2))]
+    calls, counting = _counting_devices()
+    with counting:
+        issues = _check_enclosure_bays(plan)
+    assert calls["devices"] <= 2
+    assert len(issues) == 200 * 2
+    assert [i.message for i in issues[:4]] == expected

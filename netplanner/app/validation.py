@@ -386,10 +386,19 @@ def _check_server_hardware(plan: NetworkPlan) -> list[Issue]:
 
 def _check_enclosure_bays(plan: NetworkPlan) -> list[Issue]:
     """A compute node must sit in a real bay of an enclosure it fits,
-    alone. Enclosures placed without a template have no bays to check."""
+    alone. Enclosures placed without a template have no bays to check.
+
+    The nodes are grouped by enclosure in one pass, in plan order, as
+    plan.nodes_in lists them: asking nodes_in for each device would scan
+    the whole plan once per device.
+    """
     issues = []
+    seated: dict[str, list[Device]] = {}
+    for device in plan.devices:
+        if device.enclosure_id is not None:
+            seated.setdefault(device.enclosure_id, []).append(device)
     for enclosure in plan.devices:
-        nodes = plan.nodes_in(enclosure.id)
+        nodes = seated.get(enclosure.id)
         if not nodes:
             continue
         host = find_template(f"{enclosure.manufacturer}/{enclosure.device_model}")
