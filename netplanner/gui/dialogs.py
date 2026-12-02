@@ -1680,7 +1680,9 @@ class LinkPropertiesDialog(QDialog):
         # link's own, so a measured or contracted rate is never
         # overwritten by a later port edit.
         self._derived = derived_speed_mbps
-        derived_text = _format_mbps(derived_speed_mbps) if derived_speed_mbps else "not available"
+        derived_text = (
+            "not available" if derived_speed_mbps is None else _format_mbps(derived_speed_mbps)
+        )
         self.auto_check = QCheckBox(f"Track interface speeds (currently {derived_text})")
         self.auto_check.setToolTip(
             "Keep bandwidth equal to the slower of the two connected "

@@ -846,6 +846,7 @@ def test_link_dialog_saves_a_derived_zero_as_the_model_does(app):
                 a_interface_id="pa", b_interface_id="pb")
     dialog = LinkPropertiesDialog(link, derived_speed_mbps=0)
     assert dialog.auto_check.isChecked()
+    assert "not available" not in dialog.auto_check.text()  # 0 is a figure
     assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (True, 0)
     dialog.deleteLater()
 
