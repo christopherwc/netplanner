@@ -411,7 +411,7 @@ The new home for everything that is a JSON file or an
       VLAN mismatch across a link (access ↔ trunk, native VLAN mismatch),
       and a link speed that the ports can't negotiate.
 - [x] Duplicate device names: refused on rename and on a new device, and
-      reported by Validate.
+      reported by Validate ([#208](https://github.com/christopherwc/netplanner/pull/208)).
 - [ ] Bulk import and export of devices and interfaces as CSV.
 - [ ] Printing and multi-page or tiled PDF for large diagrams.
 - [ ] Layers / visibility toggles: physical, security, annotations.
