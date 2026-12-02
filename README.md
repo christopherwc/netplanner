@@ -302,7 +302,8 @@ config-sync name matching.
 - **Configuration files** — attach real device configs to any device via
   *Edit properties…* → **Configs**. Import one or more files from disk;
   the vendor format is auto-detected (**Cisco IOS**, **MikroTik
-  RouterOS**, **Ubiquiti**, or plain text) and files are stored *inside*
+  RouterOS**, **Ubiquiti**, or plain text; **Format…** corrects a wrong
+  guess) and files are stored *inside*
   the plan, so a saved plan or exported `.netplan` carries its configs
   and stays readable on another machine. Double-click a file to open a
   read-only viewer with line numbers, find-as-you-type, and vendor-aware
@@ -388,7 +389,8 @@ config-sync name matching.
   Deleting a cable frees the ports at both ends for reuse.
 - **Validation** — Plan → Validate flags duplicate device names, duplicate IPs, duplicate MACs
   (typically a copy-paste typo), overlapping subnets (entered in
-  *Plan → Subnets…*), and devices with no links.
+  *Plan → Subnets…*), devices with no links, and cables whose port was
+  removed.
 
   <img src="docs/images/validation.png" alt="Validation reporting a duplicate IP" width="600">
 

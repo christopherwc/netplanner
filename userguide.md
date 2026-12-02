@@ -387,6 +387,8 @@ The **Interfaces** tab lists every port on the device, one per row:
 | **VLAN(s)** | Access: a single ID such as `10`. Trunk: a comma-separated list such as `10,20,30`. |
 
 Use **Add interface** and **Remove selected** to change the port list.
+**Remove selected** asks first when a port has a cable plugged in: the cable stays in the
+plan without a port on this device, and *Plan → Validate* flags it.
 **Add module…** is covered in [section 5](#adding-modules).
 
 **OK** checks the table before closing. If a port's name has been
@@ -527,9 +529,10 @@ Open **Edit properties… → Configs**:
 
 | Button | Does |
 |---|---|
-| **Import config…** | Pick one or more files. The format is detected automatically: **Cisco IOS**, **MikroTik RouterOS**, **Ubiquiti**, or plain text. Save configs as UTF-8 (UTF-16 or UTF-32 with a byte-order mark also work). A file that isn't text (an image or archive picked by mistake) is refused with *Import failed*, and so may text written in another encoding: save it as UTF-8 and import it again. |
+| **Import config…** | Pick one or more files. The format is detected automatically: **Cisco IOS**, **MikroTik RouterOS**, **Ubiquiti** (EdgeOS and VyOS, in `set` commands or a brace-style `config.boot`), or plain text. Save configs as UTF-8 (UTF-16 or UTF-32 with a byte-order mark also work). A file that isn't text (an image or archive picked by mistake) is refused with *Import failed*, and so may text written in another encoding: save it as UTF-8 and import it again. |
 | **View** (or double-click) | Opens the read-only viewer. |
 | **Rename** | Changes the stored file name. |
+| **Format…** | Changes the format a file is read as, when the guess made at import is wrong. *Sync interfaces* parses by format, so a config stored as plain text syncs nothing until it's set to its vendor. |
 | **Save a copy…** | Writes the config back out to disk. |
 | **Remove** | Detaches it. |
 | **Sync interfaces from this…** | Fills in the Interfaces tab from the config, as described below. |

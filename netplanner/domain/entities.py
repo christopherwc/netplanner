@@ -388,8 +388,8 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
     """Best-effort guess at a config's vendor from its contents.
 
     Uses signature lines each vendor emits in exported configs. Falls
-    back to PLAIN_TEXT rather than guessing wrong — the user can always
-    override the format in the dialog.
+    back to PLAIN_TEXT rather than guessing wrong; the user can change it
+    with Format… on the device's Configs tab.
     """
     head = "\n".join(text.splitlines()[:80]).lower()
 
@@ -401,12 +401,38 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
         return ConfigFormat.CISCO_IOS
     if "interface gigabitethernet" in head or "spanning-tree mode" in head:
         return ConfigFormat.CISCO_IOS
-    # UniFi/EdgeOS style: brace blocks or "set" commands.
-    if "ubnt" in head or "edgeos" in head or head.startswith("set "):
+    # UniFi/EdgeOS style: brace blocks or "set" commands. A set-command
+    # export may open with a comment, so its "set interfaces ethernet"
+    # lines count anywhere in the head (Junos set commands name ge-0/0/0,
+    # never "ethernet").
+    if (
+        "ubnt" in head or "edgeos" in head or head.startswith("set ")
+        or _SET_ETHERNET_RE.search(head)
+    ):
         return ConfigFormat.UBIQUITI
     if filename.endswith(".cfg") and "{" in head and "}" in head:
         return ConfigFormat.UBIQUITI
+    # An EdgeOS or VyOS config.boot often opens with a long firewall block,
+    # so its markers sit past the head (#166): the version footer it ends
+    # with (vyatta-config-version on EdgeOS and older VyOS,
+    # vyos-config-version on VyOS 1.3 and later), or a top-level brace-style
+    # interfaces block with an ethernet ethN after it.
+    tail = "\n".join(text.splitlines()[-5:]).lower()
+    if "vyatta-config-version" in tail or "vyos-config-version" in tail:
+        return ConfigFormat.UBIQUITI
+    interfaces = _BRACE_INTERFACES_RE.search(text)
+    if interfaces and _BRACE_ETHERNET_RE.search(text, interfaces.end()):
+        return ConfigFormat.UBIQUITI
     return ConfigFormat.PLAIN_TEXT
+
+
+# [ \t], not \s: \s also matches newlines, and a run of blank lines then
+# made these searches quadratic on a file of up to 16 MiB.
+_BRACE_INTERFACES_RE = re.compile(r"^interfaces[ \t]*\{[ \t]*\r?$", re.MULTILINE)
+_BRACE_ETHERNET_RE = re.compile(
+    r"^[ \t]+ethernet[ \t]+eth\d+[ \t]*\{[ \t]*\r?$", re.MULTILINE
+)
+_SET_ETHERNET_RE = re.compile(r"^set interfaces ethernet ", re.MULTILINE)
 
 
 @dataclass
