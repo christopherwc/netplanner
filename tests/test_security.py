@@ -146,13 +146,15 @@ _CONFIG = "hostname sw1\n!\ninterface Gi0/1\n description uplink\n!\nend\n" * 20
         b"SQLite format 3\x00" + _CONFIG.encode(),
         # UTF-16 without a byte-order mark: half NULs, refused with the hint.
         _CONFIG.encode("utf-16-le"),
+        # Text wholly in a legacy code page: told to save it as UTF-8.
+        "# Конфигурация маршрутизатора офиса\n".encode("cp1251"),
     ],
 )
 def test_a_binary_file_is_refused_as_a_config(tmp_path, raw):
     """A picked-by-mistake binary would otherwise ride along in every plan (#172)."""
     path = tmp_path / "blob.cfg"
     path.write_bytes(raw)
-    with pytest.raises(ConfigImportError, match="save it as plain text"):
+    with pytest.raises(ConfigImportError, match="save it as UTF-8 text"):
         AppController.read_config_file(path)
 
 
@@ -186,6 +188,10 @@ def test_a_big_endian_utf16_export_imports(tmp_path):
         # NUL padding from a flash or TFTP copy, and a stray NUL mid-file.
         _CONFIG.encode() + b"\x00" * 512,
         _CONFIG.encode() + b"\x00" * 200 + _CONFIG.encode(),
+        # Small configs padded to a block: padding isn't scored.
+        b"hostname sw1\nend\n" + b"\x1a" * 110,
+        b"hostname sw1\nend\n" + b"\x00" * 4000,
+        b"hostname sw1\nend\n" + b"\xff" * 4000,
         b"",  # an empty file is an empty config, as before
     ],
 )

@@ -84,9 +84,13 @@ MAX_CONFIG_BYTES = 16 * 1024 * 1024
 # firmware blob) would otherwise be stored as a plain-text config and travel
 # in every saved and exported plan. Files that open with a known binary
 # signature are refused outright; any other file is refused when more than
-# this share of it is control characters or bytes that don't decode, which
-# compressed data and erased flash far exceed and real configs (telnet
-# captures with CR NUL, GBK or cp1251 descriptions) stay well under.
+# this share of its characters are control characters or bytes that don't
+# decode as UTF-8, which compressed data and erased flash far exceed and
+# configs (telnet captures with CR NUL, descriptions in GBK or cp1251) stay
+# under. Text written entirely in a legacy code page can cross it; the
+# message then says to save it as UTF-8, which it needs anyway to be
+# readable. Trailing padding (NUL, 0xFF or ^Z, to fill a flash block or an
+# XMODEM packet) is left out of the count, not out of the content.
 MAX_NON_TEXT_SHARE = 0.40
 # Control characters a config or terminal capture may hold: whitespace,
 # ESC (colour codes), backspace (an erased --More-- prompt), BEL, and ETX
@@ -97,6 +101,8 @@ _BINARY_SIGNATURES = (
     b"BZh", b"\xfd7zXZ\x00", b"7z\xbc\xaf\x27\x1c", b"\x7fELF",
     b"SQLite format 3\x00",
 )
+_PADDING = b"\x00\xff\x1a"
+_PADDING_CHARS = "\x00\ufffd\x1a"  # how that padding decodes
 _BOMS = (
     (b"\xff\xfe\x00\x00", "utf-32"),
     (b"\x00\x00\xfe\xff", "utf-32"),
@@ -118,6 +124,9 @@ def _looks_binary(raw: bytes, text: str) -> bool:
     """True when a file can't be a config, whatever its vendor."""
     if raw.startswith(_BINARY_SIGNATURES):
         return True
+    if raw and not raw.rstrip(_PADDING):
+        return True  # nothing but padding
+    text = text.rstrip(_PADDING_CHARS)
     non_text = sum(
         1 for ch in text
         if ch == "\ufffd" or (ch < " " and ch not in _TEXT_CONTROLS) or ch == "\x7f"
@@ -478,10 +487,11 @@ class AppController:
             ) from exc
         text = _decode_config(raw)
         if _looks_binary(raw, text):
-            logger.warning("Config import refused %s: not a text file", path)
+            # The dialog logs the refusal at warning level; this records why.
+            logger.info("Config import refused %s: not a text file", path)
             raise ConfigImportError(
                 f"{path.name} doesn't look like a text file, so it can't be a "
-                "device config. If it is one, save it as plain text and import "
+                "device config. If it is one, save it as UTF-8 text and import "
                 "it again."
             )
         detected = detect_config_format(text, path.name.lower())
