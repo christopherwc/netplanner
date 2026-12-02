@@ -1693,12 +1693,15 @@ class LinkPropertiesDialog(QDialog):
         # untick it and type a figure. A link with no port at an end has
         # nothing to track, so its box is greyed out and OK saves the field
         # as the link's own figure.
+        # While ticked with no speed to follow, the field reads "not set"
+        # and OK saves no figure: a tracking link's figure is replaced by
+        # the derived one at the next recompute, so one kept here would be
+        # wiped later without a word. A derived 0 counts as no speed.
         cabled = bool(link.a_interface_id and link.b_interface_id)
+        has_speed = bool(derived_speed_mbps)
         keeps_tracking = bool(link.bandwidth_auto) and cabled
-        self.auto_check.setEnabled(derived_speed_mbps is not None or keeps_tracking)
-        self.auto_check.setChecked(
-            bool(link.bandwidth_auto) and (derived_speed_mbps is not None or cabled)
-        )
+        self.auto_check.setEnabled(has_speed or keeps_tracking)
+        self.auto_check.setChecked(bool(link.bandwidth_auto) and (has_speed or cabled))
         self.auto_check.toggled.connect(self._on_auto_toggled)
         form.addRow("", self.auto_check)
 
@@ -1777,15 +1780,15 @@ class LinkPropertiesDialog(QDialog):
         self.bandwidth_spin.setReadOnly(checked)
         self.bandwidth_spin.setEnabled(not checked)
         self.unit_combo.setEnabled(not checked)
-        if checked and self._derived:
-            self._set_mbps(self._derived)
+        if checked:
+            self._set_mbps(self._derived or 0)  # 0 shows "not set"
 
     def result_bandwidth_auto(self) -> bool:
         return self.auto_check.isChecked()
 
     def result_bandwidth(self) -> int | None:
-        if self.auto_check.isChecked() and self._derived:
-            return self._derived
+        if self.auto_check.isChecked():
+            return self._derived or None  # no figure while tracking nothing
         return self._current_mbps()  # 0 means "not set"
 
 

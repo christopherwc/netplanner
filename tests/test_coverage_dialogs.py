@@ -812,6 +812,26 @@ def test_link_dialog_without_derived_speed_keeps_tracking(app):
     dialog.bandwidth_spin.setValue(300)
     assert dialog.result_bandwidth_auto() is False
     assert dialog.result_bandwidth() == 300
+
+    # Ticked again, the typed figure goes: a tracking link's figure is
+    # replaced at the next recompute, so saving it would only lose it later.
+    dialog.auto_check.setChecked(True)
+    assert dialog.bandwidth_spin.value() == 0  # "not set"
+    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (True, None)
+    dialog.deleteLater()
+
+
+@pytest.mark.parametrize("derived", [None, 0])
+def test_link_dialog_tracking_with_no_speed_saves_no_stored_figure(app, derived):
+    """A figure stored on a tracking link with no speed to follow isn't
+    re-saved as tracking, and a derived 0 counts as no speed."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=True, bandwidth_mbps=500,
+                a_interface_id="pa", b_interface_id="pb")
+    dialog = LinkPropertiesDialog(link, derived_speed_mbps=derived)
+    assert dialog.auto_check.isChecked()
+    assert "not available" in dialog.auto_check.text()
+    assert dialog.bandwidth_spin.value() == 0  # "not set", not the stale 500
+    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (True, None)
     dialog.deleteLater()
 
 
