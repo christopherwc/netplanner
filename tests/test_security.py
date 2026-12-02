@@ -9,6 +9,7 @@ it the one input here that arrives from outside.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import stat
@@ -125,27 +126,76 @@ def test_an_oversized_config_is_refused_before_it_is_read(tmp_path):
         AppController.read_config_file(huge)
 
 
+# Uniform bytes, as compressed data looks; hashed so the run is repeatable.
+_RANDOM = b"".join(hashlib.sha256(i.to_bytes(4, "big")).digest() for i in range(128))
+_CONFIG = "hostname sw1\n!\ninterface Gi0/1\n description uplink\n!\nend\n" * 20
+
+
 @pytest.mark.parametrize(
     "raw",
     [
-        bytes(range(256)) * 8,  # every byte value, as the GUI test used
-        b"hostname sw1\n\x00\n",  # one NUL is enough
-        b"\x89PNG\r\n\x1a\n" + b"\xff\xd8\x01\x02" * 100,  # mostly undecodable
+        bytes(range(256)) * 8,  # every byte value
+        _RANDOM,  # what compressed images, archives and firmware look like
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + _RANDOM,
+        b"\x00" * 64,  # all padding, no text
     ],
 )
 def test_a_binary_file_is_refused_as_a_config(tmp_path, raw):
     """A picked-by-mistake binary would otherwise ride along in every plan (#172)."""
     path = tmp_path / "blob.cfg"
     path.write_bytes(raw)
-    with pytest.raises(ConfigImportError, match="isn't a text file"):
+    with pytest.raises(ConfigImportError, match="save it as plain text"):
         AppController.read_config_file(path)
 
 
-def test_text_with_a_few_odd_bytes_still_imports(tmp_path):
-    """Tabs, CRLF, ESC from a terminal capture and a stray Latin-1 byte are text."""
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        # Windows tools: UTF-16 with a BOM, either byte order, and UTF-32.
+        (_CONFIG.encode("utf-16"), _CONFIG),
+        (b"\xfe\xff" + _CONFIG.encode("utf-16-be"), _CONFIG),
+        (_CONFIG.encode("utf-32"), _CONFIG),
+        # UTF-16 without a BOM, either byte order.
+        (_CONFIG.encode("utf-16-le"), _CONFIG),
+        (_CONFIG.encode("utf-16-be"), _CONFIG),
+        # A UTF-8 BOM is dropped, not kept as the first character.
+        (b"\xef\xbb\xbf" + _CONFIG.encode(), _CONFIG),
+        # Telnet's CR NUL line ends, NUL padding from a flash copy, and one
+        # stray NUL from line noise in a long capture.
+        (_CONFIG.replace("\n", "\r\n").encode().replace(b"\r", b"\r\x00"),
+         _CONFIG.replace("\n", "\r\n")),
+        (_CONFIG.encode() + b"\x00" * 512, _CONFIG),
+        (b"\x00" + _CONFIG.encode(), "\x00" + _CONFIG),
+    ],
+)
+def test_text_in_other_encodings_imports_as_text(tmp_path, raw, expected):
+    path = tmp_path / "sw1.cfg"
+    path.write_bytes(raw)
+    assert AppController.read_config_file(path).content == expected
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        # Legacy code pages: every non-ASCII byte is invalid UTF-8.
+        ("interface Gi0/1\n description 上联到核心交换机\n" * 40).encode("gbk"),
+        ("/interface comment ether1 comment=\"Аплинк\"\n" * 40).encode("cp1251"),
+        b"banner motd \x03Caf\xe9 r\xe9seau\x03\n",
+        # A pager capture: --More-- erased with backspaces, a BEL, ESC colours.
+        b"\x1b[0mhostname sw1\r\n --More-- \x08\x08\x08\x08\x08\x08\x08\x08\x07\r\n" * 30,
+        b"",  # an empty file is an empty config, as before
+    ],
+)
+def test_real_world_text_is_not_mistaken_for_binary(tmp_path, raw):
     path = tmp_path / "capture.txt"
-    path.write_bytes(b"\x1b[0mhostname sw1\r\n\tdescription caf\xe9\r\n\x0c\n")
-    assert "hostname sw1" in AppController.read_config_file(path).content
+    path.write_bytes(raw)
+    AppController.read_config_file(path)  # doesn't raise
+
+
+def test_a_utf8_bom_no_longer_hides_an_edgeos_set_export(tmp_path):
+    path = tmp_path / "edge.txt"
+    path.write_bytes(b"\xef\xbb\xbfset interfaces ethernet eth0 address 192.0.2.1/24\n")
+    assert AppController.read_config_file(path).config_format is ConfigFormat.UBIQUITI
 
 
 def test_a_config_at_the_limit_still_imports(tmp_path):

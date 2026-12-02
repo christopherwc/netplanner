@@ -80,24 +80,62 @@ IMPORT_MODES = ("new", "replace", "copy")
 # content is held in memory and copied into every undo snapshot, so the
 # ceiling is deliberately close to reality rather than generous.
 MAX_CONFIG_BYTES = 16 * 1024 * 1024
-# A config is text. A NUL byte, or more than this share of characters that
-# didn't decode or are control characters, marks a file picked by mistake
-# (an image, an archive, a firmware blob), which would otherwise be stored
-# as a plain-text config and travel in every saved and exported plan.
-MAX_BINARY_SHARE = 0.10
-# Control characters a real config or terminal capture may hold.
-_TEXT_CONTROLS = frozenset("\t\n\r\f\v\x1b")
+# A config is text. More than this share of control characters (NUL
+# included) marks a file picked by mistake: an image, archive or firmware
+# blob, which would otherwise be stored as a plain-text config and travel in
+# every saved and exported plan. Compressed data is about one in ten; real
+# configs, captures included, are near zero. Bytes that don't decode as
+# UTF-8 don't count: a config in GBK or cp1251 is still text.
+MAX_CONTROL_SHARE = 0.03
+# Control characters a config or terminal capture may hold: whitespace,
+# ESC (colour codes), backspace (an erased --More-- prompt), BEL, and ETX
+# (the ^C that delimits a Cisco banner).
+_TEXT_CONTROLS = frozenset("\t\n\r\f\v\x1b\x08\x07\x03")
+_BOMS = (
+    (b"\xff\xfe\x00\x00", "utf-32"),
+    (b"\x00\x00\xfe\xff", "utf-32"),
+    (b"\xef\xbb\xbf", "utf-8-sig"),
+    (b"\xff\xfe", "utf-16"),
+    (b"\xfe\xff", "utf-16"),
+)
 
 
-def _looks_binary(raw: bytes, text: str) -> bool:
-    """True when raw bytes can't be a config, whatever its vendor."""
-    if b"\x00" in raw:
-        return True
-    odd = sum(
-        1 for ch in text
-        if ch == "\ufffd" or (ch < " " and ch not in _TEXT_CONTROLS) or ch == "\x7f"
-    )
-    return odd > len(text) * MAX_BINARY_SHARE
+def _decode_config(raw: bytes) -> str:
+    """Decode a config file's bytes, never raising.
+
+    A byte-order mark names the encoding (Windows tools write UTF-16 with
+    one). Without one, ASCII text saved as UTF-16 shows as NULs in every
+    other byte, which picks little- or big-endian. Anything else is UTF-8,
+    with a stray invalid byte replaced rather than fatal. Telnet's CR NUL
+    line ends and NUL padding at the end of a flash or TFTP copy go.
+    """
+    encoding = next((enc for bom, enc in _BOMS if raw.startswith(bom)), None)
+    if encoding is None:
+        encoding = _bomless_utf16(raw) or "utf-8"
+    text = raw.decode(encoding, errors="replace").replace("\r\x00", "\r")
+    stripped = text.rstrip("\x00")
+    # A file of nothing but NULs keeps them, so it is refused, not empty.
+    return stripped if stripped.strip() else text
+
+
+def _bomless_utf16(raw: bytes) -> str | None:
+    """utf-16-le/-be when most even or odd bytes are NUL and the others aren't."""
+    even, odd = raw[0::2], raw[1::2]
+    if len(odd) < 8:
+        return None
+    even_nul = even.count(0) / len(even)
+    odd_nul = odd.count(0) / len(odd)
+    if odd_nul > 0.9 and even_nul < 0.1:
+        return "utf-16-le"
+    if even_nul > 0.9 and odd_nul < 0.1:
+        return "utf-16-be"
+    return None
+
+
+def _looks_binary(text: str) -> bool:
+    """True when decoded content can't be a config, whatever its vendor."""
+    controls = sum(1 for ch in text if (ch < " " and ch not in _TEXT_CONTROLS) or ch == "\x7f")
+    return controls > len(text) * MAX_CONTROL_SHARE
 
 
 class AppController:
@@ -430,7 +468,8 @@ class AppController:
         Decoded as UTF-8 with replacement so a stray non-UTF-8 byte in a
         vendor export can't raise; the format is guessed from the
         contents and can be overridden in the dialog. A file that isn't
-        text at all (see _looks_binary) is refused.
+        text at all (see _looks_binary) is refused; UTF-16 and UTF-32
+        exports are decoded by their byte-order mark (see _decode_config).
 
         Size is checked before the read, because the content is held in
         memory, copied into every undo snapshot, and written into the
@@ -450,11 +489,13 @@ class AppController:
             raise ConfigImportError(
                 f"Could not read config file {path}: {type(exc).__name__}: {exc}"
             ) from exc
-        text = raw.decode("utf-8", errors="replace")
-        if _looks_binary(raw, text):
+        text = _decode_config(raw)
+        if _looks_binary(text):
             logger.warning("Config import refused %s: not a text file", path)
             raise ConfigImportError(
-                f"{path.name} isn't a text file, so it can't be a device config"
+                f"{path.name} doesn't look like a text file, so it can't be a "
+                "device config. If it is one, save it as plain text and import "
+                "it again."
             )
         detected = detect_config_format(text, path.name.lower())
         logger.info(

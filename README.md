@@ -844,7 +844,8 @@ So:
 - **Project files are bounded on load** — 64 MiB, and nesting too deep
   for the parser is reported as a malformed file rather than crashing
   the app. Attached configs are capped at 16 MiB, and a file that isn't
-  text (a NUL byte, or mostly undecodable bytes) is refused at import. Any object in a plan
+  text (more than 3 % control characters, as in an image or archive) is
+  refused at import; UTF-16 and UTF-32 exports are decoded. Any object in a plan
   (a device, port, link, config, VLAN, subnet, site, text box, underlay
   or server component) with a field of the wrong type or out of range
   (a coordinate written as text, a color that isn't `#rrggbb`, a VLAN

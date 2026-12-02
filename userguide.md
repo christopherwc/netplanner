@@ -512,7 +512,7 @@ Open **Edit properties… → Configs**:
 
 | Button | Does |
 |---|---|
-| **Import config…** | Pick one or more files. The format is detected automatically: **Cisco IOS**, **MikroTik RouterOS**, **Ubiquiti**, or plain text. A file that isn't text (an image or archive picked by mistake) is refused with *Import failed*. |
+| **Import config…** | Pick one or more files. The format is detected automatically: **Cisco IOS**, **MikroTik RouterOS**, **Ubiquiti**, or plain text. Files saved as UTF-8, UTF-16 or UTF-32 all import. A file that isn't text (an image or archive picked by mistake) is refused with *Import failed*. |
 | **View** (or double-click) | Opens the read-only viewer. |
 | **Rename** | Changes the stored file name. |
 | **Save a copy…** | Writes the config back out to disk. |
