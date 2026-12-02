@@ -74,6 +74,11 @@ NODE_W, NODE_H = 120, 60
 _CANCELLED = object()  # sentinel: user dismissed the interface picker
 
 
+# The device right-click entry that opens DevicePropertiesDialog; the
+# Properties dock's hint names it, so both read from here.
+EDIT_PROPERTIES_LABEL = "Edit properties…"
+
+
 class DeviceItem(QGraphicsItem):
     """A device rendered as a sectioned card (or a compact node).
 
@@ -458,7 +463,7 @@ class DeviceItem(QGraphicsItem):
         """Right-click menu: rename or open the properties dialog."""
         menu = QMenu()
         rename_action = menu.addAction("Rename…")
-        props_action = menu.addAction("Edit properties…")
+        props_action = menu.addAction(EDIT_PROPERTIES_LABEL)
         node_action = (
             menu.addAction("Add node…")
             if self.device.device_type is DeviceType.ENCLOSURE else None
