@@ -48,7 +48,8 @@ def faded_underlay(shape: UnderlayShape, size: tuple[int, int] | None = None) ->
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", Image.DecompressionBombWarning)
         source = Image.open(io.BytesIO(raw))
-    if source.width * source.height > MAX_UNDERLAY_PIXELS:
+    if (source.width * source.height > MAX_UNDERLAY_PIXELS
+            or max(source.width, source.height) > UNDERLAY_MAX_SIDE_PX):
         raise ValueError(
             f"underlay picture is {source.width}x{source.height} pixels, over the "
             f"{UNDERLAY_MAX_SIDE_PX}x{UNDERLAY_MAX_SIDE_PX} limit"
