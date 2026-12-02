@@ -241,11 +241,14 @@ class PlanRepository:
 
         Guarded like save/load: this feeds the open-plan dialog, and a
         locked or missing database should reach the user as a message
-        rather than as a raw SQLAlchemy error.
+        rather than as a raw SQLAlchemy error. Only the two columns are
+        read: decoding each row's meta would load every underlay picture
+        just to list names, and one damaged row would hide them all.
         """
         try:
             with self._session_factory() as session:
-                return [(r.id, r.name) for r in session.query(PlanRow).all()]
+                return [(plan_id, name) for plan_id, name
+                        in session.query(PlanRow.id, PlanRow.name).all()]
         except (SQLAlchemyError, OSError) as exc:
             logger.exception("Could not list plans in %s", self.db_path)
             raise PersistenceError(

@@ -56,7 +56,8 @@ the app fails with *"could not load the Qt platform plugin"*, the `libxcb-*`
 packages listed there are missing.
 
 Your plans are stored in a local SQLite database at
-`~/.local/share/netplanner/plans.db`. You can also open and save portable
+`~/.local/share/netplanner/plans.db`; **File → Open saved plan…** opens
+one again. You can also open and save portable
 `.netplan` project files anywhere on disk (see
 [section 13](#13-saving-opening-and-sharing)).
 
@@ -180,6 +181,7 @@ Sections [4](#4-working-with-devices) and
 1. **Plan → Validate** checks for duplicate device names, IPs and MACs, overlapping
    subnets and unconnected devices.
 2. **File → Save** (`Ctrl+S`) stores the plan in your local database.
+   **File → Open saved plan…** (`Ctrl+O`) brings it back next time.
 3. **File → Export PDF…** produces a diagram you can hand to anyone.
 
 That's the whole loop. The rest of this guide goes deeper into each part,
@@ -788,13 +790,15 @@ file show up here too.
 | **New plan** (`Ctrl+N`) | Starts an empty, untitled plan. |
 | **Rename plan…** | Sets the plan's name, which is also the export title. |
 | **Save** (`Ctrl+S`) | Saves to your local plan database (`~/.local/share/netplanner/plans.db`). |
+| **Open saved plan…** (`Ctrl+O`) | Lists the plans saved in your local plan database, by name, and opens the one you pick, replacing the current plan. Plans that share a name also show their id; hover over a row for the full name. With nothing saved yet, it says so. A saved plan that can't be read says why and leaves the current plan as it was. |
 | **Open project…** | Opens a `.netplan` file, replacing the current plan. If the file is a plan already saved in your plan database, NetPlanner asks first: **Yes** replaces the saved plan with the file, **No** imports it as a separate copy, **Cancel** leaves everything as it was. |
 | **Open Recent** | The last five projects you opened, most recent first. Files that have since been moved or deleted drop off the list; click one that went while the menu was open and it drops off too, with a note in the status bar. A file that is still there but won't open (corrupt, unreadable, or not a plan) says why, and offers to remove it from the list. |
 | **Export project…** | Writes the plan to a portable `.netplan` (JSON) file. |
 | **Quit** (`Ctrl+Q`) | Closes the window. |
 
 **Unsaved changes.** If the plan has changes you haven't saved, *New
-plan*, *Open project…*, *Open Recent* and closing the window ask first:
+plan*, *Open saved plan…*, *Open project…*, *Open Recent* and closing
+the window ask first:
 **Save** saves them and goes on, **Discard** goes on without them, and
 **Cancel** leaves everything as it was. Undoing back to the last save
 counts as saved.
@@ -837,7 +841,8 @@ Three tips:
 
 ### Menus
 
-**File**: New plan · Rename plan… · Save · Open project… · Open Recent ·
+**File**: New plan · Rename plan… · Save · Open saved plan… ·
+Open project… · Open Recent ·
 Export project… · Import underlay (PDF or image)… · Export PDF… ·
 Export PNG… · Quit
 
@@ -880,6 +885,7 @@ Panels ▸ (Palette, Properties, VLANs) · Full Screen
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / Redo |
 | `Ctrl+N` | New plan |
 | `Ctrl+S` | Save |
+| `Ctrl+O` | Open saved plan |
 | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | Zoom in / out / reset |
 | `F11` | Full screen on / off |
 | `Ctrl+Q` | Quit |
