@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import replace
-from typing import ClassVar, cast
+from typing import ClassVar, NamedTuple, cast
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QDoubleValidator
@@ -71,6 +72,7 @@ from netplanner.export.styles import link_style_for
 from netplanner.gui.config_viewer import ConfigViewerDialog
 from netplanner.gui.hardware_tab import HardwareTab
 from netplanner.gui.qtutil import PlainMessageBox, mute, plain, required
+from netplanner.persistence.checks import shown
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +113,21 @@ _VLAN_MODE_CHOICES = [VlanMode.ACCESS, VlanMode.TRUNK]
 _STATUS_CHOICES = [DeviceStatus.ACTIVE, DeviceStatus.PLANNED, DeviceStatus.BROKEN]
 
 VLAN_MIN, VLAN_MAX = 1, 4094  # valid 802.1Q VLAN ID range
+
+# How much of a port name or VLAN(s) text a refusal quotes, and how many
+# of a list's bad entries it names before "and N more".
+_QUOTE_MAX = 40
+_PART_QUOTE_MAX = 16
+_PARTS_LISTED = 3
+_VLAN_RANGE = re.compile(r"\d+\s*-\s*\d+")
+
+
+class _RowProblem(NamedTuple):
+    """A row the Interfaces tab refuses: where, and what to say."""
+
+    row: int
+    column: int
+    text: str
 
 # Bandwidth entry units and their Mbps multiplier. Storage stays Mbps;
 # only the input is converted, so a plan saved in Gbps and reopened in
@@ -301,7 +318,8 @@ class DevicePropertiesDialog(QDialog):
         if not problems:
             return False
         self._tabs.setCurrentWidget(self._interfaces)
-        PlainMessageBox.warning(self, title, "\n".join(problems))
+        self._interfaces.show_cell(problems[0].row, problems[0].column)
+        PlainMessageBox.warning(self, title, "\n".join(p.text for p in problems))
         return True
 
     # ----------------------------------------------------------------- result
@@ -338,6 +356,10 @@ class DevicePropertiesDialog(QDialog):
     def _choose_template(self) -> None:
         from netplanner.gui.template_picker import TemplatePickerDialog
 
+        # Checked before the picker too, so nobody chooses a template
+        # only to be told the table can't take one yet.
+        if self._refuse_interface_problems("Apply template", rebuilding=True):
+            return
         picker = TemplatePickerDialog(self._device_type, parent=self)
         template = picker.selected_template() if picker.exec() else None
         if template is not None:
@@ -994,8 +1016,16 @@ class _InterfacesTab(QWidget):
             result.append(interface)
         return result
 
-    def problems(self, *, rebuilding: bool = False) -> list[str]:
-        """Rows OK would refuse, each named by its row number.
+    def show_cell(self, row: int, column: int) -> None:
+        """Select a cell and scroll it into view: the one a refusal names."""
+        self.table.setCurrentCell(row, column)
+        item = self.table.item(row, column)
+        if item is not None:
+            self.table.scrollToItem(item)
+
+    def problems(self, *, rebuilding: bool = False) -> list[_RowProblem]:
+        """Rows OK would refuse, each named by its row number, with the
+        cell to fix.
 
         A port whose name was cleared is refused rather than dropped:
         dropping it would take its IP, VLANs and module with it and leave
@@ -1018,14 +1048,16 @@ class _InterfacesTab(QWidget):
             name = name_item.text().strip()
             if not name:
                 if name_item.data(Qt.ItemDataRole.UserRole):
-                    found.append(
-                        f"Row {number}: the port's name is empty; name it or remove the row"
-                    )
+                    found.append(_RowProblem(
+                        row, COL_NAME,
+                        f"Row {number}: the port's name is empty; name it or remove the row",
+                    ))
                 elif rebuilding:
-                    found.append(
+                    found.append(_RowProblem(
+                        row, COL_NAME,
                         f"Row {number}: the new port has no name yet; name it or "
-                        "remove the row first"
-                    )
+                        "remove the row first",
+                    ))
                 continue
             if self._is_terminal(row):
                 continue
@@ -1038,7 +1070,11 @@ class _InterfacesTab(QWidget):
             )
             problem = _vlans_problem(vlan_mode, vlans_item.text() if vlans_item else "")
             if problem:
-                found.append(f"Row {number} ({name}): {problem}; fix the row or remove it")
+                found.append(_RowProblem(
+                    row, COL_VLANS,
+                    f"Row {number} ({shown(name, _QUOTE_MAX)}): {problem}; "
+                    "fix the row or remove it",
+                ))
         return found
 
     def apply_parsed_interfaces(self, parsed: list[ParsedInterface]) -> int:
@@ -1134,29 +1170,42 @@ def _vlans_problem(vlan_mode: VlanMode, text: str) -> str | None:
 
     The strict reading _parse_vlans is lenient about. An empty cell is
     fine: an access port then sits in VLAN 1, and a trunk carries no
-    VLANs, which Validate reports.
+    VLANs, which Validate reports. A stray comma in a trunk list
+    ("10,20,") is let through, as _parse_vlans reads it. The text is
+    quoted shortened and on one line (see shown), so a huge or
+    multi-line cell can't make a giant warning.
     """
     text = text.strip()
     if not text:
         return None
+    parts = [p.strip() for p in text.split(",")]
+    typed = [p for p in parts if p]
+    bad = [p for p in typed if _cell_vlan(p) is None]
+    quoted = shown(text, _QUOTE_MAX)
+    ranges = (
+        "; the cell takes single IDs or comma-separated IDs, not ranges"
+        if any(_VLAN_RANGE.fullmatch(p) for p in bad)
+        else ""
+    )
     valid = f"a VLAN ID from {VLAN_MIN} to {VLAN_MAX}"
-    if vlan_mode is VlanMode.TRUNK:
-        # A stray comma ("10,20,") is let through, as _parse_vlans reads it.
-        parts = [p.strip() for p in text.split(",")]
-        bad = [p for p in parts if p and _cell_vlan(p) is None]
-        if not bad:
+    if vlan_mode is VlanMode.ACCESS and not bad:
+        if len(parts) == 1:
             return None
-        listed = ", ".join(f"'{p}'" for p in bad)
-        verb = "isn't" if len(bad) == 1 else "aren't"
-        return f"in VLAN(s) '{text}', {listed} {verb} {valid}"
-    if _cell_vlan(text) is not None:
+        if len(typed) > 1:
+            return (
+                f"VLAN(s) {quoted} is a list, but an access port takes one VLAN; "
+                "set VLAN mode to Trunk for several"
+            )
+        return f"VLAN(s) {quoted} has a stray comma; an access port takes one VLAN ID"
+    if not bad:
         return None
-    if "," in text:
-        return (
-            f"VLAN(s) '{text}' is a list, but an access port takes one VLAN; "
-            "set VLAN mode to Trunk for several"
-        )
-    return f"VLAN(s) '{text}' isn't {valid}"
+    if vlan_mode is VlanMode.ACCESS and len(parts) == 1:
+        return f"VLAN(s) {quoted} isn't {valid}{ranges}"
+    listed = ", ".join(shown(p, _PART_QUOTE_MAX) for p in bad[:_PARTS_LISTED])
+    if len(bad) > _PARTS_LISTED:
+        listed += f" and {len(bad) - _PARTS_LISTED} more"
+    verb = "isn't" if len(bad) == 1 else "aren't"
+    return f"in VLAN(s) {quoted}, {listed} {verb} {valid}{ranges}"
 
 
 def _cell_vlan(text: str) -> int | None:

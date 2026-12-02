@@ -390,10 +390,13 @@ Use **Add interface** and **Remove selected** to change the port list.
 **OK** checks the table before closing. If a port's name has been
 cleared, or a VLAN(s) cell holds something that isn't a VLAN ID from 1
 to 4094 (or, for a trunk, a comma-separated list of them), the dialog
-stays open and names the row and the problem. To delete a port, use
+stays open, names the row and the problem, and selects the first cell
+to fix. Ranges such as `10-20` aren't read: list the IDs. To delete a
+port, use
 **Remove selected**; clearing its name never deletes it. A row you
 added with **Add interface** and never named is simply left out.
-**Sync interfaces** and **Apply template** make the same check first,
+**Sync interfaces** and **Apply template…** make the same check first
+(the template picker doesn't open until the table passes),
 and also refuse a new row that has no name yet, so nothing you're
 partway through typing is lost.
 

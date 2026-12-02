@@ -169,6 +169,106 @@ def test_vlans_problem_names_what_isnt_a_vlan():
     )
 
 
+def test_an_access_cell_with_a_stray_comma_isnt_called_a_list():
+    assert _vlans_problem(VlanMode.ACCESS, "10,") == (
+        "VLAN(s) '10,' has a stray comma; an access port takes one VLAN ID"
+    )
+
+
+def test_a_vlan_range_is_told_the_cell_takes_no_ranges():
+    no_ranges = "; the cell takes single IDs or comma-separated IDs, not ranges"
+    assert _vlans_problem(VlanMode.ACCESS, "10-20") == (
+        f"VLAN(s) '10-20' isn't a VLAN ID from 1 to 4094{no_ranges}"
+    )
+    assert _vlans_problem(VlanMode.TRUNK, "5,10 - 20") == (
+        f"in VLAN(s) '5,10 - 20', '10 - 20' isn't a VLAN ID from 1 to 4094{no_ranges}"
+    )
+    assert "not ranges" not in _vlans_problem(VlanMode.TRUNK, "5,abc")
+
+
+def test_vlan_text_is_quoted_on_one_line_shortened_with_the_first_bad_parts():
+    """A cell loaded from a file can hold anything: the warning quotes it
+    on one line, cut short, and names only the first few bad parts."""
+    text = "x\ny," + ",".join(f"bad{n}" for n in range(200))
+    problem = _vlans_problem(VlanMode.TRUNK, text)
+    assert "\n" not in problem
+    assert len(problem) < 200
+    assert "'x\\ny', 'bad0', 'bad1' and 198 more aren't a VLAN ID" in problem
+
+
+def test_a_port_name_is_quoted_on_one_line_shortened(app, device):
+    tab = _InterfacesTab(device)
+    tab.table.item(0, COL_NAME).setText("evil\nRow 9: all fine " + "x" * 200)
+    tab.table.item(0, COL_VLANS).setText("abc")
+    (problem,) = tab.problems()
+    assert "\n" not in problem.text
+    assert problem.text.startswith("Row 1 ('evil\\nRow 9: all fine xxx")
+    assert len(problem.text) < 200
+
+
+def test_a_refusal_selects_and_shows_the_first_problem_cell(app, device):
+    dialog = DevicePropertiesDialog(device)
+    table = dialog._interfaces.table
+    table.item(1, COL_VLANS).setText("abc")
+    table.setCurrentCell(0, COL_IP)
+
+    with (
+        patch("netplanner.gui.dialogs.PlainMessageBox.warning"),
+        patch.object(table, "scrollToItem") as scroll,
+    ):
+        dialog.accept()
+
+    assert (table.currentRow(), table.currentColumn()) == (1, COL_VLANS)
+    scroll.assert_called_once_with(table.item(1, COL_VLANS))
+    dialog.deleteLater()
+
+
+def test_show_cell_selects_a_cell_with_no_item_without_scrolling(app, device):
+    tab = _InterfacesTab(device)
+    tab.table.takeItem(1, COL_VLANS)
+    with patch.object(tab.table, "scrollToItem") as scroll:
+        tab.show_cell(1, COL_VLANS)
+    assert (tab.table.currentRow(), tab.table.currentColumn()) == (1, COL_VLANS)
+    scroll.assert_not_called()
+
+
+@pytest.mark.parametrize("terminal", [False, True])
+def test_ok_refuses_a_cleared_name_on_a_port_never_saved(app, device, terminal):
+    """A NIC card's or a template's port has an id before it is ever
+    saved: the card's components or a cable may already name it."""
+    dialog = DevicePropertiesDialog(device)
+    tab = dialog._interfaces
+    tab._append_row(
+        "NIC 1 Port 1", 25_000, "", "00:00:00:00:00:00", VlanMode.ACCESS, "1",
+        "nic-port-id", terminal=terminal,
+    )
+    tab.table.item(2, COL_NAME).setText("")
+
+    with patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warning:
+        dialog.accept()
+
+    assert warning.call_args[0][2] == (
+        "Row 3: the port's name is empty; name it or remove the row"
+    )
+    assert dialog.result() != QDialog.DialogCode.Accepted
+    dialog.deleteLater()
+
+
+def test_choose_template_refuses_before_opening_the_picker(app, device):
+    dialog = DevicePropertiesDialog(device)
+    dialog._interfaces.table.item(0, COL_NAME).setText("")
+
+    with (
+        patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warning,
+        patch("netplanner.gui.template_picker.TemplatePickerDialog") as picker,
+    ):
+        dialog._choose_template()
+
+    picker.assert_not_called()
+    assert warning.call_args[0][1] == "Apply template"
+    dialog.deleteLater()
+
+
 def test_ok_refuses_an_existing_port_whose_name_was_cleared(app, device):
     """Dropping the row would delete the port, its IP and VLANs, and
     leave a cable on it naming an interface that no longer exists."""
@@ -200,9 +300,9 @@ def test_ok_refuses_vlan_text_that_isnt_a_vlan(app, device):
         dialog.accept()
 
     assert warning.call_args[0][2].splitlines() == [
-        "Row 1 (Gig0/0): VLAN(s) 'abc' isn't a VLAN ID from 1 to 4094; "
+        "Row 1 ('Gig0/0'): VLAN(s) 'abc' isn't a VLAN ID from 1 to 4094; "
         "fix the row or remove it",
-        "Row 2 (Gig0/1): in VLAN(s) '10,abc,5000', 'abc', '5000' aren't a VLAN ID "
+        "Row 2 ('Gig0/1'): in VLAN(s) '10,abc,5000', 'abc', '5000' aren't a VLAN ID "
         "from 1 to 4094; fix the row or remove it",
     ]
     assert dialog.result() != QDialog.DialogCode.Accepted
@@ -215,7 +315,7 @@ def test_ok_reads_the_vlan_cell_by_the_rows_mode(app, device):
     dialog = DevicePropertiesDialog(device)
     tab = dialog._interfaces
     tab.table.item(0, COL_VLANS).setText("10,20")
-    assert "set VLAN mode to Trunk" in tab.problems()[0]
+    assert "set VLAN mode to Trunk" in tab.problems()[0].text
 
     mode = tab.table.cellWidget(0, COL_VLAN_MODE)
     mode.setCurrentIndex(mode.findData(VlanMode.TRUNK))
@@ -253,7 +353,7 @@ def test_problems_skip_a_row_with_no_name_cell(app, device):
     tab = _InterfacesTab(device)
     tab.table.takeItem(0, COL_NAME)
     tab.table.item(1, COL_VLANS).setText("abc")
-    assert [p.split(":")[0] for p in tab.problems()] == ["Row 2 (Gig0/1)"]
+    assert [(p.row, p.column) for p in tab.problems()] == [(1, COL_VLANS)]
 
 
 def test_problems_read_a_row_with_no_vlan_cell_or_mode_as_an_empty_access_port(app, device):
@@ -306,7 +406,7 @@ def test_sync_refuses_vlan_text_it_would_otherwise_rewrite(app, device):
         dialog._sync_interfaces_from_config(device.configs[0])
 
     info.assert_not_called()
-    assert "Row 2 (Gig0/1)" in warning.call_args[0][2]
+    assert "Row 2 ('Gig0/1')" in warning.call_args[0][2]
     assert tab.table.item(1, COL_VLANS).text() == "10,abc"
     dialog.deleteLater()
 
