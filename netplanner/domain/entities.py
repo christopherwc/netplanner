@@ -28,6 +28,10 @@ def blank_mac() -> str:
     return "00:00:00:00:00:00"
 
 
+# Words in a DeviceType value that are acronyms, kept in capitals in labels.
+_LABEL_ACRONYMS = {"ap": "AP", "rex": "REX"}
+
+
 class DeviceType(Enum):
     """Kinds of equipment available in the palette; each has its own
     color scheme, glyph, auto-name prefix, and default interface set."""
@@ -60,12 +64,11 @@ class DeviceType(Enum):
     def label(self) -> str:
         """Human-readable name for the palette button.
 
-        Title-casing the value is right for every type but REX, an
-        acronym ("Request to Exit") that .title() would turn into "Rex".
+        Title-casing each word of the value is right except for acronyms,
+        which .title() would turn into "Ap" and "Rex": AP (access point)
+        and REX (request to exit) keep their capitals.
         """
-        if self is DeviceType.REX_SENSOR:
-            return "REX Sensor"
-        return self.value.replace("_", " ").title()
+        return " ".join(_LABEL_ACRONYMS.get(w, w.title()) for w in self.value.split("_"))
 
 
 class DeviceStatus(Enum):

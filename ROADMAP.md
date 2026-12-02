@@ -266,9 +266,10 @@ precise target.
       release, kept in the test suite forever.
 - [ ] Fuzz the `.netplan` and config parsers in CI. Crashing inputs join
       the corpus.
-- [ ] A written behaviour reference for the rules that tests can't make
+- [x] A written behaviour reference for the rules that tests can't make
       obvious: speed negotiation, terminal vs port, positional site
       membership, config-sync name matching.
+      ([PR #150](https://github.com/christopherwc/netplanner/pull/150))
 
 ### Phase 1 exit criteria
 

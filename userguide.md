@@ -448,9 +448,11 @@ Double-click a cable, or right-click it → **Edit link…**:
 - **Track interface speeds**: when ticked, the link's bandwidth follows its
   two ports and is always the slower of the two. If you later upgrade a port
   in *Edit properties…*, every attached link recomputes, and a single
-  **Ctrl+Z** undoes both. Typing a bandwidth by hand **unticks** tracking,
-  so a measured or contracted rate is never overwritten. Tick it again to
-  resume tracking.
+  **Ctrl+Z** undoes both. While it's ticked the bandwidth field is locked.
+  **Untick** it to type your own figure: once you press OK the link keeps
+  whatever the field holds, so a measured or contracted rate is never
+  overwritten. Tick it again to resume tracking. The box is greyed out
+  when either port's speed is unknown.
 
 Deleting a cable (select it and press **Delete**, or right-click →
 **Delete link**) asks first, naming the cable by its two ends
@@ -863,8 +865,8 @@ Every port on that device already has a cable. Delete a cable, or add a
 port in **Edit properties… → Interfaces → Add interface**.
 
 **A link's speed didn't change when I upgraded a port.**
-That link has a hand-entered bandwidth, so *Track interface speeds* is
-unticked. Double-click the link and tick it again.
+That link keeps its own bandwidth: *Track interface speeds* was unticked
+when it was last edited. Double-click the link and tick it again.
 
 **"Add component" / "Add module" says the device isn't a catalog model.**
 Hardware and modules come from the template catalog. Use **Edit properties…

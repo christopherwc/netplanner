@@ -22,7 +22,9 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PyQt6", reason="PyQt6 not installed")
 
-from PyQt6.QtCore import QPoint, QSettings
+from PyQt6.QtCore import QPoint, QSettings, Qt
+from PyQt6.QtGui import QAction, QKeySequence
+from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QMenu, QMessageBox, QPushButton
 
 from netplanner.app.controller import AppController
@@ -353,6 +355,31 @@ def test_zoom_actions_scale_the_view_and_reset(window):
     assert window.canvas.transform().m11() < start
     trigger(window, "View/Reset Zoom")
     assert window.canvas.transform().m11() == pytest.approx(1.0)
+
+
+def test_zoom_in_answers_ctrl_equal_as_well_as_the_standard_key(window):
+    """README: Zoom. Ctrl+= is the unshifted key the docs promise (#168)."""
+    zoom_in = next(a for a in window.findChildren(QAction) if a.text() == "Zoom &In")
+    keys = [k.toString() for k in zoom_in.shortcuts()]
+    assert keys[0] == "Ctrl+="  # the one the menu shows
+    standard = QKeySequence.keyBindings(QKeySequence.StandardKey.ZoomIn)
+    assert all(k.toString() in keys for k in standard)
+    window.show()
+    window.activateWindow()
+    assert QTest.qWaitForWindowActive(window)  # shortcuts fire in the active window only
+    window.canvas.setFocus()
+    start = window.canvas.transform().m11()
+    QTest.keyClick(window.canvas, Qt.Key.Key_Equal, Qt.KeyboardModifier.ControlModifier)
+    assert window.canvas.transform().m11() > start
+
+
+def test_zoom_in_shortcuts_list_ctrl_equal_once():
+    """A platform that already binds Ctrl+= doesn't get it twice."""
+    from netplanner.gui.main_window import zoom_in_shortcuts
+
+    ctrl_equal = QKeySequence("Ctrl+=")
+    with patch.object(QKeySequence, "keyBindings", return_value=[ctrl_equal]):
+        assert zoom_in_shortcuts() == [ctrl_equal]
 
 
 def test_show_device_details_toggles_cards_to_compact_nodes(window):

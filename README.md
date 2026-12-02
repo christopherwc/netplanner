@@ -16,6 +16,9 @@ virtualization, and an agentic AI assistant) is laid out in
 ![The NetPlanner main window with the sample Head Office plan](docs/images/main-window.png)
 
 The [User Guide](userguide.md) walks through every feature with screenshots.
+The [behaviour reference](docs/behaviour-reference.md) specifies the rules
+tests can't make obvious: speed negotiation, terminals, site membership and
+config-sync name matching.
 
 ## Features
 
@@ -273,10 +276,11 @@ The [User Guide](userguide.md) walks through every feature with screenshots.
   single Ctrl+Z that undoes the interface edit.
 
   Tracking is shown as a **Track interface speeds** checkbox in the link
-  dialog. Typing a bandwidth by hand unticks it, and from then on that
-  link keeps your figure no matter what happens to the ports — a
-  measured or contracted rate is real data and is never overwritten.
-  Re-tick the box to resume tracking.
+  dialog. While it's ticked the bandwidth field is locked to the derived
+  speed. Untick it (and type your own figure, if you like): from then on
+  that link keeps whatever figure the field held when you pressed OK, no
+  matter what happens to the ports — a measured or contracted rate is
+  real data and is never overwritten. Re-tick the box to resume tracking.
 - **Status tags** — every device is tagged **Active**, **Planned**, or
   **Broken**, changing how its whole card is painted (the device-type
   color scheme is always kept; statuses differ only in the stripe
