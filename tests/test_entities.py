@@ -1011,6 +1011,71 @@ def test_config_format_detection_per_vendor():
     assert detect_config_format("just some notes about this box\n") is ConfigFormat.PLAIN_TEXT
 
 
+def _edgeos_config_boot(footer: bool = True) -> str:
+    """A synthetic config.boot whose markers are all past line 80: it
+    opens with a long firewall block, as real ones often do (#166)."""
+    rules = "".join(
+        f"        rule {n} {{\n            action accept\n        }}\n" for n in range(1, 27)
+    )
+    text = (
+        "firewall {\n    name WAN_IN {\n" + rules + "    }\n}\n"
+        "interfaces {\n"
+        "    bonding bond0 {\n    }\n"
+        "    ethernet eth0 {\n        address 203.0.113.2/30\n    }\n"
+        "}\n"
+        "system {\n    host-name gw\n}\n"
+    )
+    if footer:
+        text += '/* Warning: Do not remove the following line. */\n'
+        text += '/* === vyatta-config-version: "system@4:ubnt-pptp@1" === */\n'
+    return text
+
+
+def test_edgeos_config_boot_is_detected_past_the_first_80_lines():
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    with_footer = _edgeos_config_boot()
+    assert "ethernet eth0" not in "\n".join(with_footer.splitlines()[:80])
+    assert detect_config_format(with_footer, "config.boot") is ConfigFormat.UBIQUITI
+    # ...which is what lets Sync interfaces read it.
+    from netplanner.domain.config_interfaces import parse_interfaces
+
+    parsed = parse_interfaces(with_footer, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("eth0", "203.0.113.2/30")]
+    # Without the footer, the brace-style interfaces block is enough.
+    assert detect_config_format(_edgeos_config_boot(footer=False)) is ConfigFormat.UBIQUITI
+    # Braces with no ethernet ethN, as in a Junos config, stay plain text,
+    # as does an ethernet ethN block that comes before any interfaces block.
+    junos = "interfaces {\n    ge-0/0/0 {\n        unit 0;\n    }\n}\n"
+    assert detect_config_format(junos) is ConfigFormat.PLAIN_TEXT
+    out_of_order = "    ethernet eth0 {\n    }\n" + "x\n" * 90 + "interfaces {\n}\n"
+    assert detect_config_format(out_of_order) is ConfigFormat.PLAIN_TEXT
+    # VyOS 1.3+ ends with its own footer; Windows line endings still match.
+    vyos = "x\n" * 90 + '// vyos-config-version: "system@21"\n'
+    assert detect_config_format(vyos) is ConfigFormat.UBIQUITI
+    crlf = _edgeos_config_boot(footer=False).replace("\n", "\r\n")
+    assert detect_config_format(crlf) is ConfigFormat.UBIQUITI
+    # A runbook mentioning the footer mid-text isn't a config.boot.
+    notes = "the vyatta-config-version line\n" + "x\n" * 90
+    assert detect_config_format(notes) is ConfigFormat.PLAIN_TEXT
+    # A set-command export opening with a comment.
+    commented = "# exported\nset interfaces ethernet eth0 address 192.0.2.1/24\n"
+    assert detect_config_format(commented) is ConfigFormat.UBIQUITI
+
+
+def test_edgeos_detection_stays_fast_on_long_blank_runs():
+    """The review found \\s in these patterns backtracked across blank
+    lines, quadratic in the run's length on a file of up to 16 MiB."""
+    import time
+
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    text = "interfaces {\n" + "\n" * 200_000
+    start = time.perf_counter()
+    assert detect_config_format(text) is ConfigFormat.PLAIN_TEXT
+    assert time.perf_counter() - start < 1.0
+
+
 def test_config_file_metadata():
     from netplanner.domain.entities import ConfigFile, ConfigFormat
 

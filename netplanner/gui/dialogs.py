@@ -51,6 +51,7 @@ from netplanner.domain.entities import (
     MBPS,
     Component,
     ConfigFile,
+    ConfigFormat,
     Device,
     DeviceStatus,
     DeviceType,
@@ -1278,6 +1279,12 @@ class _ConfigsTab(QWidget):
         view_btn.clicked.connect(self._view_selected)
         rename_btn = QPushButton("Rename")
         rename_btn.clicked.connect(self._rename_selected)
+        format_btn = QPushButton("Format…")
+        format_btn.setToolTip(
+            "Change the format this config is read as, when the guess made at "
+            "import is wrong. It decides what Sync interfaces looks for."
+        )
+        format_btn.clicked.connect(self._change_format_of_selected)
         export_btn = QPushButton("Save a copy…")
         export_btn.clicked.connect(self._export_selected)
         remove_btn = QPushButton("Remove")
@@ -1290,11 +1297,15 @@ class _ConfigsTab(QWidget):
             "config doesn't mention are left alone."
         )
         sync_btn.clicked.connect(self._sync_interfaces_from_selected)
-        for btn in (import_btn, view_btn, rename_btn, export_btn, remove_btn, sync_btn):
+        for btn in (
+            import_btn, view_btn, rename_btn, format_btn, export_btn, remove_btn, sync_btn
+        ):
             buttons_row.addWidget(btn)
         # Everything but Import acts on the selected row, so those buttons
         # are off while nothing is selected rather than doing nothing (#167).
-        self._row_buttons = (view_btn, rename_btn, export_btn, remove_btn, sync_btn)
+        self._row_buttons = (
+            view_btn, rename_btn, format_btn, export_btn, remove_btn, sync_btn
+        )
         self.table.itemSelectionChanged.connect(self._update_row_buttons)
         buttons_row.addStretch()
         layout.addLayout(buttons_row)
@@ -1385,6 +1396,22 @@ class _ConfigsTab(QWidget):
         )
         if ok and name.strip():
             current.filename = name.strip()
+            self._refresh_table(index)
+
+    def _change_format_of_selected(self) -> None:
+        """Override the detected format: detection is a guess, and Sync
+        interfaces parses by format (#166)."""
+        index = self._selected_index()
+        if index < 0:
+            return
+        current = self._configs[index]
+        formats = list(ConfigFormat)
+        label, ok = QInputDialog.getItem(
+            self, "Config format", f"Read {current.filename} as:",
+            [fmt.label for fmt in formats], formats.index(current.config_format), False,
+        )
+        if ok:
+            current.config_format = next(fmt for fmt in formats if fmt.label == label)
             self._refresh_table(index)
 
     def _export_selected(self) -> None:

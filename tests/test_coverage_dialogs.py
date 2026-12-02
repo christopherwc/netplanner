@@ -530,6 +530,49 @@ def test_configs_tab_import_view_rename_export_remove(app, device, tmp_path):
     dialog.deleteLater()
 
 
+def test_configs_tab_format_override(app, device, tmp_path):
+    """#166: detection is a guess, so Format… changes it, and the table
+    and the stored config follow; cancelling changes nothing."""
+    from netplanner.domain.entities import ConfigFormat
+
+    dialog = DevicePropertiesDialog(device)
+    tab = dialog._configs
+    notes = tmp_path / "config.boot"
+    notes.write_text("just some notes\n")
+    with patch(
+        "netplanner.gui.dialogs.QFileDialog.getOpenFileNames",
+        return_value=([str(notes)], ""),
+    ):
+        tab._import_configs()
+    row = len(tab._configs) - 1
+    assert tab._configs[row].config_format is ConfigFormat.PLAIN_TEXT
+
+    tab.table.clearSelection()
+    with patch("netplanner.gui.dialogs.QInputDialog.getItem") as ask:
+        tab._change_format_of_selected()
+    ask.assert_not_called()
+
+    tab.table.selectRow(row)
+    with patch(
+        "netplanner.gui.dialogs.QInputDialog.getItem",
+        return_value=(ConfigFormat.UBIQUITI.label, True),
+    ) as ask:
+        tab._change_format_of_selected()
+    labels = ask.call_args.args[3]
+    assert labels[ask.call_args.args[4]] == ConfigFormat.PLAIN_TEXT.label  # starts on current
+    assert tab._configs[row].config_format is ConfigFormat.UBIQUITI
+    assert tab.table.item(row, 1).text() == ConfigFormat.UBIQUITI.label
+    assert tab._selected_index() == row
+
+    with patch(
+        "netplanner.gui.dialogs.QInputDialog.getItem",
+        return_value=(ConfigFormat.CISCO_IOS.label, False),
+    ):
+        tab._change_format_of_selected()
+    assert tab._configs[row].config_format is ConfigFormat.UBIQUITI
+    dialog.deleteLater()
+
+
 def test_configs_tab_keeps_the_row_selected_and_buttons_follow_it(app, device, tmp_path):
     """Rename then Save a copy works without re-clicking the row, and the
     row buttons are off while nothing is selected (#167)."""
