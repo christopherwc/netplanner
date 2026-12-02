@@ -240,7 +240,47 @@ def test_rows_sharing_a_name_show_the_id():
         ("aaaaaaaa1111", "Same"), ("bbbbbbbb2222", "Same"), ("cccc", "Other"),
     ])
     labels = [e.label for e in entries]
-    assert labels == ["Other", "Same  (id aaaaaaaa)", "Same  (id bbbbbbbb)"]
+    assert labels == ["Other", "Same  (id aaaaaaaa1111)", "Same  (id bbbbbbbb2222)"]
+
+
+def test_ids_sharing_a_start_are_still_told_apart():
+    """Imported ids are any text, so their first characters can match."""
+    from netplanner.gui.main_window import _saved_plan_entries
+
+    entries = _saved_plan_entries([("site-plan-1", "Same"), ("site-plan-2", "Same")])
+    assert [e.label for e in entries] == [
+        "Same  (id site-plan-1)", "Same  (id site-plan-2)"]
+
+
+def test_ids_that_shorten_alike_are_numbered():
+    from netplanner.gui.main_window import _saved_plan_entries
+
+    one, two = "x" * 30 + "A" + "y" * 30, "x" * 30 + "B" + "y" * 30
+    entries = _saved_plan_entries([(one, "Same"), (two, "Same"), ("z", "Same")])
+    labels = [e.label for e in entries]
+    assert len(set(labels)) == 3
+    assert labels[0] + " (2)" == labels[1]  # same shortened id, numbered
+    assert {e.plan_id for e in entries} == {one, two, "z"}
+
+
+def test_an_id_shown_beside_a_name_cannot_split_or_reorder_the_row():
+    from netplanner.gui.main_window import _saved_plan_entries
+
+    entries = _saved_plan_entries([("evil\n\u202eid", "Same"), ("plain", "Same")])
+    label = entries[0].label
+    assert "\n" not in label and "\u202e" not in label
+    assert label == "Same  (id evil↵⟨U+202E⟩id)"
+
+
+def test_long_names_that_shorten_alike_are_told_apart():
+    from netplanner.gui.main_window import _saved_plan_entries
+
+    head, tail = "Campus " + "a" * 60, "b" * 60
+    entries = _saved_plan_entries(
+        [("id-1", head + "ONE" + tail), ("id-2", head + "TWO" + tail)])
+    assert entries[0].label != entries[1].label
+    assert entries[0].label.endswith("(id id-1)")
+    assert entries[1].label.endswith("(id id-2)")
 
 
 def test_the_dialog_lists_entries_and_picks_one(app):
@@ -300,3 +340,25 @@ def test_the_menu_entry_reaches_a_plan_saved_in_an_earlier_session(app, tmp_path
         window.close()
         window.deleteLater()
         second.close()
+
+
+def test_a_damaged_row_does_not_hide_the_list(tmp_path):
+    """Listing reads only ids and names: a row whose meta isn't JSON
+    still lists, and so do the others."""
+    import sqlite3
+
+    db = tmp_path / "plans.db"
+    controller = AppController(repository=PlanRepository(db))
+    try:
+        good = _store(controller, "Good")
+        bad = _store(controller, "Damaged")
+        con = sqlite3.connect(db)
+        try:
+            with con:  # commits; closing is separate
+                con.execute("UPDATE plans SET meta = ? WHERE id = ?", ("{bad", bad))
+        finally:
+            con.close()
+        assert sorted(controller.saved_plans()) == sorted(
+            [(good, "Good"), (bad, "Damaged")])
+    finally:
+        controller.close()

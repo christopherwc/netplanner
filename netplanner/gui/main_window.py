@@ -704,6 +704,8 @@ _COMBINING_RUN_MAX = 2
 _MENU_LABEL_MAX = 120
 # A plan name in File → Open saved plan…; a longer one is shortened.
 _PLAN_LABEL_MAX = 80
+# The id shown beside plans that share a name; a longer one is shortened.
+_PLAN_ID_MAX = 40
 
 
 def _shown_pieces(text: str) -> list[str]:
@@ -767,19 +769,28 @@ def _saved_plan_entries(plans: list[tuple[str, str]]) -> list[SavedPlanEntry]:
 
     A name can come from an imported file, so it is shown as
     _shortened shows it: plain, on one line, and not too long, with the
-    whole name in the tooltip. Two plans can share a name (an import
-    kept as a copy), so those rows also show the start of the plan id.
+    whole name in the tooltip. Two plans can show the same name (an
+    import kept as a copy, or two long names shortened alike), so those
+    rows also show the plan id, shown the same way, since an imported id
+    can be any text. Rows that still read the same are numbered, so no
+    two rows ever look alike.
     """
+    ordered = sorted(plans, key=lambda p: (p[1].casefold(), p[1], p[0]))
+    names = [_shortened(name, _PLAN_LABEL_MAX) for _plan_id, name in ordered]
     counts: dict[str, int] = {}
-    for _plan_id, name in plans:
-        counts[name] = counts.get(name, 0) + 1
+    for label in names:
+        counts[label] = counts.get(label, 0) + 1
     entries = []
-    for plan_id, name in sorted(plans, key=lambda p: (p[1].casefold(), p[1], p[0])):
-        label = _shortened(name, _PLAN_LABEL_MAX)
-        if counts[name] > 1:
-            label = f"{label}  (id {plan_id[:8]})"
+    seen: set[str] = set()
+    for (plan_id, name), label in zip(ordered, names, strict=True):
+        if counts[label] > 1:
+            label = f"{label}  (id {_shortened(plan_id, _PLAN_ID_MAX)})"
+        unique, number = label, 2
+        while unique in seen:
+            unique, number = f"{label} ({number})", number + 1
+        seen.add(unique)
         tooltip = _plain_tooltip(f"{_shown_path(name)}\nid {_shown_path(plan_id)}")
-        entries.append(SavedPlanEntry(plan_id, label, tooltip))
+        entries.append(SavedPlanEntry(plan_id, unique, tooltip))
     return entries
 
 
