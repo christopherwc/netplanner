@@ -385,6 +385,8 @@ The **Interfaces** tab lists every port on the device, one per row:
 | **VLAN(s)** | Access: a single ID such as `10`. Trunk: a comma-separated list such as `10,20,30`. |
 
 Use **Add interface** and **Remove selected** to change the port list.
+**Remove selected** asks first when a port has a cable plugged in: the cable stays in the
+plan without a port on this device, and *Plan → Validate* flags it.
 **Add module…** is covered in [section 5](#adding-modules).
 
 **OK** checks the table before closing. If a port's name has been
