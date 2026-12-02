@@ -13,7 +13,7 @@ from pathlib import Path
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import PersistenceError, ProjectFileError
 
-from .checks import STORED_KINDS, check_unique_ids
+from .checks import STORED_KINDS, brief, check_unique_ids
 from .repository import (
     _device_from_dict,
     _device_to_dict,
@@ -152,7 +152,7 @@ def load_project(path: Path) -> NetworkPlan:
         logger.exception("Project file has unexpected structure: %s", path)
         raise ProjectFileError(
             f"Project file {path} does not look like a NetPlanner plan "
-            f"(missing or malformed field: {exc})"
+            f"(missing or malformed field: {brief(str(exc))})"
         ) from exc
 
 

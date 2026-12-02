@@ -98,7 +98,8 @@ active at a time:
   REX Sensor, Door Contact, Security Camera, Intrusion Alarm Panel, Fire
   Alarm Panel.
 - **Connections**: Copper / Ethernet, Fiber, Wireless, Serial, WAN. Each
-  button is coloured like the cable it draws.
+  button is coloured like the cable it draws, lightened or darkened as far
+  as the theme needs for the label to stay readable.
 - **Annotations**: Text box and Site.
 
 A tool **stays armed** after you use it, so you can drop five switches or
@@ -916,9 +917,15 @@ Hardware and modules come from the template catalog. Use **Edit properties…
 → General → Apply template…** to match the device to a catalog model first.
 
 **Something went wrong and an error dialog appeared.**
-NetPlanner keeps running after a failed menu action. The dialog names the
-log file, which holds the full details. Include that file when reporting
-an issue.
+NetPlanner keeps running after a failed menu action. The dialog says what
+failed and names the log file, which holds the full details. Include that
+file when reporting an issue.
+
+For a failed database operation, the message names the operation, the
+plan, the database file and the reason, and the log adds the full error
+with the database statement but without its values. For a plan that
+can't be read back, the message names the field at fault and quotes at
+most a short piece of the stored value.
 
 ---
 
