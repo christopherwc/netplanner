@@ -98,7 +98,8 @@ active at a time:
   REX Sensor, Door Contact, Security Camera, Intrusion Alarm Panel, Fire
   Alarm Panel.
 - **Connections**: Copper / Ethernet, Fiber, Wireless, Serial, WAN. Each
-  button is coloured like the cable it draws.
+  button is coloured like the cable it draws, lightened or darkened as far
+  as the theme needs for the label to stay readable.
 - **Annotations**: Text box and Site.
 
 A tool **stays armed** after you use it, so you can drop five switches or
