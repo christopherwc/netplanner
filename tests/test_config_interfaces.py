@@ -7,6 +7,9 @@ the same environment as test_entities.py.
 
 from __future__ import annotations
 
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
 from netplanner.domain.config_interfaces import (
     ParsedInterface,
     interface_match_key,
@@ -776,3 +779,50 @@ add interface=ether2 name=v30 vlan-id=30
     parsed = {p.name: p for p in parse_interfaces(mikrotik, ConfigFormat.MIKROTIK)}
     assert parsed["ether1"].access_vlan is None
     assert parsed["ether2"].trunk_vlans == (30,)
+
+
+def test_numbers_that_do_not_convert_are_ignored_like_other_bad_values():
+    """A VLAN field can look numeric without int() taking it (a
+    digit-like character, or more digits than it reads); such a value is
+    ignored like any other unusable one, keeping the module's promise
+    that nothing here raises on malformed input."""
+    long_number = "9" * 5000
+    cisco = f"interface Gi0/1\n switchport access vlan {long_number}\n"
+    (port,) = parse_interfaces(cisco, ConfigFormat.CISCO_IOS)
+    assert port.vlan_mode is VlanMode.ACCESS and port.access_vlan is None
+
+    mikrotik = (
+        "/interface bridge port\n"
+        "add bridge=br1 interface=ether1 pvid=\u00b2\n"
+        f"add bridge=br1 interface=ether2 pvid={long_number}\n"
+        "/interface vlan\n"
+        "add interface=ether3 name=v1 vlan-id=\u00b2\n"
+    )
+    ports = parse_interfaces(mikrotik, ConfigFormat.MIKROTIK)
+    assert all(p.access_vlan is None for p in ports)
+    assert all(not p.trunk_vlans for p in ports)
+
+
+@settings(max_examples=300, deadline=None)
+@given(st.text(), st.sampled_from(list(ConfigFormat)))
+def test_no_config_text_makes_a_parser_raise(content, config_format):
+    parse_interfaces(content, config_format)
+
+
+CONFIG_LINES = [
+    "interface Gi0/1", " switchport access vlan ", " switchport mode trunk",
+    " switchport trunk allowed vlan ", " ip address ", "/interface bridge port",
+    "/interface vlan", "/interface bridge vlan", "add interface=ether1 pvid=",
+    "add interface=ether1 vlan-id=", "add tagged=ether1 vlan-ids=", "interfaces {",
+    "ethernet eth0 {", "address ", "vif 10", "}",
+]
+
+
+@settings(max_examples=300, deadline=None)
+@given(st.lists(st.tuples(st.sampled_from(CONFIG_LINES), st.text(max_size=8)), max_size=12),
+       st.sampled_from(list(ConfigFormat)))
+def test_config_shaped_text_makes_no_parser_raise(lines, config_format):
+    """Lines the parsers recognise, each ending in arbitrary text, so the
+    fuzzing reaches the value handling rather than stopping at the first
+    unrecognised line."""
+    parse_interfaces("\n".join(line + value for line, value in lines), config_format)

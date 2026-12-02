@@ -246,8 +246,9 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
         access_match = _CISCO_ACCESS_VLAN_RE.match(line)
         if access_match:
             vlan_mode = VlanMode.ACCESS
-            if _is_vlan_id(int(access_match.group(1))):
-                access_vlan = int(access_match.group(1))
+            vlan = _vlan_number(access_match.group(1))
+            if vlan is not None:
+                access_vlan = vlan
             continue
     flush()
     return interfaces
@@ -257,6 +258,18 @@ def _is_vlan_id(n: int) -> bool:
     """A usable 802.1Q ID. A config can name 0 or 4095, or a typo can,
     but no port carries them, and a plan holding one wouldn't load."""
     return VLAN_ID_MIN <= n <= VLAN_ID_MAX
+
+
+def _vlan_number(text: str) -> int | None:
+    """`text` as a usable VLAN ID, or None when it isn't one. Text that
+    looks numeric can still fail to convert (a digit-like character
+    int() doesn't take, or more digits than it reads), so the conversion
+    is checked here rather than trusted."""
+    try:
+        n = int(text)
+    except ValueError:
+        return None
+    return n if _is_vlan_id(n) else None
 
 
 def _parse_vlan_ranges(raw: str) -> list[int]:
@@ -362,8 +375,9 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
                 # Cisco `interface X` stanza with nothing else in it —
                 # even when there's no pvid to say anything about VLANs.
                 note(name)
-                if pvid and pvid.isdigit() and _is_vlan_id(int(pvid)):
-                    pvid_by_name[name] = int(pvid)
+                pvid_number = _vlan_number(pvid) if pvid and pvid.isdigit() else None
+                if pvid_number is not None:
+                    pvid_by_name[name] = pvid_number
         elif current_path == "interface bridge vlan":
             vlan_ids = _parse_vlan_ranges(fields.get("vlan-ids", ""))
             for port in _split_port_list(fields.get("tagged", "")):
@@ -375,8 +389,9 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
                 note(port)
         elif current_path == "interface vlan":
             parent, vlan_id = fields.get("interface"), fields.get("vlan-id")
-            if parent and vlan_id and vlan_id.isdigit() and _is_vlan_id(int(vlan_id)):
-                trunk_vlans_by_name.setdefault(parent, set()).add(int(vlan_id))
+            vlan_number = _vlan_number(vlan_id) if vlan_id and vlan_id.isdigit() else None
+            if parent and vlan_number is not None:
+                trunk_vlans_by_name.setdefault(parent, set()).add(vlan_number)
                 note(parent)
 
     result: list[ParsedInterface] = []
