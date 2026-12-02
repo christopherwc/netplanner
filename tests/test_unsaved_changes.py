@@ -157,3 +157,26 @@ def test_a_window_never_shown_closes_without_asking(window, controller):
     with patch(QUESTION) as question:
         window.close()
     question.assert_not_called()
+
+
+def test_closing_stays_open_on_any_failure_while_saving(window, controller):
+    """Not only a storage error: anything raised while saving keeps the
+    window open, as an exception escaping closeEvent would abort the app."""
+    window.show()
+    controller.add_device("kept", DeviceType.SWITCH, 0, 0)
+    controller.repository.save.side_effect = ValueError("unexpected")
+    with patch(QUESTION, return_value=Button.Save), patch(
+            "netplanner.gui.main_window.PlainMessageBox.critical") as critical:
+        window.close()
+    assert window.isVisible()
+    critical.assert_called_once()
+
+
+def test_the_question_shows_the_plan_name_on_one_line(window, controller):
+    """A name from a crafted file can't add lines to the question."""
+    controller.rename_plan("Lab\nDiscard keeps them")
+    with patch(QUESTION, return_value=Button.Cancel) as question:
+        window._new_plan()
+    text = question.call_args.args[2]
+    assert "Lab↵Discard keeps them" in text
+    assert text.count("\n") == 2  # only the question's own break

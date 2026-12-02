@@ -22,7 +22,7 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
-from netplanner.errors import PersistenceError, PlanExistsError, ProjectFileError
+from netplanner.errors import PlanExistsError, ProjectFileError
 
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
@@ -308,7 +308,7 @@ class MainWindow(QMainWindow):
             return True
         answer = PlainMessageBox.question(
             self, "Unsaved changes",
-            f"'{self.controller.plan.name}' has changes that aren't saved.\n\n"
+            f"'{_shown_path(self.controller.plan.name)}' has changes that aren't saved.\n\n"
             "Save them first?",
             QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard
             | QMessageBox.StandardButton.Cancel,
@@ -327,7 +327,7 @@ class MainWindow(QMainWindow):
             return
         try:
             go_on = self._confirm_discard()
-        except PersistenceError:
+        except Exception:  # anything escaping closeEvent would abort the app
             logger.exception("Saving before closing failed")
             PlainMessageBox.critical(
                 self, "Not closed",
