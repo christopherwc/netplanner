@@ -29,6 +29,7 @@ from .palette import EquipmentPalette
 from .panels import PropertiesPanel
 from .qtutil import PlainMessageBox, required, running_application, weak_call
 from .recent_files import add_recent_file, is_present, load_recent_files, remove_recent_file
+from .saved_plans_dialog import SavedPlanEntry, SavedPlansDialog
 from .theme import Theme, apply_theme, capture_system_defaults, load_saved_theme, save_theme
 from .underlay_import import UNDERLAY_FILTER, load_underlay
 from .vlan_panel import VlanPanel
@@ -114,6 +115,10 @@ class MainWindow(QMainWindow):
             "&Save", QKeySequence.StandardKey.Save, self._weak_call("_save")
         ))
         file_menu.addSeparator()
+        file_menu.addAction(self._action(
+            "Open sa&ved plan…", QKeySequence.StandardKey.Open,
+            self._weak_call("_open_saved_plan"),
+        ))
         file_menu.addAction(self._action(
             "&Open project…", None, self._weak_call("_import_project")
         ))
@@ -470,6 +475,38 @@ class MainWindow(QMainWindow):
             return
         self._open_project_path(Path(path))
 
+    def _open_saved_plan(self) -> None:
+        """Open a plan stored in the local database (File → Save puts it
+        there), replacing the current plan (#202).
+
+        Asks about unsaved changes first, as Open project does, then
+        lists what is stored: answering Save may just have added the
+        current plan. A load that fails raises before the controller
+        replaces anything, so the guard reports it and the current plan
+        stays as it was."""
+        if not self._confirm_discard():
+            return
+        plans = self.controller.saved_plans()
+        if not plans:
+            PlainMessageBox.information(
+                self, "Open saved plan",
+                "There are no saved plans yet. File → Save stores the current plan.",
+            )
+            return
+        dialog = SavedPlansDialog(_saved_plan_entries(plans), self)
+        try:
+            if not dialog.exec():
+                return
+            plan_id = dialog.selected_plan_id()
+        finally:
+            dialog.deleteLater()
+        if plan_id is None:
+            return
+        self.controller.load(plan_id)
+        self._refresh_all()
+        required(self.statusBar(), "status bar").showMessage(
+            f"Opened '{_shortened(self.controller.plan.name, _PLAN_LABEL_MAX)}'", 5000)
+
     def _open_recent(self, path: Path) -> None:
         """Open an Open Recent entry. A file moved or deleted since the
         menu was built is dropped from the list, quietly, as the README
@@ -665,6 +702,8 @@ _MARKS = frozenset({_TAB_MARK, _LINE_MARK, _CUT_MARK, "⟨", "⟩"})
 _COMBINING_RUN_MAX = 2
 # Long enough for a real path; a longer one is shortened in the middle.
 _MENU_LABEL_MAX = 120
+# A plan name in File → Open saved plan…; a longer one is shortened.
+_PLAN_LABEL_MAX = 80
 
 
 def _shown_pieces(text: str) -> list[str]:
@@ -699,13 +738,14 @@ def _shown_path(text: str) -> str:
     return "".join(_shown_pieces(text))
 
 
-def _menu_label(text: str) -> str:
-    """`text` as a menu label: shown as _shown_path does, shortened in
-    the middle when long (between marks, never inside one), and with "&"
-    doubled, which Qt would otherwise read as a shortcut (#129)."""
+def _shortened(text: str, limit: int = _MENU_LABEL_MAX) -> str:
+    """`text` shown as _shown_path does, on one line, and shortened in
+    the middle when longer than `limit` (between marks, never inside
+    one). For plain-text places such as list rows; a menu label needs
+    _menu_label."""
     pieces = _shown_pieces(text)
-    if sum(map(len, pieces)) > _MENU_LABEL_MAX:
-        budget = (_MENU_LABEL_MAX - 1) // 2
+    if sum(map(len, pieces)) > limit:
+        budget = (limit - 1) // 2
         head: list[str] = []
         while pieces and len("".join(head)) + len(pieces[0]) <= budget:
             head.append(pieces.pop(0))
@@ -713,7 +753,34 @@ def _menu_label(text: str) -> str:
         while pieces and len("".join(tail)) + len(pieces[-1]) <= budget:
             tail.insert(0, pieces.pop())
         pieces = [*head, _CUT_MARK, *tail]
-    return "".join(pieces).replace("&", "&&")
+    return "".join(pieces)
+
+
+def _menu_label(text: str) -> str:
+    """`text` as a menu label: shortened as _shortened does, with "&"
+    doubled, which Qt would otherwise read as a shortcut (#129)."""
+    return _shortened(text).replace("&", "&&")
+
+
+def _saved_plan_entries(plans: list[tuple[str, str]]) -> list[SavedPlanEntry]:
+    """The rows of File → Open saved plan…, sorted by name.
+
+    A name can come from an imported file, so it is shown as
+    _shortened shows it: plain, on one line, and not too long, with the
+    whole name in the tooltip. Two plans can share a name (an import
+    kept as a copy), so those rows also show the start of the plan id.
+    """
+    counts: dict[str, int] = {}
+    for _plan_id, name in plans:
+        counts[name] = counts.get(name, 0) + 1
+    entries = []
+    for plan_id, name in sorted(plans, key=lambda p: (p[1].casefold(), p[1], p[0])):
+        label = _shortened(name, _PLAN_LABEL_MAX)
+        if counts[name] > 1:
+            label = f"{label}  (id {plan_id[:8]})"
+        tooltip = _plain_tooltip(f"{_shown_path(name)}\nid {_shown_path(plan_id)}")
+        entries.append(SavedPlanEntry(plan_id, label, tooltip))
+    return entries
 
 
 def _plain_tooltip(text: str) -> str:
