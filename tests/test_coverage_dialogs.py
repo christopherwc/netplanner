@@ -397,13 +397,13 @@ def test_link_dialog_auto_tracking(app):
     assert dialog.result_bandwidth() == 250
     assert dialog.result_bandwidth_auto() is False
 
-    # Re-tick then type a figure by hand: tracking unticks itself.
+    # Ticked again: the field locks to the derived rate, and a figure set
+    # in code (as on re-tick) leaves tracking on.
     dialog.auto_check.setChecked(True)
-    dialog.auto_check.setChecked(False)
-    dialog.auto_check.setChecked(True)
-    dialog.bandwidth_spin.setEnabled(True)  # simulate an editable field
+    assert not dialog.bandwidth_spin.isEnabled()
+    assert not dialog.unit_combo.isEnabled()
     dialog.bandwidth_spin.setValue(123)
-    assert dialog.auto_check.isChecked() is False
+    assert dialog.auto_check.isChecked() is True
     dialog.deleteLater()
 
 
