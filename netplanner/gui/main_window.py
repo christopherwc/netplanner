@@ -53,6 +53,18 @@ def full_screen_shortcuts() -> list[QKeySequence]:
     return keys or [QKeySequence("F11")]
 
 
+def zoom_in_shortcuts() -> list[QKeySequence]:
+    """Ctrl+= first, then every key the platform binds to zoom in.
+
+    The standard ZoomIn binding is Ctrl++, which needs Shift on US-style
+    layouts, where = and + share a key; Ctrl+= is what the docs give.
+    It comes first because a menu shows only an action's first shortcut.
+    """
+    ctrl_equal = QKeySequence("Ctrl+=")
+    standard = QKeySequence.keyBindings(QKeySequence.StandardKey.ZoomIn)
+    return [ctrl_equal] + [k for k in standard if k != ctrl_equal]
+
+
 class MainWindow(QMainWindow):
     def __init__(self, controller: AppController, settings: QSettings | None = None):
         super().__init__()
@@ -148,12 +160,7 @@ class MainWindow(QMainWindow):
         view_menu.addAction(details_action)
         view_menu.addSeparator()
         zoom_in = self._action("Zoom &In", None, self.canvas.zoom_in)
-        # The standard ZoomIn binding is Ctrl++, which on most keyboards
-        # needs Shift; Ctrl+= is the same key unshifted, and what the docs
-        # and other apps use.
-        ctrl_equal = QKeySequence("Ctrl+=")
-        standard = QKeySequence.keyBindings(QKeySequence.StandardKey.ZoomIn)
-        zoom_in.setShortcuts([k for k in standard if k != ctrl_equal] + [ctrl_equal])
+        zoom_in.setShortcuts(zoom_in_shortcuts())
         view_menu.addAction(zoom_in)
         view_menu.addAction(
             self._action("Zoom &Out", QKeySequence.StandardKey.ZoomOut, self.canvas.zoom_out)
