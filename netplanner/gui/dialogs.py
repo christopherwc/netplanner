@@ -72,7 +72,7 @@ from netplanner.errors import ConfigImportError
 from netplanner.export.styles import link_style_for
 from netplanner.gui.config_viewer import ConfigViewerDialog
 from netplanner.gui.hardware_tab import HardwareTab
-from netplanner.gui.qtutil import PlainMessageBox, mute, plain, required
+from netplanner.gui.qtutil import PlainMessageBox, mute, plain, required, weak_call
 from netplanner.persistence.checks import shown
 
 logger = logging.getLogger(__name__)
@@ -281,7 +281,12 @@ class DevicePropertiesDialog(QDialog):
         tabs.addTab(self._interfaces, "Interfaces")
 
         self._configs = _ConfigsTab(device)
-        tabs.addTab(self._configs, f"Configs ({len(device.configs)})")
+        tabs.addTab(self._configs, "Configs")
+        self._update_configs_title()
+        # The title counts the tab's working list, so it follows imports
+        # and removals made while the dialog is open (#205). weak_call, not
+        # a lambda over tabs: the tab is a Qt child of tabs (see weak_call).
+        self._configs.count_changed.connect(weak_call(self, "_update_configs_title"))
 
         # Servers get a Hardware tab: CPUs, memory, drives, controllers.
         self._device_components = list(device.components)
@@ -365,6 +370,11 @@ class DevicePropertiesDialog(QDialog):
         template = picker.selected_template() if picker.exec() else None
         if template is not None:
             self.apply_template(template)
+
+    def _update_configs_title(self) -> None:
+        """Title the Configs tab with its working list's count."""
+        index = self._tabs.indexOf(self._configs)
+        self._tabs.setTabText(index, f"Configs ({self._configs.config_count()})")
 
     def apply_template(self, template: DeviceTemplate) -> bool:
         """Give the device `template`'s ports, model and manufacturer.
@@ -1273,6 +1283,9 @@ class _ConfigsTab(QWidget):
     # Interfaces tab, so the merge itself happens in
     # DevicePropertiesDialog, which owns both.
     sync_requested = pyqtSignal(object)
+    # Emitted with the number of configs each time the table is rebuilt,
+    # so the dialog's tab title can follow imports and removals (#205).
+    count_changed = pyqtSignal(int)
 
     def __init__(self, device: Device, parent=None):
         super().__init__(parent)
@@ -1361,6 +1374,11 @@ class _ConfigsTab(QWidget):
         if 0 <= select < self.table.rowCount():
             self.table.selectRow(select)
         self._update_row_buttons()
+        self.count_changed.emit(len(self._configs))
+
+    def config_count(self) -> int:
+        """How many configs the tab holds now, OK not yet pressed."""
+        return len(self._configs)
 
     def _update_row_buttons(self) -> None:
         selected = self._selected_index() >= 0

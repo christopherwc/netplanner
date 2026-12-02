@@ -98,7 +98,8 @@ active at a time:
   REX Sensor, Door Contact, Security Camera, Intrusion Alarm Panel, Fire
   Alarm Panel.
 - **Connections**: Copper / Ethernet, Fiber, Wireless, Serial, WAN. Each
-  button is coloured like the cable it draws.
+  button is coloured like the cable it draws, lightened or darkened as far
+  as the theme needs for the label to stay readable.
 - **Annotations**: Text box and Site.
 
 A tool **stays armed** after you use it, so you can drop five switches or
@@ -571,7 +572,7 @@ Support by vendor:
 |---|---|---|
 | Cisco IOS | `ip address` | `switchport access vlan`, `switchport mode trunk` and `switchport trunk allowed vlan` (including ranges like `10-12,20` and `add`/`remove` lines; `except` is recognised but not applied) |
 | MikroTik RouterOS | `/ip address` | Bridge VLAN filtering (`/interface bridge vlan` tagged/untagged lists, or `pvid`), and `/interface vlan` sub-interfaces |
-| Ubiquiti / VyOS | `set interfaces … address` commands (quoted, as VyOS exports them, or bare) and `address` lines in brace blocks | Not synced |
+| Ubiquiti / VyOS | `set interfaces … address` commands (quoted, as VyOS exports them, or bare) and `address` lines in brace blocks, directly inside an interface or its `vif` block (an `address` in any other nested block, such as `dhcpv6-options` or `vif-s`, is ignored) | Not synced |
 | Plain text | — | — |
 
 ---
