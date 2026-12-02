@@ -572,7 +572,7 @@ Support by vendor:
 |---|---|---|
 | Cisco IOS | `ip address` | `switchport access vlan`, `switchport mode trunk` and `switchport trunk allowed vlan` (including ranges like `10-12,20` and `add`/`remove` lines; `except` is recognised but not applied) |
 | MikroTik RouterOS | `/ip address` | Bridge VLAN filtering (`/interface bridge vlan` tagged/untagged lists, or `pvid`), and `/interface vlan` sub-interfaces |
-| Ubiquiti / VyOS | `set interfaces … address` commands (quoted, as VyOS exports them, or bare) and `address` lines in brace blocks, on ethernet, bonding, bridge, switch, wireless, wireguard, tunnel, VTI, OpenVPN, VXLAN and VyOS's other interface types (not PPPoE), directly inside an interface or its `vif` block (an `address` in any other nested block, such as `dhcpv6-options` or `vif-s`, is ignored) | Not synced |
+| Ubiquiti / VyOS | `set interfaces … address` commands (quoted, as VyOS exports them, or bare) and `address` lines in brace blocks, on ethernet, bonding, bridge, switch, wireless, WireGuard, tunnel, VTI, VXLAN and VyOS's other interface types with a static address (not PPPoE, WWAN or OpenVPN, whose `local-address` isn't read), directly inside an interface or its `vif` block (an `address` in any other nested block, such as `dhcpv6-options` or `vif-s`, is ignored) | Not synced |
 | Plain text | — | — |
 
 ---

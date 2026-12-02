@@ -1139,7 +1139,7 @@ def test_ubiquiti_vifs_of_an_interface_with_a_dot_in_its_name_still_count():
 
 @pytest.mark.parametrize("kind, name", [
     ("bonding", "bond0"), ("wireguard", "wg0"), ("tunnel", "tun0"), ("vti", "vti1"),
-    ("dummy", "dum0"), ("pseudo-ethernet", "peth0"), ("openvpn", "vtun0"),
+    ("dummy", "dum0"), ("pseudo-ethernet", "peth0"), ("ipv6-tunnel", "v6tun0"),
     ("vxlan", "vxlan10"),
 ])
 def test_ubiquiti_reads_every_vyos_interface_type(kind, name):

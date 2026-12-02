@@ -523,19 +523,21 @@ def _split_port_list(raw: str) -> list[str]:
 # same configuration shown as nested brace blocks. Both are parsed;
 # whichever the file actually uses contributes results, the other
 # simply matches nothing.
+# The VyOS/EdgeOS interface types a static `address` can sit on, one list
+# for the set-command pattern and the brace parser alike (#179). Not
+# pppoe: EdgeOS nests `pppoe 0 {` inside an ethernet block, where it would
+# name an interface "0", and a PPPoE session's address is dynamic anyway;
+# nor wwan, whose address is dynamic too; nor openvpn, whose address is a
+# `local-address`, not an `address`.
+_UBIQUITI_IFACE_TYPES = (
+    "bonding", "bridge", "dummy", "ethernet", "geneve", "ipv6-tunnel",
+    "l2tpv3", "loopback", "macsec", "pseudo-ethernet", "switch", "tunnel",
+    "virtual-ethernet", "vti", "vxlan", "wireguard", "wireless",
+)
 # VyOS's "show configuration commands" quotes the address value
 # (address '192.0.2.1/24'); EdgeOS's doesn't. Either quote is accepted
 # around the address, but only a matching pair, so a stray quote never
 # becomes part of it. The rest of the line must be in the exported form.
-# The VyOS/EdgeOS interface types an `address` can sit on, one list for
-# the set-command pattern and the brace parser alike (#179). Not pppoe:
-# EdgeOS nests `pppoe 0 {` inside an ethernet block, where it would name
-# an interface "0", and a PPPoE session's address is dynamic anyway.
-_UBIQUITI_IFACE_TYPES = (
-    "bonding", "bridge", "dummy", "ethernet", "geneve", "l2tpv3", "loopback",
-    "macsec", "openvpn", "pseudo-ethernet", "switch", "tunnel",
-    "virtual-ethernet", "vti", "vxlan", "wireguard", "wireless", "wwan",
-)
 _UBIQUITI_SET_RE = re.compile(
     rf"^set interfaces (?:{'|'.join(map(re.escape, _UBIQUITI_IFACE_TYPES))}) (\S+)"
     r"(?: vif (\d+))? address (['\"]?)([\d./]+)\3(?:\s|$)"
