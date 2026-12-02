@@ -21,7 +21,7 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
-from netplanner.errors import PlanExistsError, ProjectFileError
+from netplanner.errors import PersistenceError, PlanExistsError, ProjectFileError
 
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
@@ -272,8 +272,49 @@ class MainWindow(QMainWindow):
 
     # --------------------------------------------------------------- handlers
     def _new_plan(self) -> None:
+        if not self._confirm_discard():
+            return
         self.controller.new_plan()
         self._refresh_all()
+
+    def _confirm_discard(self) -> bool:
+        """Before the current plan is replaced or the window closes: True
+        to go on. With unsaved changes, asks to save them, discard them or
+        cancel (#139); saving first goes on only if the save succeeds."""
+        if not self.controller.has_unsaved_changes:
+            return True
+        answer = PlainMessageBox.question(
+            self, "Unsaved changes",
+            f"'{self.controller.plan.name}' has changes that aren't saved.\n\n"
+            "Save them first?",
+            QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard
+            | QMessageBox.StandardButton.Cancel,
+        )
+        if answer == QMessageBox.StandardButton.Save:
+            self._save()  # raises if it fails, so nothing is replaced
+            return True
+        return answer == QMessageBox.StandardButton.Discard
+
+    def closeEvent(self, event) -> None:
+        """Closing the window (or File → Quit) asks first, as replacing the
+        plan does, when there are unsaved changes. Only a window on screen
+        asks: one never shown isn't one the user is closing."""
+        if not self.isVisible():
+            event.accept()
+            return
+        try:
+            go_on = self._confirm_discard()
+        except PersistenceError:
+            logger.exception("Saving before closing failed")
+            PlainMessageBox.critical(
+                self, "Not closed",
+                "The plan couldn't be saved, so the window stays open.",
+            )
+            go_on = False
+        if go_on:
+            event.accept()
+        else:
+            event.ignore()
 
     def _save(self) -> None:
         self.controller.save()
@@ -343,6 +384,8 @@ class MainWindow(QMainWindow):
 
     def _import_project(self) -> None:
         """Open a .netplan file, replacing the current plan."""
+        if not self._confirm_discard():
+            return
         path, _ = QFileDialog.getOpenFileName(
             self, "Open project", "", PROJECT_FILTER
         )
@@ -358,6 +401,9 @@ class MainWindow(QMainWindow):
         is reported, with an offer to drop it, so it doesn't fail the
         same way on every click (#138)."""
         if is_present(path):
+            # Only a file that is there can replace the plan: ask then.
+            if not self._confirm_discard():
+                return
             try:
                 self._open_project_path(path)
                 return

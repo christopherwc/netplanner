@@ -567,6 +567,13 @@ class AppController:
     def save(self) -> None:
         """Persist the current plan to the SQLite database."""
         self.repository.save(self.plan)
+        self.commands.mark_clean()
+
+    @property
+    def has_unsaved_changes(self) -> bool:
+        """Whether the plan has edits since it was last saved, loaded or
+        started (#139). Every edit goes through the command stack."""
+        return self.commands.is_dirty
 
     def load(self, plan_id: str) -> None:
         """Load a stored plan by id; resets undo history."""

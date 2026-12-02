@@ -659,14 +659,17 @@ def test_labels_show_plan_text_as_written(app):
     viewer.deleteLater()
 
 
-def test_message_boxes_show_their_text_as_written(app):
+def test_message_boxes_show_their_text_as_written(app, monkeypatch):
     """The static QMessageBox helpers read a first line with a real tag as
     HTML, so "Device '<b>core</b>' has no links" showed the name bold."""
     from PyQt6.QtCore import QEvent, Qt
     from PyQt6.QtWidgets import QWidget
 
     from netplanner.gui.qtutil import PlainMessageBox
+    from tests import conftest
 
+    # This test is of the box itself: the real one, its exec() faked below.
+    monkeypatch.setattr(PlainMessageBox, "question", conftest.REAL_QUESTION)
     Icon, Button = QMessageBox.Icon, QMessageBox.StandardButton
     seen = []  # (icon, format, text, default button) per box
     clicks = []  # the button each box's user presses; None closes it another way
