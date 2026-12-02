@@ -30,7 +30,7 @@ class SavedPlanEntry(NamedTuple):
 
 
 class SavedPlansDialog(QDialog):
-    """A list of stored plans; OK (or a double click) opens the one picked."""
+    """A list of stored plans; Open (or a double click) opens the one picked."""
 
     def __init__(self, entries: list[SavedPlanEntry], parent=None):
         super().__init__(parent)
