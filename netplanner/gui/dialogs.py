@@ -1019,6 +1019,7 @@ class _InterfacesTab(QWidget):
     def show_cell(self, row: int, column: int) -> None:
         """Select a cell and scroll it into view: the one a refusal names."""
         self.table.setCurrentCell(row, column)
+        self.table.setFocus()  # so typing reaches the cell once the warning closes
         item = self.table.item(row, column)
         if item is not None:
             self.table.scrollToItem(item)
@@ -1205,7 +1206,12 @@ def _vlans_problem(vlan_mode: VlanMode, text: str) -> str | None:
     if len(bad) > _PARTS_LISTED:
         listed += f" and {len(bad) - _PARTS_LISTED} more"
     verb = "isn't" if len(bad) == 1 else "aren't"
-    return f"in VLAN(s) {quoted}, {listed} {verb} {valid}{ranges}"
+    one = (
+        "; and an access port takes one VLAN, so set VLAN mode to Trunk for several"
+        if vlan_mode is VlanMode.ACCESS and len(typed) > 1
+        else ""
+    )
+    return f"in VLAN(s) {quoted}, {listed} {verb} {valid}{ranges}{one}"
 
 
 def _cell_vlan(text: str) -> int | None:

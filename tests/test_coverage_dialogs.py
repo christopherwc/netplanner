@@ -1086,3 +1086,14 @@ def test_vlan_cells_that_do_not_convert_are_ignored():
     assert _parse_vlans(VlanMode.ACCESS, "20") == (20, [])
     assert _parse_vlans(VlanMode.TRUNK, "10,\u00b2,20," + "9" * 5000) == (1, [10, 20])
     assert _parse_vlans(VlanMode.TRUNK, "20,10,20," + "10," * 5000) == (1, [20, 10])
+
+
+def test_an_access_list_with_a_bad_part_says_both_at_once():
+    """'10,abc' on an access port names the bad part and that an access
+    port takes one VLAN, so one fix is enough rather than two rounds."""
+    from netplanner.domain.entities import VlanMode
+    from netplanner.gui.dialogs import _vlans_problem
+
+    message = _vlans_problem(VlanMode.ACCESS, "10,abc")
+    assert "'abc'" in message and "access port takes one VLAN" in message
+    assert "access port" not in _vlans_problem(VlanMode.ACCESS, "abc")
