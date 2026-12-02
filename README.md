@@ -426,9 +426,11 @@ config-sync name matching.
   while the menu was open; the status bar says it was removed. One that
   is still there but won't open says why and offers to remove it.
 - **Persistence** — plans are saved to SQLite
-  (`~/.local/share/netplanner/plans.db`); portable `.netplan` JSON
-  import/export is also available. Replacing or closing a plan with
-  unsaved changes asks to save, discard or cancel first.
+  (`~/.local/share/netplanner/plans.db`) with *File → Save*, and
+  reopened with *File → Open saved plan…* (`Ctrl+O`), which lists them
+  by name; portable `.netplan` JSON import/export is also available.
+  Replacing or closing a plan with unsaved changes asks to save,
+  discard or cancel first.
 - **Export** — one-click PDF (reportlab) and PNG (Pillow) that match the
   canvas exactly: same colors, line styles, fan-out, and port labels.
 
@@ -885,6 +887,7 @@ it.
 ## Project files
 
 - Database: `~/.local/share/netplanner/plans.db` (respects `XDG_DATA_HOME`)
+  (File → Save / Open saved plan…)
 - JSON projects: any path you choose, `.netplan` extension by convention
   (File → Export project… / Open project…)
 - Preferences: `~/.config/NetPlanner/NetPlanner.conf` — theme choice and
