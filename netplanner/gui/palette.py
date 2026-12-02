@@ -11,7 +11,7 @@ Esc (or the Select button) returns to normal selection mode.
 from __future__ import annotations
 
 from PyQt6.QtCore import QEvent, Qt, pyqtSignal
-from PyQt6.QtGui import QPalette
+from PyQt6.QtGui import QColor, QImage, QPalette
 from PyQt6.QtWidgets import (
     QButtonGroup,
     QDockWidget,
@@ -74,6 +74,8 @@ class EquipmentPalette(QDockWidget):
 
     def __init__(self, parent=None):
         super().__init__("Palette", parent)
+        # Set first: a palette change during construction restyles these.
+        self._link_buttons: list[tuple[QPushButton, str]] = []
         body = QWidget()
         layout = QVBoxLayout(body)
         self._group = QButtonGroup(self)
@@ -107,9 +109,8 @@ class EquipmentPalette(QDockWidget):
         for ltype in PALETTE_LINK_TYPES:
             lstyle = link_style_for(ltype)
             btn = self._make_button(f"— {lstyle.label}", ltype, layout)
-            btn.setStyleSheet(
-                f"text-align: left; padding: 6px; color: {lstyle.color}; font-weight: bold;"
-            )
+            self._link_buttons.append((btn, lstyle.color))
+        self._style_link_buttons()
 
         layout.addWidget(_section_label("Annotations"))
         text_btn = self._make_button("🗨  Text box", TEXT_TOOL, layout)
@@ -167,6 +168,33 @@ class EquipmentPalette(QDockWidget):
     def preferred_area() -> Qt.DockWidgetArea:
         return Qt.DockWidgetArea.LeftDockWidgetArea
 
+    def _style_link_buttons(self) -> None:
+        """Draw each cable button's label in its cable colour, as readable
+        as the theme allows. Copper's #444444 was near invisible on the dark
+        theme's buttons (issue #173), so a colour is blended toward the
+        theme's button text until it reaches 4.5:1 (WCAG AA) on every
+        shade the style really paints the button in. An armed (checked)
+        button gets its own colour, as a native style may fill it with an
+        accent no single colour reads on alongside the idle fill."""
+        palette = self.palette()
+        idle, checked = painted_button_backgrounds(palette)
+        fallback = palette.color(QPalette.ColorRole.ButtonText)
+        for btn, color in self._link_buttons:
+            on_idle = readable_color(QColor(color), idle, fallback)
+            on_checked = readable_color(QColor(color), checked, fallback)
+            btn.setStyleSheet(
+                f"QPushButton {{ {_LINK_BUTTON_LAYOUT} color: {on_idle.name()}; "
+                "font-weight: bold; } "
+                f"QPushButton:checked {{ color: {on_checked.name()}; }}"
+            )
+
+    def changeEvent(self, event: QEvent | None) -> None:
+        """A theme switch changes the palette, the style or both: restyle
+        the cable labels against what is now painted."""
+        super().changeEvent(event)
+        if event is not None and event.type() in _RESTYLING_CHANGES:
+            self._style_link_buttons()
+
 
 def _device_label(dtype: DeviceType) -> str:
     return f"{style_for(dtype).glyph}  {dtype.label}"
@@ -208,6 +236,117 @@ class _PaletteScroll(QScrollArea):
 
 
 _RESIZING_CHANGES = (QEvent.Type.StyleChange, QEvent.Type.FontChange)
+_RESTYLING_CHANGES = (QEvent.Type.PaletteChange, QEvent.Type.StyleChange)
+MIN_TEXT_CONTRAST = 4.5  # WCAG AA for normal text
+_LINK_BUTTON_LAYOUT = "text-align: left; padding: 6px;"
+# (checked, hovered, held down): every state a palette button is drawn in.
+_PROBE_STATES = (
+    (False, False, False), (False, True, False), (False, False, True),
+    (True, False, False), (True, True, False), (True, False, True),
+)
+
+
+def _luminance(color: QColor) -> float:
+    """WCAG relative luminance of an sRGB colour."""
+    def channel(value: float) -> float:
+        return value / 12.92 if value <= 0.03928 else ((value + 0.055) / 1.055) ** 2.4
+    return (
+        0.2126 * channel(color.redF())
+        + 0.7152 * channel(color.greenF())
+        + 0.0722 * channel(color.blueF())
+    )
+
+
+def contrast_ratio(a: QColor, b: QColor) -> float:
+    """WCAG contrast ratio between two colours, from 1 to 21."""
+    light, dark = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def painted_button_backgrounds(palette: QPalette) -> tuple[list[QColor], list[QColor]]:
+    """The darkest and lightest shade the current style paints a palette
+    button in: unchecked (idle, hovered or held down), then checked
+    (idle, hovered or held down). A button held down isn't checked until
+    it is released, so its label keeps the unchecked colour meanwhile.
+
+    The palette's Button colour isn't what appears: Fusion draws a lighter
+    gradient (#414141 to #494949 for the dark theme's #353535) and a darker
+    checked state, and a native style may ignore the palette altogether.
+    So a probe button is rendered in each state, with the window both
+    focused and not (a desktop palette may dim inactive windows), and its
+    pixels sampled.
+    """
+    roles = [r for r in QPalette.ColorRole if r is not QPalette.ColorRole.NColorRoles]
+    groups = [palette]
+    if any(
+        palette.color(QPalette.ColorGroup.Active, r)
+        != palette.color(QPalette.ColorGroup.Inactive, r)
+        for r in roles
+    ):
+        inactive = QPalette(palette)
+        for role in roles:
+            inactive.setColor(
+                QPalette.ColorGroup.Active, role,
+                palette.color(QPalette.ColorGroup.Inactive, role),
+            )
+        groups.append(inactive)
+    probe = QPushButton()
+    probe.setCheckable(True)
+    probe.setStyleSheet(_LINK_BUTTON_LAYOUT)
+    probe.resize(160, 32)
+    probe.setAttribute(Qt.WidgetAttribute.WA_Hover)
+    idle: list[QColor] = []
+    checked: list[QColor] = []
+    for group in groups:
+        probe.setPalette(group)
+        for is_checked, hovered, down in _PROBE_STATES:
+            probe.setChecked(is_checked)
+            probe.setAttribute(Qt.WidgetAttribute.WA_UnderMouse, hovered)
+            probe.setDown(down)
+            (checked if is_checked else idle).extend(_opaque_samples(probe.grab().toImage()))
+    probe.deleteLater()
+    button = palette.color(QPalette.ColorRole.Button)
+    return _extremes(idle, button), _extremes(checked, button)
+
+
+def _opaque_samples(image: QImage) -> list[QColor]:
+    """Opaque pixels on a grid over the inside of a grabbed button, placed
+    in proportion to the image so a high-DPI grab samples the same area."""
+    width, height = image.width(), image.height()
+    return [
+        pixel
+        for i in range(1, 20)
+        for j in range(1, 5)
+        if (pixel := image.pixelColor(width * i // 20, height * j // 5)).alpha() == 255
+    ]
+
+
+def _extremes(shades: list[QColor], button: QColor) -> list[QColor]:
+    """The darkest and lightest of `shades`; the palette's Button colour
+    when the style painted nothing opaque to sample."""
+    if not shades:
+        return [button]
+    return [min(shades, key=_luminance), max(shades, key=_luminance)]
+
+
+def readable_color(color: QColor, backgrounds: list[QColor], fallback: QColor) -> QColor:
+    """`color` if it reads on every one of `backgrounds`, else the first
+    blend toward `fallback` (the theme's text colour) that does, keeping as
+    much of the original hue as it can. If none does, whichever of those
+    blends, black or white reads best on the worst background."""
+    candidates = []
+    for step in range(11):
+        t = step / 10
+        mixed = QColor.fromRgbF(
+            color.redF() + (fallback.redF() - color.redF()) * t,
+            color.greenF() + (fallback.greenF() - color.greenF()) * t,
+            color.blueF() + (fallback.blueF() - color.blueF()) * t,
+        )
+        if all(contrast_ratio(mixed, bg) >= MIN_TEXT_CONTRAST for bg in backgrounds):
+            return mixed
+        candidates.append(mixed)
+    candidates += [QColor("#000000"), QColor("#ffffff")]
+    return max(candidates, key=lambda c: min(contrast_ratio(c, bg) for bg in backgrounds))
 
 
 def _section_label(text: str) -> QLabel:

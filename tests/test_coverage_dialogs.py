@@ -530,6 +530,46 @@ def test_configs_tab_import_view_rename_export_remove(app, device, tmp_path):
     dialog.deleteLater()
 
 
+def test_configs_tab_title_follows_count(app, device, tmp_path):
+    """#205: the Configs tab title counts the configs in the table, so
+    importing or removing one while the dialog is open updates it."""
+    dialog = DevicePropertiesDialog(device)
+    tab = dialog._configs
+    tabs = dialog._tabs
+    index = tabs.indexOf(tab)
+    assert tabs.tabText(index) == "Configs (1)"
+
+    paths = []
+    for name in ("a.cfg", "b.cfg"):
+        path = tmp_path / name
+        path.write_text("hostname test\n")
+        paths.append(str(path))
+    with patch(
+        "netplanner.gui.dialogs.QFileDialog.getOpenFileNames",
+        return_value=(paths, ""),
+    ):
+        tab._import_configs()
+    assert tabs.tabText(index) == "Configs (3)"
+
+    # A rename keeps the count.
+    with patch(
+        "netplanner.gui.dialogs.QInputDialog.getText", return_value=("c.cfg", True)
+    ):
+        tab.table.selectRow(0)
+        tab._rename_selected()
+    assert tabs.tabText(index) == "Configs (3)"
+
+    with patch(
+        "netplanner.gui.dialogs.PlainMessageBox.question",
+        return_value=QMessageBox.StandardButton.Yes,
+    ):
+        for _ in range(3):
+            tab.table.selectRow(0)
+            tab._remove_selected()
+    assert tabs.tabText(index) == "Configs (0)"
+    dialog.deleteLater()
+
+
 def test_configs_tab_format_override(app, device, tmp_path):
     """#166: detection is a guess, so Format… changes it, and the table
     and the stored config follow; cancelling changes nothing."""
