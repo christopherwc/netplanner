@@ -471,14 +471,21 @@ def test_link_endpoint_summary_with_missing_device(populated, scene):
     link_item.link.a_device_id = original
 
 
-def test_link_context_menu_delete(populated, scene):
+@pytest.mark.parametrize(
+    ("answer", "removed"),
+    [(QMessageBox.StandardButton.Yes, 1), (QMessageBox.StandardButton.No, 0)],
+)
+def test_link_context_menu_delete_confirms(populated, scene, answer, removed):
+    """Delete link asks first, like the Delete key and every other item."""
     link_item = next(i for i in scene._link_items if isinstance(i, LinkItem))
     count = len(populated.plan.links)
     with patch.object(
         QMenu, "exec", lambda self, *a: pick_action(self, "Delete link")
-    ):
+    ), patch(f"{CANVAS_NS}.PlainMessageBox.question", return_value=answer) as asked:
         link_item.contextMenuEvent(ctx_event())
-    assert len(populated.plan.links) == count - 1
+    assert asked.call_count == 1
+    assert "1 link(s)" in asked.call_args.args[2]
+    assert len(populated.plan.links) == count - removed
 
 
 def test_link_context_menu_edit_cancelled(populated, scene):

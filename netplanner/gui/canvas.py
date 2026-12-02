@@ -988,10 +988,12 @@ class LinkItem(QGraphicsLineItem):
         if chosen is edit_action:
             self._edit()
         elif chosen is delete_action:
-            self.controller.delete_link(self.link)
+            # Through delete_items, like the Delete key and every other
+            # item's "Delete …" entry, so a cable is never removed without
+            # the same confirmation.
             scene = self.scene()
             if isinstance(scene, PlanScene):
-                scene.rebuild()
+                scene.delete_items([self])
         event.accept()
 
     def mouseDoubleClickEvent(self, event) -> None:
