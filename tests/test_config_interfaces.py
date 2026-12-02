@@ -894,3 +894,55 @@ def test_long_lines_parse_quickly():
         started = time.perf_counter()
         parse_interfaces(content, config_format)
         assert time.perf_counter() - started < 2.0, content[:60]
+
+
+def test_a_config_yields_at_most_max_interfaces():
+    """Far more interfaces than any device has are cut at the cap, in
+    every format, keeping the first ones."""
+    from netplanner.domain.config_interfaces import MAX_INTERFACES
+
+    n = MAX_INTERFACES + 10
+    configs = [
+        ("\n".join(f"interface Gi0/{i}" for i in range(n)), ConfigFormat.CISCO_IOS),
+        ("/interface bridge port\n"
+         + "\n".join(f"add bridge=br1 interface=e{i}" for i in range(n)), ConfigFormat.MIKROTIK),
+        ("\n".join(f"set interfaces ethernet eth{i} address 10.0.0.1/24" for i in range(n)),
+         ConfigFormat.UBIQUITI),
+    ]
+    for content, config_format in configs:
+        ports = parse_interfaces(content, config_format)
+        assert len(ports) == MAX_INTERFACES, config_format
+        assert ports[0].name.endswith("0")
+
+
+def test_trunk_memberships_stop_at_the_budget():
+    """VLAN lists are counted across interfaces: past the budget no more
+    trunk VLANs are taken, so a config can't ask for unbounded memory."""
+    from netplanner.domain.config_interfaces import MAX_TRUNK_MEMBERSHIPS
+
+    full = MAX_TRUNK_MEMBERSHIPS // 4094
+    cisco = "\n".join(f"interface Gi0/{i}\n switchport trunk allowed vlan 1-4094"
+                      for i in range(full + 5))
+    ports = parse_interfaces(cisco, ConfigFormat.CISCO_IOS)
+    assert len(ports) == full
+    assert sum(len(p.trunk_vlans) for p in ports) <= MAX_TRUNK_MEMBERSHIPS
+
+    tagged = ",".join(f"e{i}" for i in range(full + 5))
+    mikrotik = f"/interface bridge vlan\nadd bridge=br1 tagged={tagged} vlan-ids=1-4094\n"
+    ports = parse_interfaces(mikrotik, ConfigFormat.MIKROTIK)
+    assert sum(len(p.trunk_vlans) for p in ports) <= MAX_TRUNK_MEMBERSHIPS
+    assert sum(1 for p in ports if p.trunk_vlans) == full
+
+
+def test_nested_ubiquiti_blocks_name_the_interface_at_any_depth():
+    """The name in force is carried by each open block: unrelated blocks
+    around it change nothing, a vif adds its number, and closing a block
+    restores the name outside it."""
+    config = "\n".join([
+        "interfaces {", "    ethernet eth1 {", "        description {", "        }",
+        "        address 10.0.1.1/24", "        vif 20 {", "            firewall {",
+        "                address 10.0.20.1/24", "            }", "        }",
+        "        address 10.0.1.2/24", "    }", "}", "address 10.9.9.9/24",
+    ])
+    ports = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.UBIQUITI)}
+    assert ports == {"eth1": "10.0.1.2/24", "eth1.20": "10.0.20.1/24"}
