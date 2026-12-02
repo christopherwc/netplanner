@@ -937,9 +937,15 @@ usually only logged. That file lives in your config folder
 `XDG_CONFIG_HOME` does.
 
 **Something went wrong and an error dialog appeared.**
-NetPlanner keeps running after a failed menu action. The dialog names the
-log file, which holds the full details. Include that file when reporting
-an issue.
+NetPlanner keeps running after a failed menu action. The dialog says what
+failed and names the log file, which holds the full details. Include that
+file when reporting an issue.
+
+For a failed database operation, the message names the operation, the
+plan, the database file and the reason, and the log adds the full error
+with the database statement but without its values. For a plan that
+can't be read back, the message names the field at fault and quotes at
+most a short piece of the stored value.
 
 ---
 
