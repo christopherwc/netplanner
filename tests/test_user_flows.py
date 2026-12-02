@@ -61,6 +61,7 @@ def window(app, controller, tmp_path):
     w = MainWindow(controller, settings=settings)
     w.show()
     yield w
+    controller.commands.mark_clean()  # teardown, not the user closing it (#139)
     w.close()
     w.deleteLater()
 

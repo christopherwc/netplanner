@@ -753,6 +753,13 @@ file show up here too.
 | **Open project…** | Opens a `.netplan` file, replacing the current plan. If the file is a plan already saved in your plan database, NetPlanner asks first: **Yes** replaces the saved plan with the file, **No** imports it as a separate copy, **Cancel** leaves everything as it was. |
 | **Open Recent** | The last five projects you opened, most recent first. Files that have since been moved or deleted drop off the list; click one that went while the menu was open and it drops off too, with a note in the status bar. A file that is still there but won't open (corrupt, unreadable, or not a plan) says why, and offers to remove it from the list. |
 | **Export project…** | Writes the plan to a portable `.netplan` (JSON) file. |
+| **Quit** (`Ctrl+Q`) | Closes the window. |
+
+**Unsaved changes.** If the plan has changes you haven't saved, *New
+plan*, *Open project…*, *Open Recent* and closing the window ask first:
+**Save** saves them and goes on, **Discard** goes on without them, and
+**Cancel** leaves everything as it was. Undoing back to the last save
+counts as saved.
 
 A `.netplan` file contains **everything**: devices, ports, cables,
 sites, text boxes, underlays and attached configs.
