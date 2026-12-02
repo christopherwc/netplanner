@@ -532,6 +532,10 @@ Open **Edit properties… → Configs**:
 | **Remove** | Detaches it. |
 | **Sync interfaces from this…** | Fills in the Interfaces tab from the config, as described below. |
 
+Every button but **Import config…** acts on the selected file, and is
+greyed out while none is selected. After an import, rename or remove, the
+file you just worked with (or the one below a removed file) stays selected.
+
 The viewer shows line numbers and vendor-aware highlighting, and has a
 find box (press **Enter** for the next match):
 
