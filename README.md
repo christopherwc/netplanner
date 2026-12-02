@@ -387,7 +387,7 @@ config-sync name matching.
   all of its cabling back, interface assignments intact. Every way of
   deleting asks first, and names the devices and cables it will remove.
   Deleting a cable frees the ports at both ends for reuse.
-- **Validation** — Plan → Validate flags duplicate IPs, duplicate MACs
+- **Validation** — Plan → Validate flags duplicate device names, duplicate IPs, duplicate MACs
   (typically a copy-paste typo), overlapping subnets (entered in
   *Plan → Subnets…*), and devices with no links.
 
@@ -846,7 +846,11 @@ So:
   logs a warning and carries on rather than refusing to start.
 - **Project files are bounded on load** — 64 MiB, and nesting too deep
   for the parser is reported as a malformed file rather than crashing
-  the app. Attached configs are capped at 16 MiB. Any object in a plan
+  the app. Attached configs are capped at 16 MiB, and a file that isn't
+  text is refused at import: one that opens with an image, archive, PDF,
+  executable or database signature, or where over 40 % of the characters
+  are control characters or don't decode as UTF-8 (trailing padding
+  aside). UTF-16 and UTF-32 files with a byte-order mark are decoded. Any object in a plan
   (a device, port, link, config, VLAN, subnet, site, text box, underlay
   or server component) with a field of the wrong type or out of range
   (a coordinate written as text, a color that isn't `#rrggbb`, a VLAN

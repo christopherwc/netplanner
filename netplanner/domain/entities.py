@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import re
+import unicodedata
 import uuid
 from dataclasses import dataclass, field
 from enum import Enum
@@ -373,6 +374,14 @@ class ConfigFormat(Enum):
             ConfigFormat.UBIQUITI: ("#",),
             ConfigFormat.MIKROTIK: ("#",),
         }[self]
+
+
+def device_name_key(name: str) -> str:
+    """What two device names are compared by to decide they're the same:
+    Unicode-normalised, without case or surrounding spaces. Cable labels,
+    exports and configs refer to devices by name, and "RTR1" beside "rtr1"
+    reads as the same box (#171)."""
+    return unicodedata.normalize("NFKC", name).strip().casefold()
 
 
 def detect_config_format(text: str, filename: str = "") -> ConfigFormat:

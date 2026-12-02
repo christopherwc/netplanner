@@ -12,7 +12,15 @@ from ipaddress import ip_interface
 
 from netplanner.domain.catalog import find_template, optics
 from netplanner.domain.catalog.hardware import compatibility_warnings
-from netplanner.domain.entities import Device, Interface, Link, LinkType, Transceiver, VlanMode
+from netplanner.domain.entities import (
+    Device,
+    Interface,
+    Link,
+    LinkType,
+    Transceiver,
+    VlanMode,
+    device_name_key,
+)
 from netplanner.domain.model import NetworkPlan
 
 
@@ -31,15 +39,45 @@ class Issue:
 
 def validate(plan: NetworkPlan) -> list[Issue]:
     issues: list[Issue] = []
+    issues += _check_duplicate_device_names(plan)
     issues += _check_duplicate_ips(plan)
     issues += _check_duplicate_macs(plan)
     issues += _check_isolated_devices(plan)
     issues += _check_overlapping_subnets(plan)
     issues += _check_empty_trunks(plan)
     issues += _check_module_fit(plan)
+    issues += _check_link_ports(plan)
     issues += _check_link_media(plan)
     issues += _check_server_hardware(plan)
     issues += _check_enclosure_bays(plan)
+    return issues
+
+
+def _check_duplicate_device_names(plan: NetworkPlan) -> list[Issue]:
+    """Flag every device whose name another device shares, as
+    device_name_key compares them.
+
+    Renaming refuses a taken name, but plans saved before it did, or
+    imported, can still hold two; labels and exports would be ambiguous.
+    Blank names aren't compared: those devices have no name to clash.
+    """
+    groups: dict[str, list] = {}
+    for device in plan.devices:
+        key = device_name_key(device.name)
+        if key:
+            groups.setdefault(key, []).append(device)
+    issues = []
+    for devices in groups.values():
+        if len(devices) < 2:
+            continue
+        for device in devices:
+            issues.append(
+                Issue(
+                    Severity.WARNING,
+                    f"Device name '{device.name}' is shared by {len(devices)} devices",
+                    device_id=device.id,
+                )
+            )
     return issues
 
 
@@ -184,6 +222,32 @@ def _check_module_fit(plan: NetworkPlan) -> list[Issue]:
                         Severity.WARNING,
                         f"Interface '{iface.name}' on '{device.name}' is a {iface.cage} "
                         f"port, but has a {module.form} module fitted ({module.label})",
+                        device_id=device.id,
+                    )
+                )
+    return issues
+
+
+def _check_link_ports(plan: NetworkPlan) -> list[Issue]:
+    """Flag a link plugged into a port its device no longer has.
+
+    Removing a port, or applying a template without it, leaves any cable
+    on it naming an interface id that resolves to nothing. The link
+    still draws, device to device, so nothing else would show it.
+    """
+    issues = []
+    # As in _check_link_media, a link's devices are always on the plan.
+    devices = {d.id: d for d in plan.devices}
+    for link in plan.links:
+        a, b = devices[link.a_device_id], devices[link.b_device_id]
+        for device, iface_id in ((a, link.a_interface_id), (b, link.b_interface_id)):
+            if iface_id and plan.interface_for(device.id, iface_id) is None:
+                issues.append(
+                    Issue(
+                        Severity.ERROR,
+                        f"The link between '{a.name}' and '{b.name}' is plugged into a "
+                        f"port '{device.name}' no longer has; delete the link and draw "
+                        "it again to a port",
                         device_id=device.id,
                     )
                 )

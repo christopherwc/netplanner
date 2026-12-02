@@ -57,6 +57,7 @@ from netplanner.domain.entities import (
     TextBox,
     Underlay,
     detect_config_format,
+    device_name_key,
     negotiated_speed_mbps,
 )
 from netplanner.domain.interfaces import default_interfaces
@@ -80,6 +81,58 @@ IMPORT_MODES = ("new", "replace", "copy")
 # content is held in memory and copied into every undo snapshot, so the
 # ceiling is deliberately close to reality rather than generous.
 MAX_CONFIG_BYTES = 16 * 1024 * 1024
+# A config is text, and a file picked by mistake (an image, an archive, a
+# firmware blob) would otherwise be stored as a plain-text config and travel
+# in every saved and exported plan. Files that open with a known binary
+# signature are refused outright; any other file is refused when more than
+# this share of its characters are control characters or bytes that don't
+# decode as UTF-8, which compressed data and erased flash far exceed and
+# configs (telnet captures with CR NUL, descriptions in GBK or cp1251) stay
+# under. Text written entirely in a legacy code page can cross it; the
+# message then says to save it as UTF-8, which it needs anyway to be
+# readable. Trailing padding (NUL, 0xFF or ^Z, to fill a flash block or an
+# XMODEM packet) is left out of the count, not out of the content.
+MAX_NON_TEXT_SHARE = 0.40
+# Control characters a config or terminal capture may hold: whitespace,
+# ESC (colour codes), backspace (an erased --More-- prompt), BEL, and ETX
+# (the ^C that delimits a Cisco banner).
+_TEXT_CONTROLS = frozenset("\t\n\r\f\v\x1b\x08\x07\x03")
+_BINARY_SIGNATURES = (
+    b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"%PDF-", b"PK\x03\x04", b"\x1f\x8b",
+    b"BZh", b"\xfd7zXZ\x00", b"7z\xbc\xaf\x27\x1c", b"\x7fELF",
+    b"SQLite format 3\x00",
+)
+_PADDING = b"\x00\xff\x1a"
+_PADDING_CHARS = "\x00\ufffd\x1a"  # how that padding decodes
+_BOMS = (
+    (b"\xff\xfe\x00\x00", "utf-32"),
+    (b"\x00\x00\xfe\xff", "utf-32"),
+    (b"\xef\xbb\xbf", "utf-8-sig"),
+    (b"\xff\xfe", "utf-16"),
+    (b"\xfe\xff", "utf-16"),
+)
+
+
+def _decode_config(raw: bytes) -> str:
+    """Decode a config's bytes, never raising: by its byte-order mark if it
+    has one (Windows tools write UTF-16 with one), else as UTF-8 with a
+    stray invalid byte replaced rather than fatal."""
+    encoding = next((enc for bom, enc in _BOMS if raw.startswith(bom)), "utf-8")
+    return raw.decode(encoding, errors="replace")
+
+
+def _looks_binary(raw: bytes, text: str) -> bool:
+    """True when a file can't be a config, whatever its vendor."""
+    if raw.startswith(_BINARY_SIGNATURES):
+        return True
+    if raw and not raw.rstrip(_PADDING):
+        return True  # nothing but padding
+    text = text.rstrip(_PADDING_CHARS)
+    non_text = sum(
+        1 for ch in text
+        if ch == "\ufffd" or (ch < " " and ch not in _TEXT_CONTROLS) or ch == "\x7f"
+    )
+    return non_text > len(text) * MAX_NON_TEXT_SHARE
 
 
 class AppController:
@@ -181,9 +234,9 @@ class AppController:
         from netplanner.export.styles import style_for
 
         prefix = style_for(device_type).name_prefix
-        existing = {d.name for d in self.plan.devices}
+        taken = {device_name_key(d.name) for d in self.plan.devices}
         n = 1
-        while f"{prefix}{n}" in existing:
+        while device_name_key(f"{prefix}{n}") in taken:
             n += 1
         return f"{prefix}{n}"
 
@@ -276,6 +329,14 @@ class AppController:
             return ""
         iface = next((i for i in device.interfaces if i.id == interface_id), None)
         return iface.name if iface else ""
+
+    def device_name_taken(self, name: str, except_id: str | None = None) -> bool:
+        """True if a device other than `except_id` already has `name`, as
+        device_name_key compares names."""
+        key = device_name_key(name)
+        return any(
+            d.id != except_id and device_name_key(d.name) == key for d in self.plan.devices
+        )
 
     def rename_device(self, device_id: str, new_name: str) -> None:
         """Rename a device (undoable)."""
@@ -409,9 +470,11 @@ class AppController:
     def read_config_file(path: _Path) -> ConfigFile:
         """Load a config from disk into an unattached ConfigFile.
 
-        Decoded as UTF-8 with replacement so a stray non-UTF-8 byte in a
-        vendor export can't raise; the format is guessed from the
-        contents and can be overridden in the dialog.
+        Decoded by its byte-order mark, else as UTF-8 with replacement so
+        a stray non-UTF-8 byte in a vendor export can't raise (see
+        _decode_config); the format is guessed from the contents and can
+        be overridden in the dialog. A file that isn't text at all (see
+        _looks_binary) is refused.
 
         Size is checked before the read, because the content is held in
         memory, copied into every undo snapshot, and written into the
@@ -431,7 +494,15 @@ class AppController:
             raise ConfigImportError(
                 f"Could not read config file {path}: {type(exc).__name__}: {exc}"
             ) from exc
-        text = raw.decode("utf-8", errors="replace")
+        text = _decode_config(raw)
+        if _looks_binary(raw, text):
+            # The dialog logs the refusal at warning level; this records why.
+            logger.info("Config import refused %s: not a text file", path)
+            raise ConfigImportError(
+                f"{path.name} doesn't look like a text file, so it can't be a "
+                "device config. If it is one, save it as UTF-8 text and import "
+                "it again."
+            )
         detected = detect_config_format(text, path.name.lower())
         logger.info(
             "Imported config %s (%d bytes, detected format: %s)",
