@@ -385,6 +385,8 @@ The **Interfaces** tab lists every port on the device, one per row:
 | **VLAN(s)** | Access: a single ID such as `10`. Trunk: a comma-separated list such as `10,20,30`. |
 
 Use **Add interface** and **Remove selected** to change the port list.
+Removing a port with a cable plugged in asks first: the cable stays in the
+plan without a port on this device, and *Plan → Validate* flags it.
 **Add module…** is covered in [section 5](#adding-modules).
 
 ### Speeds: maximum vs negotiated
@@ -725,6 +727,8 @@ white page.
 - **Duplicate MAC addresses**, usually a copy-paste error
 - **Overlapping subnets**, from the plan's address list (see below)
 - **Devices with no links**
+- **Cables plugged into a port that no longer exists**, after the port was
+  removed or a template without it was applied
 - **Trunk ports with no VLANs assigned**
 - **Server hardware advice**, on servers placed from a catalog template:
   mixed CPU, DIMM or PSU models, memory population and speed, CPU power

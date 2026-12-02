@@ -47,6 +47,7 @@ def validate(plan: NetworkPlan) -> list[Issue]:
     issues += _check_empty_trunks(plan)
     issues += _check_module_fit(plan)
     issues += _check_link_media(plan)
+    issues += _check_link_ports(plan)
     issues += _check_server_hardware(plan)
     issues += _check_enclosure_bays(plan)
     return issues
@@ -221,6 +222,34 @@ def _check_module_fit(plan: NetworkPlan) -> list[Issue]:
                         Severity.WARNING,
                         f"Interface '{iface.name}' on '{device.name}' is a {iface.cage} "
                         f"port, but has a {module.form} module fitted ({module.label})",
+                        device_id=device.id,
+                    )
+                )
+    return issues
+
+
+def _check_link_ports(plan: NetworkPlan) -> list[Issue]:
+    """Flag a cable whose end names a port its device no longer has.
+
+    Removing a cabled port (it asks first) or applying a template that
+    drops one leaves the cable in the plan with that end pointing at
+    nothing (#163). A cable drawn to a device without a port chosen is
+    allowed, and isn't flagged.
+    """
+    devices = {d.id: d for d in plan.devices}
+    issues = []
+    for link in plan.links:
+        # The plan is a graph: a link can't outlive either device.
+        a, b = devices[link.a_device_id], devices[link.b_device_id]
+        for device, other, iface_id in (
+            (a, b, link.a_interface_id), (b, a, link.b_interface_id),
+        ):
+            if iface_id and not any(i.id == iface_id for i in device.interfaces):
+                issues.append(
+                    Issue(
+                        Severity.WARNING,
+                        f"The cable from '{device.name}' to '{other.name}' is plugged "
+                        f"into a port '{device.name}' no longer has",
                         device_id=device.id,
                     )
                 )

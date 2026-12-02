@@ -460,8 +460,15 @@ def test_link_ends_without_a_port_are_skipped():
     plan.add_link(Link(a.id, b.id, a.interfaces[0].id, "removed", LinkType.FIBER, cable="os2"))
     plan.add_link(Link(a.id, b.id, None, b.interfaces[0].id, LinkType.FIBER, cable="os2"))
     messages = _messages(plan)
-    assert len(messages) == 1  # only A's SR optic on singlemode; no end-to-end check
-    assert "needs multimode fiber" in messages[0]
+    # The removed port is its own warning (#163)...
+    assert [m for m in messages if "no longer has" in m] == [
+        "The cable from 'B' to 'A' is plugged into a port 'B' no longer has"
+    ]
+    # ...and the media check sees only A's SR optic on singlemode, with no
+    # end-to-end check across the missing port.
+    media = [m for m in messages if "no longer has" not in m]
+    assert len(media) == 1
+    assert "needs multimode fiber" in media[0]
 
 
 # --------------------------------------------------------------- commands

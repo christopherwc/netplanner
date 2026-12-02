@@ -388,7 +388,8 @@ config-sync name matching.
   Deleting a cable frees the ports at both ends for reuse.
 - **Validation** — Plan → Validate flags duplicate device names, duplicate IPs, duplicate MACs
   (typically a copy-paste typo), overlapping subnets (entered in
-  *Plan → Subnets…*), and devices with no links.
+  *Plan → Subnets…*), devices with no links, and cables whose port was
+  removed.
 
   <img src="docs/images/validation.png" alt="Validation reporting a duplicate IP" width="600">
 
