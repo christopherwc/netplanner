@@ -461,7 +461,10 @@ def _interface_from_dict(data: dict) -> Interface:
                optional=("ip_address", "subnet_id", "cage", "mac_address"))
     check_bool("port", data, "terminal")
     check_number("port", data, "access_vlan", VLAN_ID_MIN, VLAN_ID_MAX, integer=True)
-    check_number_list("port", data, "trunk_vlans", VLAN_ID_MIN, VLAN_ID_MAX, integer=True)
+    # A port carries each of the 4094 VLANs at most once; room for a list
+    # an older build wrote with repeats, and no more.
+    check_number_list("port", data, "trunk_vlans", VLAN_ID_MIN, VLAN_ID_MAX, integer=True,
+                      max_items=4 * VLAN_ID_MAX)
     # Plans written before the rate became a field of its own carried it
     # as "speed_mbps_override": a figure only for ports the media class
     # did not cover, with everything else falling back to that class.

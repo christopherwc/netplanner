@@ -98,14 +98,21 @@ def check_color(what: str, data: dict, name: str = "color") -> None:
 
 
 def check_number_list(
-    what: str, data: dict, name: str, low: float, high: float, *, integer: bool = False
+    what: str, data: dict, name: str, low: float, high: float, *, integer: bool = False,
+    max_items: int | None = None,
 ) -> None:
-    """The field, if present, is a list of numbers from `low` to `high`."""
+    """The field, if present, is a list of numbers from `low` to `high`,
+    and of at most `max_items` of them when that is given."""
     if name not in data:
         return
     values = data[name]
     if not isinstance(values, list):
         raise ValueError(f"{what} field {name!r} is not a list: {shown(values)}")
+    if max_items is not None and len(values) > max_items:
+        raise ValueError(
+            f"{what} field {name!r} lists {len(values)} values, more than the "
+            f"{max_items} it can hold"
+        )
     for value in values:
         check_number(what, {name: value}, name, low, high, integer=integer)
 

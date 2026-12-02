@@ -19,7 +19,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from netplanner.domain.entities import Device, DeviceType
+from netplanner.domain.entities import Device, DeviceType, Interface, VlanMode
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ConfigImportError, PersistenceError
 from netplanner.persistence.db import DeviceRow, PlanRow, default_db_path, make_session_factory
@@ -407,6 +407,7 @@ def _networked_file(tmp_path, where, change) -> Path:
     ("port", {"access_vlan": 0}, "access_vlan"),
     ("port", {"trunk_vlans": "10,20"}, "trunk_vlans"),
     ("port", {"trunk_vlans": [10, 5000]}, "trunk_vlans"),
+    ("port", {"trunk_vlans": [10] * (4 * 4094 + 1)}, "trunk_vlans"),  # more than it can hold
     ("port", {"max_speed_mbps": "1000"}, "max_speed_mbps"),
     ("port", {"max_speed_mbps": 10**400}, "max_speed_mbps"),
     ("port", {"terminal": "no"}, "terminal"),
@@ -691,3 +692,17 @@ def test_a_failed_open_does_not_leak_the_engine(tmp_path):
 
     assert len(created) == 1
     assert created[0].pool.checkedin() == 0
+
+
+def test_a_trunk_list_with_repeats_from_an_older_build_still_loads(tmp_path):
+    """Older syncs could store a VLAN more than once; such a list, up to
+    four times the IDs there are, still loads as written."""
+    from netplanner.persistence.repository import PlanRepository
+
+    plan = NetworkPlan(name="older")
+    plan.add_device(Device(name="sw1", device_type=DeviceType.SWITCH, interfaces=[
+        Interface(name="Gi0/1", vlan_mode=VlanMode.TRUNK, trunk_vlans=[10, 20] * 2000)]))
+    with PlanRepository(db_path=tmp_path / "p.db") as repo:
+        repo.save(plan)
+        loaded = repo.load(plan.id)
+    assert loaded.devices[0].interfaces[0].trunk_vlans == [10, 20] * 2000
