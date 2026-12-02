@@ -414,10 +414,10 @@ def _split_port_list(raw: str) -> list[str]:
 # same configuration shown as nested brace blocks. Both are parsed;
 # whichever the file actually uses contributes results, the other
 # simply matches nothing.
-# VyOS's "show configuration commands" quotes every value
-# (address '192.0.2.1/24'); EdgeOS and hand-written files usually don't.
-# Either quote is accepted, but only a matching pair, so a stray quote
-# never turns into part of an address.
+# VyOS's "show configuration commands" quotes the address value
+# (address '192.0.2.1/24'); EdgeOS's doesn't. Either quote is accepted
+# around the address, but only a matching pair, so a stray quote never
+# becomes part of it. The rest of the line must be in the exported form.
 _UBIQUITI_SET_RE = re.compile(
     r"^set interfaces (?:ethernet|switch|bridge|loopback|wireless) (\S+)"
     r"(?: vif (\d+))? address (['\"]?)([\d./]+)\3(?:\s|$)"

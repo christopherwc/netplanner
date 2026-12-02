@@ -477,7 +477,8 @@ def test_ubiquiti_brace_style_accepts_either_quote():
     config = (
         "interfaces {\n    ethernet eth0 {\n        address '192.0.2.1/24'\n    }\n"
         '    ethernet eth1 {\n        address "198.51.100.1/24";\n    }\n'
-        "    ethernet eth2 {\n        address '192.0.2.9/24\"\n    }\n}\n"
+        "    ethernet eth2 {\n        address '192.0.2.9/24\"\n    }\n"
+        '    ethernet eth3 {\n        address "192.0.2.17/24\n    }\n}\n'
     )
     by_name = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.UBIQUITI)}
     assert by_name == {"eth0": "192.0.2.1/24", "eth1": "198.51.100.1/24"}
