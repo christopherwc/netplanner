@@ -792,26 +792,26 @@ def test_link_dialog_auto_tracking(app):
     dialog.deleteLater()
 
 
-def test_link_dialog_without_derived_speed_keeps_tracking(app):
+@pytest.mark.parametrize("ports", [("pa", "pb"), ("pa", None), (None, "pb")])
+def test_link_dialog_without_derived_speed_keeps_tracking(app, ports):
     """#197: a tracking link whose port speed is unknown stays tracking
-    through OK, so the speed fills in once the port gets a type."""
+    through OK, so the speed fills in once the port gets a type. One port
+    is enough: the model derives a speed from the port it has."""
     link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=True,
-                a_interface_id="pa", b_interface_id="pb")
+                a_interface_id=ports[0], b_interface_id=ports[1])
     dialog = LinkPropertiesDialog(link, derived_speed_mbps=None)
     assert dialog.auto_check.isEnabled()  # can still be unticked
     assert dialog.auto_check.isChecked()
     assert not dialog.bandwidth_spin.isEnabled()  # locked while tracking
     dialog.label_edit.setText("uplink")  # edit only the label
-    assert dialog.result_bandwidth_auto() is True
-    assert dialog.result_bandwidth() is None  # no figure yet
+    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (True, None)
 
     # Unticking unlocks the field for a figure of the user's own.
     dialog.auto_check.setChecked(False)
     assert dialog.bandwidth_spin.isEnabled()
     dialog.unit_combo.setCurrentIndex(0)
     dialog.bandwidth_spin.setValue(300)
-    assert dialog.result_bandwidth_auto() is False
-    assert dialog.result_bandwidth() == 300
+    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (False, 300)
 
     # Ticked again, the typed figure goes: a tracking link's figure is
     # replaced at the next recompute, so saving it would only lose it later.
@@ -821,37 +821,32 @@ def test_link_dialog_without_derived_speed_keeps_tracking(app):
     dialog.deleteLater()
 
 
-@pytest.mark.parametrize("derived", [None, 0])
-def test_link_dialog_tracking_with_no_speed_saves_no_stored_figure(app, derived):
-    """A figure stored on a tracking link with no speed to follow isn't
-    re-saved as tracking, and a derived 0 counts as no speed."""
-    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=True, bandwidth_mbps=500,
-                a_interface_id="pa", b_interface_id="pb")
-    dialog = LinkPropertiesDialog(link, derived_speed_mbps=derived)
-    assert dialog.auto_check.isChecked()
-    assert "not available" in dialog.auto_check.text()
-    assert dialog.bandwidth_spin.value() == 0  # "not set", not the stale 500
-    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (True, None)
-    dialog.deleteLater()
-
-
 @pytest.mark.parametrize("auto, ports", [
     (False, ("pa", "pb")),  # cabled, not tracking
-    (True, (None, None)),  # tracking flag, but no ports to track
-    (True, ("pa", None)),  # a port at one end only
+    (True, (None, None)),  # tracking flag, but no port to track
+    (True, ("pa", "pb")),  # tracking flag, but a figure of its own
 ])
 def test_link_dialog_without_derived_speed_greys_tracking(app, auto, ports):
-    """With no speed to derive, only a cabled link that already tracks
-    keeps the box; any other link has it greyed out, and OK saves the
-    field as the link's own figure, as before #197."""
+    """With no speed to derive, any link but a tracking one with a port
+    and no figure has the box greyed out, and OK saves the field as the
+    link's own figure, as before #197; a stored figure isn't dropped."""
     link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=auto,
                 bandwidth_mbps=500, a_interface_id=ports[0], b_interface_id=ports[1])
     dialog = LinkPropertiesDialog(link, derived_speed_mbps=None)
     assert not dialog.auto_check.isEnabled()
     assert not dialog.auto_check.isChecked()
     assert dialog.bandwidth_spin.isEnabled()
-    assert dialog.result_bandwidth() == 500
-    assert dialog.result_bandwidth_auto() is False
+    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (False, 500)
+    dialog.deleteLater()
+
+
+def test_link_dialog_saves_a_derived_zero_as_the_model_does(app):
+    """A derived 0 is saved as 0, as the model's recompute stores it."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=True,
+                a_interface_id="pa", b_interface_id="pb")
+    dialog = LinkPropertiesDialog(link, derived_speed_mbps=0)
+    assert dialog.auto_check.isChecked()
+    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (True, 0)
     dialog.deleteLater()
 
 
