@@ -133,6 +133,13 @@ def _check_overlapping_subnets(plan: NetworkPlan) -> list[Issue]:
     Same reasoning as the IP rule: a subnet is stored as typed, so the
     parse has to happen inside the check and a failure has to become an
     issue rather than an exception.
+
+    Two CIDR blocks either nest or don't touch, so a sweep in address
+    order finds every overlapping pair without comparing each subnet
+    with every other: the subnets still open at a block's start are a
+    chain of blocks holding it, and each one overlaps it. Pairs are
+    reported in plan order, earlier subnet first, as a pairwise scan
+    would list them.
     """
     issues = []
     parsed = []
@@ -143,12 +150,21 @@ def _check_overlapping_subnets(plan: NetworkPlan) -> list[Issue]:
             issues.append(
                 Issue(Severity.ERROR, f"Subnet {subnet.cidr!r} is not a valid network: {exc}")
             )
-    for i, (a, a_net) in enumerate(parsed):
-        for b, b_net in parsed[i + 1 :]:
-            if a_net.overlaps(b_net):
-                issues.append(
-                    Issue(Severity.ERROR, f"Subnets {a.cidr} and {b.cidr} overlap")
-                )
+    spans = sorted(
+        (int(net.network_address), -int(net.broadcast_address), index)
+        for index, (_, net) in enumerate(parsed)
+    )
+    open_spans: list[tuple[int, int]] = []  # (last address, index), outermost first
+    pairs = []
+    for start, neg_end, index in spans:
+        while open_spans and open_spans[-1][0] < start:
+            open_spans.pop()
+        pairs += [(min(index, other), max(index, other)) for _, other in open_spans]
+        open_spans.append((-neg_end, index))
+    for i, j in sorted(pairs):
+        issues.append(
+            Issue(Severity.ERROR, f"Subnets {parsed[i][0].cidr} and {parsed[j][0].cidr} overlap")
+        )
     return issues
 
 
