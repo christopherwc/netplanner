@@ -77,6 +77,7 @@ def _round(app, settings) -> list[weakref.ref]:
 
     refs = [weakref.ref(o) for o in (window, window.canvas, window.palette_dock,
                                      window.vlan_panel, window.properties_panel)]
+    window.controller.commands.mark_clean()  # no unsaved-changes question (#139)
     window.close()
     window.deleteLater()
     QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
