@@ -660,7 +660,10 @@ and MikroTik `vlan-ids`):
 - Flat form, read first: a stripped line matching
   `^set interfaces (ethernet|switch|bridge|loopback|wireless) NAME
   [vif N] address A`, case-sensitive, gives `NAME` or `NAME.N` with
-  address `A`.
+  address `A`. `A` may sit in a matching pair of single or double
+  quotes (VyOS quotes it, EdgeOS doesn't); an unmatched quote makes the
+  line not match. After `A` (and its closing quote) the line must end
+  or go on with whitespace.
 - Brace form, read second, line by line after stripping:
   - A line ending in `{` opens a block. Its first word, lowercased, is
     the keyword, and its second word is the identifier. Inside it,
@@ -673,8 +676,9 @@ and MikroTik `vlan-ids`):
     inside `interfaces {`.
   - A line that is exactly `}` closes the innermost block; an extra
     one is ignored.
-  - A line matching `^address\s+"?([\d./]+)"?;?$` inside a block with
-    a name in force gives that name with the address. At the top
+  - A line matching `^address\s+(['"]?)([\d./]+)\1;?$` (the address
+    bare or in a matching pair of quotes) inside a block with a name in
+    force gives that name with the address. At the top
     level, or where no interface block encloses it, it is ignored.
   - Blocks opened when 64 are already open are counted, not stored:
     lines inside them use the name in force at depth 64, and each
