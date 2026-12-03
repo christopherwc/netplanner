@@ -1093,6 +1093,28 @@ def test_ubiquiti_detection_reads_every_interface_type():
     assert detect_config_format(junos_brace) is ConfigFormat.PLAIN_TEXT
 
 
+def test_ubiquiti_detection_reads_the_whole_file_but_only_the_interfaces_block():
+    """A set-command line past the first 80 lines still counts, and a
+    "<type> NAME {" line counts only inside the top-level interfaces
+    block, not after it closes."""
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    late = "# c\n" + "set firewall name WAN rule 1 action drop\n" * 90
+    late += "set interfaces wireguard wg0 address '10.0.0.1/24'\n"
+    assert detect_config_format(late) is ConfigFormat.UBIQUITI
+    after = "notes\ninterfaces {\n}\n    tunnel to-office {\n"
+    assert detect_config_format(after) is ConfigFormat.PLAIN_TEXT
+    inside = "notes\ninterfaces {\n    tunnel tun0 {\n    }\n}\n"
+    assert detect_config_format(inside) is ConfigFormat.UBIQUITI
+
+
+def test_detection_and_parser_share_one_interface_type_list():
+    from netplanner.domain import config_interfaces
+    from netplanner.domain.entities import UBIQUITI_INTERFACE_TYPES
+
+    assert config_interfaces._UBIQUITI_IFACE_TYPES is UBIQUITI_INTERFACE_TYPES
+
+
 def test_edgeos_detection_stays_fast_on_long_blank_runs():
     """The review found \\s in these patterns backtracked across blank
     lines, quadratic in the run's length on a file of up to 16 MiB."""

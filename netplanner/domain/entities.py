@@ -402,13 +402,15 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
     if "interface gigabitethernet" in head or "spanning-tree mode" in head:
         return ConfigFormat.CISCO_IOS
     # UniFi/EdgeOS style: brace blocks or "set" commands. A set-command
-    # export may open with a comment, so its "set interfaces <type> "
-    # lines count anywhere in the head, for any interface type the
-    # parser reads (#226). Junos set commands put the interface name
-    # there (ge-0/0/0, ae0, lo0, irb, vlan), never one of these types.
+    # export may open with a comment or many other set lines, so its
+    # "set interfaces <type> " lines count anywhere in the file, for any
+    # interface type the parser reads (#226). Junos set commands put the
+    # interface name there (ge-0/0/0, ae0, lo0, irb, vlan), never one of
+    # these types, though the bare "set " check above it still catches a
+    # Junos export that opens with "set version" (#232).
     if (
         "ubnt" in head or "edgeos" in head or head.startswith("set ")
-        or _SET_INTERFACE_RE.search(head)
+        or _SET_INTERFACE_RE.search(text)
     ):
         return ConfigFormat.UBIQUITI
     if filename.endswith(".cfg") and "{" in head and "}" in head:
@@ -417,30 +419,40 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
     # so its markers sit past the head (#166): the version footer it ends
     # with (vyatta-config-version on EdgeOS and older VyOS,
     # vyos-config-version on VyOS 1.3 and later), or a top-level brace-style
-    # interfaces block with a "<type> NAME {" block after it, such as
-    # ethernet eth0 or wireguard wg0. A Junos brace config opens each
-    # interface with its name alone (ge-0/0/0 {), so it never matches.
+    # interfaces block with a "<type> NAME {" block inside it, such as
+    # ethernet eth0 or wireguard wg0. The search stops where that block
+    # closes, so a later block elsewhere doesn't count. A Junos brace
+    # config opens each interface with its name alone (ge-0/0/0 {), so
+    # this rule doesn't match it (the .cfg rule above can: #232).
     tail = "\n".join(text.splitlines()[-5:]).lower()
     if "vyatta-config-version" in tail or "vyos-config-version" in tail:
         return ConfigFormat.UBIQUITI
     interfaces = _BRACE_INTERFACES_RE.search(text)
-    if interfaces and _BRACE_INTERFACE_RE.search(text, interfaces.end()):
-        return ConfigFormat.UBIQUITI
+    if interfaces:
+        closing = _BRACE_TOP_CLOSE_RE.search(text, interfaces.end())
+        end = closing.start() if closing else len(text)
+        if _BRACE_INTERFACE_RE.search(text, interfaces.end(), end):
+            return ConfigFormat.UBIQUITI
     return ConfigFormat.PLAIN_TEXT
 
 
 # [ \t], not \s: \s also matches newlines, and a run of blank lines then
 # made these searches quadratic on a file of up to 16 MiB.
 _BRACE_INTERFACES_RE = re.compile(r"^interfaces[ \t]*\{[ \t]*\r?$", re.MULTILINE)
-# The VyOS/EdgeOS interface types, mirroring the list the Ubiquiti parser
-# in config_interfaces.py reads (that module imports this one, so the
-# list can't be shared without a cycle). Keep the two in step.
-_UBIQUITI_INTERFACE_TYPES = (
+# The line closing a top-level block: a "}" at the start of a line.
+_BRACE_TOP_CLOSE_RE = re.compile(r"^\}[ \t]*\r?$", re.MULTILINE)
+# The VyOS/EdgeOS interface types a static `address` can sit on: one list
+# for format detection here and the Ubiquiti parser in config_interfaces
+# alike (#179, #226). Not pppoe: EdgeOS nests `pppoe 0 {` inside an
+# ethernet block, where it would name an interface "0", and a PPPoE
+# session's address is dynamic anyway; nor wwan, whose address is
+# dynamic too; nor openvpn, whose address is a `local-address`.
+UBIQUITI_INTERFACE_TYPES = (
     "bonding", "bridge", "dummy", "ethernet", "geneve", "ipv6-tunnel",
     "l2tpv3", "loopback", "macsec", "pseudo-ethernet", "switch", "tunnel",
     "virtual-ethernet", "vti", "vxlan", "wireguard", "wireless",
 )
-_UBIQUITI_TYPE_ALT = "|".join(re.escape(t) for t in _UBIQUITI_INTERFACE_TYPES)
+_UBIQUITI_TYPE_ALT = "|".join(re.escape(t) for t in UBIQUITI_INTERFACE_TYPES)
 _BRACE_INTERFACE_RE = re.compile(
     rf"^[ \t]+(?:{_UBIQUITI_TYPE_ALT})[ \t]+[^\s{{}}]+[ \t]*\{{[ \t]*\r?$",
     re.MULTILINE,
