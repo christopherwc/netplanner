@@ -111,17 +111,18 @@ class HardwareTab(QWidget):
     def add(self, component: Component) -> None:
         self.load([*self._components, component])
 
-    def selected(self) -> list[Component]:
-        """The components in the selected rows, left in place."""
-        rows = {i.row() for i in self.table.selectedIndexes()}
+    def selected_rows(self) -> set[int]:
+        """The rows selected now."""
+        return {i.row() for i in self.table.selectedIndexes()}
+
+    def components_in(self, rows: set[int]) -> list[Component]:
+        """The components these rows hold, left in place."""
         return [c for r, c in enumerate(self._components) if r in rows]
 
-    def take_selected(self) -> list[Component]:
-        """Remove the selected rows and return the components they held."""
-        rows = {i.row() for i in self.table.selectedIndexes()}
-        taken = [c for r, c in enumerate(self._components) if r in rows]
+    def remove_rows(self, rows: set[int]) -> None:
+        """Remove exactly these rows: the ones a question was asked about,
+        whatever is selected by the time it's answered."""
         self.load([c for r, c in enumerate(self._components) if r not in rows])
-        return taken
 
     def _refresh_totals(self) -> None:
         text = hardware_summary(self._components) or "Nothing fitted yet."
