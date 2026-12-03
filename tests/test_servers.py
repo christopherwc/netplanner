@@ -560,7 +560,10 @@ def test_removing_a_card_whose_ports_are_gone_asks_nothing(app):
     with patch.object(PlainMessageBox, "question",
                       return_value=QMessageBox.StandardButton.No) as ask:
         dialog._hardware.remove_btn.click()
-    assert ask.call_args.args[2] == "Also remove the 1 network port the removed card added?"
+    assert ask.call_args.args[2] == (
+        "Also remove the 1 network port the removed card added?\n\n"
+        "Cancel keeps the card."
+    )
     assert ask.call_args.kwargs["defaultButton"] == QMessageBox.StandardButton.NoButton
 
     dialog.add_component(_part("Broadcom 57414 10/25GbE SFP28 2-Port OCP"), 1, "OCP 1")
@@ -940,3 +943,35 @@ def test_parts_a_layout_cannot_take_are_not_offered():
             offered = [p for p in t.options.parts if fits_chassis(t.hardware, p)]
             wanted = {"cpu", "memory"} | ({"drive"} if t.hardware.bays else set())
             assert wanted <= {p.kind for p in offered}, t.model
+
+
+def test_cancelling_a_card_removal_keeps_the_card_and_its_ports(app):
+    """#230: the port question comes before anything is removed, and
+    Cancel, or closing the box, keeps the card as well as its ports."""
+    from PyQt6.QtWidgets import QMessageBox
+
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    dialog = _dialog(Device(name="srv", device_type=DeviceType.SERVER))
+    dialog.apply_template(find_template(SR630))
+    before = len(dialog.result_interfaces())
+    dialog.add_component(_part("Broadcom 57414 10/25GbE SFP28 2-Port OCP"), 1, "OCP 2")
+
+    dialog._hardware.table.selectRow(0)
+    with patch.object(PlainMessageBox, "question",
+                      return_value=QMessageBox.StandardButton.Cancel) as ask:
+        dialog._hardware.remove_btn.click()
+        # Asked while the card is still fitted.
+        assert ask.call_args.kwargs["buttons"] & QMessageBox.StandardButton.Cancel
+    assert len(dialog.result_components()) == 1
+    assert len(dialog.result_interfaces()) == before + 2
+    assert "Cancel keeps the card." in ask.call_args.args[2]
+
+    def still_fitted(*_args, **_kwargs):
+        assert len(dialog._hardware.components()) == 1
+        return QMessageBox.StandardButton.Yes
+
+    with patch.object(PlainMessageBox, "question", side_effect=still_fitted):
+        dialog._hardware.remove_btn.click()
+    assert dialog.result_components() == []
+    assert len(dialog.result_interfaces()) == before

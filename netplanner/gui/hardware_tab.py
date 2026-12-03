@@ -111,6 +111,11 @@ class HardwareTab(QWidget):
     def add(self, component: Component) -> None:
         self.load([*self._components, component])
 
+    def selected(self) -> list[Component]:
+        """The components in the selected rows, left in place."""
+        rows = {i.row() for i in self.table.selectedIndexes()}
+        return [c for r, c in enumerate(self._components) if r in rows]
+
     def take_selected(self) -> list[Component]:
         """Remove the selected rows and return the components they held."""
         rows = {i.row() for i in self.table.selectedIndexes()}
