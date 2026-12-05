@@ -574,13 +574,15 @@ and MikroTik `vlan-ids`):
   or `switchport  mode trunk` (two spaces) is ignored.
 - Within a block, the last matching line wins for each field:
   - `ip address A M`, where `A` and `M` are each four groups of 1 to 3
-    digits: the result is `A/prefix`, from Python's
-    `ipaddress.IPv4Network("A/M", strict=False)`. A host mask such as
-    `0.0.0.255` reads as `/24`. If Python rejects the address (leading
-    zeros, as in `010.0.0.2`) or the mask, the result is `None`, which
-    also discards an earlier valid address in the block. A trailing
-    `secondary` is not checked, so a secondary address replaces the
-    primary.
+    digits, each ending at whitespace or the line's end: the result is
+    `A/prefix`, from Python's
+    `ipaddress.IPv4Network("A/M", strict=False)`. `M` must be a
+    netmask, leading 1 bits then 0 bits (`/1` to `/32`). A line whose
+    mask is a wildcard (host) mask such as `0.0.0.255`, or `0.0.0.0`,
+    or whose address or mask Python rejects (leading zeros, as in
+    `010.0.0.2`), is skipped and leaves the address read so far, and so
+    is a line with the word `secondary` after the mask. A later valid
+    primary line replaces the address.
   - `switchport mode trunk` sets TRUNK.
   - `switchport trunk allowed vlan` followed by whitespace, an
     optional keyword (`add`, `remove` or `except`, as a whole word)
@@ -612,7 +614,9 @@ and MikroTik `vlan-ids`):
 - Each line is stripped. Blank lines and lines starting `#` are
   skipped.
 - A line matching `^/(\S.*)$` sets the current path to the rest of the
-  line, stripped and lowercased. So the one-line form
+  line, lowercased, with each `/` read as a space and runs of spaces
+  collapsed, so RouterOS v7's `/ip/address` is the same path as
+  `/ip address`. So the one-line form
   `/ip address add interface=ether1 address=...` sets the path to
   `ip address add interface=ether1 address=...`: that entry is lost,
   and so are the `add` lines after it, until the next path line.
@@ -620,12 +624,25 @@ and MikroTik `vlan-ids`):
   is a plain prefix test, so `addx ...` is read too.
 - Fields are `key=value` pairs, where a key starts where a word does;
   any leading or trailing double quotes are stripped from a value,
-  paired or not. A line ending in `\` is
+  paired or not, and an unquoted value stops at `]`, so
+  `[find interface=ether1]` reads `ether1`. A line ending in `\` is
   not joined to the next one, so fields on a continuation line are
   lost.
 - Names are emitted once each, case kept, in the order first noted:
-  - `ip address`: `interface=`, only when `address=` is present too.
-    The IP is the last `address=` for that name, kept as written.
+  - `ip address`: `interface=`, only when `address=` is present too
+    and is a host address an interface can carry, by the same rule as
+    for Ubiquiti below: `A.B.C.D` or `A.B.C.D/N` with `N` from 1 to 32
+    written plainly, read by `ipaddress`, not the network or broadcast
+    address of a prefix shorter than /31, and not unspecified,
+    loopback, multicast, reserved or 255.255.255.255. A skipped value
+    doesn't add the name, use up an interface slot or set its position.
+    The IP is the first kept `address=` added for that name, kept as
+    written; a later `add` for it is ignored, as for Ubiquiti, and so
+    is an entry with `disabled=yes` or `disabled=true`. Only `add`
+    lines are read on this path: a `set` edits entries chosen by
+    position or filter, which can't be resolved without the router's
+    table, and an `/export` lists every address as an `add`.
+    `remove` lines aren't read either.
   - `interface bridge port`: `interface=`, with or without a `pvid`.
   - `interface bridge vlan`: each entry of `tagged=`, then each entry
     of `untagged=` (comma lists, empty entries skipped). If the line's
@@ -663,14 +680,15 @@ and MikroTik `vlan-ids`):
   `vxlan`, `wireguard` and `wireless`. Not `pppoe` (EdgeOS nests it
   inside an ethernet block) or `wwan`, whose addresses are dynamic, nor
   `openvpn`, whose address is a `local-address`.
-- Flat form, read first: a stripped line matching
+- Both forms are read in one pass, line by line in file order.
+- Flat form: a stripped line matching
   `^set interfaces TYPE NAME [vif N] address A`, with `TYPE` one of
   the interface types, case-sensitive, gives `NAME` or `NAME.N` with
   address `A`. `A` may sit in a matching pair of single or double
   quotes (VyOS quotes it, EdgeOS doesn't); an unmatched quote makes the
   line not match. After `A` (and its closing quote) the line must end
   or go on with whitespace.
-- Brace form, read second, line by line after stripping:
+- Brace form, line by line after stripping:
   - A line ending in `{` opens a block. Its first word, lowercased, is
     the keyword, and its second word is the identifier. A block names
     an interface only when it is: an interface block, whose keyword is
@@ -703,9 +721,12 @@ and MikroTik `vlan-ids`):
   shorter than /31, and not unspecified, loopback, multicast, reserved
   or 255.255.255.255. A skipped value doesn't replace an address
   already kept.
-- Results are kept by name: a later entry for a name replaces the
-  earlier one and keeps its position. Once 1024 names are kept, new
-  names are ignored.
+- Results are kept by name: the first address in the file for a name
+  is kept and later ones for it are ignored, whichever form each is in,
+  so an interface with several addresses syncs the first one listed.
+  VyOS has no primary address, so this is a fixed rule, not a guess at
+  one. A skipped value doesn't block a later valid one. Once 1024 names
+  are kept, new names are ignored.
 
 Pinned by the `test_cisco_*`, `test_mikrotik_*` and `test_ubiquiti_*`
 tests in `test_config_interfaces.py`, and there by
@@ -746,9 +767,9 @@ unless a decision is made to change them in both.
 
 | # | Behaviour | Section |
 |---|---|---|
-| 1 | Accepting the link dialog on a link whose derived speed is `None` stores `bandwidth_auto = False`, so the link stops tracking even if its ports gain rates later. | [1.4](#14-when-a-links-stored-speed-changes) |
+| 1 | Fixed (#197): accepting the link dialog on a link whose derived speed is `None` used to store `bandwidth_auto = False`, so the link stops tracking even if its ports gain rates later. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 2 | Accepting the link dialog can change a hand-entered figure: 1000 Mbps or more is held to 2 decimals of a Gbps (1234 becomes 1230), and the field caps at 400,000 Mbps. | [1.4](#14-when-a-links-stored-speed-changes) |
-| 3 | With a derived speed of `0`, the link dialog ticks "Track interface speeds" but labels it "not available", and OK stores the field's figure with tracking on; the next recompute sets `0`. | [1.4](#14-when-a-links-stored-speed-changes) |
+| 3 | Fixed (#197): with a derived speed of `0`, the link dialog used to tick "Track interface speeds" but labels it "not available", and OK stores the field's figure with tracking on; the next recompute sets `0`. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 4 | `edit_interfaces` / `EditInterfacesCommand` doesn't recompute auto link speeds; only the properties command does. The GUI uses the properties command. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 5 | `AppController.add_link`'s docstring says the speed is derived "when both are known" (one known end is enough) and that nothing recomputes it behind the user's back, but `recompute_auto_link_speeds` does for auto links. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 6 | `peer_speeds_for` resolves the far port plan-wide, `derived_link_speed` only on the link's device. | [1.5](#15-peer-speeds-in-the-interfaces-editor) |
@@ -758,6 +779,6 @@ unless a decision is made to change them in both.
 | 10 | Sync replaces a port's IP but leaves its `subnet_id`, which may then name a subnet the new IP isn't in. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 11 | A Cisco TRUNK result with an empty list clears the port's trunk VLANs on sync. `switchport mode trunk` alone, `allowed vlan all`, `allowed vlan except` with no earlier list, and an `allowed vlan` list past the expansion budget with no earlier list all produce one. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
 | 12 | `interface range ...` yields a port named `range`. | [4.3](#43-names-the-parsers-produce) |
-| 13 | A Cisco `secondary` address replaces the primary, and an address or mask Python rejects later in a block discards an earlier good address. | [4.3](#43-names-the-parsers-produce) |
+| 13 | Fixed (#191, #242): a Cisco `secondary` address, or an address or mask rejected later in a block, used to replace the primary; such lines are now skipped. | [4.3](#43-names-the-parsers-produce) |
 | 14 | MikroTik `\` continuation lines are not joined, and the one-line form `/path add ...` loses that entry and the `add` lines after it. | [4.3](#43-names-the-parsers-produce) |
 | 15 | `mirror_interfaces` can write an IP or VLAN onto a terminal; only the dialog's OK step drops it. | [2.3](#23-what-the-flag-does-not-change) |

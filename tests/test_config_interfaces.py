@@ -247,9 +247,11 @@ def test_mikrotik_extracts_ip_address_lines_only_from_ip_address_path():
 
 
 def test_mikrotik_set_form_is_recognized_too():
-    config = "/ip address\nset 0 address=10.0.0.5/24 interface=ether2\n"
+    """`set` lines are read on the bridge paths; on /ip address only
+    `add` lines are (#246)."""
+    config = "/interface bridge port\nset 0 interface=ether2 pvid=20\n"
     parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
-    assert parsed == [ParsedInterface(name="ether2", ip_address="10.0.0.5/24")]
+    assert [(p.name, p.access_vlan) for p in parsed] == [("ether2", 20)]
 
 
 def test_mikrotik_address_line_without_a_current_path_is_ignored():
@@ -268,14 +270,14 @@ def test_mikrotik_missing_interface_field_contributes_nothing():
     assert parse_interfaces(config, ConfigFormat.MIKROTIK) == []
 
 
-def test_mikrotik_repeated_interface_keeps_the_last_address():
+def test_mikrotik_repeated_interface_keeps_the_first_address():
     config = (
         "/ip address\n"
         "add address=10.0.0.1/24 interface=ether1\n"
         "add address=10.0.0.2/24 interface=ether1\n"
     )
     parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
-    assert parsed == [ParsedInterface(name="ether1", ip_address="10.0.0.2/24")]
+    assert parsed == [ParsedInterface(name="ether1", ip_address="10.0.0.1/24")]
 
 
 # ------------------------------------------------- MikroTik: VLAN membership
@@ -979,12 +981,12 @@ def test_trunk_memberships_stop_at_the_budget():
 
 def test_only_addresses_directly_in_an_interface_or_vif_block_count():
     """The name is carried by each open block: an unrelated block closed
-    before an address changes nothing, a vif adds its number, an address
+    before a vif changes nothing, a vif adds its number, an address
     inside any other block is ignored, and closing a block restores the
     name outside it."""
     config = "\n".join([
         "interfaces {", "    ethernet eth1 {", "        description {", "        }",
-        "        address 10.0.1.1/24", "        vif 20 {", "            firewall {",
+        "        vif 20 {", "            firewall {",
         "                address 10.0.21.1/24", "            }",
         "            address 10.0.20.1/24", "        }",
         "        address 10.0.1.2/24", "    }", "}", "address 10.9.9.9/24",
@@ -1289,3 +1291,222 @@ def test_ubiquiti_host_addresses_are_kept(value):
     parsed = parse_interfaces(f"set interfaces ethernet eth0 address {value}\n",
                               ConfigFormat.UBIQUITI)
     assert [(p.name, p.ip_address) for p in parsed] == [("eth0", value)]
+
+
+def test_ubiquiti_interface_with_several_addresses_keeps_the_first():
+    """#181: a later address on the same interface doesn't replace the
+    first one in the file, in set or brace form (here in the sorted order
+    a VyOS export lists them)."""
+    set_form = (
+        "set interfaces ethernet eth1 address '10.0.0.1/24'\n"
+        "set interfaces ethernet eth1 address '192.0.2.1/24'\n"
+    )
+    brace_form = (
+        "interfaces {\n    ethernet eth1 {\n        address 10.0.0.1/24\n"
+        "        address 192.0.2.1/24\n    }\n}\n"
+    )
+    for config in (set_form, brace_form):
+        parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+        assert [(p.name, p.ip_address) for p in parsed] == [("eth1", "10.0.0.1/24")]
+
+
+def test_ubiquiti_first_is_first_in_the_file_across_both_forms():
+    """With set lines and brace blocks mixed, the address earlier in the
+    file wins, whichever form it is in."""
+    brace_then_set = (
+        "interfaces {\n    ethernet eth1 {\n        address 192.0.2.1/24\n    }\n}\n"
+        "set interfaces ethernet eth1 address '10.0.0.1/24'\n"
+    )
+    set_then_brace = (
+        "set interfaces ethernet eth1 address '10.0.0.1/24'\n"
+        "interfaces {\n    ethernet eth1 {\n        address 192.0.2.1/24\n    }\n}\n"
+    )
+    for config, first in ((brace_then_set, "192.0.2.1/24"), (set_then_brace, "10.0.0.1/24")):
+        parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+        assert [(p.name, p.ip_address) for p in parsed] == [("eth1", first)]
+
+
+@pytest.mark.parametrize("bad", ["10.0.0/24", "10.0.0.0/24", "10.0.0.1/255.255.255.0"])
+def test_ubiquiti_skipped_value_neither_syncs_nor_blocks_a_later_one(bad):
+    """#180 with #181: a value that is no interface address is skipped
+    even when it comes first, so the valid address after it is kept, and
+    on its own it syncs nothing."""
+    set_line = "set interfaces ethernet eth1 address '{}'\n"
+    brace = "interfaces {{\n    ethernet eth1 {{\n{}    }}\n}}\n"
+    brace_line = "        address {}\n"
+    cases = [
+        (set_line.format(bad) + set_line.format("10.0.0.5/24"), [("eth1", "10.0.0.5/24")]),
+        (brace.format(brace_line.format(bad) + brace_line.format("10.0.0.5/24")),
+         [("eth1", "10.0.0.5/24")]),
+        (set_line.format(bad), []),
+        (brace.format(brace_line.format(bad)), []),
+    ]
+    for config, expected in cases:
+        parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+        assert [(p.name, p.ip_address) for p in parsed] == expected
+
+
+@pytest.mark.parametrize("bad", ["10.0.0/24", "10.0.0.0/24", "10.0.0.1/33", "garbage",
+                                 "10.0.0.1/255.255.255.0"])
+def test_mikrotik_values_that_are_no_interface_address_are_skipped(bad):
+    """#241: an /ip address value that isn't an IPv4 host address doesn't
+    sync, doesn't add the interface on its own, and doesn't replace a
+    good address for it."""
+    alone = f"/ip address\nadd address={bad} interface=ether1\n"
+    assert parse_interfaces(alone, ConfigFormat.MIKROTIK) == []
+    after_good = (
+        "/ip address\nadd address=192.0.2.1/24 interface=ether1\n"
+        f"add address={bad} interface=ether1\n"
+    )
+    parsed = parse_interfaces(after_good, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "192.0.2.1/24")]
+
+
+@pytest.mark.parametrize("line, kept", [
+    ("add address=192.0.2.1 interface=ether1", "192.0.2.1"),
+    ("add address=10.255.255.1/32 interface=ether1", "10.255.255.1/32"),
+    ("add address=10.0.0.0/31 interface=ether1", "10.0.0.0/31"),
+    ('add address="192.0.2.1/24" interface="ether1"', "192.0.2.1/24"),
+    ("add address=10.0.0.1 network=10.0.0.2 interface=ether1", "10.0.0.1"),
+])
+def test_mikrotik_addresses_routeros_writes_still_sync(line, kept):
+    """#241: a bare address, a /32 loopback, a /31 network end, a quoted
+    value and a point-to-point address with network= all still sync."""
+    parsed = parse_interfaces(f"/ip address\n{line}\n", ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", kept)]
+
+
+def test_mikrotik_skipped_address_uses_no_slot_and_sets_no_position():
+    """A rejected value doesn't count against the interface budget, and a
+    name first seen with one takes its position from where it is next
+    seen."""
+    from netplanner.domain.config_interfaces import MAX_INTERFACES
+
+    bad = "".join(f"add address=10.0.0.0/24 interface=bad{i}\n" for i in range(MAX_INTERFACES))
+    config = f"/ip address\n{bad}add address=192.0.2.1/24 interface=ether1\n"
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "192.0.2.1/24")]
+
+    config = (
+        "/ip address\nadd address=10.0.0.0/24 interface=ether2\n"
+        "/interface bridge port\nadd bridge=br0 interface=ether1 pvid=10\n"
+        "add bridge=br0 interface=ether2 pvid=20\n"
+    )
+    assert [p.name for p in parse_interfaces(config, ConfigFormat.MIKROTIK)] == [
+        "ether1", "ether2"]
+
+
+@pytest.mark.parametrize("line", [
+    "set [ find interface=ether1 ] address=10.0.0.9/24",
+    "set [find interface=ether1] address=10.0.0.9/24",
+    "set [ find comment=lan2 interface=ether1 ] address=10.0.0.9/24",
+    "set 0 address=10.0.0.9/24 interface=ether1",
+    "set [ find interface=ether1 ] disabled=yes",
+])
+def test_mikrotik_set_lines_on_ip_address_are_not_read(line):
+    """#246: on /ip address only `add` lines are read; a `set` edits
+    entries the parser can't resolve, so it changes nothing, and a second
+    `add` for the interface is ignored."""
+    config = (
+        "/ip address\nadd address=10.0.0.1/24 interface=ether1\n"
+        "add address=10.0.0.2/24 interface=ether1\n" + line + "\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "10.0.0.1/24")]
+    assert parse_interfaces("/ip address\n" + line + "\n", ConfigFormat.MIKROTIK) == []
+
+
+@pytest.mark.parametrize("flag", ["yes", "true"])
+def test_mikrotik_disabled_entries_are_skipped(flag):
+    """#249: an entry the router isn't using doesn't sync, and doesn't
+    block the active one after it."""
+    config = (
+        f"/ip address\nadd address=10.0.0.1/24 disabled={flag} interface=ether1\n"
+        "add address=10.0.0.2/24 interface=ether1\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "10.0.0.2/24")]
+
+
+def test_mikrotik_unspaced_find_filter_names_no_extra_interface():
+    """An unquoted value stops at "]", so `[find interface=ether1]` reads
+    ether1 on every path, not an interface named "ether1]"."""
+    config = (
+        "/interface bridge port\nadd bridge=br0 interface=ether1\n"
+        "set [find interface=ether1] pvid=10\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [p.name for p in parsed] == ["ether1"]
+
+
+def test_mikrotik_slash_paths_read_like_space_paths():
+    """#250: RouterOS v7's /ip/address and /interface/bridge/port paths
+    are the same menus as their spaced forms."""
+    config = (
+        "/interface/bridge/port\nadd bridge=br0 interface=ether2 pvid=20\n"
+        "/ip/address\nadd address=192.0.2.1/24 interface=ether1\n"
+        "/interface/vlan\nadd interface=ether3 name=v30 vlan-id=30\n"
+    )
+    parsed = {p.name: p for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+    assert parsed["ether1"].ip_address == "192.0.2.1/24"
+    assert parsed["ether2"].access_vlan == 20
+    assert parsed["ether3"].trunk_vlans == (30,)
+
+
+def test_mikrotik_slash_paths_mix_with_spaced_ones_in_any_case():
+    """A file may mix spaced and slashed paths, in any case and with a
+    trailing slash; bridge VLAN lists read on the slashed path too."""
+    config = (
+        "/interface bridge port\nadd bridge=br0 interface=ether2 pvid=20\n"
+        "/IP/Address/\nadd address=192.0.2.1/24 interface=ether1\n"
+        "/interface/bridge/vlan\nadd bridge=br0 tagged=ether3 vlan-ids=30,40\n"
+    )
+    parsed = {p.name: p for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+    assert parsed["ether1"].ip_address == "192.0.2.1/24"
+    assert parsed["ether2"].access_vlan == 20
+    assert parsed["ether3"].trunk_vlans == (30, 40)
+
+
+@pytest.mark.parametrize("mask, expected", [
+    ("255.255.255.0", "10.0.0.1/24"),
+    ("255.255.255.252", "10.0.0.1/30"),
+    ("255.255.255.255", "10.0.0.1/32"),
+    ("128.0.0.0", "10.0.0.1/1"),
+    ("0.0.0.255", None),  # wildcard mask
+    ("0.0.0.0", None),  # noqa: S104 - an all-zero mask under test, nothing binds to it
+    ("255.0.255.0", None),  # not contiguous
+])
+def test_cisco_ip_address_takes_only_a_netmask(mask, expected):
+    """#242: a wildcard mask on `ip address` is a typo IOS never writes,
+    not a /24, and an all-zero mask isn't a /0."""
+    config = f"interface GigabitEthernet0/1\n ip address 10.0.0.1 {mask}\n!\n"
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert [p.ip_address for p in parsed] == [expected]
+
+
+@pytest.mark.parametrize("second", [
+    " ip address 10.0.1.1 0.0.0.255",  # wildcard mask: a typo
+    " ip address 10.0.1.1 255.255.255.0 secondary",
+    " ip address 010.0.1.1 255.255.255.0",  # leading zero: rejected
+    " ip address 10.0.1.1 255.255.255.2550",  # mask runs on: not a mask
+    " ip address 10.0.1.1 255.255.255.0.0",
+])
+def test_cisco_skipped_or_secondary_line_leaves_the_primary(second):
+    """#191: a secondary address, or a line with a rejected address or
+    mask, leaves the primary read before it."""
+    config = (
+        "interface GigabitEthernet0/1\n ip address 10.0.0.1 255.255.255.0\n"
+        f"{second}\n!\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert [p.ip_address for p in parsed] == ["10.0.0.1/24"]
+
+
+def test_cisco_later_primary_replaces_the_address():
+    """Re-entering a primary address replaces it, as on the device."""
+    config = (
+        "interface GigabitEthernet0/1\n ip address 10.0.0.1 255.255.255.0\n"
+        " ip address 10.0.1.1 255.255.255.252\n!\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert [p.ip_address for p in parsed] == ["10.0.1.1/30"]

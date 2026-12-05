@@ -216,7 +216,8 @@ _CISCO_PREFIXES: tuple[tuple[str, str], ...] = tuple(
 
 _CISCO_IFACE_RE = re.compile(r"^interface\s+(\S+)", re.IGNORECASE)
 _CISCO_IP_RE = re.compile(
-    r"^\s*ip address\s+(\d{1,3}(?:\.\d{1,3}){3})\s+(\d{1,3}(?:\.\d{1,3}){3})",
+    r"^\s*ip address\s+(\d{1,3}(?:\.\d{1,3}){3})\s+(\d{1,3}(?:\.\d{1,3}){3})"
+    r"(?=\s|$)(.*)$",
     re.IGNORECASE,
 )
 _CISCO_TRUNK_MODE_RE = re.compile(r"^\s*switchport mode trunk\b", re.IGNORECASE)
@@ -285,7 +286,14 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
             continue
         ip_match = _CISCO_IP_RE.match(line)
         if ip_match:
-            ip_address = _cidr_from_netmask(ip_match.group(1), ip_match.group(2))
+            # A secondary address is an extra one, not the port's own, and
+            # a line ipaddress or the netmask check rejects is a typo: in
+            # either case the address read so far stands (#191). A later
+            # primary replaces it, as re-entering one does on the device.
+            if "secondary" not in ip_match.group(3).lower().split():
+                ip_address = (
+                    _cidr_from_netmask(ip_match.group(1), ip_match.group(2)) or ip_address
+                )
             continue
         if _CISCO_TRUNK_MODE_RE.match(line):
             vlan_mode = VlanMode.TRUNK
@@ -395,9 +403,10 @@ def _parse_vlan_ranges(raw: str, work: _Work) -> list[int] | None:
     return vlans
 
 
-# A.B.C.D or A.B.C.D/N, N from 1 to 32 written plainly: VyOS and EdgeOS
-# never write a netmask, hostmask or zero-padded prefix after the slash,
-# though ipaddress would read them.
+# A.B.C.D or A.B.C.D/N, N from 1 to 32 written plainly: VyOS, EdgeOS and
+# RouterOS write interface addresses in CIDR form, never with a netmask,
+# hostmask or zero-padded prefix after the slash, though ipaddress would
+# read them. The Ubiquiti and MikroTik parsers both use this rule.
 _INTERFACE_ADDRESS_RE = re.compile(r"\d{1,3}(?:\.\d{1,3}){3}(?:/(?:[1-9]|[12]\d|3[0-2]))?")
 
 
@@ -421,10 +430,22 @@ def _is_interface_address(value: str) -> bool:
 
 
 def _cidr_from_netmask(address: str, netmask: str) -> str | None:
+    """`address` with `netmask` as a /prefix, or None.
+
+    Only a netmask counts: one or more leading 1 bits, then 0 bits
+    (255.255.255.0, /1 to /32). ipaddress would also read a wildcard
+    (host) mask such as 0.0.0.255 as /24, and 0.0.0.0 as /0, but IOS
+    never writes either on `ip address`, so such a line is a typo, not a
+    plausible address (#242).
+    """
     try:
+        mask = int(ipaddress.IPv4Address(netmask))
         network = ipaddress.IPv4Network(f"{address}/{netmask}", strict=False)
     except ValueError:
         return None
+    inverted = ~mask & 0xFFFFFFFF
+    if mask == 0 or inverted & (inverted + 1):
+        return None  # not ones then zeros: a wildcard mask, or all zeros
     return f"{address}/{network.prefixlen}"
 
 
@@ -457,7 +478,9 @@ def _cidr_from_netmask(address: str, netmask: str) -> str | None:
 _MIKROTIK_PATH_RE = re.compile(r"^/(\S.*)$")
 # A key starts only where a word does, so a long run of word characters
 # with no "=" is scanned once rather than again from each of its letters.
-_MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|\S+)')
+# An unquoted value stops at "]", so `[find interface=ether1]` reads
+# ether1, not "ether1]".
+_MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|[^\s\]]+)')
 
 
 def _parse_mikrotik(content: str) -> list[ParsedInterface]:
@@ -484,15 +507,32 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
             continue
         path_match = _MIKROTIK_PATH_RE.match(line)
         if path_match:
-            current_path = path_match.group(1).strip().lower()
+            # RouterOS v7 may write a path with slashes (/ip/address)
+            # rather than spaces; both mean the same menu (#250).
+            current_path = " ".join(path_match.group(1).lower().replace("/", " ").split())
             continue
         if not line.startswith(("add", "set")):
             continue
         fields = {k: v.strip('"') for k, v in _MIKROTIK_KV_RE.findall(line)}
 
         if current_path == "ip address":
+            # Only `add` lines are read here (#246). A `set` edits entries
+            # chosen by position or by a filter, which can't be resolved
+            # without the router's own table, and an /export lists every
+            # address as an `add` anyway.
+            if not line.startswith("add"):
+                continue
             name, address = fields.get("interface"), fields.get("address")
-            if name and address and note(name):
+            # Only a host address an interface can carry, as for Ubiquiti
+            # (#241): "address=10.0.0/24" or a network address is skipped,
+            # and doesn't add the interface on its own. A disabled entry
+            # isn't in use (#249). An interface with several addresses keeps
+            # the first one added, as the Ubiquiti parser does (#246).
+            if (
+                name and address and fields.get("disabled") not in ("yes", "true")
+                and _is_interface_address(address) and note(name)
+                and name not in ip_by_name
+            ):
                 ip_by_name[name] = address
         elif current_path == "interface bridge port":
             name, pvid = fields.get("interface"), fields.get("pvid")
@@ -580,23 +620,28 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
         # "10.0.0.1/33" or "10.0.0.0/24" never syncs onto a port.
         if not _is_interface_address(address):
             return
-        if name in by_name or len(by_name) < MAX_INTERFACES:
+        # An interface with several addresses keeps the first one in the
+        # file (#181): a port holds one address here, and VyOS has no
+        # primary address, so this is a fixed rule rather than a guess at
+        # one. A skipped value above doesn't block a later valid one.
+        if name not in by_name and len(by_name) < MAX_INTERFACES:
             by_name[name] = ParsedInterface(name=name, ip_address=address)
 
-    for line in _lines(content):
-        match = _UBIQUITI_SET_RE.match(line.strip())
-        if match:
-            base, vif, _quote, address = match.groups()
-            keep(f"{base}.{vif}" if vif else base, address)
-
-    # Each open block carries the interface name an `address` line
-    # directly inside it belongs to, or None, and what kind of block it is,
+    # One pass reads both forms in file order, so "first" is first in the
+    # file even where set lines and brace blocks are mixed. Each open block
+    # carries the interface name an `address` line directly inside it
+    # belongs to, or None, and what kind of block it is,
     # worked out when it opens, so an `address` line costs the same at
     # any depth.
     stack: list[tuple[str | None, str]] = []
     deeper = 0  # blocks open past _UBIQUITI_MAX_DEPTH, counted, not stored
     for raw_line in _lines(content):
         line = raw_line.strip()
+        match = _UBIQUITI_SET_RE.match(line)
+        if match:
+            base, vif, _quote, address = match.groups()
+            keep(f"{base}.{vif}" if vif else base, address)
+            continue
         # VyOS and EdgeOS write the interfaces block at column 0, so an
         # "interfaces {" line there starts again from the top level: a stray
         # "{" left unclosed earlier can't hide the interfaces after it.
