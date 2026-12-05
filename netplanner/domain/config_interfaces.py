@@ -580,23 +580,28 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
         # "10.0.0.1/33" or "10.0.0.0/24" never syncs onto a port.
         if not _is_interface_address(address):
             return
-        if name in by_name or len(by_name) < MAX_INTERFACES:
+        # An interface with several addresses keeps the first one in the
+        # file (#181): a port holds one address here, and VyOS has no
+        # primary address, so this is a fixed rule rather than a guess at
+        # one. A skipped value above doesn't block a later valid one.
+        if name not in by_name and len(by_name) < MAX_INTERFACES:
             by_name[name] = ParsedInterface(name=name, ip_address=address)
 
-    for line in _lines(content):
-        match = _UBIQUITI_SET_RE.match(line.strip())
-        if match:
-            base, vif, _quote, address = match.groups()
-            keep(f"{base}.{vif}" if vif else base, address)
-
-    # Each open block carries the interface name an `address` line
-    # directly inside it belongs to, or None, and what kind of block it is,
+    # One pass reads both forms in file order, so "first" is first in the
+    # file even where set lines and brace blocks are mixed. Each open block
+    # carries the interface name an `address` line directly inside it
+    # belongs to, or None, and what kind of block it is,
     # worked out when it opens, so an `address` line costs the same at
     # any depth.
     stack: list[tuple[str | None, str]] = []
     deeper = 0  # blocks open past _UBIQUITI_MAX_DEPTH, counted, not stored
     for raw_line in _lines(content):
         line = raw_line.strip()
+        match = _UBIQUITI_SET_RE.match(line)
+        if match:
+            base, vif, _quote, address = match.groups()
+            keep(f"{base}.{vif}" if vif else base, address)
+            continue
         # VyOS and EdgeOS write the interfaces block at column 0, so an
         # "interfaces {" line there starts again from the top level: a stray
         # "{" left unclosed earlier can't hide the interfaces after it.
