@@ -162,6 +162,21 @@ def test_two_template_ports_with_one_match_key_take_one_old_id():
     assert second.id != old.id and second.ip_address is None
 
 
+def test_two_old_ports_on_one_key_go_to_two_template_ports_on_it():
+    """Both old ports keep their ids, so a cable in either stays put. A
+    lone template port still takes the last of them, as it always did."""
+    cabled = Interface(name="Gi1/0/1")
+    other = Interface(name="GigabitEthernet1/0/1")
+    template = MagicMock()
+    template.build_interfaces.return_value = [
+        Interface(name="GigabitEthernet1/0/1"), Interface(name="Gi1/0/1")]
+    first, second = merge_template_interfaces([cabled, other], template)
+    assert (first.id, second.id) == (other.id, cabled.id)
+    template.build_interfaces.return_value = [Interface(name="Gig1/0/1")]
+    (only,) = merge_template_interfaces([cabled, other], template)
+    assert only.id == other.id
+
+
 def test_no_template_has_two_ports_with_one_match_key():
     """Template re-apply matches old ports by key, so two ports sharing
     one would leave the second without its old port (#185)."""
