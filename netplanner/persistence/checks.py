@@ -33,7 +33,11 @@ from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 from enum import Enum
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from netplanner.domain.entities import Link
+    from netplanner.domain.model import NetworkPlan
 
 # The directory holding the netplanner package: failure_summary names
 # the innermost frame under it. Paths are resolved with os.path.realpath,
@@ -635,6 +639,29 @@ STORED_KINDS = (
     ("textboxes", "text boxes"),
     ("underlays", "underlays"),
 )
+
+
+def add_checked_link(plan: NetworkPlan, link: Link) -> None:
+    """Add `link` to `plan`, refusing one whose end names a device the
+    plan doesn't hold, and saying which link and which device (#202).
+
+    The plan's own refusal names neither, so a file with one stray link
+    among hundreds gave the reader nothing to look for.
+    """
+    # dict.fromkeys: a link from a missing device to itself names it once.
+    ends = dict.fromkeys((link.a_device_id, link.b_device_id))
+    missing = [d for d in ends if plan.get_device(d) is None]
+    if len(missing) == 1:
+        raise CheckError(
+            f"link {shown(link.id)} connects device {shown(missing[0])}, "
+            "which isn't in the plan"
+        )
+    if missing:
+        raise CheckError(
+            f"link {shown(link.id)} connects devices {shown(missing[0])} and "
+            f"{shown(missing[1])}, neither of which is in the plan"
+        )
+    plan.add_link(link)
 
 
 def check_unique_ids(what: str, items: list) -> None:

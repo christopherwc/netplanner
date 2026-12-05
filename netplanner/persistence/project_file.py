@@ -12,11 +12,12 @@ from dataclasses import asdict
 from pathlib import Path
 
 from netplanner.domain.model import NetworkPlan
-from netplanner.errors import PersistenceError, ProjectFileError
+from netplanner.errors import NewerFormatError, PersistenceError, ProjectFileError
 
 from .checks import (
     STORED_KINDS,
     CheckError,
+    add_checked_link,
     check_unique_ids,
     failure_frames,
     failure_summary,
@@ -58,6 +59,10 @@ MAX_PROJECT_BYTES = 64 * 1024 * 1024
 # for reading one, stated here so a different interpreter setting can't
 # change what opens. The schema's description gives the same figure.
 MAX_INT_DIGITS = 4300
+
+# The most of a newer format version a refusal quotes: any real one is a
+# digit or two, and an integer may have MAX_INT_DIGITS.
+_VERSION_QUOTE = 12
 
 
 def _parse_int(text: str) -> int:
@@ -191,6 +196,36 @@ def load_project(path: Path) -> NetworkPlan:
     raise ProjectFileError(message)
 
 
+def _check_version(path: Path, doc: dict) -> None:
+    """Refuse a file from a newer format version before reading a field.
+
+    Without this, a newer build's file opened field by field and failed
+    on the first key this build doesn't know, as "does not look like a
+    NetPlanner plan", or half-loaded (#237). A file without a version, as
+    early builds wrote, is read as version 1; a whole number written as
+    a float is the number, as elsewhere in the file.
+    """
+    if "version" not in doc:
+        return
+    version = doc["version"]
+    # Not float(version): an integer of hundreds of digits overflows it.
+    whole = (isinstance(version, int) and not isinstance(version, bool)) or (
+        isinstance(version, float) and version.is_integer()
+    )
+    if whole and version == FORMAT_VERSION:
+        return
+    if whole and version > FORMAT_VERSION:
+        logger.warning("Project file %s is format version %s; this build reads %d",
+                       path_text(path), shown(version, _VERSION_QUOTE), FORMAT_VERSION)
+        raise NewerFormatError(
+            f"Project file {path_text(path)} was written by a newer version of "
+            f"NetPlanner: it is format version {shown(version, _VERSION_QUOTE)}, and "
+            f"this version reads format version {FORMAT_VERSION}. Update NetPlanner "
+            "to open it."
+        )
+    raise CheckError(f"its format version is not one NetPlanner writes: {shown(version)}")
+
+
 def _load_project_impl(path: Path) -> NetworkPlan:
     # One open, then at most one byte past the limit read: a file that
     # grows or is swapped after a separate size check can't get past it.
@@ -221,6 +256,7 @@ def _load_project_impl(path: Path) -> NetworkPlan:
         raise CheckError(f"it holds a JSON {type(doc).__name__}, not a plan object")
     if doc.get("format") != "netplan":
         raise CheckError("it is not a .netplan project file")
+    _check_version(path, doc)
     plan_id, name = doc.get("id"), doc.get("name")
     if not isinstance(name, str):
         raise CheckError("the plan's name is missing or not text")
@@ -245,5 +281,5 @@ def _load_project_impl(path: Path) -> NetworkPlan:
     for d in doc.get("devices", []):
         plan.add_device(_device_from_dict(d))
     for link in doc.get("links", []):
-        plan.add_link(_link_from_dict(link))
+        add_checked_link(plan, _link_from_dict(link))
     return plan

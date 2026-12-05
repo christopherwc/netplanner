@@ -436,6 +436,12 @@ MODULE = (*PORT, "transceiver")
 EDITS = [
     ("an unknown key on the plan", ("generator",), "other tool", True),
     ("no version", ("version",), DELETE, True),
+    ("version 1.0", ("version",), 1.0, True),
+    ("a later version", ("version",), 2, False),
+    ("version 0", ("version",), 0, False),
+    ("version as text", ("version",), "1", False),
+    ("version true", ("version",), True, False),
+    ("a null version", ("version",), None, False),
     ("no plan id", ("id",), DELETE, True),
     ("a null plan id", ("id",), None, True),
     ("a blank plan id", ("id",), "  ", False),
@@ -576,8 +582,6 @@ def test_the_loader_opens_a_file_exactly_when_the_schema_accepts_it(
 LOOSER_LOADER = [
     ("a config format that isn't text", (*SWITCH, "configs", 0, "config_format"), 5,
      ("$defs", "config", "properties", "config_format"), "isn't a string"),
-    ("a later version", ("version",), 2,
-     ("properties", "version"), "does not read it"),
 ]
 
 
