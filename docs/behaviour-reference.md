@@ -335,8 +335,8 @@ and `test_user_flows.py::test_security_devices_wire_with_serial_terminals`.
   tool drew the link; nothing forces Serial.
 - **Config sync.** `mirror_interfaces` matches terminals by name like
   any port, so a terminal is never added again as a new port, but it
-  writes no IP or VLAN onto one (#193). The dialog's
-  `result_interfaces` still discards such values on OK
+  writes no IP or VLAN onto one (#193), and the dialog's sync message
+  names the terminals it left unchanged
   ([4.4](#44-the-sync-flow-in-the-app)).
 
 ## 3. Positional site membership
@@ -509,6 +509,7 @@ Applying a parsed interface (`_apply_parsed`):
 
 | Parsed value | Effect |
 |---|---|
+| any, on a port flagged `terminal` | nothing: a terminal carries no IP or VLAN (#193) |
 | `ip_address` not `None` | replaces the port's IP |
 | `vlan_mode` is `None` | VLAN fields untouched |
 | `vlan_mode` ACCESS, `access_vlan` set | mode ACCESS and that access VLAN; trunk list kept |
@@ -794,12 +795,14 @@ tests in `test_config_interfaces.py`, and there by
    `mirror_interfaces` on them, and reload the table.
 3. Report "Synced N interface(s) from '<filename>'.", with
    "interface" for N = 1 and "interfaces" otherwise. N is the number of
-   parsed entries, whether they matched a port or were added.
+   parsed entries applied, whether they matched a port or were added;
+   an entry matching a terminal isn't counted, and the message goes on
+   "Left K terminal(s) unchanged: <names>." when there are any.
 
 The change lives only in the dialog until OK, so it is part of the
-dialog's single undo step, and Cancel discards it. Because OK rebuilds
-terminal rows from their name and id alone, an IP or VLAN that sync
-wrote onto a terminal does not survive OK.
+dialog's single undo step, and Cancel discards it. Sync writes no IP or
+VLAN onto a terminal, and OK rebuilds terminal rows from their name and
+id alone in any case.
 
 ## 5. Known quirks
 
