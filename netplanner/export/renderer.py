@@ -73,6 +73,7 @@ class UnderlayShape:
     height: float
     image_png_b64: str
     opacity: float
+    name: str = ""  # the picture's file name, so an error can say which
 
 
 @dataclass
@@ -194,7 +195,7 @@ def build_scene(plan: NetworkPlan, vlan_filter: set[int] | None = None) -> Scene
     underlays = [
         UnderlayShape(
             x=u.x + shift_x, y=u.y + shift_y, width=u.width, height=u.height,
-            image_png_b64=u.image_png_b64, opacity=u.opacity,
+            image_png_b64=u.image_png_b64, opacity=u.opacity, name=u.name,
         )
         for u in underlay_list
     ]

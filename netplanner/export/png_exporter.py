@@ -27,6 +27,7 @@ from netplanner.persistence.checks import (
     shown,
 )
 
+from .atomic import atomic_path
 from .geometry import label_anchor, lift_above_line
 from .labels import one_line, site_title
 from .nodecard import (
@@ -96,7 +97,7 @@ def export_png(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = Non
     except UnderlayUnreadable as exc:  # the plan's picture, as for a PDF
         logger.error("PNG export of plan %s stopped: %s\n%s",
                      shown(plan.name), failure_summary(exc), failure_frames(exc))
-        message = f"Could not export plan {shown(plan.name)} as a PNG: {reason(exc)}"
+        message = f"Could not export plan {shown(plan.name)} as a PNG: {exc}"  # as for a PDF
     except OSError as exc:
         logger.exception("PNG export failed writing %s", path_text(path))
         raise ExportError(
@@ -468,7 +469,9 @@ def _export_png_impl(scene, path: Path) -> None:
     # and the enum is where the constant has actually lived since 9.1.
     out = (max(1, round(w / SCALE)), max(1, round(h / SCALE)))
     img = img.resize(out, Image.Resampling.LANCZOS)
-    img.save(path, "PNG")
+    # Atomically, as for a PDF: a failed write leaves the old file.
+    with atomic_path(path) as target:
+        img.save(target, "PNG")
 
 
 def _draw_status_stripes(
