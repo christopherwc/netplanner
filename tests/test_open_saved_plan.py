@@ -409,3 +409,21 @@ def test_a_damaged_row_does_not_hide_the_list(tmp_path):
             [(good, "Good"), (bad, "Damaged")])
     finally:
         controller.close()
+
+
+def test_names_that_differ_only_by_an_unusual_space_are_told_apart():
+    """A no-break or wide space shows as typed, so a name that differs
+    from another only by one would read the same: those rows show their
+    ids too (#215, #271)."""
+    from netplanner.gui.main_window import _saved_plan_entries
+
+    entries = _saved_plan_entries([
+        _row("id-a", "Core"), _row("id-b", "Core\u00a0"), _row("id-c", "Co\u3000re"),
+        _row("id-d", "Edge"),
+    ])
+    labels = {e.plan_id: e.label for e in entries}
+    assert labels["id-a"] == "Core  (id id-a)"
+    assert labels["id-b"] == "Core\u00a0  (id id-b)"
+    assert labels["id-c"] == "Co\u3000re  (id id-c)"
+    assert labels["id-d"] == "Edge"
+

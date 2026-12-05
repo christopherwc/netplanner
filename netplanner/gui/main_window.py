@@ -7,6 +7,7 @@ import html
 import logging
 import sys
 import types
+import unicodedata
 import weakref
 from datetime import datetime
 from pathlib import Path
@@ -375,12 +376,20 @@ class MainWindow(QMainWindow):
             empty.setEnabled(False)
             self._recent_menu.addAction(empty)
             return
+        seen: set[str] = set()
         for path in paths:
             # The label shows every character of the path, on one line,
             # escaped as escaped() does (#129, #136, #271); a long one is
             # shortened in the middle, with the whole path in the
             # tooltip. The path itself rides along as the action's data.
-            action = QAction(_menu_label(str(path)), self._recent_menu)
+            # Two paths can still read alike (a literal "\n" in one name,
+            # a line break in the other), so a later one is numbered.
+            label, number = _menu_label(str(path)), 2
+            unique = label
+            while _look(unique) in seen:
+                unique, number = f"{label} ({number})", number + 1
+            seen.add(_look(unique))
+            action = QAction(unique, self._recent_menu)
             action.setToolTip(_plain_tooltip(_whole(str(path))))
             action.setData(str(path))
             action.triggered.connect(
@@ -624,11 +633,12 @@ class MainWindow(QMainWindow):
         # load_project logged the failure and its reason where it found
         # it; this records only what the window did about it (#202).
         logger.info("Recent project %s won't open; offering to remove it", path_text(path))
-        # The message names the path; it is shown as path_text shows a
-        # path, so no part of it can hide or add a line.
+        # The message names the path; it is escaped as path_text escapes
+        # a path, so no part of it can hide or add a line, but never cut,
+        # so the reason after the path is kept.
         answer = PlainMessageBox.question(
             self, "Can't open recent project",
-            f"This recent project can't be opened.\n\n{path_text(exc)}\n\n"
+            f"This recent project can't be opened.\n\n{_whole(str(exc))}\n\n"
             "Remove it from Open Recent?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
@@ -817,6 +827,16 @@ def files_not_private_text() -> str:
     )
 
 
+def _look(label: str) -> str:
+    """How `label` reads, for telling rows apart: escaped() keeps a
+    no-break or other wide space as typed, so "Core" and "Core" with a
+    trailing no-break space would show alike. Spaces of every kind are
+    dropped and compatibility forms folded (NFKC), so such rows count
+    as the same and get their ids (#215, #271)."""
+    folded = unicodedata.normalize("NFKC", label)
+    return "".join(ch for ch in folded if unicodedata.category(ch) != "Zs")
+
+
 def _whole(text: str) -> str:
     """`text` escaped as escaped() escapes it but never cut: a tooltip
     shows the whole name or path a shortened label stands for."""
@@ -874,16 +894,16 @@ def _saved_plan_entries(plans: list[StoredPlan]) -> list[SavedPlanEntry]:
     names = [escaped(p.name, _PLAN_LABEL_MAX) for p in ordered]
     counts: dict[str, int] = {}
     for label in names:
-        counts[label] = counts.get(label, 0) + 1
+        counts[_look(label)] = counts.get(_look(label), 0) + 1
     entries = []
     seen: set[str] = set()
     for (plan_id, name, _), label in zip(ordered, names, strict=True):
-        if counts[label] > 1:
+        if counts[_look(label)] > 1:
             label = f"{label}  (id {escaped(plan_id, _PLAN_ID_MAX)})"
         unique, number = label, 2
-        while unique in seen:
+        while _look(unique) in seen:
             unique, number = f"{label} ({number})", number + 1
-        seen.add(unique)
+        seen.add(_look(unique))
         when = times[plan_id]
         saved = f"saved {when:%Y-%m-%d %H:%M}" if when else "save time not recorded"
         tooltip = _plain_tooltip(

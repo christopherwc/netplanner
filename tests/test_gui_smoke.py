@@ -723,7 +723,8 @@ def test_combining_marks_show_unless_they_accent_a_letter():
     assert escaped("/plans/cafe\u0301") == "/plans/cafe\u0301"
     assert escaped("/\u0301x") == "/\\u0301x"
     assert escaped("\\\u0301x") == "\\\\u0301x"
-    assert escaped("x\u0301\u0302\u0303") == "x\u0301\u0302\\u0303"
+    assert escaped("x\u0301\u0302\u0303") == "x\u0301\u0302\u0303"
+    assert escaped("x" + "\u0301" * 5) == "x" + "\u0301" * 4 + "\\u0301"
     assert escaped("x\ufe00") == "x\\ufe00"
     assert escaped("x\u180b") == "x\\u180b"  # a Mongolian one
     assert escaped("x\U000e0100") == "x\\U000e0100"
@@ -1197,3 +1198,53 @@ def test_no_removal_note_when_the_entry_had_already_gone(
     finally:
         window.close()
         window.deleteLater()
+
+
+@pytest.mark.parametrize("text", [
+    "\u2764\ufe0f core",  # an emoji with its style selector
+    "1\ufe0f\u20e3",  # a keycap
+    "\U0001f1f3\U0001f1f4",  # a flag
+    "\u0f56\u0f66\u0f92\u0fb2\u0f74\u0f56\u0f66",  # Tibetan, three marks stacked
+    "\u05e9\u05bc\u05c1\u05b8\u0591",  # pointed Hebrew, four marks
+])
+def test_emoji_and_stacked_marks_show_as_written(text):
+    """Text people write shows unescaped in names (#271 review)."""
+    from netplanner.persistence.checks import escaped, shown
+
+    assert escaped(text) == text
+    assert shown(text) == f"'{text}'"
+
+
+def test_a_mark_after_a_quote_or_a_style_selector_alone_is_escaped():
+    from netplanner.persistence.checks import escaped, shown
+
+    assert shown("a'\u0301b") == "'a\\'\\u0301b'"
+    assert escaped("\ufe0fx") == "\\ufe0fx"
+    assert escaped("a\ufe00") == "a\\ufe00"  # not a style selector
+
+
+def test_a_cut_never_leaves_an_accent_on_the_ellipsis():
+    from netplanner.persistence.checks import escaped
+
+    assert escaped("y" * 40 + "e\u0301x", 5) == "yy…x"
+
+
+def test_recent_paths_that_read_alike_are_numbered(app, controller, recent_settings, tmp_path):
+    """A literal backslash-n in one file name reads as the escaped line
+    break in another, so the later entry is numbered (#271 review)."""
+    from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.recent_files import add_recent_file
+
+    for name in ("a\nb.netplan", "a\\nb.netplan"):
+        path = tmp_path / name
+        controller.export_project(path)
+        add_recent_file(path, recent_settings)
+    window = MainWindow(controller, settings=recent_settings)
+    try:
+        window._recent_menu.aboutToShow.emit()
+        labels = [a.text() for a in window._recent_menu.actions()]
+        assert len(labels) == 2 and labels[1] == labels[0] + " (2)"
+    finally:
+        window.close()
+        window.deleteLater()
+
