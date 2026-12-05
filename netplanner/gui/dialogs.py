@@ -260,6 +260,12 @@ class _SpeedEdit(QLineEdit):
     been established — a licensed radio nobody has measured, a handoff
     whose contracted rate is not known yet — and it is carried as
     unknown rather than quietly filled in with a plausible figure.
+
+    Until the user types in it, the field gives back the figure it was
+    set to, exactly: a stored 0, or a rate finer than a kilobit from a
+    plan file, survives an OK nobody meant as an edit (#291). A unit
+    switch hands that figure back to set_mbps, so it survives that too.
+    Typing always counts, even retyping what was shown.
     """
 
     def __init__(self, mbps: float | None, unit: int, parent=None):
@@ -276,13 +282,22 @@ class _SpeedEdit(QLineEdit):
     def mbps(self, unit: int) -> float | None:
         """The rate in Mbps, or None when the field is blank.
 
-        Kept to the kilobit, so a T1 typed as 1.544 Mbps stays 1.544 and
-        a 64 kbps channel as 0.064; a whole figure comes back as an int
-        (normalize_mbps). Anything rounding to zero reads as unknown. The
-        validator keeps out non-numbers, so the remaining cases are a
-        blank field and a figure rounding to zero. The text is read in
-        the field's locale, as the validator read it: "1,544" in German.
+        Untouched since set_mbps, read in the unit it was shown in, it is
+        the figure set_mbps was given, exactly as stored (#291).
+
+        Otherwise it is the text, kept to the kilobit, so a T1 typed as
+        1.544 Mbps stays 1.544 and a 64 kbps channel 0.064; a whole
+        figure comes back as an int (normalize_mbps). Anything rounding
+        to zero reads as unknown. The validator keeps out non-numbers,
+        so the remaining cases are a blank field and a figure rounding
+        to zero. The text is read in the field's locale, as the
+        validator read it: "1,544" in German.
         """
+        # isModified is set by typing and cleared by setText, so a typed
+        # figure counts even when it matches the text that was shown.
+        untouched = not self.isModified() and self.text() == self._shown_text
+        if untouched and unit == self._shown_unit:
+            return self._shown_mbps
         text = self.text().strip()
         if not text:
             return None
@@ -294,9 +309,12 @@ class _SpeedEdit(QLineEdit):
     def set_mbps(self, mbps: float | None, unit: int) -> None:
         """Show a stored rate in `unit`, or clear the field for None."""
         self._validator.setDecimals(SPEED_DECIMALS if unit == MBPS else SPEED_DECIMALS + 3)
-        self.setText(
+        self._shown_mbps = mbps
+        self._shown_unit = unit
+        self._shown_text = (
             "" if mbps is None else _in_locale(format_speed_value(mbps, unit), self.locale())
         )
+        self.setText(self._shown_text)
 
 
 class DevicePropertiesDialog(QDialog):
