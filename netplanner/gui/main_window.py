@@ -146,12 +146,18 @@ class MainWindow(QMainWindow):
         ))
 
         edit_menu = required(bar.addMenu("&Edit"), "Edit menu")
-        edit_menu.addAction(self._action(
+        self._undo_action = self._action(
             "&Undo", QKeySequence.StandardKey.Undo, self._weak_call("_undo")
-        ))
-        edit_menu.addAction(self._action(
+        )
+        self._redo_action = self._action(
             "&Redo", QKeySequence.StandardKey.Redo, self._weak_call("_redo")
-        ))
+        )
+        edit_menu.addAction(self._undo_action)
+        edit_menu.addAction(self._redo_action)
+        # Edits reach the stack from the canvas and the docks as well as
+        # the menus, so the stack itself says when it changes (#202).
+        self.controller.on_commands_changed = self._weak_call("_update_undo_actions")
+        self._update_undo_actions()
         edit_menu.addSeparator()
         edit_menu.addAction(
             self._action(
@@ -454,6 +460,14 @@ class MainWindow(QMainWindow):
     def _redo(self) -> None:
         self.controller.redo()
         self._refresh_all()
+
+    def _update_undo_actions(self) -> None:
+        """Enable Undo and Redo only when there is something to undo or
+        redo, so neither looks available and then does nothing. A
+        disabled action ignores its shortcut too, as an empty stack did.
+        """
+        self._undo_action.setEnabled(self.controller.commands.can_undo)
+        self._redo_action.setEnabled(self.controller.commands.can_redo)
 
     def _auto_layout(self, algorithm: str = "spring") -> None:
         # Kamada-Kawai takes seconds on a plan of hundreds of devices, and

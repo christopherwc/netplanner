@@ -50,12 +50,20 @@ class CommandStack:
         # done yet). The plan has unsaved changes whenever the top differs,
         # so undoing back to the saved state counts as saved again (#139).
         self._clean: Command | None = None
+        # Called after every push, undo and redo, so a window can keep its
+        # Undo and Redo actions in step with what there is to undo (#202).
+        self.on_change: Callable[[], None] | None = None
+
+    def _changed(self) -> None:
+        if self.on_change is not None:
+            self.on_change()
 
     def push(self, command: Command) -> None:
         logger.debug("Command: %s", command.description)
         command.execute()
         self._undo.append(command)
         self._redo.clear()
+        self._changed()
 
     def undo(self) -> None:
         if self._undo:
@@ -63,6 +71,7 @@ class CommandStack:
             cmd = self._undo.pop()
             cmd.undo()
             self._redo.append(cmd)
+            self._changed()
 
     def redo(self) -> None:
         if self._redo:
@@ -70,6 +79,7 @@ class CommandStack:
             cmd = self._redo.pop()
             cmd.execute()
             self._undo.append(cmd)
+            self._changed()
 
     def mark_clean(self) -> None:
         """Record that the plan as it stands now is saved."""
