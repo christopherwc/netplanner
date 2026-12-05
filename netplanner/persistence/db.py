@@ -23,7 +23,7 @@ from netplanner.permissions import (
     restrict_to_owner,
 )
 
-from .checks import REASON_LIMIT, brief
+from .checks import REASON_LIMIT, brief, path_text
 
 logger = logging.getLogger(__name__)
 
@@ -128,7 +128,7 @@ def make_engine(db_path: Path | None = None) -> Engine:
     holds open SQLite connections until it does.
     """
     path = db_path or default_db_path()
-    logger.debug("Opening SQLite engine at %s", path)
+    logger.debug("Opening SQLite engine at %s", path_text(path))
     # hide_parameters leaves a failed statement's values out of the
     # exception text, so the log shows the statement without them.
     engine = create_engine(f"sqlite:///{path}", hide_parameters=True)
@@ -137,16 +137,16 @@ def make_engine(db_path: Path | None = None) -> Engine:
         _add_missing_columns(engine)
     except PersistenceError:
         engine.dispose()  # as below; the message already says what failed
-        logger.exception("Could not update the database at %s", path)
+        logger.exception("Could not update the database at %s", path_text(path))
         raise
     except (SQLAlchemyError, OSError) as exc:
         # The engine exists even though the schema step failed, and it
         # may already hold a connection. Dispose it before unwinding or
         # it leaks an open file handle on the way out.
         engine.dispose()
-        logger.exception("Could not open the database at %s", path)
+        logger.exception("Could not open the database at %s", path_text(path))
         raise PersistenceError(
-            f"Could not open the database {path}: {describe_failure(exc)}"
+            f"Could not open the database {path_text(path)}: {describe_failure(exc)}"
         ) from exc
     # After create_all, so the file exists to be chmod'ed on first run.
     restrict_to_owner(path, PRIVATE_FILE_MODE)

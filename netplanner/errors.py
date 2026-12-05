@@ -7,16 +7,17 @@ log line is diagnosable on its own, without reproducing the problem.
 
 The original exception is chained with ``raise ... from exc`` so the
 full underlying traceback stays in the log. The exceptions are a stored
-plan that can't be rebuilt and a failed database operation: their error
-text can quote stored content in full, so the loaders and the
-repository log a short reason, where it failed and the traceback's
-frames instead, and raise the error with no original attached. Plan
-names, which have no length limit, are quoted through ``shown()``.
+plan that can't be rebuilt, a failed database operation and an export
+that fails while drawing: their error text can quote stored content in
+full, so the loaders, the repository and the exporters log a short
+reason, where it failed and the traceback's frames instead, and raise
+the error with no original attached. Plan and other names, which have
+no length limit, are quoted through ``shown()``.
 """
 
 from __future__ import annotations
 
-from netplanner.persistence.checks import shown
+from netplanner.persistence.checks import brief, shown
 
 
 class NetPlannerError(Exception):
@@ -66,3 +67,18 @@ class ConfigImportError(NetPlannerError):
 
 class UnderlayImportError(NetPlannerError):
     """Reading a PDF or image to use as an underlay failed."""
+
+
+# How much of an error's text a catch-all dialog quotes. NetPlanner's
+# own messages are built short already (names through shown(), paths
+# through path_text()), so they get room for the reason at their end;
+# any other error's text can quote anything, so it is cut at 160.
+_OWN_MESSAGE_MAX = 600
+_FOREIGN_MESSAGE_MAX = 160
+
+
+def error_text(exc: BaseException) -> str:
+    """An error as a catch-all dialog shows it: its first line, escaped
+    and cut (see brief). The log keeps the whole traceback."""
+    limit = _OWN_MESSAGE_MAX if isinstance(exc, NetPlannerError) else _FOREIGN_MESSAGE_MAX
+    return brief(str(exc), limit)
