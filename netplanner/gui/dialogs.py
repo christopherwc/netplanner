@@ -809,6 +809,12 @@ class _InterfacesTab(QWidget):
         self._peer_speeds = peer_speeds or {}
         # Ports with a cable in them: removing one asks first (#163).
         self._linked_ports = linked_ports if linked_ports is not None else set()
+        # Each stored port's VLAN fields. The table shows only the one its
+        # mode uses, so the other (an access VLAN left on a port config
+        # sync made a trunk, say) is carried through, not reset: OK with
+        # nothing changed must leave the port as it was (#161).
+        self._stored_vlans = {i.id: (i.access_vlan, list(i.trunk_vlans))
+                              for i in device.interfaces}
 
         self.table = QTableWidget(0, len(_COLUMN_LABELS))
         self.table.setHorizontalHeaderLabels(_COLUMN_LABELS)
@@ -1207,6 +1213,12 @@ class _InterfacesTab(QWidget):
             vlans_text = (vlans_item.text() if vlans_item else "").strip()
             access_vlan, trunk_vlans = _parse_vlans(vlan_mode, vlans_text)
             iface_id = name_item.data(Qt.ItemDataRole.UserRole)
+            if iface_id in self._stored_vlans:
+                stored_access, stored_trunk = self._stored_vlans[iface_id]
+                if vlan_mode is VlanMode.TRUNK:
+                    access_vlan = stored_access
+                else:
+                    trunk_vlans = list(stored_trunk)
             if self._is_terminal(row):
                 # The locked cells hold "—", not values: a terminal
                 # keeps the defaults and only its name is ever edited.

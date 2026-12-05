@@ -289,14 +289,19 @@ def _commands(plan: NetworkPlan, name: str) -> list:
 def test_undo_descriptions_and_their_log_lines_quote_a_name_short():
     plan = NetworkPlan("short names")
     stack = CommandStack()
+    commands = _commands(plan, NAME)
+    # A rename to the name it has changes nothing and isn't pushed (#161),
+    # so the device starts under another name and the rename is real.
+    plan.devices[0].name = "before"
     with _netplanner_log() as records:
-        for command in _commands(plan, NAME):
+        for command in commands:
             _assert_short(command.description, 120)
             stack.push(command)
             stack.undo()
             stack.redo()
     _assert_log_short(records, 200)
     assert {r.getMessage().split(":")[0] for r in records} == {"Command", "Undo", "Redo"}
+    assert any("Rename device" in r.getMessage() for r in records)
 
 
 def test_short_names_read_naturally_in_undo_descriptions():

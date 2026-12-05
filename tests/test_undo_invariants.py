@@ -210,8 +210,13 @@ def test_undo_and_redo_restore_the_plan_exactly_at_every_step(data):
     c.commands = type(c.commands)()  # history starts here
     states = [state(c)]
     for _ in range(data.draw(st.integers(1, 25), label="steps")):
+        depth = len(c.commands._undo)
         step(c, data)
-        states.append(state(c))
+        if len(c.commands._undo) > depth:
+            states.append(state(c))
+        else:
+            # Pushed nothing (#161): then the step changed nothing either.
+            assert state(c) == states[-1], "a step that added no undo step changed the plan"
     for i in range(len(states) - 2, -1, -1):
         assert c.commands.can_undo
         c.undo()
@@ -266,7 +271,8 @@ def test_a_properties_edit_on_a_missing_device_moves_no_link_speed():
     b = c.add_device("b", DeviceType.SWITCH, 100, 0)
     link = c.add_link(a.id, b.id)
     c.edit_link(link.id, "", LinkType.ETHERNET, 1000, True)
+    depth = len(c.commands._undo)
     c.edit_device_properties("no-such-device", "", None, "", 1, DeviceStatus.ACTIVE, [])
     assert link.bandwidth_mbps == 1000
-    c.undo()
-    assert link.bandwidth_mbps == 1000
+    # Nothing to edit, so no undo step either (#161).
+    assert len(c.commands._undo) == depth

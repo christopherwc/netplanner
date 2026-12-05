@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import Callable
+from typing import Any
 
 from netplanner.domain.entities import (
     Component,
@@ -34,12 +35,31 @@ class Command(ABC):
     # Logged by the stack. A name quoted in it goes through shown(), so
     # it stays on one line and short: names have no length limit.
     description: str = ""
+    # Set by the stack when the command is pushed: 1, 2, 3… in push order.
+    serial: int = 0
 
     @abstractmethod
     def execute(self) -> None: ...
 
     @abstractmethod
     def undo(self) -> None: ...
+
+    def changes_nothing(self) -> bool:
+        """Whether running it would leave the plan as it is. The stack
+        doesn't push such a command, so OK on a dialog with nothing
+        changed adds no undo step and no unsaved change (#161)."""
+        return False
+
+
+class _ValueEdit(Command):
+    """A command that sets values it read beforehand: `old` and `new`
+    are what it puts back and what it puts, so equal ones change nothing."""
+
+    old: Any
+    new: Any
+
+    def changes_nothing(self) -> bool:
+        return self.old == self.new
 
 
 class CommandStack:
@@ -48,10 +68,13 @@ class CommandStack:
     def __init__(self) -> None:
         self._undo: list[Command] = []
         self._redo: list[Command] = []
-        # The command on top when the plan was last saved (None: nothing
-        # done yet). The plan has unsaved changes whenever the top differs,
-        # so undoing back to the saved state counts as saved again (#139).
-        self._clean: Command | None = None
+        # The serial of the command on top when the plan was last saved
+        # (0: nothing done yet). The plan has unsaved changes whenever the
+        # top's serial differs, so undoing back to the saved state counts
+        # as saved again (#139). A number rather than the command itself,
+        # so a command dropped from both stacks isn't kept alive (#161).
+        self._clean = 0
+        self._serials = 0
         # Called after every push, undo and redo, so a window can keep its
         # Undo and Redo actions in step with what there is to undo (#202).
         self.on_change: Callable[[], None] | None = None
@@ -61,7 +84,14 @@ class CommandStack:
             self.on_change()
 
     def push(self, command: Command) -> None:
+        # getattr: a stand-in command in a test may not derive from Command.
+        changes_nothing = getattr(command, "changes_nothing", None)
+        if changes_nothing is not None and changes_nothing():
+            logger.debug("Command: %s (changes nothing, not pushed)", command.description)
+            return
         logger.debug("Command: %s", command.description)
+        self._serials += 1
+        command.serial = self._serials
         command.execute()
         self._undo.append(command)
         self._redo.clear()
@@ -85,12 +115,15 @@ class CommandStack:
 
     def mark_clean(self) -> None:
         """Record that the plan as it stands now is saved."""
-        self._clean = self._undo[-1] if self._undo else None
+        self._clean = self._top()
+
+    def _top(self) -> int:
+        return self._undo[-1].serial if self._undo else 0
 
     @property
     def is_dirty(self) -> bool:
         """Whether the plan differs from the state last marked clean."""
-        return (self._undo[-1] if self._undo else None) is not self._clean
+        return self._top() != self._clean
 
     @property
     def can_undo(self) -> bool:
@@ -130,7 +163,7 @@ class AddLinkCommand(Command):
         self.plan.remove_link(self.link)
 
 
-class MoveDeviceCommand(Command):
+class MoveDeviceCommand(_ValueEdit):
     """Record a device move so drags are undoable."""
 
     def __init__(self, plan: NetworkPlan, device_id: str, x: float, y: float):
@@ -139,6 +172,9 @@ class MoveDeviceCommand(Command):
         device = plan.get_device(device_id)
         self.old = (device.x, device.y) if device else (0.0, 0.0)
         self.description = "Move device"
+
+    def changes_nothing(self) -> bool:
+        return self.plan.get_device(self.device_id) is None or self.old == self.new
 
     def execute(self) -> None:
         d = self.plan.get_device(self.device_id)
@@ -204,6 +240,10 @@ class RenameDeviceCommand(Command):
         self.old_name = device.name if device else ""
         self.description = f"Rename device to {shown(new_name)}"
 
+    def changes_nothing(self) -> bool:
+        device = self.plan.get_device(self.device_id)
+        return device is None or device.name == self.new_name
+
     def execute(self) -> None:
         d = self.plan.get_device(self.device_id)
         if d:
@@ -267,7 +307,7 @@ class EditInterfacesCommand(Command):
         _restore_link_speeds(self.plan, self.speeds_before)
 
 
-class EditDevicePropertiesCommand(Command):
+class EditDevicePropertiesCommand(_ValueEdit):
     """Update model/loopback/notes/interfaces together as one undo step.
 
     Bundling these avoids a separate undo entry for each field when the
@@ -312,6 +352,16 @@ class EditDevicePropertiesCommand(Command):
             new_manufacturer, new_components,
         )
         self.description = "Edit device properties"
+
+    def changes_nothing(self) -> bool:
+        if self.plan.get_device(self.device_id) is None:
+            return True
+        # Equal values still change the plan when a tracking link's stored
+        # speed is out of step with its ports: execute brings it into step.
+        return self.old == self.new and all(
+            self.plan.derived_link_speed(link) == link.bandwidth_mbps
+            for link in self.plan.links if link.bandwidth_auto
+        )
 
     def _apply(self, values) -> None:
         (model, loopback_ip, notes, native_vlan, status, interfaces,
@@ -441,7 +491,7 @@ class AddTextBoxCommand(Command):
         self.plan.remove_textbox(self.textbox.id)
 
 
-class MoveTextBoxCommand(Command):
+class MoveTextBoxCommand(_ValueEdit):
     """Reposition a text annotation (captures the old spot for undo)."""
 
     def __init__(self, plan: NetworkPlan, textbox_id: str, x: float, y: float):
@@ -463,7 +513,7 @@ class MoveTextBoxCommand(Command):
         self._apply(self.old)
 
 
-class EditTextBoxCommand(Command):
+class EditTextBoxCommand(_ValueEdit):
     """Change a text annotation's content and formatting as one step.
 
     Text, size, weight and color are bundled because they are all edited
@@ -523,7 +573,7 @@ class DeleteTextBoxCommand(Command):
             insert_at(self.plan.textboxes, self.index, self.textbox.id, self.textbox)
 
 
-class EditLinkCommand(Command):
+class EditLinkCommand(_ValueEdit):
     """Edit a link's label, media type, bandwidth and cable as one undo step.
 
     Bundled like device properties: they are edited in a single dialog,
@@ -584,7 +634,7 @@ class AddSiteCommand(Command):
         self.plan.remove_site(self.site.id)
 
 
-class SetSiteGeometryCommand(Command):
+class SetSiteGeometryCommand(_ValueEdit):
     """Move or resize a site box.
 
     Moving and resizing share one command because both are committed on
@@ -615,7 +665,7 @@ class SetSiteGeometryCommand(Command):
         self._apply(self.old)
 
 
-class EditSiteCommand(Command):
+class EditSiteCommand(_ValueEdit):
     """Change a site's name, notes and color as one undo step."""
 
     def __init__(self, plan: NetworkPlan, site_id: str, name: str, notes: str, color: str):
@@ -674,7 +724,7 @@ class AddUnderlayCommand(Command):
         self.plan.remove_underlay(self.underlay.id)
 
 
-class SetUnderlayGeometryCommand(Command):
+class SetUnderlayGeometryCommand(_ValueEdit):
     """Move or resize an underlay; committed on mouse release, like sites."""
 
     def __init__(
@@ -702,7 +752,7 @@ class SetUnderlayGeometryCommand(Command):
         self._apply(self.old)
 
 
-class EditUnderlayCommand(Command):
+class EditUnderlayCommand(_ValueEdit):
     """Change an underlay's opacity and lock state as one undo step."""
 
     def __init__(self, plan: NetworkPlan, underlay_id: str, opacity: float, locked: bool):
@@ -736,6 +786,10 @@ class SetUnderlaysLockedCommand(Command):
         self.plan, self.locked = plan, locked
         self.old = {u.id: u.locked for u in plan.underlays.values()}
         self.description = "Lock underlays" if locked else "Unlock underlays"
+
+    def changes_nothing(self) -> bool:
+        # No underlays, or every one already in that state.
+        return all(was == self.locked for was in self.old.values())
 
     def execute(self) -> None:
         for underlay in self.plan.underlays.values():
@@ -782,6 +836,9 @@ class RenamePlanCommand(Command):
         self.new_name = new_name
         self.old_name = plan.name
         self.description = f"Rename plan to {shown(new_name)}"
+
+    def changes_nothing(self) -> bool:
+        return self.new_name == self.old_name
 
     def execute(self) -> None:
         self.plan.name = self.new_name
