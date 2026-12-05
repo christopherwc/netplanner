@@ -399,12 +399,11 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
     if _JUNOS_RE.search(head):
         return ConfigFormat.PLAIN_TEXT
 
-    # MikroTik exports open with "# <date> by RouterOS" and use /path commands,
-    # written with spaces or, in RouterOS v7, slashes (#250).
-    if (
-        "routeros" in head or "/interface " in head or "/ip address add" in head
-        or "/interface/" in head or "/ip/address" in head
-    ):
+    # MikroTik exports open with "# <date> by RouterOS" and use /path lines,
+    # written with spaces or, in RouterOS v7, slashes (#250). Only a line
+    # that starts with such a path counts, so a URL holding "/interface/"
+    # in another vendor's description or in notes doesn't.
+    if "routeros" in head or _MIKROTIK_PATH_LINE_RE.search(head):
         return ConfigFormat.MIKROTIK
     # Cisco IOS uses ! comments plus these near-universal globals.
     if "version " in head and ("service timestamps" in head or "hostname " in head):
@@ -471,6 +470,11 @@ def _ubiquiti_parser_reads_an_address(text: str) -> bool:
 _FRAGMENT_SAMPLE = 64 * 1024
 
 
+# A line opening with a MikroTik menu path the parser reads, spaced or
+# slashed: /interface ..., /ip address or /ip/address.
+_MIKROTIK_PATH_LINE_RE = re.compile(
+    r"^/(?:interface|ip[ /]address)(?:[ /\t]|\r?$)", re.MULTILINE
+)
 # [ \t], not \s: \s also matches newlines, and a run of blank lines then
 # made these searches quadratic on a file of up to 16 MiB.
 _BRACE_INTERFACES_RE = re.compile(r"^interfaces[ \t]*\{[ \t]*\r?$", re.MULTILINE)
