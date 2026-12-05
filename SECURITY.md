@@ -37,9 +37,11 @@ created `0700`/`0600`, as are the log directory and `netplanner.log`. The
 default umask would leave both readable by every account on the machine.
 The directory mode carries most of the weight: SQLite writes journal and
 WAL files alongside the database under its own umask, and a private
-directory covers them. A filesystem that cannot honor a mode — a FAT
-stick, some network mounts — logs a warning and continues, so the weaker
-posture is visible rather than silently assumed.
+directory covers them. On a filesystem that cannot honor a mode — a FAT
+stick, some network mounts — NetPlanner reads each mode back, logs any
+path that other accounts can still read, lists those paths in a notice
+at startup and continues, so the weaker posture is visible rather than
+silently assumed.
 
 The preferences file (`~/.config/NetPlanner/NetPlanner.conf` — theme
 choice, recent-projects list) gets the same treatment: restricted to

@@ -61,6 +61,10 @@ one again. You can also open and save portable
 `.netplan` project files anywhere on disk (see
 [section 13](#13-saving-opening-and-sharing)).
 
+NetPlanner makes that folder, the database and its log readable only by
+your account. If it can't, it tells you when it starts (see
+*Troubleshooting*).
+
 ---
 
 ## 2. A tour of the window
@@ -345,7 +349,8 @@ Servers placed from a catalog template get a fourth **Hardware** tab:
 - **Network cards bring their ports with them.** Fitting the OCP NIC
   above added `OCP Port 1` and `OCP Port 2` to the server's interfaces,
   ready to cable. Removing the card asks whether to remove its ports too,
-  and names any of them that has a cable plugged in.
+  and names any of them that has a cable plugged in. **Cancel** keeps the
+  card and its ports.
 - The hardware summary also appears on the server's card.
 
 ### Blade enclosures and compute nodes
@@ -919,6 +924,25 @@ when it was last edited. Double-click the link and tick it again.
 **"Add component" / "Add module" says the device isn't a catalog model.**
 Hardware and modules come from the template catalog. Use **Edit properties…
 → General → Apply template…** to match the device to a catalog model first.
+
+**"NetPlanner couldn't make these files private" at startup.**
+NetPlanner sets its data folder, plan database and log so that only
+your account can read them. Your plans hold the device configs
+you attach, which can include passwords and keys. The dialog lists the
+files where that didn't work, so other users on this computer may be
+able to read them. This usually means the folder is on a drive without
+file permissions, such as a FAT-formatted USB stick or some network
+drives. NetPlanner keeps working, and the notice shows once per start.
+To fix it, keep the data folder on a drive with file permissions. The
+data folder lives under `$XDG_DATA_HOME/netplanner`
+(`~/.local/share/netplanner` when it isn't set), so set `XDG_DATA_HOME`
+to a folder on such a drive before starting NetPlanner. The log lives in
+its `logs` folder unless `NETPLANNER_LOG_DIR` names another; set that to
+a folder on such a drive too if you use it. NetPlanner also narrows the
+settings file each time it saves a preference; a failure there is
+usually only logged. That file lives in your config folder
+(`~/.config/NetPlanner` on Linux), which `XDG_DATA_HOME` doesn't move;
+`XDG_CONFIG_HOME` does.
 
 **Something went wrong and an error dialog appeared.**
 NetPlanner keeps running after a failed menu action. The dialog says what

@@ -154,6 +154,20 @@ def isolate_default_qsettings(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def forget_paths_not_private():
+    """Start and end every test with no paths recorded as not private.
+
+    permissions.py keeps that record for the whole process, so one
+    test's failed chmod (a missing path, a patched Path.chmod) would
+    otherwise make a later test's window show the notice."""
+    from netplanner.permissions import forget_paths_not_private as forget
+
+    forget()
+    yield
+    forget()
+
+
+@pytest.fixture(autouse=True)
 def close_repositories(monkeypatch):
     """Dispose every engine opened during a test, in reverse order."""
     opened: list[PlanRepository] = []

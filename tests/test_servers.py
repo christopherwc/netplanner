@@ -510,7 +510,7 @@ def test_removing_a_card_names_its_cabled_ports(app):
     text = ask.call_args.args[2]
     assert text.startswith("OCP 2 Port 2 has a cable plugged in.")
     assert "OCP 2 Port 1" not in text
-    assert "Also remove the 2 network ports the removed card added?" in text
+    assert "Remove the card and also the 2 network ports it added?" in text
     assert ask.call_args.kwargs["defaultButton"] == QMessageBox.StandardButton.No
     assert len(dialog.result_interfaces()) == before + 2  # No keeps the ports
 
@@ -538,7 +538,7 @@ def test_removing_cards_counts_and_names_the_ports_still_there(app):
         dialog._hardware.remove_btn.click()
     text = ask.call_args.args[2]
     assert text.startswith("OCP 1 Port 2, OCP 2 Port 2 have cables plugged in.")
-    assert "Also remove the 3 network ports the removed cards added?" in text
+    assert "Remove the cards and also the 3 network ports they added?" in text
     assert len(dialog.result_interfaces()) == before  # Yes takes them all
 
 
@@ -560,7 +560,10 @@ def test_removing_a_card_whose_ports_are_gone_asks_nothing(app):
     with patch.object(PlainMessageBox, "question",
                       return_value=QMessageBox.StandardButton.No) as ask:
         dialog._hardware.remove_btn.click()
-    assert ask.call_args.args[2] == "Also remove the 1 network port the removed card added?"
+    assert ask.call_args.args[2] == (
+        "Remove the card and also the 1 network port it added?\n\n"
+        "Yes removes both, No keeps the ports, Cancel removes nothing."
+    )
     assert ask.call_args.kwargs["defaultButton"] == QMessageBox.StandardButton.NoButton
 
     dialog.add_component(_part("Broadcom 57414 10/25GbE SFP28 2-Port OCP"), 1, "OCP 1")
@@ -940,3 +943,64 @@ def test_parts_a_layout_cannot_take_are_not_offered():
             offered = [p for p in t.options.parts if fits_chassis(t.hardware, p)]
             wanted = {"cpu", "memory"} | ({"drive"} if t.hardware.bays else set())
             assert wanted <= {p.kind for p in offered}, t.model
+
+
+def test_cancelling_a_card_removal_keeps_the_card_and_its_ports(app):
+    """#230: the port question comes before anything is removed, and
+    Cancel, or closing the box, keeps the card as well as its ports."""
+    from PyQt6.QtWidgets import QMessageBox
+
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    dialog = _dialog(Device(name="srv", device_type=DeviceType.SERVER))
+    dialog.apply_template(find_template(SR630))
+    before = len(dialog.result_interfaces())
+    dialog.add_component(_part("Broadcom 57414 10/25GbE SFP28 2-Port OCP"), 1, "OCP 2")
+
+    dialog._hardware.table.selectRow(0)
+    with patch.object(PlainMessageBox, "question",
+                      return_value=QMessageBox.StandardButton.Cancel) as ask:
+        dialog._hardware.remove_btn.click()
+        assert ask.call_args.kwargs["buttons"] & QMessageBox.StandardButton.Cancel
+    assert len(dialog.result_components()) == 1
+    assert len(dialog.result_interfaces()) == before + 2
+    assert "Cancel removes nothing." in ask.call_args.args[2]
+
+    def still_fitted(*_args, **_kwargs):
+        assert len(dialog._hardware.components()) == 1
+        return QMessageBox.StandardButton.Yes
+
+    with patch.object(PlainMessageBox, "question", side_effect=still_fitted):
+        dialog._hardware.remove_btn.click()
+    assert dialog.result_components() == []
+    assert len(dialog.result_interfaces()) == before
+
+
+@pytest.mark.parametrize("answer, components_left, ports_left", [
+    ("Cancel", 2, 2),  # nothing removed
+    ("No", 0, 2),  # card and CPU go, ports stay
+    ("Yes", 0, 0),  # card, CPU and ports go
+])
+def test_card_removal_with_another_part_selected(app, answer, components_left, ports_left):
+    """A card and a CPU removed together: Cancel removes neither, and the
+    rows removed are the ones asked about, even if the selection moves
+    while the question is open."""
+    from PyQt6.QtWidgets import QMessageBox
+
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    dialog = _dialog(Device(name="srv", device_type=DeviceType.SERVER))
+    dialog.apply_template(find_template(SR630))
+    before = len(dialog.result_interfaces())
+    dialog.add_component(_part("Xeon 6 6737P"), 1, "")
+    dialog.add_component(_part("Broadcom 57414 10/25GbE SFP28 2-Port OCP"), 1, "OCP 2")
+    dialog._hardware.table.selectAll()
+
+    def reply(*_args, **_kwargs):
+        dialog._hardware.table.clearSelection()  # the selection moves meanwhile
+        return getattr(QMessageBox.StandardButton, answer)
+
+    with patch.object(PlainMessageBox, "question", side_effect=reply):
+        dialog._hardware.remove_btn.click()
+    assert len(dialog.result_components()) == components_left
+    assert len(dialog.result_interfaces()) == before + ports_left
