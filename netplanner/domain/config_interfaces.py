@@ -395,6 +395,15 @@ def _parse_vlan_ranges(raw: str, work: _Work) -> list[int] | None:
     return vlans
 
 
+def _is_ipv4_interface(value: str) -> bool:
+    """Whether `value` is an IPv4 address, optionally with a /prefix."""
+    try:
+        ipaddress.IPv4Interface(value)
+    except ValueError:
+        return False
+    return True
+
+
 def _cidr_from_netmask(address: str, netmask: str) -> str | None:
     try:
         network = ipaddress.IPv4Network(f"{address}/{netmask}", strict=False)
@@ -550,6 +559,12 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
     by_name: dict[str, ParsedInterface] = {}
 
     def keep(name: str, address: str) -> None:
+        # The patterns take any run of digits, dots and slashes; only what
+        # ipaddress reads as an IPv4 address, with a prefix length if one
+        # is given, is kept (#180), so "10.0.0/24" or "10.0.0.1/33" never
+        # syncs onto a port.
+        if not _is_ipv4_interface(address):
+            return
         if name in by_name or len(by_name) < MAX_INTERFACES:
             by_name[name] = ParsedInterface(name=name, ip_address=address)
 

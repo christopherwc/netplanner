@@ -1251,3 +1251,29 @@ def test_ubiquiti_stray_unclosed_block_does_not_hide_the_interfaces():
     )
     parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
     assert [(p.name, p.ip_address) for p in parsed] == [("eth0", "10.0.0.1/24")]
+
+
+@pytest.mark.parametrize("value", [
+    "10.0.0/24", "10.0.0.1/33", "300.0.0.1/24", "10.0.0.1/", "1", "10..0.1/24", "10.0.0.1/24/8",
+])
+def test_ubiquiti_values_ipaddress_rejects_are_skipped(value):
+    """#180: a digits-dots-slashes value that isn't an IPv4 address with
+    an optional prefix doesn't sync, in set or brace form, and doesn't
+    replace a good address already read for the interface."""
+    set_form = (
+        "set interfaces ethernet eth0 address '192.0.2.1/24'\n"
+        f"set interfaces ethernet eth0 address '{value}'\n"
+    )
+    brace_form = (
+        "interfaces {\n    ethernet eth0 {\n        address 192.0.2.1/24\n"
+        f"        address {value}\n    }}\n}}\n"
+    )
+    for config in (set_form, brace_form):
+        parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+        assert [(p.name, p.ip_address) for p in parsed] == [("eth0", "192.0.2.1/24")]
+
+
+def test_ubiquiti_bare_address_without_prefix_is_kept():
+    parsed = parse_interfaces("set interfaces ethernet eth0 address 192.0.2.1\n",
+                              ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("eth0", "192.0.2.1")]
