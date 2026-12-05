@@ -1510,3 +1510,43 @@ def test_cisco_later_primary_replaces_the_address():
     )
     parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
     assert [p.ip_address for p in parsed] == ["10.0.1.1/30"]
+
+
+def test_mikrotik_continuation_lines_are_joined():
+    """#256: /export wraps a long command with a trailing backslash; the
+    field on the continuation, here interface=, is read with the rest."""
+    config = (
+        "/ip address\n"
+        "add address=192.0.2.1/24 comment=\"uplink to core\" \\\n"
+        "    interface=ether1 network=192.0.2.0\n"
+        "/interface bridge vlan\n"
+        "add bridge=br0 \\\n    tagged=ether2 \\\n    vlan-ids=30\n"
+    )
+    parsed = {p.name: p for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+    assert parsed["ether1"].ip_address == "192.0.2.1/24"
+    assert parsed["ether2"].trunk_vlans == (30,)
+
+
+def test_mikrotik_comment_ending_in_backslash_is_not_continued():
+    config = (
+        "# a note \\\n"
+        "/ip address\nadd address=192.0.2.1/24 interface=ether1\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "192.0.2.1/24")]
+
+
+def test_mikrotik_dangling_continuation_at_the_end_is_read():
+    config = "/ip address\nadd address=192.0.2.1/24 interface=ether1 \\\n"
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "192.0.2.1/24")]
+
+
+def test_mikrotik_long_run_of_continuations_stays_linear():
+    import time
+
+    config = "/ip address\nadd address=192.0.2.1/24 \\\n" + " \\\n" * 500_000 + "interface=ether1\n"
+    start = time.perf_counter()
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert time.perf_counter() - start < 2.0
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "192.0.2.1/24")]

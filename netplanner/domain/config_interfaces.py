@@ -483,6 +483,30 @@ _MIKROTIK_PATH_RE = re.compile(r"^/(\S.*)$")
 _MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|[^\s\]]+)')
 
 
+def _mikrotik_lines(content: str) -> Iterator[str]:
+    """The stripped lines of a RouterOS export, with continuations joined.
+
+    /export breaks a long command with a trailing "\\" and goes on, indented,
+    on the next line; the pieces are joined with one space, so a field on
+    a continuation (often interface=) isn't lost (#256). A comment isn't
+    continued. The pieces are gathered in a list and joined once, so a
+    long run of continuations costs time in proportion to its length.
+    """
+    pending: list[str] = []
+    for raw_line in _lines(content):
+        line = raw_line.strip()
+        if line.endswith("\\") and (pending or not line.startswith("#")):
+            pending.append(line[:-1].rstrip())
+            continue
+        if pending:
+            pending.append(line)
+            line = " ".join(part for part in pending if part)
+            pending = []
+        yield line
+    if pending:
+        yield " ".join(part for part in pending if part)
+
+
 def _parse_mikrotik(content: str) -> list[ParsedInterface]:
     ip_by_name: dict[str, str] = {}
     trunk_vlans_by_name: dict[str, set[int]] = {}
@@ -501,8 +525,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
         return True
 
     current_path = ""
-    for raw_line in _lines(content):
-        line = raw_line.strip()
+    for line in _mikrotik_lines(content):
         if not line or line.startswith("#"):
             continue
         path_match = _MIKROTIK_PATH_RE.match(line)

@@ -626,8 +626,9 @@ and MikroTik `vlan-ids`):
   any leading or trailing double quotes are stripped from a value,
   paired or not, and an unquoted value stops at `]`, so
   `[find interface=ether1]` reads `ether1`. A line ending in `\` is
-  not joined to the next one, so fields on a continuation line are
-  lost.
+  joined with the next one (and so on while each ends in `\`), the
+  pieces stripped and separated by one space, as `/export` wraps long
+  commands; a comment line isn't continued.
 - Names are emitted once each, case kept, in the order first noted:
   - `ip address`: `interface=`, only when `address=` is present too
     and is a host address an interface can carry, by the same rule as
