@@ -27,7 +27,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from netplanner.domain.entities import ConfigFile, Device, DeviceType, Interface, VlanMode
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ConfigImportError, PersistenceError, ProjectFileError
-from netplanner.persistence.checks import brief, failure_summary
+from netplanner.persistence.checks import REASON_LIMIT, brief, failure_summary
 from netplanner.persistence.db import (
     DeviceRow,
     PlanRow,
@@ -267,11 +267,12 @@ def test_a_failed_save_does_not_destroy_the_previous_file(tmp_path):
 
 def test_project_file_that_is_not_utf8(tmp_path):
     path = tmp_path / "binary.netplan"
-    path.write_bytes(b"\xff\xfe\x00\x00not text at all")
+    path.write_bytes(b'{"name": "ok\xe9"}')
 
     with pytest.raises(PersistenceError) as excinfo:
         load_project(path)
-    assert "not UTF-8" in str(excinfo.value)
+    # The byte itself and where it is: 0xe9 at offset 12.
+    assert "not UTF-8 text (byte 0xe9 at offset 12)" in str(excinfo.value)
 
 
 def test_project_file_holding_json_that_is_not_an_object(tmp_path):
@@ -564,15 +565,14 @@ def _project_with_device(tmp_path, change) -> Path:
 ])
 def test_an_unknown_choice_is_quoted_short(tmp_path, where, change, field):
     """An unknown device type, status, VLAN mode or link type is named
-    with its field; the error's text is quoted at most 60 long, so
-    little or none of the stored value is."""
+    with its field, and the stored value is quoted at most 80 long."""
     path = (_project_with_device(tmp_path, change) if where == "device"
             else _networked_file(tmp_path, where, change))
     with pytest.raises(PersistenceError) as excinfo:
         load_project(path)
     message = str(excinfo.value)
     assert field in message and "is not a known" in message
-    assert "'MAR" in message and LONG_MARKER not in message
+    assert "MARKER-long-" in message and LONG_MARKER not in message
     assert "\n" not in message and message.count("x") < 100
 
 
@@ -830,8 +830,49 @@ def test_control_characters_in_a_stored_key_are_escaped(tmp_path, where):
 
 
 def test_brief_escapes_control_characters():
-    assert brief("a\rb\x1b[0mc‮") == "a\\rb\\x1b[0mc\\u202e"
+    assert brief("a\rb\x1b[0mc\u202e") == "a\\rb\\x1b[0mc\\u202e"
     assert brief("plain é text") == "plain é text"
+
+
+def test_brief_cuts_between_whole_escapes():
+    # The escape would run past the limit: it is dropped whole, never
+    # left as a dangling backslash.
+    assert brief("x" * 158 + "\x1b") == "x" * 158 + "…"
+    assert brief("x" * 150 + "\x1b" * 5) == "x" * 150 + "\\x1b" * 2 + "…"
+    assert brief("x" * 156 + "\x1b") == "x" * 156 + "\\x1b"  # fits: 160
+
+
+def test_generated_code_is_not_netplanner_code(monkeypatch):
+    """"<string>" names no file; resolved from inside the package it
+    would look like one."""
+    from netplanner.persistence.checks import _PACKAGE_DIR, _in_package
+
+    monkeypatch.chdir(_PACKAGE_DIR)
+    assert not _in_package("<string>")
+    assert _in_package(str(_PACKAGE_DIR / "errors.py"))
+
+
+@pytest.mark.parametrize("where", ["file", "database"])
+def test_a_check_error_is_quoted_whole(tmp_path, where):
+    """A check's own message names the range and quotes the value short
+    already, so it is not cut to REASON_LIMIT like other errors."""
+    if where == "file":
+        path = _project_with_device(tmp_path, {"native_vlan": 5000})
+        load = lambda: load_project(path)  # noqa: E731
+    else:
+        repo = PlanRepository(db_path=tmp_path / "plans.db")
+        plan, device = _plan_with_device()
+        repo.save(plan)
+        with repo._session_factory() as session:
+            row = session.get(DeviceRow, device.id)
+            row.payload = {**row.payload, "native_vlan": 5000}
+            session.commit()
+        load = lambda: repo.load(plan.id)  # noqa: E731
+    with _netplanner_log() as records, pytest.raises(PersistenceError) as excinfo:
+        load()
+    whole = "device field 'native_vlan' is not a whole number from 1 to 4094: 5000"
+    assert whole in str(excinfo.value)
+    assert whole in _as_written(records)
 
 
 def test_a_project_file_attribute_error_is_a_malformed_plan(tmp_path):
@@ -963,6 +1004,22 @@ def test_undecodable_database_text_opened_from_the_menu_is_short(app, tmp_path, 
     _assert_db_short(_assert_guarded(records, critical, expected))
 
 
+def test_a_failed_stored_name_lookup_is_logged_short(tmp_path):
+    repo = PlanRepository(db_path=tmp_path / "plans.db")
+    plan, _ = _plan_with_device()
+    repo.save(plan)
+    _undecodable(tmp_path / "plans.db", _BAD_NAME, plan.id)
+    with _netplanner_log() as records, pytest.raises(PersistenceError) as excinfo:
+        repo.stored_name(plan.id)
+    repo.close()
+    _assert_unattached(excinfo.value)
+    logged = [r for r in records if r.funcName == "_log_failure"]
+    assert len(logged) == 1 and logged[0].exc_info is None
+    assert f"Could not read plan id={plan.id}" in logged[0].getMessage()
+    _assert_db_short(_as_written(records))
+    _assert_db_short(str(excinfo.value))
+
+
 def test_a_database_reason_is_one_short_escaped_line():
     from sqlalchemy.exc import OperationalError
 
@@ -971,7 +1028,9 @@ def test_a_database_reason_is_one_short_escaped_line():
     described = describe_failure(exc)
     assert described.startswith("OperationalError: Could not decode")
     assert "\r" not in described and "\x1b" not in described
-    assert len(described) < 200
+    # At most REASON_LIMIT of the reason, cut between whole escapes.
+    assert len(described) <= len("OperationalError: ") + REASON_LIMIT
+    assert described.endswith("…")
 
 
 # ------------------------------------------------------- long plan names

@@ -23,7 +23,7 @@ from netplanner.permissions import (
     restrict_to_owner,
 )
 
-from .checks import brief
+from .checks import REASON_LIMIT, brief
 
 logger = logging.getLogger(__name__)
 
@@ -34,8 +34,9 @@ def describe_failure(exc: BaseException) -> str:
     SQLAlchemy's text for a failed statement appends the SQL and its
     parameter list. The message names what failed instead: the class
     and the database driver's reason, e.g. "IntegrityError: UNIQUE
-    constraint failed: devices.id". The reason is one short line, its
-    control characters escaped (see brief): the driver's own text can
+    constraint failed: devices.id". The reason is one line of at most
+    REASON_LIMIT characters, its control characters escaped (see
+    brief): the driver's own text can
     quote a stored column in full, as sqlite3's "Could not decode to
     UTF-8 column ... with text ..." does. The repository logs this too,
     in place of the original exception.
@@ -46,7 +47,7 @@ def describe_failure(exc: BaseException) -> str:
     else:
         reason = str(exc)
     # A StatementError with no orig still appends the SQL on later lines.
-    return f"{type(exc).__name__}: {brief(reason)}"
+    return f"{type(exc).__name__}: {brief(reason, REASON_LIMIT)}"
 
 
 def default_db_path() -> Path:

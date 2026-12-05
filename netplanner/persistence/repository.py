@@ -36,6 +36,7 @@ from netplanner.errors import IdConflictError, PersistenceError
 from .checks import (
     MAX_COORD,
     STORED_KINDS,
+    CheckError,
     check_bool,
     check_choice,
     check_color,
@@ -160,6 +161,7 @@ class PlanRepository:
                 row = session.get(PlanRow, plan_id)
                 return row.name if row is not None else None
         except (SQLAlchemyError, OSError) as exc:
+            _log_failure(exc, "Could not read plan id=%s from %s", plan_id, self.db_path)
             message = f"Could not read {self.db_path}: {describe_failure(exc)}"
         raise PersistenceError(message)  # outside the handler: see _log_failure
 
@@ -384,7 +386,7 @@ def _component_from_dict(data: dict) -> Component:
     check_number("component", data, "cores", 0, _MAX_COUNT, integer=True, optional=True)
     ids = data.get("interface_ids", [])
     if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
-        raise ValueError(f"component field 'interface_ids' is not a list of ids: {shown(ids)}")
+        raise CheckError(f"component field 'interface_ids' is not a list of ids: {shown(ids)}")
     return Component(**data)
 
 

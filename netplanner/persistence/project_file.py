@@ -15,6 +15,7 @@ from netplanner.errors import PersistenceError, ProjectFileError
 
 from .checks import (
     STORED_KINDS,
+    CheckError,
     check_unique_ids,
     failure_frames,
     failure_summary,
@@ -135,8 +136,8 @@ def load_project(path: Path) -> NetworkPlan:
         # mistake, or a plan written by a build that did not pin UTF-8.
         logger.exception("Project file is not UTF-8 text: %s", path)
         raise ProjectFileError(
-            f"Project file {path} is not UTF-8 text (byte {exc.start:#x} at "
-            f"offset {exc.start}); it may not be a NetPlanner plan"
+            f"Project file {path} is not UTF-8 text (byte {exc.object[exc.start]:#04x} "
+            f"at offset {exc.start}); it may not be a NetPlanner plan"
         ) from exc
     except json.JSONDecodeError as exc:
         logger.exception("Project file is not valid JSON: %s", path)
@@ -176,19 +177,19 @@ def _load_project_impl(path: Path) -> NetworkPlan:
     # The errors here leave the path out: load_project's message names
     # it, and quotes only the first REASON_LIMIT characters of these.
     if len(raw) > MAX_PROJECT_BYTES:
-        raise ValueError(f"it is over the {MAX_PROJECT_BYTES}-byte limit")
+        raise CheckError(f"it is over the {MAX_PROJECT_BYTES}-byte limit")
     doc = json.loads(raw.decode("utf-8"))
     # Valid JSON that is not an object at all (a list, a bare string)
     # would otherwise fail later with an AttributeError from .get().
     if not isinstance(doc, dict):
-        raise TypeError(f"it holds a JSON {type(doc).__name__}, not a plan object")
+        raise CheckError(f"it holds a JSON {type(doc).__name__}, not a plan object")
     if doc.get("format") != "netplan":
-        raise ValueError("it is not a .netplan project file")
+        raise CheckError("it is not a .netplan project file")
     plan_id, name = doc.get("id"), doc.get("name")
     if not isinstance(name, str):
-        raise ValueError("the plan's name is missing or not text")
+        raise CheckError("the plan's name is missing or not text")
     if plan_id is not None and (not isinstance(plan_id, str) or not plan_id.strip()):
-        raise ValueError("the plan's id is not a non-empty string")
+        raise CheckError("the plan's id is not a non-empty string")
     # Two objects of one kind with one id would silently become one when
     # the plan is built or saved.
     for key, what in (("devices", "devices"), ("links", "links"), *STORED_KINDS):

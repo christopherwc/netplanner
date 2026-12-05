@@ -6,15 +6,17 @@ hand-edited or corrupt file with "x": "10" or "color": "red" loaded
 cleanly and then crashed whatever first did arithmetic with the field:
 the canvas, a card, the Hardware tab, the PNG exporter.
 
-These checks run as each object is rebuilt. Each raises ValueError
-naming the object and the field, and both loaders already report a
-ValueError as a malformed plan rather than letting it escape. Numbers
+These checks run as each object is rebuilt. Each raises CheckError, a
+ValueError naming the object and the field, and both loaders already
+report a ValueError as a malformed plan rather than letting it escape. Numbers
 are checked with plain comparisons, never a float conversion, so NaN,
 infinity and a 400-digit integer are simply out of range rather than an
 OverflowError.
 """
 from __future__ import annotations
 
+import bisect
+import itertools
 import re
 import traceback
 from enum import Enum
@@ -25,8 +27,18 @@ from pathlib import Path
 _SOURCE_ROOT = Path(__file__).resolve().parent.parent.parent
 _PACKAGE_DIR = _SOURCE_ROOT / "netplanner"
 
-# How much of an error's own text a load or database failure quotes.
+# How much of an error's own text a load or database failure quotes,
+# when the text isn't one of the checks' own (see reason).
 REASON_LIMIT = 60
+
+
+class CheckError(ValueError):
+    """A stored field these checks refuse.
+
+    Its message is written here: it names the object and the field and
+    quotes the value through shown(), so it is already short and can be
+    quoted whole, unlike an error raised elsewhere (see reason).
+    """
 
 # Far past anything drawn on a canvas, and small enough that sums of
 # coordinates and sizes stay ordinary floats.
@@ -54,23 +66,35 @@ def brief(text: str, limit: int = 160) -> str:
     stored text in full. Escaping keeps a carriage return or a terminal
     escape sequence in that text from forging or restyling a log line.
     """
-    line = "".join(ch if ch.isprintable() else repr(ch)[1:-1]
-                   for ch in text.partition("\n")[0])
-    return line if len(line) <= limit else line[: limit - 1] + "…"
+    pieces = [ch if ch.isprintable() else repr(ch)[1:-1]
+              for ch in text.partition("\n")[0]]
+    if sum(map(len, pieces)) <= limit:
+        return "".join(pieces)
+    # Cut between whole characters, so never inside an escape: keep the
+    # pieces that end within limit - 1, leaving room for the ellipsis.
+    kept = bisect.bisect_right(list(itertools.accumulate(map(len, pieces))), limit - 1)
+    return "".join(pieces[:kept]) + "…"
 
 
 def reason(exc: BaseException) -> str:
-    """An error's class and its text, repr-quoted and cut to REASON_LIMIT.
+    """Why rebuilding a stored plan failed, as its message quotes it.
 
-    For an error raised while a stored plan is rebuilt, whose text can
-    quote stored content (an unexpected keyword names a stored key). The
-    quoting escapes newlines and control characters, so it stays one line.
+    A CheckError's own message is quoted whole, up to brief()'s limit:
+    it already quotes the value short, and the range or choices it names
+    are the point. Any other error, such as the TypeError for an
+    unexpected keyword naming a stored key, can quote stored content in
+    full, so it gets its class and its text repr-quoted and cut to
+    REASON_LIMIT; the quoting escapes newlines and control characters.
     """
+    if isinstance(exc, CheckError):
+        return brief(str(exc))
     return f"{type(exc).__name__}: {shown(str(exc), REASON_LIMIT)}"
 
 
 def _in_package(filename: str) -> bool:
-    return Path(filename).resolve().is_relative_to(_PACKAGE_DIR)
+    # "<string>" and the like (generated code) name no file at all.
+    return (not filename.startswith("<")
+            and Path(filename).resolve().is_relative_to(_PACKAGE_DIR))
 
 
 def failure_summary(exc: BaseException, why: str | None = None) -> str:
@@ -117,7 +141,7 @@ def check_choice[E: Enum](what: str, data: dict, name: str, choices: type[E],
     try:
         return choices(value)
     except ValueError:
-        raise ValueError(
+        raise CheckError(
             f"{what} field {name!r} is not a known {choices.__name__}: {shown(value)}"
         ) from None
 
@@ -125,7 +149,7 @@ def check_choice[E: Enum](what: str, data: dict, name: str, choices: type[E],
 def require_object(what: str, data: object) -> dict:
     """A copy of `data`, which must be a JSON object."""
     if not isinstance(data, dict):
-        raise ValueError(f"a {what} is a {type(data).__name__}, not an object")
+        raise CheckError(f"a {what} is a {type(data).__name__}, not an object")
     return dict(data)
 
 
@@ -135,14 +159,14 @@ def check_text(what: str, data: dict, *names: str, optional: tuple[str, ...] = (
         if name not in data or (name in optional and data[name] is None):
             continue
         if not isinstance(data[name], str):
-            raise ValueError(f"{what} field {name!r} is not text: {shown(data[name])}")
+            raise CheckError(f"{what} field {name!r} is not text: {shown(data[name])}")
 
 
 def check_bool(what: str, data: dict, *names: str) -> None:
     """Each named field, if present, is true or false."""
     for name in names:
         if name in data and not isinstance(data[name], bool):
-            raise ValueError(f"{what} field {name!r} is not true or false: {shown(data[name])}")
+            raise CheckError(f"{what} field {name!r} is not true or false: {shown(data[name])}")
 
 
 def check_number(
@@ -166,7 +190,7 @@ def check_number(
     kinds = (int,) if integer else (int, float)
     if isinstance(value, bool) or not isinstance(value, kinds) or not low <= value <= high:
         kind = "a whole number" if integer else "a number"
-        raise ValueError(
+        raise CheckError(
             f"{what} field {name!r} is not {kind} from {low} to {high}: {shown(value)}"
         )
 
@@ -182,7 +206,7 @@ def check_color(what: str, data: dict, name: str = "color") -> None:
     if name in data and not (
         isinstance(data[name], str) and _HEX_COLOR.fullmatch(data[name])
     ):
-        raise ValueError(f"{what} field {name!r} is not a #rrggbb color: {shown(data[name])}")
+        raise CheckError(f"{what} field {name!r} is not a #rrggbb color: {shown(data[name])}")
 
 
 def check_number_list(
@@ -193,7 +217,7 @@ def check_number_list(
         return
     values = data[name]
     if not isinstance(values, list):
-        raise ValueError(f"{what} field {name!r} is not a list: {shown(values)}")
+        raise CheckError(f"{what} field {name!r} is not a list: {shown(values)}")
     for value in values:
         check_number(what, {name: value}, name, low, high, integer=integer)
 
@@ -204,7 +228,7 @@ def check_number_map(what: str, data: dict, name: str, low: float, high: float) 
         return
     mapping = data[name]
     if not isinstance(mapping, dict) or not all(isinstance(k, str) for k in mapping):
-        raise ValueError(
+        raise CheckError(
             f"{what} field {name!r} is not a map of names to numbers: {shown(mapping)}"
         )
     for value in mapping.values():
@@ -234,4 +258,4 @@ def check_unique_ids(what: str, items: list) -> None:
     ids = [item["id"] for item in items
            if isinstance(item, dict) and isinstance(item.get("id"), str)]
     if len(ids) != len(set(ids)):
-        raise ValueError(f"two {what} share an id")
+        raise CheckError(f"two {what} share an id")
