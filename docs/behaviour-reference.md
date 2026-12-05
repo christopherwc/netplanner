@@ -695,9 +695,14 @@ and MikroTik `vlan-ids`):
   `subnet-mask M` line, directly in the interface's block. A mask must
   be a netmask, and `A/prefix` a host address, by the Cisco rule; with
   one the address is `A/prefix`, without one `A`, and with one that
-  fails, nothing. A bare set line followed by a masked one for the same
-  address gives the masked form. `remote-address` is the far end's and
-  isn't read.
+  fails or is malformed, nothing. A bare entry followed by a masked one
+  for the same address gives the masked form; a later rejected mask
+  leaves what was kept. A local-address block still open when the
+  fragment ends, or at an `interfaces {` reset, gives its bare address.
+  An `address` line inside an OpenVPN block isn't read.
+  `remote-address` is the far end's and isn't read, and a server- or
+  client-mode interface (whose address comes from `server subnet` or
+  the server) syncs nothing.
 - Both forms are read in one pass, line by line in file order.
 - Flat form: a stripped line matching
   `^set interfaces TYPE NAME [vif N] address A`, with `TYPE` one of

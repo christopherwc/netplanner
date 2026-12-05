@@ -1608,9 +1608,19 @@ def test_cisco_host_addresses_are_kept(line, expected):
      "        mode site-to-site\n    }\n}\n", "10.255.1.1"),
     ("interfaces {\n    openvpn vtun0 {\n        local-address 10.255.1.1 {\n"
      "            subnet-mask 255.255.255.0\n        }\n    }\n}\n", "10.255.1.1/24"),
-    # A local-address block with no subnet-mask gives the bare address.
+    # An empty local-address block, as EdgeOS prints one, gives the bare
+    # address; so does one cut off before its "}".
     ("interfaces {\n    openvpn vtun0 {\n        local-address 10.255.1.1 {\n"
-     "            description lab\n        }\n    }\n}\n", "10.255.1.1"),
+     "        }\n        mode site-to-site\n    }\n}\n", "10.255.1.1"),
+    ("openvpn vtun0 {\n    local-address 10.255.1.1 {\n", "10.255.1.1"),
+    # Masked, then bare: the mask stands. Bare, then a masked block: the
+    # mask is added. Two addresses: the first is kept.
+    ("set interfaces openvpn vtun0 local-address 10.255.1.1 subnet-mask 255.255.255.0\n"
+     "set interfaces openvpn vtun0 local-address 10.255.1.1\n", "10.255.1.1/24"),
+    ("openvpn vtun0 {\n    local-address 10.255.1.1\n    local-address 10.255.1.1 {\n"
+     "        subnet-mask 255.255.255.0\n    }\n}\n", "10.255.1.1/24"),
+    ("set interfaces openvpn vtun0 local-address 10.255.1.1\n"
+     "set interfaces openvpn vtun0 local-address 10.255.2.1\n", "10.255.1.1"),
 ])
 def test_ubiquiti_openvpn_local_address_syncs(config, expected):
     """#225: an OpenVPN interface's address is its local-address, with
@@ -1625,9 +1635,36 @@ def test_ubiquiti_openvpn_local_address_syncs(config, expected):
     "set interfaces openvpn vtun0 local-address 10.255.1.0 subnet-mask 255.255.255.0\n",
     "interfaces {\n    openvpn vtun0 {\n        local-address 10.255.1.0 {\n"
     "            subnet-mask 255.255.255.0\n        }\n    }\n}\n",
+    # A malformed mask, in either form.
+    "set interfaces openvpn vtun0 local-address 10.0.0.1 subnet-mask 255.255.0.0/16\n",
+    "set interfaces openvpn vtun0 local-address 10.0.0.1 subnet-mask 255.255.255.0x\n",
+    "interfaces {\n    openvpn vtun0 {\n        local-address 10.0.0.1 {\n"
+    "            subnet-mask 255.255.255.0/8\n        }\n    }\n}\n",
+    # A local-address block whose value isn't a plain address, and an
+    # address line inside an OpenVPN block.
+    "openvpn vtun0 {\n    local-address 10.255.1.1/24 {\n    }\n}\n",
+    "openvpn vtun0 {\n    address 10.9.9.9/24\n}\n",
     # A remote-address is the far end's, not this interface's.
     "set interfaces openvpn vtun0 remote-address 10.255.1.2\n",
     "interfaces {\n    openvpn vtun0 {\n        remote-address 10.255.1.2\n    }\n}\n",
 ])
 def test_ubiquiti_openvpn_rejected_mask_or_remote_address_syncs_nothing(config):
     assert parse_interfaces(config, ConfigFormat.UBIQUITI) == []
+
+
+def test_ubiquiti_openvpn_beside_other_interfaces_and_detection():
+    """An OpenVPN interface syncs beside the others, and a config holding
+    only OpenVPN lines is detected as Ubiquiti."""
+    from netplanner.domain.entities import detect_config_format
+
+    config = (
+        "set interfaces ethernet eth0 address '192.0.2.1/24'\n"
+        "set interfaces openvpn vtun0 local-address '10.255.1.1'\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [
+        ("eth0", "192.0.2.1/24"), ("vtun0", "10.255.1.1")]
+    for only in ("# vpn\nset interfaces openvpn vtun0 local-address '10.255.1.1'\n",
+                 "interfaces {\n    openvpn vtun0 {\n        local-address 10.255.1.1\n"
+                 "    }\n}\n"):
+        assert detect_config_format(only) is ConfigFormat.UBIQUITI

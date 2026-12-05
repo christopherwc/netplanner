@@ -666,9 +666,12 @@ _UBIQUITI_ADDRESS_RE = re.compile(r"""^address\s+(['"]?)([\d./]+)\1;?$""")
 # `local-address A` line or a `local-address A {` block holding a
 # `subnet-mask M` line.
 _UBIQUITI_OVPN_SET_RE = re.compile(
-    r"^set interfaces openvpn (\S+) local-address (['\"]?)([\d.]+)\2"
-    r"(?: subnet-mask (['\"]?)([\d.]+)\4)?(?:\s|$)"
+    r"^set interfaces openvpn (\S+) local-address (['\"]?)([\d.]+)\2(?=\s|$)(.*)$"
 )
+# What may follow the address on that line: nothing, or a whole
+# subnet-mask; anything else (a mask with a /prefix, a stray quote) makes
+# the line give nothing rather than the bare address (#225).
+_UBIQUITI_OVPN_SET_TAIL_RE = re.compile(r"""^(?:\s+subnet-mask\s+(['"]?)([\d.]+)\1)?\s*$""")
 _UBIQUITI_OVPN_LOCAL_RE = re.compile(r"""^local-address\s+(['"]?)([\d.]+)\1;?$""")
 _UBIQUITI_OVPN_MASK_RE = re.compile(r"""^subnet-mask\s+(['"]?)([\d.]+)\1;?$""")
 _UBIQUITI_IFACE_KEYWORDS = frozenset(_UBIQUITI_IFACE_TYPES)
@@ -691,6 +694,28 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
         # one. A skipped value above doesn't block a later valid one.
         if name not in by_name and len(by_name) < MAX_INTERFACES:
             by_name[name] = ParsedInterface(name=name, ip_address=address)
+
+    def ovpn_address(name: str, address: str, mask: str | None) -> None:
+        # An OpenVPN local-address, with its subnet-mask if one was given
+        # (#225). A bare address is kept; with a mask, A/prefix is kept if
+        # the mask is a netmask that leaves a host address, and also turns
+        # a bare one kept earlier for the same address into A/prefix; a
+        # rejected mask gives nothing new and leaves what was kept.
+        if mask is None:
+            keep(name, address)
+            return
+        give_mask(name, address, mask)
+        cidr = _cidr_from_netmask(address, mask)
+        if cidr:
+            keep(name, cidr)
+
+    def settle(entry: tuple[str | None, str]) -> None:
+        # A local-address block decided by neither a mask nor a bad mask
+        # gives its bare address when it ends: at its "}", at a reset, or
+        # at the end of a fragment cut off before it closes.
+        name, kind = entry
+        if name and kind.startswith("ovpn-local:"):
+            keep(name, kind.removeprefix("ovpn-local:"))
 
     def give_mask(name: str, address: str, mask: str) -> None:
         # An OpenVPN subnet-mask turns the local-address kept for that
@@ -718,15 +743,9 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
             continue
         ovpn = _UBIQUITI_OVPN_SET_RE.match(line)
         if ovpn:
-            name, address, mask = ovpn.group(1), ovpn.group(3), ovpn.group(5)
-            if mask is None:
-                keep(name, address)
-            else:
-                # The bare line may come first; a mask then gives it a prefix.
-                give_mask(name, address, mask)
-                cidr = _cidr_from_netmask(address, mask)
-                if cidr:
-                    keep(name, cidr)
+            tail = _UBIQUITI_OVPN_SET_TAIL_RE.match(ovpn.group(4))
+            if tail:
+                ovpn_address(ovpn.group(1), ovpn.group(3), tail.group(2))
             continue
         # VyOS and EdgeOS write the interfaces block at column 0, so an
         # "interfaces {" line there starts again from the top level: a stray
@@ -735,17 +754,15 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
             raw_line[:1] not in (" ", "\t") and line.endswith("{")
             and line[:-1].split() == ["interfaces"]
         ):
+            for entry in stack:
+                settle(entry)
             stack.clear()
             deeper = 0
         if line == "}":
             if deeper:
                 deeper -= 1
             elif stack:
-                name, kind = stack.pop()
-                # A local-address block that held no subnet-mask gives the
-                # bare address (#225).
-                if name and kind.startswith("ovpn-local:"):
-                    keep(name, kind.removeprefix("ovpn-local:"))
+                settle(stack.pop())
             continue
         if line.endswith("{") and len(stack) >= _UBIQUITI_MAX_DEPTH:
             deeper += 1  # inside, no address is credited to anything
@@ -755,9 +772,13 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
             keyword = parts[0].lower() if parts else ""
             ident = parts[1] if len(parts) >= 2 else None
             outer = stack[-1] if stack else _UBIQUITI_TOP
-            if keyword == "local-address" and ident and outer[1] == "ovpn" and outer[0]:
-                # Decided when the block closes or its subnet-mask is read.
-                stack.append((outer[0], "ovpn-local:" + ident.strip("'\"")))
+            local = (ident or "").strip("'\"")
+            if (
+                keyword == "local-address" and outer[1] == "ovpn" and outer[0]
+                and _OVPN_ADDRESS_RE.fullmatch(local)
+            ):
+                # Decided when the block ends or its subnet-mask is read.
+                stack.append((outer[0], "ovpn-local:" + local))
                 continue
             stack.append(_ubiquiti_block_name(outer, keyword, ident))
             continue
@@ -767,23 +788,31 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
             if local_match:
                 keep(top_name, local_match.group(2))
                 continue
-        if top_name is not None and top_kind.startswith("ovpn-local:"):
+        if (
+            top_name is not None and top_kind.startswith("ovpn-local:")
+            and line.split()[:1] == ["subnet-mask"]
+        ):
+            # A whole netmask gives A/prefix; a malformed one gives
+            # nothing. Either way the block is decided.
             mask_match = _UBIQUITI_OVPN_MASK_RE.match(line)
             if mask_match:
-                cidr = _cidr_from_netmask(top_kind.removeprefix("ovpn-local:"),
-                                          mask_match.group(2))
-                if cidr:
-                    keep(top_name, cidr)
-                # Decided: the block's close adds nothing more.
-                stack[-1] = (top_name, "ovpn-local-done")
-                continue
+                ovpn_address(top_name, top_kind.removeprefix("ovpn-local:"),
+                             mask_match.group(2))
+            stack[-1] = (top_name, "ovpn-local-done")
+            continue
         addr_match = _UBIQUITI_ADDRESS_RE.match(line)
-        if addr_match and stack and not deeper and stack[-1][0] is not None:
-            keep(stack[-1][0], addr_match.group(2))
+        # Only an interface or vif block takes an `address` line; an
+        # OpenVPN block's address is its local-address.
+        if addr_match and top_name is not None and top_kind in ("iface", "vif"):
+            keep(top_name, addr_match.group(2))
 
+    for entry in stack:
+        settle(entry)
     return list(by_name.values())
 
 
+# A plain IPv4 address, the only value a local-address block is read for.
+_OVPN_ADDRESS_RE = re.compile(r"\d{1,3}(?:\.\d{1,3}){3}")
 # What the top level gives the blocks opened there, as a block's entry.
 _UBIQUITI_TOP: tuple[str | None, str] = (None, "top")
 
@@ -792,7 +821,10 @@ def _ubiquiti_block_name(outer: tuple[str | None, str], keyword: str,
                          ident: str | None) -> tuple[str | None, str]:
     """The interface an `address` line directly inside a block opening
     with `keyword ident` belongs to, or None, and the block's kind:
-    "interfaces", "iface", "vif" or "" (anything else).
+    "interfaces", "iface", "vif", "ovpn" (an OpenVPN interface, whose
+    address is its local-address) or "" (anything else). The loop adds
+    "ovpn-local:A" for a local-address block still to be decided, and
+    "ovpn-local-done" once its subnet-mask has decided it (#225).
 
     Only an interface block and its `vif N` blocks name one: inside
     ("interfaces", -), ("ethernet", "eth1"), ("vif", "10") an `address`
