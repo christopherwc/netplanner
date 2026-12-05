@@ -83,8 +83,8 @@ def faded_underlay(shape: UnderlayShape, size: tuple[int, int] | None = None) ->
         # whole export, so the user needs to find it (#202).
         which = f"the underlay {shown(shape.name, 60)}" if shape.name else "an underlay picture"
         raise UnderlayUnreadable(
-            f"{which} could not be drawn: {problem}. Delete it from the canvas, or "
-            "import the picture again, then export"
+            f"{which} could not be drawn: {problem}. Delete it from the canvas (and "
+            "import the picture again if you still need it), then export"
         )
     page = Image.new("RGBA", picture.size, DIAGRAM_BG)
     flattened = Image.alpha_composite(page, picture)

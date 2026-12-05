@@ -982,8 +982,8 @@ def test_an_oversized_underlay_names_the_limit_whole(tmp_path, suffix):
         export(plan, tmp_path / f"out.{suffix}")
     limit = f"{UNDERLAY_MAX_SIDE_PX}x{UNDERLAY_MAX_SIDE_PX} limit"
     assert (f"the underlay 'floor.png' could not be drawn: it is {UNDERLAY_MAX_SIDE_PX + 1}x10 "
-            f"pixels, over the {limit}. Delete it from the canvas, or import the picture "
-            "again, then export") in str(excinfo.value)
+            f"pixels, over the {limit}. Delete it from the canvas (and import the picture "
+            "again if you still need it), then export") in str(excinfo.value)
 
 
 def _png_with_a_damaged_chunk() -> bytes:

@@ -92,7 +92,8 @@ def load_underlay(
 
     Raises:
         UnderlayImportError: the file is unreadable, too large, not a
-            PDF or a supported image, or password-protected.
+            PDF or a supported image, or password-protected, or its
+            picture couldn't be stored as a PNG.
     """
     try:
         size = path.stat().st_size

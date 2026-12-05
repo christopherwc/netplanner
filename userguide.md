@@ -895,8 +895,8 @@ Three tips:
 If an export fails (a full disk, say), any file already at that path is
 left as it was: the PDF or PNG is written to a temporary file beside it
 and only moved into place once complete. An underlay picture that can't
-be drawn stops the export and is named: delete it from the canvas, or
-import the picture again, then export.
+be drawn stops the export and is named: delete it from the canvas (and
+import the picture again if you still need it), then export.
 
 ---
 
