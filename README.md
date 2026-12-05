@@ -860,7 +860,9 @@ So:
   or server component) with a field of the wrong type or out of range
   (a coordinate written as text, a color that isn't `#rrggbb`, a VLAN
   ID of 5000, a 400-digit quantity) is reported the same way, instead
-  of loading and then crashing the canvas, a card or an export.
+  of loading and then crashing the canvas, a card or an export. So is a
+  key repeated within one JSON object, which other parsers could read
+  as a different plan.
 - **Exports don't carry your filesystem.** A config remembers where it
   was imported from; that path is kept locally and stripped from
   `.netplan` exports, because `/home/you/clients/acme-bank/core-sw.cfg`
