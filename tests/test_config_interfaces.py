@@ -1342,3 +1342,19 @@ def test_ubiquiti_skipped_value_neither_syncs_nor_blocks_a_later_one(bad):
     for config, expected in cases:
         parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
         assert [(p.name, p.ip_address) for p in parsed] == expected
+
+
+@pytest.mark.parametrize("bad", ["10.0.0/24", "10.0.0.0/24", "10.0.0.1/33", "garbage",
+                                 "10.0.0.1/255.255.255.0"])
+def test_mikrotik_values_that_are_no_interface_address_are_skipped(bad):
+    """#241: an /ip address value that isn't an IPv4 host address doesn't
+    sync, doesn't add the interface on its own, and doesn't replace a
+    good address for it."""
+    alone = f"/ip address\nadd address={bad} interface=ether1\n"
+    assert parse_interfaces(alone, ConfigFormat.MIKROTIK) == []
+    after_good = (
+        "/ip address\nadd address=192.0.2.1/24 interface=ether1\n"
+        f"add address={bad} interface=ether1\n"
+    )
+    parsed = parse_interfaces(after_good, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "192.0.2.1/24")]

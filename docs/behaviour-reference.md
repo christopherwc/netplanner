@@ -624,8 +624,11 @@ and MikroTik `vlan-ids`):
   not joined to the next one, so fields on a continuation line are
   lost.
 - Names are emitted once each, case kept, in the order first noted:
-  - `ip address`: `interface=`, only when `address=` is present too.
-    The IP is the last `address=` for that name, kept as written.
+  - `ip address`: `interface=`, only when `address=` is present too
+    and is a host address an interface can carry, by the same rule as
+    for Ubiquiti below (`A.B.C.D` or `A.B.C.D/N`, not a network or
+    broadcast address, and so on); a skipped value doesn't add the name.
+    The IP is the last kept `address=` for that name, kept as written.
   - `interface bridge port`: `interface=`, with or without a `pvid`.
   - `interface bridge vlan`: each entry of `tagged=`, then each entry
     of `untagged=` (comma lists, empty entries skipped). If the line's
