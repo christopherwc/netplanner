@@ -427,7 +427,11 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
     # closes, so a later block elsewhere doesn't count. A Junos brace
     # config opens each interface with its name alone (ge-0/0/0 {), so
     # this rule doesn't match it. Trailing blank lines don't hide the
-    # footer.
+    # footer. A fragment with no interfaces wrapper, whose blocks open at
+    # column 0 (ethernet eth0 {), counts too, but only when one such
+    # block holds an address line the parser reads (#235): a bare
+    # "bridge foo {" or "switch (mode) {" turns up in notes and code,
+    # and a block with no address gives Sync interfaces nothing anyway.
     tail = "\n".join(text.rstrip().splitlines()[-5:]).lower()
     if "vyatta-config-version" in tail or "vyos-config-version" in tail:
         return ConfigFormat.UBIQUITI
@@ -437,7 +441,27 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
         end = closing.start() if closing else len(text)
         if _BRACE_INTERFACE_RE.search(text, interfaces.end(), end):
             return ConfigFormat.UBIQUITI
+    if _has_top_level_interface_block(text):
+        return ConfigFormat.UBIQUITI
     return ConfigFormat.PLAIN_TEXT
+
+
+def _has_top_level_interface_block(text: str) -> bool:
+    """Whether a column-0 "<type> NAME {" block holds an address line.
+
+    Each search resumes after the block it checked, and an unclosed block
+    runs to the end of the text, so the work stays linear in its length.
+    """
+    pos = 0
+    while opener := _TOP_INTERFACE_RE.search(text, pos):
+        closing = _BRACE_TOP_CLOSE_RE.search(text, opener.end())
+        end = closing.start() if closing else len(text)
+        if _BRACE_ADDRESS_RE.search(text, opener.end(), end):
+            return True
+        if not closing:
+            return False
+        pos = closing.end()
+    return False
 
 
 # [ \t], not \s: \s also matches newlines, and a run of blank lines then
@@ -477,6 +501,19 @@ _BRACE_INTERFACE_RE = re.compile(
 )
 _SET_INTERFACE_RE = re.compile(
     rf"^set interfaces (?:{_UBIQUITI_TYPE_ALT}) ", re.MULTILINE
+)
+# The same "<type> NAME {" line at column 0, opening a top-level block
+# in a fragment with no interfaces wrapper (#235).
+_TOP_INTERFACE_RE = re.compile(
+    rf"^(?:{_UBIQUITI_TYPE_ALT})[ \t]+[^\s{{}}]+[ \t]*\{{[ \t]*\r?$",
+    re.MULTILINE,
+)
+# An indented address line in the shape the Ubiquiti parser reads: an
+# IPv4 address or prefix, optionally in matching quotes, optionally
+# ending in ";".
+_BRACE_ADDRESS_RE = re.compile(
+    r"""^[ \t]+address[ \t]+(['"]?)[\d./]+\1;?[ \t]*\r?$""",
+    re.MULTILINE,
 )
 
 

@@ -1210,6 +1210,71 @@ def test_edgeos_detection_stays_fast_on_long_blank_runs():
     assert time.perf_counter() - start < 1.0
 
 
+
+def test_ubiquiti_detection_reads_unwrapped_brace_fragments():
+    """A brace fragment whose interface blocks open at column 0, with no
+    interfaces wrapper, is Ubiquiti when a block holds an address (#235),
+    and Sync interfaces then reads it."""
+    from netplanner.domain.config_interfaces import parse_interfaces
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    flat = "ethernet eth0 {\n    address 10.0.0.1/24\n}\n"
+    assert detect_config_format(flat) is ConfigFormat.UBIQUITI
+    with_vif = (
+        "ethernet eth0 {\n    description uplink\n    vif 10 {\n"
+        "        address 192.0.2.1/24\n    }\n}\n"
+    )
+    assert detect_config_format(with_vif) is ConfigFormat.UBIQUITI
+    parsed = parse_interfaces(with_vif, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("eth0.10", "192.0.2.1/24")]
+    # Other interface types, quoted addresses, ";" and CRLF line endings.
+    bond = "bonding bond0 {\n    address '198.51.100.1/24'\n}\n"
+    assert detect_config_format(bond) is ConfigFormat.UBIQUITI
+    wireguard = "wireguard wg0 {\r\n    address 10.1.0.1/24;\r\n}\r\n"
+    assert detect_config_format(wireguard) is ConfigFormat.UBIQUITI
+    # A first block without an address doesn't stop a later one counting,
+    # and an unclosed last block runs to the end of the text.
+    later = "bridge br0 {\n    stp\n}\nvti vti0 {\n    address 10.2.0.1/30\n"
+    assert detect_config_format(later) is ConfigFormat.UBIQUITI
+
+
+def test_unwrapped_brace_rule_skips_junos_and_plain_text():
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    # Junos names the interface, never a VyOS type keyword, wrapped or not.
+    junos = (
+        "ge-0/0/0 {\n    unit 0 {\n        family inet {\n"
+        "            address 192.0.2.1/24;\n        }\n    }\n}\n"
+    )
+    assert detect_config_format(junos) is ConfigFormat.PLAIN_TEXT
+    assert detect_config_format(
+        "interfaces {\n" + junos.replace("\n", "\n    ") + "}\n"
+    ) is ConfigFormat.PLAIN_TEXT
+    # Notes or code with such a line at column 0 but no address inside.
+    notes = "tunnel x {\n    ask the ISP about this\n}\n"
+    assert detect_config_format(notes) is ConfigFormat.PLAIN_TEXT
+    code = "switch (mode) {\n    case 1:\n        break;\n}\n"
+    assert detect_config_format(code) is ConfigFormat.PLAIN_TEXT
+    unclosed = "bridge foo {\n    some notes\n"
+    assert detect_config_format(unclosed) is ConfigFormat.PLAIN_TEXT
+    # An address outside every such block doesn't count.
+    outside = "bridge foo {\n}\n    address 10.0.0.1/24\n"
+    assert detect_config_format(outside) is ConfigFormat.PLAIN_TEXT
+
+
+def test_unwrapped_brace_detection_stays_linear():
+    """Many column-0 openers, closed or not, are each scanned once."""
+    import time
+
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    for text in ("ethernet eth0 {\n" * 200_000,
+                 "ethernet eth0 {\n    mtu 1500\n}\n" * 100_000):
+        start = time.perf_counter()
+        assert detect_config_format(text) is ConfigFormat.PLAIN_TEXT
+        assert time.perf_counter() - start < 1.0
+
+
 def test_config_file_metadata():
     from netplanner.domain.entities import ConfigFile, ConfigFormat
 
