@@ -533,7 +533,7 @@ def _interface_from_dict(data: dict) -> Interface:
     # The legacy rate fields are checked whether or not they are used,
     # so a file is either well formed or not, whatever else it holds.
     check_text("port", data, "interface_type")
-    check_number("port", data, "speed_mbps_override", 0, _MAX_SPEED_MBPS, optional=True)
+    check_number("port", data, "speed_mbps_override", 0, MAX_SPEED_MBPS, optional=True)
     # Plans written before the rate became a field of its own carried it
     # as "speed_mbps_override": a figure only for ports the media class
     # did not cover, with everything else falling back to that class.
@@ -548,7 +548,7 @@ def _interface_from_dict(data: dict) -> Interface:
             if legacy_speed is not None
             else _LEGACY_TYPE_SPEEDS_MBPS.get(legacy_type, DEFAULT_MAX_SPEED_MBPS)
         )
-    check_number("port", data, "max_speed_mbps", 0, _MAX_SPEED_MBPS, optional=True)
+    check_number("port", data, "max_speed_mbps", 0, MAX_SPEED_MBPS, optional=True)
     # Older plans predate VLAN support; default to plain access-mode VLAN 1.
     data["vlan_mode"] = check_choice("port", data, "vlan_mode", VlanMode, "access")
     data.setdefault("access_vlan", 1)
@@ -568,8 +568,9 @@ def _interface_from_dict(data: dict) -> Interface:
 
 # The port editor's ceiling: it takes up to 1,000,000 in Gbps. Anything
 # the app lets you save has to load again, so the check can't be any
-# tighter; it is still small enough that sums stay ordinary floats.
-_MAX_SPEED_MBPS = 1_000_000_000
+# tighter; it is still small enough that sums stay ordinary floats. The
+# link dialog's field shares it, so it can show any figure a plan holds.
+MAX_SPEED_MBPS = 1_000_000_000
 # The Link dialog offers up to 200 km; this leaves room for older plans.
 _MAX_LENGTH_M = 1_000_000
 
@@ -583,7 +584,7 @@ def _transceiver_from_dict(data: object) -> Transceiver:
     data = require_object("module", data)
     check_text("module", data, "model", "standard", "form", "media",
                "manufacturer", "connector")
-    check_number("module", data, "rate_mbps", 0, _MAX_SPEED_MBPS, integer=True)
+    check_number("module", data, "rate_mbps", 0, MAX_SPEED_MBPS, integer=True)
     check_number("module", data, "wavelength_nm", 0, _MAX_WAVELENGTH_NM, integer=True,
                  optional=True)
     check_number_map("module", data, "reach_m", 0, _MAX_LENGTH_M)
@@ -604,7 +605,7 @@ def _link_from_dict(data: dict) -> Link:
     data = require_object("link", data)
     check_text("link", data, "a_device_id", "b_device_id", "label", "id",
                optional=("a_interface_id", "b_interface_id", "cable"))
-    check_number("link", data, "bandwidth_mbps", 0, _MAX_SPEED_MBPS, optional=True)
+    check_number("link", data, "bandwidth_mbps", 0, MAX_SPEED_MBPS, optional=True)
     check_number("link", data, "length_m", 0, _MAX_LENGTH_M, optional=True)
     check_bool("link", data, "bandwidth_auto")
     # Absent: the Link default, Ethernet, rather than a malformed plan.
