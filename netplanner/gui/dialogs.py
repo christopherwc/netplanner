@@ -260,6 +260,12 @@ class _SpeedEdit(QLineEdit):
     been established — a licensed radio nobody has measured, a handoff
     whose contracted rate is not known yet — and it is carried as
     unknown rather than quietly filled in with a plausible figure.
+
+    While its text is what set_mbps wrote, the field gives back the
+    figure it was set to, exactly: a stored 0, or a rate finer than a
+    kilobit from a plan file, survives an OK nobody meant as an edit
+    (#291). A unit switch hands that figure back to set_mbps, so it
+    survives that too.
     """
 
     def __init__(self, mbps: float | None, unit: int, parent=None):
@@ -282,7 +288,10 @@ class _SpeedEdit(QLineEdit):
         validator keeps out non-numbers, so the remaining cases are a
         blank field and a figure rounding to zero. The text is read in
         the field's locale, as the validator read it: "1,544" in German.
+        Untouched since set_mbps, it is the figure set_mbps was given.
         """
+        if self.text() == self._shown_text:
+            return self._shown_mbps
         text = self.text().strip()
         if not text:
             return None
@@ -294,9 +303,11 @@ class _SpeedEdit(QLineEdit):
     def set_mbps(self, mbps: float | None, unit: int) -> None:
         """Show a stored rate in `unit`, or clear the field for None."""
         self._validator.setDecimals(SPEED_DECIMALS if unit == MBPS else SPEED_DECIMALS + 3)
-        self.setText(
+        self._shown_mbps = mbps
+        self._shown_text = (
             "" if mbps is None else _in_locale(format_speed_value(mbps, unit), self.locale())
         )
+        self.setText(self._shown_text)
 
 
 class DevicePropertiesDialog(QDialog):
