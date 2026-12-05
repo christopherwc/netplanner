@@ -1677,15 +1677,43 @@ def test_mikrotik_script_text_and_chained_commands_are_not_config(config):
     assert "ether9" not in {p.name for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
 
 
-@pytest.mark.parametrize("opener", ["interface range Gi0/1 - 4", "interface Range Gi0/1 - 4"])
-def test_cisco_interface_range_block_is_skipped(opener):
-    """#190: an interface range names no one port, so its block yields no
-    port named "range", and the interfaces either side are read."""
+@pytest.mark.parametrize("opener", [
+    "interface range Gi0/1 - 4", "interface Range Gi0/1 - 4", "interface ran Gi0/1 - 4",
+    "int range Gi0/1 - 4", "interface Ethernet1/1-4", "interface Gi1/0/1-4",
+    "interface Ethernet1/1, Ethernet1/3", "interface ethernet 1/1-4",
+])
+def test_cisco_multi_port_block_is_skipped(opener):
+    """#190: a range, list or dash range names no one port, so its block
+    yields no bogus port and puts nothing on the port above it."""
     config = (
         "interface GigabitEthernet0/0\n ip address 192.0.2.1 255.255.255.0\n"
         f"{opener}\n switchport mode access\n switchport access vlan 10\n"
         "interface GigabitEthernet0/5\n switchport access vlan 20\n!\n"
     )
     parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
-    assert [p.name for p in parsed] == ["GigabitEthernet0/0", "GigabitEthernet0/5"]
-    assert parsed[1].access_vlan == 20
+    assert [(p.name, p.ip_address, p.vlan_mode, p.access_vlan) for p in parsed] == [
+        ("GigabitEthernet0/0", "192.0.2.1/24", None, None),
+        ("GigabitEthernet0/5", None, VlanMode.ACCESS, 20),
+    ]
+
+
+@pytest.mark.parametrize("config", [
+    "interface range Gi0/1 - 4\n switchport access vlan 10\n!\n",  # ended by "!"
+    "interface range Gi0/1 - 4\n switchport access vlan 10\n",  # at the end
+])
+def test_cisco_range_block_alone_gives_nothing(config):
+    assert parse_interfaces(config, ConfigFormat.CISCO_IOS) == []
+
+
+@pytest.mark.parametrize("opener, name", [
+    ("interface Vlan 10", "Vlan10"),
+    ("interface Port-channel 1", "Port-channel1"),
+    ("int GigabitEthernet0/2", "GigabitEthernet0/2"),
+    ("inter Loopback0", "Loopback0"),
+])
+def test_cisco_spaced_and_abbreviated_interface_names(opener, name):
+    """A bare type with its number after a space is one port, and IOS's
+    abbreviated `int` opens a block like `interface`."""
+    config = f"{opener}\n ip address 192.0.2.1 255.255.255.0\n!\n"
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert [(p.name, p.ip_address) for p in parsed] == [(name, "192.0.2.1/24")]

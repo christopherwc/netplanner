@@ -561,11 +561,16 @@ and MikroTik `vlan-ids`):
 
 **Cisco IOS** (`_parse_cisco`):
 
-- A block starts at a line matching `^interface\s+(\S+)`
-  (case-insensitive, no leading whitespace). The name is the first
-  token after `interface`. An `interface range ...` block names no one
-  port (IOS expands it in a saved config), so it is skipped, lines and
-  all.
+- A block starts at a line opening with `interface`, or any
+  abbreviation of it down to `int` (case-insensitive, no leading
+  whitespace). The name is the next token; when that is a bare type
+  (letters and `-` only) and a number follows after a space, the two
+  are joined, so `interface Vlan 10` is `Vlan10`. A block that names
+  several ports, `interface range ...` (the keyword abbreviated down to
+  `ra`), a list such as `Ethernet1/1, Ethernet1/3` or a dash range such
+  as `Ethernet1/1-4`, is skipped, lines and all: IOS and NX-OS expand
+  these in a saved config, so they only turn up in hand-written
+  snippets.
 - A block ends at the next `interface` line, at a line whose stripped
   text is `!`, or at the end of the file. Lines outside a block are
   ignored. Two blocks with the same name give two parsed entries,
