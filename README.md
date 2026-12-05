@@ -845,8 +845,10 @@ So:
 
 - **Plans, logs, and preferences are owner-only** (`0700` directories,
   `0600` files). The default umask would leave all three readable by
-  every account on the machine. A filesystem that cannot honor a mode
-  logs a warning and carries on rather than refusing to start.
+  every account on the machine. The app reads each mode back. On a
+  filesystem that cannot honor a mode, a file other accounts can still
+  read is logged and listed in a notice at startup, and the app carries
+  on rather than refusing to start.
 - **Project files are bounded on load** — 64 MiB, and nesting too deep
   for the parser is reported as a malformed file rather than crashing
   the app. Attached configs are capped at 16 MiB, and a file that isn't

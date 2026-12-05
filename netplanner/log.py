@@ -53,6 +53,21 @@ BACKUP_COUNT = 3       # keep netplanner.log.1 … .3
 _ROOT_LOGGER_NAME = "netplanner"
 
 
+class _PrivateRotatingFileHandler(logging.handlers.RotatingFileHandler):
+    """A RotatingFileHandler that narrows each new log file to its owner.
+
+    Rotation renames the old file, keeping its mode, and opens a fresh
+    one under the process umask, typically 0644. Without this, every
+    log after the first rotation would be readable by other accounts.
+    """
+
+    def doRollover(self) -> None:
+        super().doRollover()
+        # A warning from here is written to the new file: the handler's
+        # lock is reentrant and the file is empty, so it can't rotate again.
+        restrict_to_owner(Path(self.baseFilename), PRIVATE_FILE_MODE)
+
+
 def default_log_dir() -> Path:
     """Log directory: $NETPLANNER_LOG_DIR, else XDG data dir like the DB."""
     override = os.environ.get("NETPLANNER_LOG_DIR")
@@ -96,8 +111,8 @@ def setup_logging(
     directory = log_dir or default_log_dir()
     try:
         directory.mkdir(parents=True, exist_ok=True, mode=PRIVATE_DIR_MODE)
-        restrict_to_owner(directory, PRIVATE_DIR_MODE)
-        file_handler = logging.handlers.RotatingFileHandler(
+        not_private = [] if restrict_to_owner(directory, PRIVATE_DIR_MODE) else [directory]
+        file_handler = _PrivateRotatingFileHandler(
             directory / "netplanner.log",
             maxBytes=MAX_BYTES,
             backupCount=BACKUP_COUNT,
@@ -105,8 +120,16 @@ def setup_logging(
         )
         file_handler.setLevel(logging.DEBUG)
         file_handler.setFormatter(formatter)
-        restrict_to_owner(directory / "netplanner.log", PRIVATE_FILE_MODE)
+        if not restrict_to_owner(directory / "netplanner.log", PRIVATE_FILE_MODE):
+            not_private.append(directory / "netplanner.log")
         logger.addHandler(file_handler)
+        # The warnings above went to the console only: the file handler
+        # didn't exist yet. Repeat them where a bug report will find them.
+        for path in not_private:
+            logger.warning(
+                "Could not make %s private; it may be readable by other "
+                "users on this machine", path,
+            )
     except OSError as exc:
         logger.warning("Log file unavailable (%s); logging to console only", exc)
 
