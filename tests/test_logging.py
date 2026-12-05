@@ -238,8 +238,10 @@ def test_config_import_logs_detected_format(tmp_path, caplog):
 
 # --------------------------------------------------------------- exceptions
 def test_error_types_chain_their_cause(tmp_path):
-    """Every wrapped error must keep the original exception chained, so
-    the log's traceback reaches the true origin."""
+    """A wrapped I/O error keeps the original exception chained, so the
+    log's traceback reaches the true origin. (A plan that can't be
+    rebuilt is the exception: its error is logged short and not
+    chained; see netplanner/errors.py.)"""
     from netplanner.errors import PersistenceError
     from netplanner.persistence.project_file import load_project
 
