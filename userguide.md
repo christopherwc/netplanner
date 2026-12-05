@@ -248,7 +248,7 @@ Right-click a device → **Edit properties…** opens a tabbed dialog. The
 |---|---|
 | **Manufacturer / Device model** | Free text, such as `Cisco` / `C9300-48P`. Shown on the card's model line. |
 | **Apply template…** | Replaces the ports with a catalog model's real ones. See [section 5](#5-vendor-templates-modules-and-server-hardware). |
-| **Loopback IP** | A device-level address in CIDR form (`10.255.0.1/32`), not tied to any port. Highlighted on the card. |
+| **Loopback IP** | A device-level address in CIDR form (`10.255.0.1/32`), not tied to any port. Highlighted on the card. An address without a prefix reads as a `/32`; text that isn't an address is refused on OK, even when another field was the one edited, until it is fixed or cleared. |
 | **Native VLAN** | Device-wide native or management VLAN, 1–4094. Defaults to **1**. |
 | **Status** | **Active**, **Planned** or **Broken**. See below. |
 | **Notes** | Free text shown at the bottom of the card. |
@@ -765,6 +765,10 @@ white page.
   or adding a device refuses a name another device has, but a plan saved
   before that, or imported, can still hold two.
 - **Duplicate IP addresses**
+- **IP addresses that can't be read**, on a port or as a device's loopback,
+  such as `10.0.0.256/24`. Device properties refuses an unreadable loopback
+  on OK, but a port's IP cell takes any text, and a plan file or an older
+  save can hold either.
 - **Duplicate MAC addresses**, usually a copy-paste error
 - **Overlapping subnets**, from the plan's address list (see below)
 - **Devices with no links**
@@ -772,6 +776,17 @@ white page.
 - **Links plugged into a port that no longer exists**, for example after
   applying a template that dropped a cabled port. Delete the link and
   draw it again to a port.
+- **Modules that don't fit their cage**, such as a QSFP module in an SFP
+  port (a warning: some platforms take a module their cage wasn't built
+  for)
+- **Cables and modules that can't work together on a link**: two ends
+  that drive different media or use different optical standards, or a
+  cable that doesn't suit the module in a port it is plugged into
+- **Links drawn in the wrong line style**, an Ethernet line run in fiber
+  or the reverse (for information only)
+- **Compute nodes that don't sit properly in an enclosure**: a bay the
+  enclosure doesn't have, a node that doesn't fit it, or two nodes in one
+  bay
 - **Server hardware advice**, on servers placed from a catalog template:
   mixed CPU, DIMM or PSU models, memory population and speed, CPU power
   beyond the cooling limit, and a drive that fits no bay of the chassis

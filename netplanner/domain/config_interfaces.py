@@ -275,16 +275,23 @@ _CISCO_FAMILIES: dict[str, tuple[str, ...]] = {
     "tw": ("twogigabitethernet", "twogige", "twogig", "tw"),
     "fi": ("fivegigabitethernet", "fivegige", "fivegig", "fi"),
     "fif": ("fiftygigabitethernet", "fiftygige", "fiftygig", "fif"),
-    "twe": ("twentyfivegige", "twentyfivegigabitethernet", "twentyfivegig", "twe"),
+    # IOS-XR abbreviates some types differently from IOS-XE, as its own
+    # help text lists them ("short name is TF", "TH", "FH", "BE", "Mg"):
+    # those short names are variants of the same families (#280). Its "Fi"
+    # (FiftyGigE) can't join: on IOS-XE "Fi" is FiveGigabitEthernet.
+    "twe": ("twentyfivegige", "twentyfivegigabitethernet", "twentyfivegig", "twe", "tf"),
     "te": ("tengigabitethernet", "tengige", "tengig", "ten", "te"),
     "fo": ("fortygigabitethernet", "fortygige", "fortygig", "forty", "fo"),
     "hu": ("hundredgigabitethernet", "hundredgige", "hundredgig", "hundred", "hu"),
-    "fou": ("fourhundredgigabitethernet", "fourhundredgige", "fou"),
+    "th": ("twohundredgigabitethernet", "twohundredgige", "twohundredgig", "twohundred", "th"),
+    "fou": ("fourhundredgigabitethernet", "fourhundredgige", "fourhundredgig", "fou", "fh"),
     "fa": ("fastethernet", "fast", "fa"),
     "eth": ("ethernet", "eth"),
     "se": ("serial", "se"),
     "lo": ("loopback", "lo"),
     "po": ("port-channel", "po"),
+    "be": ("bundle-ether", "be"),
+    "mg": ("mgmteth", "mg"),
     "tu": ("tunnel", "tu"),
     "vl": ("vlan", "vl"),
 }
