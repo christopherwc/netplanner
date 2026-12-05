@@ -22,7 +22,8 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
-from netplanner.errors import PlanExistsError, ProjectFileError, error_text
+from netplanner.errors import PlanExistsError, ProjectFileError, failure_text
+from netplanner.log import details_text
 from netplanner.permissions import paths_not_private
 from netplanner.persistence.checks import TITLE_NAME_MAX, escaped, path_text
 
@@ -66,6 +67,12 @@ def zoom_in_shortcuts() -> list[QKeySequence]:
     ctrl_equal = QKeySequence("Ctrl+=")
     standard = QKeySequence.keyBindings(QKeySequence.StandardKey.ZoomIn)
     return [ctrl_equal] + [k for k in standard if k != ctrl_equal]
+
+
+def _action_name(text: str) -> str:
+    """A menu item's text as an error names it: "E&xport PDF…" reads
+    "Export PDF"."""
+    return text.replace("&&", "\0").replace("&", "").replace("\0", "&").removesuffix("…")
 
 
 class MainWindow(QMainWindow):
@@ -126,9 +133,10 @@ class MainWindow(QMainWindow):
             "&Open project…", None, self._weak_call("_import_project")
         ))
         recent_menu = required(file_menu.addMenu("Open &Recent"), "Open Recent menu")
-        # Guarded like every action: an error building the list must be
-        # reported, not left to escape a Qt slot and abort the app.
-        recent_menu.aboutToShow.connect(self._guarded(self._weak_call("_populate_recent_menu")))
+        # Guarded like every action: an error building the list is
+        # reported where it happened, naming the menu.
+        recent_menu.aboutToShow.connect(
+            self._guarded(self._weak_call("_populate_recent_menu"), "Open Recent"))
         recent_menu.setToolTipsVisible(True)  # the full path of a shortened entry
         self._recent_menu = recent_menu
         file_menu.addAction(self._action(
@@ -213,14 +221,14 @@ class MainWindow(QMainWindow):
     def _action(self, text: str, shortcut, slot) -> QAction:
         """Build a menu action whose slot is wrapped in _guarded.
 
-        PyQt6 aborts the whole process on an unhandled exception inside
-        a slot, so every menu action goes through the guard: failures
-        surface as an error dialog and the app keeps running.
+        An exception escaping a slot would reach sys.excepthook (see
+        main._report_unhandled), which can only say something failed.
+        The guard reports it where it happened, naming the action.
         """
         action = QAction(text, self)
         if shortcut is not None:
             action.setShortcut(shortcut)
-        action.triggered.connect(self._guarded(slot))
+        action.triggered.connect(self._guarded(slot, _action_name(text)))
         return action
 
     def _weak_call(self, method_name: str, *args):
@@ -236,7 +244,7 @@ class MainWindow(QMainWindow):
         """
         return weak_call(self, method_name, *args)
 
-    def _guarded(self, slot):
+    def _guarded(self, slot, action: str = "That action"):
         """Wrap a slot so exceptions become an error dialog, not a crash.
 
         Holds `self` only through a weakref, for the same reason
@@ -277,13 +285,11 @@ class MainWindow(QMainWindow):
                 # everything needed to diagnose the failure: it quotes the
                 # error's first line, escaped and cut (see errors.error_text).
                 logger.exception("Menu action '%s' failed", name)
-                from netplanner.log import log_file_path
-
+                # Named, so the user knows which action to check (#202).
                 PlainMessageBox.critical(
                     weak_self(),  # None is a valid (parentless) QWidget parent
                     "Error",
-                    f"That action failed:\n\n{type(exc).__name__}: {error_text(exc)}\n\n"
-                    f"Details were written to:\n{log_file_path()}",
+                    failure_text(exc, f"{action} failed:", details_text()),
                 )
 
         wrapper.__name__ = wrapper.__qualname__ = name
@@ -303,7 +309,8 @@ class MainWindow(QMainWindow):
             action = QAction(label, self)
             action.setCheckable(True)
             action.setChecked(theme is self._theme)
-            action.triggered.connect(self._guarded(self._weak_call("_set_theme", theme)))
+            action.triggered.connect(
+                self._guarded(self._weak_call("_set_theme", theme), "Changing the theme"))
             group.addAction(action)
             theme_menu.addAction(action)
             self._theme_actions[theme] = action
@@ -353,7 +360,8 @@ class MainWindow(QMainWindow):
             action = QAction(_menu_label(str(path)), self._recent_menu)
             action.setToolTip(_plain_tooltip(_shown_path(str(path))))
             action.setData(str(path))
-            action.triggered.connect(self._guarded(self._weak_call("_open_recent", path)))
+            action.triggered.connect(
+                self._guarded(self._weak_call("_open_recent", path), "Opening a recent project"))
             self._recent_menu.addAction(action)
 
     # --------------------------------------------------------------- handlers
@@ -391,11 +399,13 @@ class MainWindow(QMainWindow):
             return
         try:
             go_on = self._confirm_discard()
-        except Exception:  # anything escaping closeEvent would abort the app
+        except Exception as exc:  # reported here: the window must stay usable
             logger.exception("Saving before closing failed")
+            # With the reason, so the user can fix it and close (#202).
             PlainMessageBox.critical(
                 self, "Not closed",
-                "The plan couldn't be saved, so the window stays open.",
+                failure_text(exc, "The plan couldn't be saved, so the window stays open:",
+                             details_text()),
             )
             go_on = False
         if go_on:
@@ -556,7 +566,9 @@ class MainWindow(QMainWindow):
 
     def _offer_to_forget(self, path: Path, exc: ProjectFileError) -> None:
         """Say why a recent project won't open, and offer to drop it."""
-        logger.warning("Recent project %s won't open: %s", path_text(path), exc)
+        # load_project logged the failure and its reason where it found
+        # it; this records only what the window did about it (#202).
+        logger.info("Recent project %s won't open; offering to remove it", path_text(path))
         # The message names the path; both are shown as _shown_path shows
         # a path, so neither can hide or add a line.
         answer = PlainMessageBox.question(

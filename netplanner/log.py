@@ -155,5 +155,28 @@ def setup_logging(
 
 
 def log_file_path(log_dir: Path | None = None) -> Path:
-    """Where the current log file lives (shown in crash dialogs)."""
+    """Where the log file lives, or would: see active_log_file for the
+    one actually open."""
     return (log_dir or default_log_dir()) / "netplanner.log"
+
+
+def active_log_file() -> Path | None:
+    """The file NetPlanner is logging to, or None when setup_logging
+    couldn't open one (an unwritable folder, say) or hasn't run."""
+    for handler in logging.getLogger(_ROOT_LOGGER_NAME).handlers:
+        if isinstance(handler, logging.FileHandler):
+            return Path(handler.baseFilename)
+    return None
+
+
+def details_text() -> str:
+    """Where an error dialog's details went.
+
+    Names the log file only when one is open: dialogs used to name the
+    usual path even when it couldn't be opened, sending the user to a
+    file that wasn't there (#202).
+    """
+    path = active_log_file()
+    if path is None:
+        return "The log file couldn't be opened, so the details went to the console only."
+    return f"Details were written to:\n{path}"

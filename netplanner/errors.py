@@ -82,3 +82,24 @@ def error_text(exc: BaseException) -> str:
     and cut (see brief). The log keeps the whole traceback."""
     limit = _OWN_MESSAGE_MAX if isinstance(exc, NetPlannerError) else _FOREIGN_MESSAGE_MAX
     return brief(str(exc), limit)
+
+
+# Said after an error NetPlanner didn't foresee: the app is still up, but
+# whatever was being done may have stopped partway (#202).
+UNFINISHED_NOTE = (
+    "NetPlanner is still running, but what you were doing may not have "
+    "finished. Check the plan before you save it."
+)
+
+
+def failure_text(exc: BaseException, headline: str, details: str) -> str:
+    """A catch-all dialog's text: what failed, why, and where the details are.
+
+    NetPlanner's own errors are written for people, so they are shown as
+    written. Any other error is named by its class, as a bug is, and
+    followed by UNFINISHED_NOTE.
+    """
+    if isinstance(exc, NetPlannerError):
+        return f"{headline}\n\n{error_text(exc)}\n\n{details}"
+    return (f"{headline}\n\n{type(exc).__name__}: {error_text(exc)}\n\n"
+            f"{UNFINISHED_NOTE}\n\n{details}")
