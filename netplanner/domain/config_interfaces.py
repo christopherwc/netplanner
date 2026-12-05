@@ -214,7 +214,15 @@ _CISCO_PREFIXES: tuple[tuple[str, str], ...] = tuple(
     )
 )
 
-_CISCO_IFACE_RE = re.compile(r"^interface\s+(\S+)", re.IGNORECASE)
+# `interface`, or any abbreviation IOS accepts down to `int`, then the
+# name, and a second token when the name is a bare type and the number
+# follows after a space (`interface Vlan 10`).
+_CISCO_IFACE_RE = re.compile(
+    r"^int(?:e(?:r(?:f(?:a(?:c(?:e)?)?)?)?)?)?\s+(\S+)(?:\s+(\d\S*))?", re.IGNORECASE
+)
+# A name that is no one port: a list (`Ethernet1/1,`) or a dash range
+# (`Ethernet1/1-4`, `Gi1/0/1-4`) as NX-OS and hand-typed snippets write.
+_CISCO_MULTI_PORT_RE = re.compile(r",|\d-\d")
 _CISCO_IP_RE = re.compile(
     r"^\s*ip address\s+(\d{1,3}(?:\.\d{1,3}){3})\s+(\d{1,3}(?:\.\d{1,3}){3})"
     r"(?=\s|$)(.*)$",
@@ -276,6 +284,19 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
                 name = None
                 break
             name = iface_match.group(1)
+            # A bare type with its number after a space is one name.
+            if iface_match.group(2) and name.replace("-", "").isalpha():
+                name += iface_match.group(2)
+            # `interface range Gi0/1 - 4` (or `int ran ...`), a list or a
+            # dash range configures several ports at once; IOS expands it in
+            # a saved config, so it only turns up in a hand-written snippet.
+            # It names no one port, so its block is skipped rather than read
+            # as a bogus port or onto the port above it (#190).
+            lowered = name.lower()
+            if (len(lowered) >= 2 and "range".startswith(lowered)) or _CISCO_MULTI_PORT_RE.search(
+                name
+            ):
+                name = None
             ip_address, vlan_mode, access_vlan, trunk_vlans = None, None, None, []
             continue
         if name is None:
