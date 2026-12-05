@@ -131,9 +131,7 @@ class PortSpec:
     """One port as a template states it."""
 
     name: str
-    # Mbps; None for a console or a radio. A fractional rate (T1, E1) is
-    # a float, as a plan file's max_speed_mbps can be.
-    speed: int | float | None
+    speed: float | None  # Mbps, may be fractional (T1 1.544); None for a console or a radio
     role: str = "data"
     form: str | None = None  # the cage: "RJ45", "SFP+"; None when unstated
     optic: str | None = None  # IEEE type of built-in optics, e.g. "10GBASE-SR"
@@ -144,9 +142,7 @@ class PortSpec:
         spec = optics.generic(self.optic) if self.optic else None
         return Interface(
             name=self.name if name is None else name,
-            # A fractional rate is stored as a plan file stores it; widening
-            # Interface's annotation to match is #275's.
-            max_speed_mbps=None if console else self.speed,  # type: ignore[arg-type]
+            max_speed_mbps=None if console else self.speed,
             terminal=console,
             cage=None if console else self.form,
             transceiver=spec.build() if spec else None,

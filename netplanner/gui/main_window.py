@@ -23,11 +23,13 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
-from netplanner.errors import PlanExistsError, ProjectFileError, error_text
+from netplanner.errors import PlanExistsError, ProjectFileError, failure_text
+from netplanner.log import details_text
 from netplanner.permissions import paths_not_private
 from netplanner.persistence.checks import TITLE_NAME_MAX, escaped, path_text
 from netplanner.persistence.repository import StoredPlan
 
+from .app_settings import write_problem
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
 from .panels import PropertiesPanel
@@ -70,11 +72,18 @@ def zoom_in_shortcuts() -> list[QKeySequence]:
     return [ctrl_equal] + [k for k in standard if k != ctrl_equal]
 
 
+def _action_name(text: str) -> str:
+    """A menu item's text as an error names it: "E&xport PDF…" reads
+    "Export PDF"."""
+    return text.replace("&&", "\0").replace("&", "").replace("\0", "&").removesuffix("…")
+
+
 class MainWindow(QMainWindow):
     def __init__(self, controller: AppController, settings: QSettings | None = None):
         super().__init__()
         self.controller = controller
         self._privacy_notice_shown = False
+        self._settings_notice_shown = False
         # `settings` lets tests inject a QSettings backed by a temp file
         # instead of writing the theme choice into the real user config.
         self._settings = settings
@@ -128,9 +137,10 @@ class MainWindow(QMainWindow):
             "&Open project…", None, self._weak_call("_import_project")
         ))
         recent_menu = required(file_menu.addMenu("Open &Recent"), "Open Recent menu")
-        # Guarded like every action: an error building the list must be
-        # reported, not left to escape a Qt slot and abort the app.
-        recent_menu.aboutToShow.connect(self._guarded(self._weak_call("_populate_recent_menu")))
+        # Guarded like every action: an error building the list is
+        # reported where it happened, naming the menu.
+        recent_menu.aboutToShow.connect(
+            self._guarded(self._weak_call("_populate_recent_menu"), "Open Recent"))
         recent_menu.setToolTipsVisible(True)  # the full path of a shortened entry
         self._recent_menu = recent_menu
         file_menu.addAction(self._action(
@@ -149,12 +159,18 @@ class MainWindow(QMainWindow):
         ))
 
         edit_menu = required(bar.addMenu("&Edit"), "Edit menu")
-        edit_menu.addAction(self._action(
+        self._undo_action = self._action(
             "&Undo", QKeySequence.StandardKey.Undo, self._weak_call("_undo")
-        ))
-        edit_menu.addAction(self._action(
+        )
+        self._redo_action = self._action(
             "&Redo", QKeySequence.StandardKey.Redo, self._weak_call("_redo")
-        ))
+        )
+        edit_menu.addAction(self._undo_action)
+        edit_menu.addAction(self._redo_action)
+        # Edits reach the stack from the canvas and the docks as well as
+        # the menus, so the stack itself says when it changes (#202).
+        self.controller.on_commands_changed = self._weak_call("_update_undo_actions")
+        self._update_undo_actions()
         edit_menu.addSeparator()
         edit_menu.addAction(
             self._action(
@@ -200,7 +216,8 @@ class MainWindow(QMainWindow):
         for label, algorithm in (("&Spring", "spring"), ("&Circular", "circular"),
                                  ("&Kamada-Kawai", "kamada_kawai")):
             layout_menu.addAction(
-                self._action(label, None, self._weak_call("_auto_layout", algorithm))
+                self._action(label, None, self._weak_call("_auto_layout", algorithm),
+                             f"Auto layout ({_action_name(label)})")
             )
         plan_menu.addAction(self._action("&Validate", None, self._weak_call("_validate")))
         plan_menu.addAction(self._action("&Subnets…", None, self._weak_call("_edit_subnets")))
@@ -212,17 +229,17 @@ class MainWindow(QMainWindow):
             "&Lock all underlays", None, self._weak_call("_set_underlays_locked", True)
         ))
 
-    def _action(self, text: str, shortcut, slot) -> QAction:
+    def _action(self, text: str, shortcut, slot, name: str | None = None) -> QAction:
         """Build a menu action whose slot is wrapped in _guarded.
 
-        PyQt6 aborts the whole process on an unhandled exception inside
-        a slot, so every menu action goes through the guard: failures
-        surface as an error dialog and the app keeps running.
+        An exception escaping a slot would reach sys.excepthook (see
+        main._report_unhandled), which can only say something failed.
+        The guard reports it where it happened, naming the action.
         """
         action = QAction(text, self)
         if shortcut is not None:
             action.setShortcut(shortcut)
-        action.triggered.connect(self._guarded(slot))
+        action.triggered.connect(self._guarded(slot, name or _action_name(text)))
         return action
 
     def _weak_call(self, method_name: str, *args):
@@ -238,7 +255,7 @@ class MainWindow(QMainWindow):
         """
         return weak_call(self, method_name, *args)
 
-    def _guarded(self, slot):
+    def _guarded(self, slot, action: str = "That action"):
         """Wrap a slot so exceptions become an error dialog, not a crash.
 
         Holds `self` only through a weakref, for the same reason
@@ -279,13 +296,11 @@ class MainWindow(QMainWindow):
                 # everything needed to diagnose the failure: it quotes the
                 # error's first line, escaped and cut (see errors.error_text).
                 logger.exception("Menu action '%s' failed", name)
-                from netplanner.log import log_file_path
-
+                # Named, so the user knows which action to check (#202).
                 PlainMessageBox.critical(
                     weak_self(),  # None is a valid (parentless) QWidget parent
                     "Error",
-                    f"That action failed:\n\n{type(exc).__name__}: {error_text(exc)}\n\n"
-                    f"Details were written to:\n{log_file_path()}",
+                    failure_text(exc, f"{action} failed:", details_text()),
                 )
 
         wrapper.__name__ = wrapper.__qualname__ = name
@@ -305,7 +320,8 @@ class MainWindow(QMainWindow):
             action = QAction(label, self)
             action.setCheckable(True)
             action.setChecked(theme is self._theme)
-            action.triggered.connect(self._guarded(self._weak_call("_set_theme", theme)))
+            action.triggered.connect(
+                self._guarded(self._weak_call("_set_theme", theme), "Changing the theme"))
             group.addAction(action)
             theme_menu.addAction(action)
             self._theme_actions[theme] = action
@@ -315,6 +331,7 @@ class MainWindow(QMainWindow):
         apply_theme(app, theme, self._system_defaults)
         save_theme(theme, self._settings)
         self._theme = theme
+        self._warn_settings_not_saved()
 
     def _toggle_full_screen(self) -> None:
         # XOR keeps the other state bits, so leaving full screen returns
@@ -355,7 +372,8 @@ class MainWindow(QMainWindow):
             action = QAction(_menu_label(str(path)), self._recent_menu)
             action.setToolTip(_plain_tooltip(_shown_path(str(path))))
             action.setData(str(path))
-            action.triggered.connect(self._guarded(self._weak_call("_open_recent", path)))
+            action.triggered.connect(
+                self._guarded(self._weak_call("_open_recent", path), "Opening a recent project"))
             self._recent_menu.addAction(action)
 
     # --------------------------------------------------------------- handlers
@@ -393,11 +411,14 @@ class MainWindow(QMainWindow):
             return
         try:
             go_on = self._confirm_discard()
-        except Exception:  # anything escaping closeEvent would abort the app
-            logger.exception("Saving before closing failed")
+        except Exception as exc:  # reported here: the window must stay usable
+            logger.exception("Closing failed")
+            # With the reason, so the user can fix it and close (#202).
+            # Not "couldn't be saved": the failure may come before any save.
             PlainMessageBox.critical(
                 self, "Not closed",
-                "The plan couldn't be saved, so the window stays open.",
+                failure_text(exc, "Closing failed, so the window stays open:",
+                             details_text()),
             )
             go_on = False
         if go_on:
@@ -408,6 +429,23 @@ class MainWindow(QMainWindow):
     def _save(self) -> None:
         self.controller.save()
         required(self.statusBar(), "status bar").showMessage("Plan saved", 3000)
+
+    def _warn_settings_not_saved(self) -> None:
+        """Tell the user, once, that a preferences write didn't reach
+        the disk (#202).
+
+        QSettings never raises, so a read-only or broken settings file
+        would otherwise lose a theme or recent-files change at exit
+        without a word; app_settings logs each failure. Once a run is
+        enough: the file stays unwritable until the user acts.
+        """
+        if self._settings_notice_shown:
+            return
+        problem = write_problem()
+        if problem is None:
+            return
+        self._settings_notice_shown = True
+        PlainMessageBox.warning(self, "Preferences not saved", problem)
 
     def warn_files_not_private(self) -> None:
         """Tell the user, once, about files that couldn't be made private.
@@ -460,6 +498,14 @@ class MainWindow(QMainWindow):
     def _redo(self) -> None:
         self.controller.redo()
         self._refresh_all()
+
+    def _update_undo_actions(self) -> None:
+        """Enable Undo and Redo only when there is something to undo or
+        redo, so neither looks available and then does nothing. A
+        disabled action ignores its shortcut too, as an empty stack did.
+        """
+        self._undo_action.setEnabled(self.controller.commands.can_undo)
+        self._redo_action.setEnabled(self.controller.commands.can_redo)
 
     def _auto_layout(self, algorithm: str = "spring") -> None:
         # Kamada-Kawai takes seconds on a plan of hundreds of devices, and
@@ -553,12 +599,15 @@ class MainWindow(QMainWindow):
                     return
                 # ...gone between the check and reading it: drop it too.
         load_recent_files(self._settings)  # prunes the missing entry
+        self._warn_settings_not_saved()
         required(self.statusBar(), "status bar").showMessage(
             f"{_shown_path(str(path))} is no longer there; removed from Open Recent", 5000)
 
     def _offer_to_forget(self, path: Path, exc: ProjectFileError) -> None:
         """Say why a recent project won't open, and offer to drop it."""
-        logger.warning("Recent project %s won't open: %s", path_text(path), exc)
+        # load_project logged the failure and its reason where it found
+        # it; this records only what the window did about it (#202).
+        logger.info("Recent project %s won't open; offering to remove it", path_text(path))
         # The message names the path; both are shown as _shown_path shows
         # a path, so neither can hide or add a line.
         answer = PlainMessageBox.question(
@@ -573,6 +622,7 @@ class MainWindow(QMainWindow):
         if remove_recent_file(path, self._settings) != before:
             required(self.statusBar(), "status bar").showMessage(
                 f"{_shown_path(str(path))} removed from Open Recent", 5000)
+        self._warn_settings_not_saved()
 
     def _open_project_path(self, path: Path) -> None:
         """Import `path`, replacing the current plan, and remember it.
@@ -602,6 +652,7 @@ class MainWindow(QMainWindow):
             # The plan the question was about, not the file read again.
             self.controller.adopt_plan(exists.plan, mode)
         add_recent_file(path, self._settings)
+        self._warn_settings_not_saved()
         # Same refresh as _new_plan: the plan object was replaced, so
         # the canvas, panels and title are all describing something that
         # no longer exists.

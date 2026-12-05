@@ -910,7 +910,7 @@ def test_link_dialog_ok_keeps_a_hand_entered_figure(app, mbps):
 def test_link_dialog_ok_keeps_a_figure_the_field_cannot_show(app):
     """A plan can hold a fractional figure; untouched, it is kept as is."""
     link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False,
-                bandwidth_mbps=1500.25)  # type: ignore[arg-type]
+                bandwidth_mbps=1500.25)
     dialog = LinkPropertiesDialog(link)
     assert dialog.result_bandwidth() == 1500.25
     # Switching units and back shows the same figure: still untouched.
@@ -947,20 +947,21 @@ def test_link_dialog_takes_any_figure_a_plan_may_hold(app):
 
 
 def test_link_dialog_typing_the_shown_figure_stores_it(app):
-    """The field shows 1500.25 as 1.500 Gbps; typing 1.5 means 1500,
-    and a cleared field means "not set", though each looks unchanged."""
+    """The field shows 1500.25 as 1.50025 Gbps; typing 1.5 means 1500,
+    and a cleared field means "not set"."""
     link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False,
-                bandwidth_mbps=1500.25)  # type: ignore[arg-type]
+                bandwidth_mbps=1500.25)
     dialog = LinkPropertiesDialog(link)
+    assert dialog.bandwidth_spin.text() == "1.50025 Gbps"
     dialog.bandwidth_spin.setValue(1.6)
     dialog.bandwidth_spin.setValue(1.5)
     assert dialog.result_bandwidth() == 1500
     dialog.deleteLater()
 
     small = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False,
-                 bandwidth_mbps=0.4)  # type: ignore[arg-type]
+                 bandwidth_mbps=0.4)
     dialog = LinkPropertiesDialog(small)
-    assert dialog.bandwidth_spin.value() == 0  # "not set"
+    assert dialog.bandwidth_spin.text() == "0.4 Mbps"  # shown, not "not set"
     assert dialog.result_bandwidth() == 0.4  # untouched, kept
     dialog.bandwidth_spin.setValue(5)
     dialog.bandwidth_spin.setValue(0)

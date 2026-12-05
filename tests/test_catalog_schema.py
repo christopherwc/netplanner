@@ -889,9 +889,8 @@ def test_an_error_in_optics_json_is_blamed_on_it_alone(monkeypatch, base_docs, l
 
 def test_a_port_rate_is_typed_as_the_number_it_may_be():
     """A fractional rate is stored as a float, and the types say so."""
-    assert get_type_hints(PortSpec)["speed"] == int | float | None
-    assert get_type_hints(Part)["ports"] == tuple[tuple[str, int, int | float | None,
-                                                        str | None], ...]
+    assert get_type_hints(PortSpec)["speed"] == float | None
+    assert get_type_hints(Part)["ports"] == tuple[tuple[str, int, float | None, str | None], ...]
 
 
 def test_a_whole_number_written_as_a_float_loads_as_an_int(monkeypatch, base_docs):

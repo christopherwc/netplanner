@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import ipaddress
 import logging
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from pathlib import Path as _Path
@@ -189,9 +190,28 @@ class AppController:
     def __init__(self, repository: PlanRepository | None = None):
         self.repository = repository or PlanRepository()
         self.plan = NetworkPlan()
+        # Called whenever what can be undone or redone may have changed:
+        # after each push, undo and redo, and when a new plan, an opened
+        # one or an import replaces the history.
+        self.on_commands_changed: Callable[[], None] | None = None
         self.commands = CommandStack()
         # Active VLAN highlight; exports mirror what the canvas shows.
         self.vlan_filter: set[int] = set()
+
+    @property
+    def commands(self) -> CommandStack:
+        """The plan's undo history."""
+        return self._commands
+
+    @commands.setter
+    def commands(self, stack: CommandStack) -> None:
+        stack.on_change = self._commands_changed
+        self._commands = stack
+        self._commands_changed()
+
+    def _commands_changed(self) -> None:
+        if self.on_commands_changed is not None:
+            self.on_commands_changed()
 
     def close(self) -> None:
         """Release the repository's database handles on shutdown."""
@@ -596,14 +616,14 @@ class AppController:
         a_interface_id: str | None,
         b_device_id: str,
         b_interface_id: str | None,
-    ) -> int | None:
+    ) -> float | None:
         """Speed a link would run at, from its two interfaces' line rates."""
         return negotiated_speed_mbps(
             self.plan.interface_for(a_device_id, a_interface_id),
             self.plan.interface_for(b_device_id, b_interface_id),
         )
 
-    def link_derived_speed(self, link: Link) -> int | None:
+    def link_derived_speed(self, link: Link) -> float | None:
         """Speed an existing link would run at, given its current ports."""
         return self.derived_link_speed(
             link.a_device_id, link.a_interface_id,
@@ -615,7 +635,7 @@ class AppController:
         link_id: str,
         label: str,
         link_type: LinkType,
-        bandwidth_mbps: int | None,
+        bandwidth_mbps: float | None,
         bandwidth_auto: bool = False,
         *,
         cable: str | None = None,

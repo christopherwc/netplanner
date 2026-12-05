@@ -788,7 +788,9 @@ def _assert_guarded(records, critical, expected: str) -> str:
     """The guarded action showed `expected` and logged it with its
     traceback; returns the log as written."""
     critical.assert_called_once()
-    assert expected in critical.call_args.args[2]
+    # NetPlanner's own message, shown as written under the action's
+    # name, with no class name before it (#202).
+    assert f" failed:\n\n{expected}\n\n" in critical.call_args.args[2]
     guarded = [r for r in records if r.getMessage().startswith("Menu action")]
     assert len(guarded) == 1 and guarded[0].exc_info is not None
     text = _as_written(records)
@@ -804,7 +806,7 @@ def test_an_unreadable_plan_opened_from_the_menu_is_logged_short(app, tmp_path, 
     load = _unreadable_plan(tmp_path, where, key)
     with pytest.raises(PersistenceError) as direct:
         load()
-    expected = f"{type(direct.value).__name__}: {direct.value}"
+    expected = str(direct.value)
 
     with _window(tmp_path) as (window, controller), _netplanner_log() as records:
         if where == "file":
@@ -998,7 +1000,7 @@ def test_undecodable_database_text_opened_from_the_menu_is_short(app, tmp_path, 
                 controller.repository.load(plan.id)
             else:
                 controller.repository.list_plans()
-        expected = f"PersistenceError: {direct.value}"
+        expected = str(direct.value)
         with _netplanner_log() as records:
             critical = _open_saved(window, plan.id)
     _assert_db_short(_assert_guarded(records, critical, expected))

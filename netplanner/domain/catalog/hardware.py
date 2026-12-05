@@ -192,7 +192,7 @@ class Part:
     form: str = ""  # drives: the bay form factor they need ("2.5in", "E3.S", "3.5in")
     slot_kinds: tuple[str, ...] = ()  # positional parts: slot kinds they fit
     # NIC: (name with {slot}/{n}, count, Mbps, cage form or None)
-    ports: tuple[tuple[str, int, int | float | None, str | None], ...] = ()
+    ports: tuple[tuple[str, int, float | None, str | None], ...] = ()
 
     @classmethod
     def parse(cls, data: dict) -> Part:
@@ -242,8 +242,7 @@ class Part:
         return [
             Interface(
                 name=name.replace("{slot}", slot).replace("{n}", str(n)),
-                # As in PortSpec.build: a fractional rate is stored as is (#275).
-                max_speed_mbps=speed,  # type: ignore[arg-type]
+                max_speed_mbps=speed,
                 cage=form,
             )
             for name, count, speed, form in self.ports
