@@ -757,7 +757,7 @@ def test_interfaces_tab_apply_parsed_interfaces_returns_count_applied(app, devic
             ParsedInterface(name="Brand-New-Port", ip_address="10.0.0.10/24"),
         ]
     )
-    assert touched == (2, [])
+    assert (touched.applied, touched.terminals, touched.ambiguous) == (2, (), ())
     result = {i.name: i for i in tab.result_interfaces()}
     assert result["Gig0/0"].ip_address == "10.0.0.9/24"
     assert result["Brand-New-Port"].ip_address == "10.0.0.10/24"
@@ -1338,4 +1338,50 @@ def test_sync_onto_a_terminal_row_is_counted_out_and_named(app, device):
     assert f"Left 1 terminal unchanged: {term}." in text
     result = {i.name: i for i in dialog.result_interfaces()}
     assert result[term].ip_address in (None, "")
+    dialog.deleteLater()
+
+
+def test_sync_onto_ports_sharing_a_match_key_is_named_not_guessed(app, device):
+    """#187: two ports sharing a match key, neither named as the config
+    writes it: the entry is skipped and named, and neither port changes.
+    One named exactly as the config writes it is synced."""
+    from unittest.mock import patch
+
+    from netplanner.domain.config_interfaces import ParsedInterface
+    from netplanner.domain.entities import Interface
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    device.interfaces = [Interface(name="Gi0/1"), Interface(name="Gig0/1")]
+    dialog = DevicePropertiesDialog(device)
+    parsed = [ParsedInterface(name="GigabitEthernet0/1", ip_address="10.0.0.9/24"),
+              ParsedInterface(name="gig0/1", ip_address="10.0.0.10/24")]
+    with patch("netplanner.gui.dialogs.parse_interfaces", return_value=parsed), \
+            patch.object(PlainMessageBox, "information") as info:
+        dialog._sync_interfaces_from_config(ConfigFile(filename="x.cfg", content="x"))
+    text = info.call_args.args[2]
+    assert text.startswith("Synced 1 interface from 'x.cfg'.")
+    assert "Skipped 1 interface, each matching more than one port:\n" in text
+    assert "  GigabitEthernet0/1: Gi0/1, Gig0/1\n" in text
+    result = {i.name: i for i in dialog.result_interfaces()}
+    assert result["Gi0/1"].ip_address in (None, "")
+    assert result["Gig0/1"].ip_address == "10.0.0.10/24"
+    assert "GigabitEthernet0/1" not in result
+    dialog.deleteLater()
+
+
+def test_sync_message_counts_several_ambiguous_entries(app, device):
+    from unittest.mock import patch
+
+    from netplanner.domain.config_interfaces import ParsedInterface
+    from netplanner.domain.entities import Interface
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    device.interfaces = [Interface(name=n) for n in ("Gi0/1", "Gig0/1", "Gi0/2", "Gig0/2")]
+    dialog = DevicePropertiesDialog(device)
+    parsed = [ParsedInterface(name="GigabitEthernet0/1", ip_address="10.0.0.9/24"),
+              ParsedInterface(name="GigabitEthernet0/2", ip_address="10.0.0.10/24")]
+    with patch("netplanner.gui.dialogs.parse_interfaces", return_value=parsed), \
+            patch.object(PlainMessageBox, "information") as info:
+        dialog._sync_interfaces_from_config(ConfigFile(filename="x.cfg", content="x"))
+    assert "Skipped 2 interfaces, each matching more than one port" in info.call_args.args[2]
     dialog.deleteLater()
