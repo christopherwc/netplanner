@@ -1813,3 +1813,17 @@ def test_mirror_leaves_a_terminal_without_ip_or_vlan():
     assert result[0] == terminal
     assert result[1].ip_address == "192.0.2.2/24"
     assert matched_terminals(existing, parsed) == ["Gi0/1"]
+
+
+def test_mirror_clears_the_subnet_when_it_changes_the_ip():
+    """#188: a synced IP may lie outside the port's assigned subnet, so a
+    changed IP drops the assignment; the same IP keeps it."""
+    existing = [Interface(name="Gi0/1", ip_address="10.0.0.1/24", subnet_id="s1"),
+                Interface(name="Gi0/2", ip_address="10.0.1.1/24", subnet_id="s2"),
+                Interface(name="Gi0/3", ip_address="10.0.2.1/24", subnet_id="s3")]
+    parsed = [ParsedInterface(name="Gi0/1", ip_address="192.0.2.1/24"),
+              ParsedInterface(name="Gi0/2", ip_address="10.0.1.1/24"),
+              ParsedInterface(name="Gi0/3", vlan_mode=VlanMode.ACCESS, access_vlan=10)]
+    result = mirror_interfaces(existing, parsed)
+    assert [(i.ip_address, i.subnet_id) for i in result] == [
+        ("192.0.2.1/24", None), ("10.0.1.1/24", "s2"), ("10.0.2.1/24", "s3")]

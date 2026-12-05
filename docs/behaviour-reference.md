@@ -523,9 +523,11 @@ Applying a parsed interface (`_apply_parsed`):
 | `vlan_mode` ACCESS, `access_vlan` `None` | mode ACCESS; access VLAN and trunk list kept |
 | `vlan_mode` TRUNK | mode TRUNK; trunk list **replaced** by the parsed list, even when it is empty; access VLAN kept |
 
-Name, MAC, rate, cage, module, `subnet_id` and the `terminal` flag are
-never changed on a matched port. `subnet_id` stays as it was even when
-the IP is replaced by one in another subnet.
+Name, MAC, rate, cage, module and the `terminal` flag are never
+changed on a matched port. `subnet_id` is cleared when the IP is
+replaced by a different one, since the new IP may lie outside that
+subnet and the merge doesn't know the plan's subnets to check (#188);
+an unchanged IP keeps it.
 
 Every unmatched parsed name becomes a port, including Cisco
 `Loopback0`, `Vlan10` and `Tunnel0`, and Ubiquiti `eth1.10`.
@@ -828,7 +830,7 @@ unless a decision is made to change them in both.
 | 7 | Fixed (#185): template re-apply used to give two template ports with the same match key the same old port's id; the second now takes the next old port with that key, or a fresh id. No catalog template has such a pair. | [2.2](#22-what-the-flag-changes) |
 | 8 | The match key has no word boundary, so `TenGigE`, `GigE`, `FortyGigE` and `FiveGigE` names don't match their short forms. | [4.1](#41-the-match-key) |
 | 9 | Two existing ports with the same match key: only the later one is synced. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
-| 10 | Sync replaces a port's IP but leaves its `subnet_id`, which may then name a subnet the new IP isn't in. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
+| 10 | Fixed (#188): sync used to replace a port's IP but leave its `subnet_id`, which could then name a subnet the new IP isn't in; a changed IP now clears it. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 11 | A Cisco TRUNK result with an empty list clears the port's trunk VLANs on sync. `switchport mode trunk` alone, `allowed vlan all`, `allowed vlan except` with no earlier list, and an `allowed vlan` list past the expansion budget with no earlier list all produce one. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
 | 12 | Fixed (#190): `interface range ...` used to yield a port named `range`; its block is skipped. | [4.3](#43-names-the-parsers-produce) |
 | 13 | Fixed (#191, #242): a Cisco `secondary` address, or an address or mask rejected later in a block, used to replace the primary; such lines are now skipped. | [4.3](#43-names-the-parsers-produce) |
