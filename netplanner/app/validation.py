@@ -128,14 +128,16 @@ def _check_loopback_ips(plan: NetworkPlan) -> list[Issue]:
     Like an interface's IP, the loopback is free text, and it reaches a
     plan from a .netplan file or an older save as well as from Device
     properties (which now refuses one it can't read). An address with
-    or without a prefix length passes: a bare 10.255.0.1 is a /32.
+    or without a prefix length passes (a bare 10.255.0.1 is a /32), and
+    surrounding spaces are ignored, as the dialog ignores them.
     """
     issues = []
     for device in plan.devices:
-        if not device.loopback_ip:
+        text = (device.loopback_ip or "").strip()
+        if not text:
             continue
         try:
-            ip_interface(device.loopback_ip)
+            ip_interface(text)
         except ValueError:
             issues.append(
                 Issue(

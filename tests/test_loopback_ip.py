@@ -37,7 +37,9 @@ def _plan(loopback: str | None) -> tuple[NetworkPlan, Device]:
 
 
 # ---------------------------------------------------------------- Validate
-@pytest.mark.parametrize("loopback", [None, "", "10.255.0.1/32", "10.255.0.1", "fd00::1/128"])
+@pytest.mark.parametrize(
+    "loopback", [None, "", "   ", "10.255.0.1/32", "10.255.0.1", " 10.255.0.1/32 ", "fd00::1/128"]
+)
 def test_validate_accepts_an_address_or_no_loopback(loopback):
     plan, _ = _plan(loopback)
     assert not [i for i in validate(plan) if "Loopback" in i.message]
@@ -94,4 +96,26 @@ def test_ok_accepts_an_address_or_an_empty_loopback(app, text):
     warning.assert_not_called()
     assert dialog.result() == QDialog.DialogCode.Accepted
     assert dialog.result_loopback_ip() == (text.strip() or None)
+    dialog.deleteLater()
+
+
+def test_a_stored_bad_loopback_holds_back_any_edit_until_fixed(app):
+    """A plan file can hold a loopback the dialog would refuse; OK then
+    refuses every edit, as it does for an interface row it can't keep,
+    until the loopback is fixed or cleared."""
+    _, device = _plan("TBD")
+    dialog = DevicePropertiesDialog(device)
+    dialog._general.notes_edit.setPlainText("moved to rack 2")
+
+    with patch(WARNING) as warning:
+        dialog.accept()
+    warning.assert_called_once()
+    assert dialog.result() != QDialog.DialogCode.Accepted
+
+    dialog._general.loopback_edit.clear()
+    with patch(WARNING) as warning:
+        dialog.accept()
+    warning.assert_not_called()
+    assert dialog.result() == QDialog.DialogCode.Accepted
+    assert dialog.result_loopback_ip() is None
     dialog.deleteLater()
