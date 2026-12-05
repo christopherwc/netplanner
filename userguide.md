@@ -416,8 +416,10 @@ partway through typing is lost.
 
 A port's **maximum** is what the hardware is rated for. You type it
 exactly, so a 2.5 GbE port or a radio measured at 450 Mbps are just
-numbers, with no preset list. Switching the **Unit** re-expresses the
-same speed: `2.5` Gbps becomes `2500` Mbps.
+numbers, with no preset list. Fractions are kept to the kilobit, so a
+T1 is `1.544` Mbps, an E1 `2.048` Mbps and a 64 kbps channel `0.064`
+Mbps. Switching the **Unit** re-expresses the same speed: `2.5` Gbps
+becomes `2500` Mbps.
 
 **Negotiated** is the slower of this port's maximum and the maximum of the
 port at the other end of its cable. In the screenshot above, `Gig0/4` is
@@ -468,8 +470,8 @@ Double-click a cable, or right-click it → **Edit link…**:
 - **Label**: text drawn along the cable, such as a circuit ID, carrier
   reference or capacity note (*"ISP circuit CID-44812"*).
 - **Media**: change the cable type after the fact.
-- **Bandwidth**: entered in **Gbps** or **Mbps**. Switching units converts
-  the value.
+- **Bandwidth**: entered in **Gbps** or **Mbps**, fractions included (a
+  T1 circuit is `1.544` Mbps). Switching units converts the value.
 - **Track interface speeds**: when ticked, the link's bandwidth follows its
   two ports and is always the slower of the two. If you later upgrade a port
   in *Edit properties…*, every attached link recomputes, and a single
