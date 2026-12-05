@@ -22,6 +22,7 @@ from netplanner.domain.entities import (
     device_name_key,
 )
 from netplanner.domain.model import NetworkPlan
+from netplanner.persistence.checks import shown
 
 
 class Severity(Enum):
@@ -41,6 +42,7 @@ def validate(plan: NetworkPlan) -> list[Issue]:
     issues: list[Issue] = []
     issues += _check_duplicate_device_names(plan)
     issues += _check_duplicate_ips(plan)
+    issues += _check_loopback_ips(plan)
     issues += _check_duplicate_macs(plan)
     issues += _check_isolated_devices(plan)
     issues += _check_overlapping_subnets(plan)
@@ -117,6 +119,31 @@ def _check_duplicate_ips(plan: NetworkPlan) -> list[Issue]:
                 )
             else:
                 seen[ip] = device.name
+    return issues
+
+
+def _check_loopback_ips(plan: NetworkPlan) -> list[Issue]:
+    """Flag a loopback IP that isn't an address.
+
+    Like an interface's IP, the loopback is free text, and it reaches a
+    plan from a .netplan file or an older save as well as from Device
+    properties (which now refuses one it can't read). An address with
+    or without a prefix length passes: a bare 10.255.0.1 is a /32.
+    """
+    issues = []
+    for device in plan.devices:
+        if not device.loopback_ip:
+            continue
+        try:
+            ip_interface(device.loopback_ip)
+        except ValueError:
+            issues.append(
+                Issue(
+                    Severity.ERROR,
+                    f"Loopback IP on '{device.name}' is unreadable: {shown(device.loopback_ip)}",
+                    device_id=device.id,
+                )
+            )
     return issues
 
 
