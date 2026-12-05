@@ -663,14 +663,15 @@ and MikroTik `vlan-ids`):
   `vxlan`, `wireguard` and `wireless`. Not `pppoe` (EdgeOS nests it
   inside an ethernet block) or `wwan`, whose addresses are dynamic, nor
   `openvpn`, whose address is a `local-address`.
-- Flat form, read first: a stripped line matching
+- Both forms are read in one pass, line by line in file order.
+- Flat form: a stripped line matching
   `^set interfaces TYPE NAME [vif N] address A`, with `TYPE` one of
   the interface types, case-sensitive, gives `NAME` or `NAME.N` with
   address `A`. `A` may sit in a matching pair of single or double
   quotes (VyOS quotes it, EdgeOS doesn't); an unmatched quote makes the
   line not match. After `A` (and its closing quote) the line must end
   or go on with whitespace.
-- Brace form, read second, line by line after stripping:
+- Brace form, line by line after stripping:
   - A line ending in `{` opens a block. Its first word, lowercased, is
     the keyword, and its second word is the identifier. A block names
     an interface only when it is: an interface block, whose keyword is
@@ -703,10 +704,12 @@ and MikroTik `vlan-ids`):
   shorter than /31, and not unspecified, loopback, multicast, reserved
   or 255.255.255.255. A skipped value doesn't replace an address
   already kept.
-- Results are kept by name: the first address read for a name is kept
-  and later ones for it are ignored, so an interface with several
-  addresses syncs the first one listed. Once 1024 names are kept, new
-  names are ignored.
+- Results are kept by name: the first address in the file for a name
+  is kept and later ones for it are ignored, whichever form each is in,
+  so an interface with several addresses syncs the first one listed.
+  VyOS has no primary address, so this is a fixed rule, not a guess at
+  one. A skipped value doesn't block a later valid one. Once 1024 names
+  are kept, new names are ignored.
 
 Pinned by the `test_cisco_*`, `test_mikrotik_*` and `test_ubiquiti_*`
 tests in `test_config_interfaces.py`, and there by
