@@ -617,7 +617,9 @@ and MikroTik `vlan-ids`):
 
 - A block starts at a line opening with `interface`, or any
   abbreviation of it down to `int` (case-insensitive, no leading
-  whitespace). The name is the next token; when that is a bare type
+  whitespace). The name is the next token, after IOS-XR's
+  `preconfigure` keyword when one stands first (`interface preconfigure
+  TenGigE0/0/0/5` is `TenGigE0/0/0/5`, #282); when that is a bare type
   (letters and `-` only) and a number follows after a space, the two
   are joined, so `interface Vlan 10` is `Vlan10`. A block that names
   several ports, `interface range ...` (the keyword abbreviated down to
@@ -633,7 +635,8 @@ and MikroTik `vlan-ids`):
   case-insensitive, after optional leading whitespace. `ip  address`
   or `switchport  mode trunk` (two spaces) is ignored.
 - Within a block, the last matching line wins for each field:
-  - `ip address A M`, where `A` and `M` are each four groups of 1 to 3
+  - `ip address A M`, or IOS-XR's `ipv4 address A M` (#282), where
+    `A` and `M` are each four groups of 1 to 3
     digits, each ending at whitespace or the line's end: the result is
     `A/prefix`, from Python's
     `ipaddress.IPv4Network("A/M", strict=False)`. `M` must be a

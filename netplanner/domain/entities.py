@@ -405,6 +405,10 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
     # in another vendor's description or in notes doesn't.
     if "routeros" in head or _MIKROTIK_PATH_LINE_RE.search(head):
         return ConfigFormat.MIKROTIK
+    # An IOS-XR running-config opens with this banner and has no
+    # `version` line; its interface syntax is read as Cisco's (#282).
+    if "!! ios xr configuration" in head:
+        return ConfigFormat.CISCO_IOS
     # Cisco IOS uses ! comments plus these near-universal globals.
     if "version " in head and ("service timestamps" in head or "hostname " in head):
         return ConfigFormat.CISCO_IOS
