@@ -674,8 +674,10 @@ def test_place_textbox_tool_accept_blank_and_cancel(populated, canvas, scene):
     count = len(populated.plan.textboxes)
     with patch(f"{CANVAS_NS}.TextBoxDialog.exec", return_value=1), patch(
         f"{CANVAS_NS}.TextBoxDialog.result_text", return_value="   "
-    ):
-        fake_press(scene, 940, 830)  # whitespace-only text is discarded
+    ), patch(f"{CANVAS_NS}.PlainMessageBox.information") as told:
+        fake_press(scene, 940, 830)  # whitespace-only text is discarded...
+    told.assert_called_once()  # ...and the user is told so (#202)
+    assert told.call_args[0][2] == "The text box had no text, so nothing was placed."
     with patch(f"{CANVAS_NS}.TextBoxDialog.exec", return_value=0):
         fake_press(scene, 960, 840)  # canceled dialog places nothing
     assert len(populated.plan.textboxes) == count
