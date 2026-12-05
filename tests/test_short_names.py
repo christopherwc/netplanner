@@ -224,6 +224,16 @@ def test_shown_keeps_its_closing_quote_and_never_cuts_an_escape():
         assert text.count("\\") == text.count("\\x1b")
 
 
+def test_a_value_whose_repr_holds_raw_controls_is_escaped():
+    class Odd:
+        def __repr__(self):
+            return "a\nb\x1bc"
+
+    text = shown(Odd())
+    assert text == "a\\nb\\x1bc"
+    assert "\n" not in text and "\x1b" not in text
+
+
 def test_two_long_names_that_differ_at_the_end_still_differ():
     a = "datacenter-row-" + "9" * 100 + "-leaf-switch-A"
     b = a[:-1] + "B"

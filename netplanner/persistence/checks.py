@@ -211,9 +211,12 @@ def shown(value: object, limit: int = 80) -> str:
     """
     if isinstance(value, str):
         return "'" + _cut_middle(_quoted_pieces(value), max(limit - 2, 1)) + "'"
-    # repr() escapes everything _pieces would (and the joiners as well);
-    # the pattern keeps each escape whole, so the cut never splits one.
-    return _cut_middle(_REPR_PIECE.findall(repr(value)), limit)
+    # The pattern keeps each of repr()'s escapes whole, so the cut never
+    # splits one; any other character goes through _pieces, as a custom
+    # __repr__ can return a raw line break or control character.
+    pieces = [piece if piece.startswith("\\") else _pieces(piece)[0]
+              for piece in _REPR_PIECE.findall(repr(value))]
+    return _cut_middle(pieces, limit)
 
 
 def brief(text: str, limit: int = 160) -> str:
