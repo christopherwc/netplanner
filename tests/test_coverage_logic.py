@@ -165,8 +165,12 @@ def test_detect_config_format_ios_keywords_without_version():
     assert detect_config_format(text) is ConfigFormat.CISCO_IOS
 
 
-def test_detect_config_format_cfg_extension_with_braces():
+def test_detect_config_format_cfg_extension_with_braces_is_not_enough():
+    """A .cfg name plus braces isn't Ubiquiti on its own (#232): an
+    EdgeOS .cfg is still found by its typed interfaces block."""
     text = "firewall {\n  all-ping enable\n}\n"
+    assert detect_config_format(text, "edge.cfg") is ConfigFormat.PLAIN_TEXT
+    text += "interfaces {\n    ethernet eth0 {\n    }\n}\n"
     assert detect_config_format(text, "edge.cfg") is ConfigFormat.UBIQUITI
 
 

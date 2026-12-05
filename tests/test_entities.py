@@ -1093,6 +1093,40 @@ def test_ubiquiti_detection_reads_every_interface_type():
     assert detect_config_format(junos_brace) is ConfigFormat.PLAIN_TEXT
 
 
+def test_junos_exports_stay_plain_text():
+    """Neither a Junos "display set" export, which opens with
+    "set version", nor a Junos brace config saved as .cfg is Ubiquiti
+    (#232): NetPlanner has no Junos parser."""
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    set_export = (
+        "set version 21.4R3\n"
+        "set system host-name r1\n"
+        "set interfaces ge-0/0/0 unit 0 family inet address 192.0.2.1/24\n"
+        "set interfaces lo0 unit 0 family inet address 10.0.0.1/32\n"
+    )
+    assert detect_config_format(set_export) is ConfigFormat.PLAIN_TEXT
+    assert detect_config_format(set_export, "r1.cfg") is ConfigFormat.PLAIN_TEXT
+    commented = "## Last commit: 2026-01-02 10:00:00 UTC by admin\n" + set_export
+    assert detect_config_format(commented) is ConfigFormat.PLAIN_TEXT
+    brace = (
+        "version 21.4R3;\n"
+        "system {\n    host-name r1;\n}\n"
+        "interfaces {\n"
+        "    ge-0/0/0 {\n"
+        "        unit 0 {\n"
+        "            family inet {\n"
+        "                address 192.0.2.1/24;\n"
+        "            }\n"
+        "        }\n"
+        "    }\n"
+        "}\n"
+    )
+    assert detect_config_format(brace, "r1.cfg") is ConfigFormat.PLAIN_TEXT
+    commented_brace = "## Last commit: 2026-01-02 10:00:00 UTC by admin\n" + brace
+    assert detect_config_format(commented_brace, "r1.cfg") is ConfigFormat.PLAIN_TEXT
+
+
 def test_ubiquiti_detection_reads_the_whole_file_but_only_the_interfaces_block():
     """A set-command line past the first 80 lines still counts, and a
     "<type> NAME {" line counts only inside the top-level interfaces
