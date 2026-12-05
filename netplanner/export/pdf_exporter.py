@@ -31,6 +31,7 @@ from netplanner.persistence.checks import (
     shown,
 )
 
+from .atomic import atomic_path
 from .geometry import label_anchor, lift_above_line
 from .labels import one_line, site_title
 from .nodecard import (
@@ -107,7 +108,9 @@ def export_pdf(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = Non
         # rendering failure is, and never blamed on the path.
         logger.error("PDF export of plan %s stopped: %s\n%s",
                      shown(plan.name), failure_summary(exc), failure_frames(exc))
-        message = f"Could not export plan {shown(plan.name)} as a PDF: {reason(exc)}"
+        # Its text is NetPlanner's own, with the picture's name already
+        # cut short, so it is quoted whole: brief() would cut what to do.
+        message = f"Could not export plan {shown(plan.name)} as a PDF: {exc}"
     except OSError as exc:
         logger.exception("PDF export failed writing %s", path_text(path))
         raise ExportError(
@@ -134,10 +137,11 @@ def export_pdf(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = Non
 
 def _export_pdf_impl(scene, path: Path) -> None:
     """The actual reportlab drawing behind export_pdf()."""
-    c = _OneLineCanvas(str(path), pagesize=(scene.width, scene.height + TITLE_OFFSET))
-    _draw(c, scene)
-    c.showPage()
-    c.save()
+    with atomic_path(path) as target:
+        c = _OneLineCanvas(str(target), pagesize=(scene.width, scene.height + TITLE_OFFSET))
+        _draw(c, scene)
+        c.showPage()
+        c.save()
 
 
 def _draw(c: pdf_canvas.Canvas, scene: Scene) -> None:
