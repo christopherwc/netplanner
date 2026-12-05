@@ -65,7 +65,7 @@ from netplanner.domain.catalog import optics
 from netplanner.domain.catalog.hardware import ServerHardware, ServerOptions
 from netplanner.domain.config_interfaces import interface_match_key
 from netplanner.domain.entities import DeviceType, Interface
-from netplanner.persistence.checks import check_keys
+from netplanner.persistence.checks import check_keys, shown
 
 VENDOR_FILES = (
     "cisco.json", "meraki.json", "mikrotik.json",
@@ -197,12 +197,13 @@ def _expand(group: dict, keys: tuple[str, ...] = PORT_GROUP_KEYS,
     start = group.get("start", 1)
     name = group["name"]
     if count != 1 and "{n}" not in name:
-        raise ValueError(f"port group {name!r} has count {count} but no {{n}} in its name")
+        raise ValueError(
+            f"port group {shown(name)} has count {shown(count)} but no {{n}} in its name")
     form, optic = group.get("form"), group.get("optic")
     if form is not None and form not in optics.cages():
-        raise ValueError(f"port group {name!r} has unknown form {form!r}")
+        raise ValueError(f"port group {shown(name)} has unknown form {shown(form)}")
     if optic is not None and optics.generic(optic) is None:
-        raise ValueError(f"port group {name!r} names unknown optic {optic!r}")
+        raise ValueError(f"port group {shown(name)} names unknown optic {shown(optic)}")
     return [
         PortSpec(
             name.replace("{n}", str(n)), group.get("speed"), group.get("role", "data"),
