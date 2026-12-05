@@ -464,14 +464,21 @@ class DevicePropertiesDialog(QDialog):
             )
 
     def _remove_components(self) -> None:
-        taken = required(self._hardware, "hardware tab").take_selected()
-        port_ids = {i for c in taken for i in c.interface_ids}
+        """Remove the selected components, asking first whether a network
+        card's ports go too. The question comes before anything is
+        removed, and Cancel (or closing it) removes nothing (#230). The
+        rows are read once, so what's removed is what was asked about."""
+        hardware = required(self._hardware, "hardware tab")
+        rows = hardware.selected_rows()
+        chosen = hardware.components_in(rows)
+        port_ids = {i for c in chosen for i in c.interface_ids}
         # Only the card's ports still in the table: some may have been
         # removed by hand already, and with none left there's nothing to ask.
         ports = len(self._interfaces.port_rows(port_ids))
         if not ports:
+            hardware.remove_rows(rows)
             return
-        cards = sum(1 for c in taken if c.interface_ids)
+        cards = sum(1 for c in chosen if c.interface_ids)
         # Name the card's cabled ports, as Remove selected does (#211):
         # removing them leaves their cables without a port, so No is the
         # default when any is cabled.
@@ -480,12 +487,21 @@ class DevicePropertiesDialog(QDialog):
         answer = PlainMessageBox.question(
             self,
             "Remove component",
-            f"{warning}Also remove the {ports} network port{'s' if ports != 1 else ''} "
-            f"the removed card{'s' if cards != 1 else ''} added?",
+            f"{warning}Remove the {'cards' if cards != 1 else 'card'} and also the "
+            f"{ports} network port{'s' if ports != 1 else ''} "
+            f"{'they' if cards != 1 else 'it'} added?\n\n"
+            "Yes removes both, No keeps the ports, Cancel removes nothing.",
+            buttons=(
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+                | QMessageBox.StandardButton.Cancel
+            ),
             defaultButton=(
                 QMessageBox.StandardButton.No if cabled else QMessageBox.StandardButton.NoButton
             ),
         )
+        if answer not in (QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No):
+            return
+        hardware.remove_rows(rows)
         if answer == QMessageBox.StandardButton.Yes:
             self._interfaces.remove_interfaces(port_ids)
 

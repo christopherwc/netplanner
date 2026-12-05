@@ -349,7 +349,8 @@ Servers placed from a catalog template get a fourth **Hardware** tab:
 - **Network cards bring their ports with them.** Fitting the OCP NIC
   above added `OCP Port 1` and `OCP Port 2` to the server's interfaces,
   ready to cable. Removing the card asks whether to remove its ports too,
-  and names any of them that has a cable plugged in.
+  and names any of them that has a cable plugged in. **Cancel** keeps the
+  card and its ports.
 - The hardware summary also appears on the server's card.
 
 ### Blade enclosures and compute nodes
