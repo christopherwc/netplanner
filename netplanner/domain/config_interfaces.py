@@ -458,7 +458,9 @@ def _cidr_from_netmask(address: str, netmask: str) -> str | None:
 _MIKROTIK_PATH_RE = re.compile(r"^/(\S.*)$")
 # A key starts only where a word does, so a long run of word characters
 # with no "=" is scanned once rather than again from each of its letters.
-_MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|\S+)')
+# An unquoted value stops at "]", so `[find interface=ether1]` reads
+# ether1, not "ether1]".
+_MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|[^\s\]]+)')
 
 
 def _parse_mikrotik(content: str) -> list[ParsedInterface]:
@@ -492,11 +494,23 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
         fields = {k: v.strip('"') for k, v in _MIKROTIK_KV_RE.findall(line)}
 
         if current_path == "ip address":
+            # Only `add` lines are read here (#246). A `set` edits entries
+            # chosen by position or by a filter, which can't be resolved
+            # without the router's own table, and an /export lists every
+            # address as an `add` anyway.
+            if not line.startswith("add"):
+                continue
             name, address = fields.get("interface"), fields.get("address")
             # Only a host address an interface can carry, as for Ubiquiti
             # (#241): "address=10.0.0/24" or a network address is skipped,
-            # and doesn't add the interface on its own.
-            if name and address and _is_interface_address(address) and note(name):
+            # and doesn't add the interface on its own. A disabled entry
+            # isn't in use (#249). An interface with several addresses keeps
+            # the first one added, as the Ubiquiti parser does (#246).
+            if (
+                name and address and fields.get("disabled") not in ("yes", "true")
+                and _is_interface_address(address) and note(name)
+                and name not in ip_by_name
+            ):
                 ip_by_name[name] = address
         elif current_path == "interface bridge port":
             name, pvid = fields.get("interface"), fields.get("pvid")

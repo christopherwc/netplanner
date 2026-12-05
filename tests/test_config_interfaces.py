@@ -247,9 +247,11 @@ def test_mikrotik_extracts_ip_address_lines_only_from_ip_address_path():
 
 
 def test_mikrotik_set_form_is_recognized_too():
-    config = "/ip address\nset 0 address=10.0.0.5/24 interface=ether2\n"
+    """`set` lines are read on the bridge paths; on /ip address only
+    `add` lines are (#246)."""
+    config = "/interface bridge port\nset 0 interface=ether2 pvid=20\n"
     parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
-    assert parsed == [ParsedInterface(name="ether2", ip_address="10.0.0.5/24")]
+    assert [(p.name, p.access_vlan) for p in parsed] == [("ether2", 20)]
 
 
 def test_mikrotik_address_line_without_a_current_path_is_ignored():
@@ -268,14 +270,14 @@ def test_mikrotik_missing_interface_field_contributes_nothing():
     assert parse_interfaces(config, ConfigFormat.MIKROTIK) == []
 
 
-def test_mikrotik_repeated_interface_keeps_the_last_address():
+def test_mikrotik_repeated_interface_keeps_the_first_address():
     config = (
         "/ip address\n"
         "add address=10.0.0.1/24 interface=ether1\n"
         "add address=10.0.0.2/24 interface=ether1\n"
     )
     parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
-    assert parsed == [ParsedInterface(name="ether1", ip_address="10.0.0.2/24")]
+    assert parsed == [ParsedInterface(name="ether1", ip_address="10.0.0.1/24")]
 
 
 # ------------------------------------------------- MikroTik: VLAN membership
@@ -1392,3 +1394,46 @@ def test_mikrotik_skipped_address_uses_no_slot_and_sets_no_position():
     )
     assert [p.name for p in parse_interfaces(config, ConfigFormat.MIKROTIK)] == [
         "ether1", "ether2"]
+
+
+@pytest.mark.parametrize("line", [
+    "set [ find interface=ether1 ] address=10.0.0.9/24",
+    "set [find interface=ether1] address=10.0.0.9/24",
+    "set [ find comment=lan2 interface=ether1 ] address=10.0.0.9/24",
+    "set 0 address=10.0.0.9/24 interface=ether1",
+    "set [ find interface=ether1 ] disabled=yes",
+])
+def test_mikrotik_set_lines_on_ip_address_are_not_read(line):
+    """#246: on /ip address only `add` lines are read; a `set` edits
+    entries the parser can't resolve, so it changes nothing, and a second
+    `add` for the interface is ignored."""
+    config = (
+        "/ip address\nadd address=10.0.0.1/24 interface=ether1\n"
+        "add address=10.0.0.2/24 interface=ether1\n" + line + "\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "10.0.0.1/24")]
+    assert parse_interfaces("/ip address\n" + line + "\n", ConfigFormat.MIKROTIK) == []
+
+
+@pytest.mark.parametrize("flag", ["yes", "true"])
+def test_mikrotik_disabled_entries_are_skipped(flag):
+    """#249: an entry the router isn't using doesn't sync, and doesn't
+    block the active one after it."""
+    config = (
+        f"/ip address\nadd address=10.0.0.1/24 disabled={flag} interface=ether1\n"
+        "add address=10.0.0.2/24 interface=ether1\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "10.0.0.2/24")]
+
+
+def test_mikrotik_unspaced_find_filter_names_no_extra_interface():
+    """An unquoted value stops at "]", so `[find interface=ether1]` reads
+    ether1 on every path, not an interface named "ether1]"."""
+    config = (
+        "/interface bridge port\nadd bridge=br0 interface=ether1\n"
+        "set [find interface=ether1] pvid=10\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [p.name for p in parsed] == ["ether1"]
