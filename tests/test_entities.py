@@ -1125,6 +1125,27 @@ def test_junos_exports_stay_plain_text():
     assert detect_config_format(brace, "r1.cfg") is ConfigFormat.PLAIN_TEXT
     commented_brace = "## Last commit: 2026-01-02 10:00:00 UTC by admin\n" + brace
     assert detect_config_format(commented_brace, "r1.cfg") is ConfigFormat.PLAIN_TEXT
+    # A Junos device whose description or name mentions ubnt is still Junos.
+    named = set_export + 'set interfaces ge-0/0/1 description "to ubnt gw"\n'
+    assert detect_config_format(named) is ConfigFormat.PLAIN_TEXT
+
+
+def test_vyos_fragments_without_an_interface_line_are_still_ubiquiti():
+    """With Junos caught first, a VyOS/EdgeOS set or brace fragment that
+    has no typed interface line (firewall only, openvpn, pppoe) is still
+    Ubiquiti, and a version footer followed by blank lines still counts."""
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    for line in ["set firewall name WAN_IN default-action drop",
+                 "set interfaces openvpn vtun0 mode 'site-to-site'",
+                 "set interfaces pppoe pppoe0 source-interface 'eth0'",
+                 "set system host-name 'router1'"]:
+        assert detect_config_format(line + "\n") is ConfigFormat.UBIQUITI, line
+    brace = "interfaces {\n    openvpn vtun0 {\n    }\n}\n"
+    assert detect_config_format(brace, "x.cfg") is ConfigFormat.UBIQUITI
+    footer = "system {\n}\n/* Warning: Do not remove the following line. */\n"
+    footer += '/* === vyatta-config-version: "system@4" === */\n' + "\n" * 5
+    assert detect_config_format(footer) is ConfigFormat.UBIQUITI
 
 
 def test_ubiquiti_detection_reads_the_whole_file_but_only_the_interfaces_block():

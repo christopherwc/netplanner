@@ -389,9 +389,7 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
 
     Uses signature lines each vendor emits in exported configs. Falls
     back to PLAIN_TEXT rather than guessing wrong; the user can change it
-    with Format… on the device's Configs tab. `filename` is accepted but
-    not read: an extension such as .cfg says nothing about the vendor
-    (#232).
+    with Format… on the device's Configs tab.
     """
     head = "\n".join(text.splitlines()[:80]).lower()
 
@@ -403,15 +401,23 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
         return ConfigFormat.CISCO_IOS
     if "interface gigabitethernet" in head or "spanning-tree mode" in head:
         return ConfigFormat.CISCO_IOS
-    # UniFi/EdgeOS/VyOS set commands. A set-command export may open with
-    # a comment or many other set lines, so its "set interfaces <type> "
-    # lines count anywhere in the file, for any interface type the parser
-    # reads (#226). Junos set commands put the interface name there
-    # (ge-0/0/0, ae0, lo0, irb, vlan), never one of these types. Neither
-    # a file that merely opens with "set " nor a .cfg file with braces
-    # counts on its own: a Junos "display set" export opens with
-    # "set version", and a Junos brace config may be saved as .cfg (#232).
-    if "ubnt" in head or "edgeos" in head or _SET_INTERFACE_RE.search(text):
+    # Junos is recognised first, so none of the broad Ubiquiti rules below
+    # catches it (#232): a "display set" export opens with "set version",
+    # a brace config with "version ...;", and either may carry a
+    # "## Last commit:" header. NetPlanner has no Junos parser, so it is
+    # plain text.
+    if _JUNOS_RE.search(head):
+        return ConfigFormat.PLAIN_TEXT
+    # UniFi/EdgeOS/VyOS: brace blocks or "set" commands. A set-command
+    # export may open with a comment or many other set lines, so its
+    # "set interfaces <type> " lines count anywhere in the file, for any
+    # interface type the parser reads (#226).
+    if (
+        "ubnt" in head or "edgeos" in head or head.startswith("set ")
+        or _SET_INTERFACE_RE.search(text)
+    ):
+        return ConfigFormat.UBIQUITI
+    if filename.endswith(".cfg") and "{" in head and "}" in head:
         return ConfigFormat.UBIQUITI
     # An EdgeOS or VyOS config.boot often opens with a long firewall block,
     # so its markers sit past the head (#166): the version footer it ends
@@ -421,8 +427,9 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
     # ethernet eth0 or wireguard wg0. The search stops where that block
     # closes, so a later block elsewhere doesn't count. A Junos brace
     # config opens each interface with its name alone (ge-0/0/0 {), so
-    # this rule doesn't match it.
-    tail = "\n".join(text.splitlines()[-5:]).lower()
+    # this rule doesn't match it. Trailing blank lines don't hide the
+    # footer.
+    tail = "\n".join(text.rstrip().splitlines()[-5:]).lower()
     if "vyatta-config-version" in tail or "vyos-config-version" in tail:
         return ConfigFormat.UBIQUITI
     interfaces = _BRACE_INTERFACES_RE.search(text)
@@ -437,6 +444,12 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
 # [ \t], not \s: \s also matches newlines, and a run of blank lines then
 # made these searches quadratic on a file of up to 16 MiB.
 _BRACE_INTERFACES_RE = re.compile(r"^interfaces[ \t]*\{[ \t]*\r?$", re.MULTILINE)
+# A Junos export's own markers, in the lowercased head: its version line
+# in set form ("set version 21.4r3") or brace form ("version 21.4r3;"),
+# or the "## last commit:" header it opens with.
+_JUNOS_RE = re.compile(
+    r"^(?:set version [0-9]|version [0-9][^;\n]*;[ \t]*\r?$|## last commit:)", re.MULTILINE
+)
 # The line closing a top-level block: a "}" at the start of a line.
 _BRACE_TOP_CLOSE_RE = re.compile(r"^\}[ \t]*\r?$", re.MULTILINE)
 # The VyOS/EdgeOS interface types a static `address` can sit on: one list
