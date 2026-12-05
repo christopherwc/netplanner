@@ -526,7 +526,8 @@ Applying a parsed interface (`_apply_parsed`):
 | `vlan_mode` is `None` | VLAN fields untouched |
 | `vlan_mode` ACCESS, `access_vlan` set | mode ACCESS and that access VLAN; trunk list kept |
 | `vlan_mode` ACCESS, `access_vlan` `None` | mode ACCESS; access VLAN and trunk list kept |
-| `vlan_mode` TRUNK | mode TRUNK; trunk list **replaced** by the parsed list, even when it is empty; access VLAN kept |
+| `vlan_mode` TRUNK, list stated | mode TRUNK; trunk list **replaced** by the parsed list, even when it is empty (`none`); access VLAN kept |
+| `vlan_mode` TRUNK, no list stated (`trunk_vlans_stated` False) | mode TRUNK; trunk list and access VLAN kept (#189) |
 
 Name, MAC, rate, cage, module, `subnet_id` and the `terminal` flag are
 never changed on a matched port by the merge itself. The properties
@@ -627,17 +628,22 @@ and MikroTik `vlan-ids`):
   - `switchport trunk allowed vlan` followed by whitespace, an
     optional keyword (`add`, `remove` or `except`, as a whole word)
     and a list, always sets TRUNK. Then:
-    - A bare list replaces the trunk list, in its written order
-      (de-duplicated, not sorted). An empty bare list clears it.
-    - `add` and `remove` merge with the list so far; from then on the
-      block's list is sorted when the block ends.
-    - `except` leaves the list as it is.
-    - An empty `add`, `remove` or `except` list changes no IDs, but
-      `add` and `remove` still switch the list to sorted: `30,10`
-      then an empty `add` gives `10, 30`.
+    - The block starts with no list stated (`trunk_vlans_stated`
+      False): IOS's default is every VLAN, which no list here
+      represents, and sync then leaves the port's own list (#189).
+    - A bare list naming at least one VLAN replaces the trunk list, in
+      its written order (de-duplicated, not sorted), and states it. A
+      bare list naming none (a typo, or only spaces) changes nothing.
+    - `none` states an empty list; `all` and `except` (every VLAN, or
+      all but some) clear it and leave none stated.
+    - `add` and `remove` merge with a stated list; from then on the
+      block's list is sorted when the block ends. With no list stated
+      they change nothing (every VLAN plus or minus a few is still no
+      finite list). An empty `add` or `remove` changes no IDs, but
+      still switches a stated list to sorted.
     - A list past the expansion budget, or any list once the budget
-      is spent, changes nothing, but the line still sets TRUNK. So
-      after that point an empty bare list no longer clears.
+      is spent, changes nothing, but the line still sets TRUNK; `all`,
+      `none` and `except` are read before the budget is consulted.
     - `switchport trunk allowed vlan` with nothing after it, not even
       a space, is not recognised.
   - `switchport access vlan N` (`N` matched by `\d+`) sets ACCESS, and
@@ -842,7 +848,7 @@ unless a decision is made to change them in both.
 | 8 | Fixed (#186): the match key had no word boundary, so `TenGigE`, `GigE`, `FortyGigE` and `FiveGigE` names didn't match their short forms; those spellings and the `-Gig` abbreviations are now variants, a variant must end where the name's type ends, and a space after the type is dropped. | [4.1](#41-the-match-key) |
 | 9 | Two existing ports with the same match key: only the later one is synced. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 10 | Fixed (#188): a device edit used to drop every port's `subnet_id` (the dialog doesn't carry it), and sync could leave one naming a subnet its new IP isn't in; a port now keeps its subnet exactly while its IP fits. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
-| 11 | A Cisco TRUNK result with an empty list clears the port's trunk VLANs on sync. `switchport mode trunk` alone, `allowed vlan all`, `allowed vlan except` with no earlier list, and an `allowed vlan` list past the expansion budget with no earlier list all produce one. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
+| 11 | Fixed (#189): a Cisco TRUNK result with no finite list (`switchport mode trunk` alone, `allowed vlan all` or `except`, `add`/`remove` with no list stated, or a list past the expansion budget) used to clear the port's trunk VLANs on sync; it now leaves them. `allowed vlan none` still clears them, and a list naming no VLAN changes nothing. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
 | 12 | Fixed (#190): `interface range ...` used to yield a port named `range`; its block is skipped. | [4.3](#43-names-the-parsers-produce) |
 | 13 | Fixed (#191, #242): a Cisco `secondary` address, or an address or mask rejected later in a block, used to replace the primary; such lines are now skipped. | [4.3](#43-names-the-parsers-produce) |
 | 14 | Fixed (#255, #256): the MikroTik one-line form `/path add ...` used to lose that entry and the `add` lines after it, and continuation lines weren't joined. | [4.3](#43-names-the-parsers-produce) |
