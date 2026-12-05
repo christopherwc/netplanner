@@ -150,6 +150,43 @@ def test_merging_keeps_same_named_ports_and_their_cables():
     assert again["Console (RJ-45)"].id == console.id and again["Console (RJ-45)"].terminal
 
 
+def test_two_template_ports_with_one_match_key_take_one_old_id():
+    """The old port goes to the first; the second gets an id of its own,
+    so the merged list never holds one id twice (#185)."""
+    old = Interface(name="Gig1/0/1", ip_address="10.0.0.2/24")
+    template = MagicMock()
+    template.build_interfaces.return_value = [
+        Interface(name="GigabitEthernet1/0/1"), Interface(name="Gi1/0/1")]
+    first, second = merge_template_interfaces([old], template)
+    assert first.id == old.id and first.ip_address == "10.0.0.2/24"
+    assert second.id != old.id and second.ip_address is None
+
+
+def test_two_old_ports_on_one_key_go_to_two_template_ports_on_it():
+    """Both old ports keep their ids, so a cable in either stays put. A
+    lone template port still takes the last of them, as it always did."""
+    cabled = Interface(name="Gi1/0/1")
+    other = Interface(name="GigabitEthernet1/0/1")
+    template = MagicMock()
+    template.build_interfaces.return_value = [
+        Interface(name="GigabitEthernet1/0/1"), Interface(name="Gi1/0/1")]
+    first, second = merge_template_interfaces([cabled, other], template)
+    assert (first.id, second.id) == (other.id, cabled.id)
+    template.build_interfaces.return_value = [Interface(name="Gig1/0/1")]
+    (only,) = merge_template_interfaces([cabled, other], template)
+    assert only.id == other.id
+
+
+def test_no_template_has_two_ports_with_one_match_key():
+    """Template re-apply matches old ports by key, so two ports sharing
+    one would leave the second without its old port (#185)."""
+    from collections import Counter
+
+    for template in load_catalog():
+        keys = Counter(interface_match_key(i.name) for i in template.build_interfaces())
+        assert [k for k, n in keys.items() if n > 1] == [], template.key
+
+
 # ------------------------------------------------------------ the model
 @pytest.fixture()
 def controller():
