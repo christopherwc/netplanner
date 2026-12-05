@@ -158,33 +158,33 @@ figure changed, in link order.
 The link dialog (`LinkPropertiesDialog` in `netplanner/gui/dialogs.py`)
 is opened with the link's current derived speed:
 
-- The "Track interface speeds" box is enabled only when the derived
-  speed is not `None`, and starts ticked only when `bandwidth_auto` is
-  true **and** the derived speed is not `None`. Its label names the
-  derived speed, or says "not available" when that speed is `None` or
-  `0`.
+- The "Track interface speeds" box is enabled when the derived speed
+  is not `None`, or when the link is tracking (`bandwidth_auto` true),
+  has a port at either end, and has no figure of its own (#197). It
+  starts ticked when `bandwidth_auto` is true and the box is enabled.
+  Its label names the derived speed (`0` included), or says "not
+  available" when that speed is `None`.
 - The figure field opens on the stored `bandwidth_mbps` (`None` shows
-  as 0). When the box starts ticked and the derived speed is non-zero,
-  the field is then set to the derived speed instead. Either way, a
-  figure of 1000 or more is shown in Gbps with 2 decimals, anything
-  less in Mbps with none, the unit chosen from the figure shown. The field is capped at 400,000 Mbps
-  (400 Gbps).
-- `bandwidth_auto` on OK is whether the box is ticked. So accepting
-  the dialog on a link whose derived speed is `None` always stores
-  `bandwidth_auto = False`.
-- `bandwidth_mbps` on OK is the derived speed when the box is ticked
-  and the derived speed is truthy. Otherwise it is the field's figure
-  converted to Mbps and rounded, with `0` stored as `None`.
+  as "not set"). When the box starts ticked, the field shows the
+  derived speed instead (`None` as "not set"). A figure of 1000 or
+  more is shown in Gbps with 3 decimals, anything less in Mbps with
+  none, so any whole Mbps figure shows exactly. The field's range is
+  the loader's, up to 1,000,000,000 Mbps (#182).
+- `bandwidth_auto` on OK is whether the box is ticked.
+- `bandwidth_mbps` on OK is the derived speed when the box is ticked,
+  as the model's recompute would store it. Otherwise, when the box
+  started unticked and neither it nor the field has been touched, it
+  is the stored figure, kept exactly, `0` or a fraction included
+  (#182); switching the unit doesn't count as touching the field.
+  Otherwise it is the field's figure converted to Mbps and rounded,
+  with `0` stored as `None`.
 
-Because the field holds the figure in its own precision and range,
-OK on a hand-entered figure can change it: 1234 Mbps opens as
-1.23 Gbps and is stored as 1230, and 800000 is capped to 400000.
-
-A derived speed of `0` is a corner of these rules. The box is enabled
-and, on an auto link, ticked, but labelled "not available". The field
-isn't set from the derived speed, so it shows the stored figure, and
-OK stores that figure (`0` becomes `None`) with `bandwidth_auto` true.
-The next recompute then sets the link back to `0`.
+So OK with nothing changed keeps a figure of the link's own exactly.
+A tracking link is a different case: OK stores what tracking would.
+When the box opens ticked, OK stores the derived speed, which can
+differ from a stale stored figure, or `None`. When a tracking link
+with a stored figure has no derived speed, the box opens greyed and
+unticked (#197), so OK keeps the figure and turns tracking off.
 
 Pinned by `test_interface_speed.py::test_auto_tracking_links_follow_a_rate_change`,
 `test_interface_speed.py::test_a_hand_entered_link_speed_still_wins`,
@@ -195,9 +195,9 @@ Pinned by `test_interface_speed.py::test_auto_tracking_links_follow_a_rate_chang
 and `test_user_flows.py::test_a_port_speed_edit_carries_its_cable_and_undoes_once`.
 `test_entities.py::test_recomputed_speed_undoes_with_the_interface_edit`
 checks that undo reverts the speed, in a case where the restored figure
-and a re-derived one are the same. No test pins the link dialog
-clearing `bandwidth_auto` when the derived speed is `None`, the
-dialog's rounding and cap, or the derived-`0` case.
+and a re-derived one are the same. The link dialog's rules are pinned by the
+`test_link_dialog_*` tests in `test_coverage_dialogs.py`, among them
+`test_link_dialog_ok_keeps_a_hand_entered_figure`.
 `test_interface_speed.py::test_edit_interfaces_moves_auto_link_speeds_and_undo_restores_them`
 pins `edit_interfaces` recomputing, and restoring the exact figure on
 undo.
@@ -828,7 +828,7 @@ unless a decision is made to change them in both.
 | # | Behaviour | Section |
 |---|---|---|
 | 1 | Fixed (#197): accepting the link dialog on a link whose derived speed is `None` used to store `bandwidth_auto = False`, so the link stops tracking even if its ports gain rates later. | [1.4](#14-when-a-links-stored-speed-changes) |
-| 2 | Accepting the link dialog can change a hand-entered figure: 1000 Mbps or more is held to 2 decimals of a Gbps (1234 becomes 1230), and the field caps at 400,000 Mbps. | [1.4](#14-when-a-links-stored-speed-changes) |
+| 2 | Fixed (#182): accepting the link dialog used to change a hand-entered figure: 1000 Mbps or more was held to 2 decimals of a Gbps (1234 became 1230), and the field capped at 400,000 Mbps. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 3 | Fixed (#197): with a derived speed of `0`, the link dialog used to tick "Track interface speeds" but labels it "not available", and OK stores the field's figure with tracking on; the next recompute sets `0`. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 4 | Fixed (#183): `edit_interfaces` / `EditInterfacesCommand` used not to recompute auto link speeds; only the properties command did. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 5 | Fixed (#183): `AppController.add_link`'s docstring said the speed is derived "when both are known" (one known end is enough) and that nothing recomputes it behind the user's back, but `recompute_auto_link_speeds` does for auto links. | [1.4](#14-when-a-links-stored-speed-changes) |
