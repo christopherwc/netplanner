@@ -1,0 +1,238 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "20889a6e9a4b495ebf3f3bf0607d0642",
+  "name": "Every object",
+  "devices": [
+    {
+      "name": "core-sw",
+      "device_type": "switch",
+      "site_id": "8eb119897a2e4f81bea3b3659c9caa16",
+      "interfaces": [
+        {
+          "name": "Gi1/0/1",
+          "ip_address": "10.0.10.1/24",
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": "94e0fe528bcf46d6afadecec2a87c0d2",
+          "vlan_mode": "trunk",
+          "access_vlan": 1,
+          "trunk_vlans": [
+            10,
+            20
+          ],
+          "max_speed_mbps": 10000,
+          "terminal": false,
+          "cage": "QSFP-DD",
+          "transceiver": {
+            "model": "400GBASE-DR4",
+            "standard": "400GBASE-DR4",
+            "form": "QSFP-DD",
+            "rate_mbps": 400000,
+            "media": "smf",
+            "manufacturer": "",
+            "connector": "MPO-12",
+            "wavelength_nm": 1310,
+            "reach_m": {
+              "os2": 500
+            }
+          },
+          "id": "b9160f64e7ee48d393f9d8c074a8a732"
+        },
+        {
+          "name": "Console",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": null,
+          "terminal": true,
+          "cage": null,
+          "transceiver": null,
+          "id": "a0aeb6c8c68a4737bd136ad1605ec136"
+        }
+      ],
+      "x": 0,
+      "y": 0,
+      "notes": "Core",
+      "device_model": "Model X",
+      "manufacturer": "Example",
+      "loopback_ip": "10.255.0.1/32",
+      "native_vlan": 10,
+      "status": "planned",
+      "configs": [
+        {
+          "filename": "core.cfg",
+          "content": "hostname core-sw\n",
+          "config_format": "cisco_ios",
+          "source_path": null,
+          "id": "a02a91384ecc4fd3bb2153224d32f173"
+        }
+      ],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "b0a40931b6ba45ceb57ed3230491fc33"
+    },
+    {
+      "name": "frame",
+      "device_type": "enclosure",
+      "site_id": null,
+      "interfaces": [],
+      "x": 300,
+      "y": 0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "2c8c6bfa81aa4350a73e5053f988c591"
+    },
+    {
+      "name": "blade-1",
+      "device_type": "server",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "4f10f70f4b564aaca7bb08d2d601b3a8"
+        }
+      ],
+      "x": 300,
+      "y": 200,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [
+        {
+          "kind": "cpu",
+          "model": "CPU X",
+          "quantity": 2,
+          "slot": "",
+          "detail": "32 cores",
+          "capacity_gb": null,
+          "cores": 32,
+          "form": "",
+          "interface_ids": [],
+          "id": "4cfa0525c0b24de686f6438ac3a1fb2b"
+        },
+        {
+          "kind": "drive",
+          "model": "SSD Y",
+          "quantity": 1,
+          "slot": "Bay 0",
+          "detail": "",
+          "capacity_gb": 3840.0,
+          "cores": null,
+          "form": "2.5in",
+          "interface_ids": [],
+          "id": "43bcb12760f94eb09e3397897581a0c3"
+        },
+        {
+          "kind": "nic",
+          "model": "NIC Z",
+          "quantity": 1,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": null,
+          "cores": null,
+          "form": "",
+          "interface_ids": [
+            "4f10f70f4b564aaca7bb08d2d601b3a8"
+          ],
+          "id": "9c97917c50a64953944a18ec90fc45ca"
+        }
+      ],
+      "enclosure_id": "2c8c6bfa81aa4350a73e5053f988c591",
+      "enclosure_bay": "Bay 1",
+      "id": "c902940d8ba24b3b8e3e86a62a0b73be"
+    }
+  ],
+  "links": [
+    {
+      "a_device_id": "b0a40931b6ba45ceb57ed3230491fc33",
+      "b_device_id": "c902940d8ba24b3b8e3e86a62a0b73be",
+      "a_interface_id": "b9160f64e7ee48d393f9d8c074a8a732",
+      "b_interface_id": "4f10f70f4b564aaca7bb08d2d601b3a8",
+      "link_type": "fiber",
+      "bandwidth_mbps": 10000,
+      "bandwidth_auto": false,
+      "label": "uplink",
+      "cable": "om4",
+      "length_m": 30.0,
+      "id": "24e7a390fdf045c2b2f8e115307098bc"
+    }
+  ],
+  "subnets": [
+    {
+      "cidr": "10.0.10.0/24",
+      "name": "srv",
+      "vlan_id": "24eabcf82004451482808a516d6735cb",
+      "id": "94e0fe528bcf46d6afadecec2a87c0d2"
+    }
+  ],
+  "vlans": [
+    {
+      "vlan_id": 10,
+      "name": "Servers",
+      "id": "24eabcf82004451482808a516d6735cb"
+    }
+  ],
+  "sites": [
+    {
+      "name": "HQ",
+      "x": -50,
+      "y": -50,
+      "width": 900,
+      "height": 700,
+      "color": "#00838f",
+      "id": "8eb119897a2e4f81bea3b3659c9caa16",
+      "notes": "Main building"
+    }
+  ],
+  "textboxes": [
+    {
+      "text": "Rack A",
+      "x": 10,
+      "y": -30,
+      "width": 150,
+      "font_size": 14,
+      "bold": true,
+      "color": "#c62828",
+      "id": "857702a1fb394562923c9c8540c910d9"
+    }
+  ],
+  "underlays": [
+    {
+      "image_png_b64": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAFElEQVR4nGPkEpFjgAEmBiSAwgEACTQAQo8LbRIAAAAASUVORK5CYII=",
+      "name": "floor.png",
+      "x": -100,
+      "y": -100,
+      "width": 1200,
+      "height": 900,
+      "opacity": 0.4,
+      "locked": false,
+      "id": "1333194406b54ae8a546e23a5d832d6a"
+    }
+  ]
+}

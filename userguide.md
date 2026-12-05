@@ -816,6 +816,17 @@ counts as saved.
 
 A `.netplan` file contains **everything**: devices, ports, cables,
 sites, text boxes, underlays and attached configs.
+Its format is described by a JSON Schema,
+[`netplanner/schemas/netplan-v1.schema.json`](netplanner/schemas/netplan-v1.schema.json),
+if you want another tool to read or write plans.
+
+When it opens a `.netplan` file, NetPlanner also accepts a UTF-8 byte
+order mark at the start, which some Windows editors add, and a whole
+number written with a decimal point (`10.0` for VLAN 10), which some
+tools write; it saves it back as `10`. It refuses a file in which one
+JSON object repeats a key, because another program could read it
+differently, and the error names the key. Every string in the file must
+be valid Unicode text, and a whole number may have at most 4300 digits.
 
 > **Sharing configs safely.** If any device carries an attached config,
 > **Export project…** warns you first and names those devices. Exported

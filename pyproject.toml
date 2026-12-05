@@ -56,9 +56,11 @@ netplanner = "netplanner.main:main"
 [tool.setuptools.packages.find]
 include = ["netplanner*"]
 
-# The equipment template catalog ships as JSON next to its loader.
+# The equipment template catalog ships as JSON next to its loader, and
+# the published .netplan schema with the package that writes the format.
 [tool.setuptools.package-data]
 "netplanner.domain.catalog" = ["*.json"]
+"netplanner.schemas" = ["*.json"]
 
 [tool.ruff]
 line-length = 100

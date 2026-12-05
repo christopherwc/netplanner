@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import codecs
 import contextlib
 import json
 import logging
@@ -19,10 +20,13 @@ from .checks import (
     check_unique_ids,
     failure_frames,
     failure_summary,
+    is_blank,
     os_reason,
     path_text,
     reason,
+    require_list,
     shown,
+    strict_object,
 )
 from .repository import (
     _device_from_dict,
@@ -49,6 +53,21 @@ FORMAT_VERSION = 1
 # attached runs to single-digit megabytes — and small enough that a file
 # claiming otherwise is refused rather than swapped in.
 MAX_PROJECT_BYTES = 64 * 1024 * 1024
+
+# The digits an integer in the file may have: Python's own default limit
+# for reading one, stated here so a different interpreter setting can't
+# change what opens. The schema's description gives the same figure.
+MAX_INT_DIGITS = 4300
+
+
+def _parse_int(text: str) -> int:
+    """An integer literal from the file, refused past MAX_INT_DIGITS.
+
+    The digits aren't quoted: there are thousands of them.
+    """
+    if len(text.lstrip("-")) > MAX_INT_DIGITS:
+        raise CheckError(f"a number in the file has more than {MAX_INT_DIGITS} digits")
+    return int(text)
 
 
 def save_project(plan: NetworkPlan, path: Path) -> None:
@@ -181,7 +200,21 @@ def _load_project_impl(path: Path) -> NetworkPlan:
     # it, and quotes only the first REASON_LIMIT characters of these.
     if len(raw) > MAX_PROJECT_BYTES:
         raise CheckError(f"it is over the {MAX_PROJECT_BYTES}-byte limit")
-    doc = json.loads(raw.decode("utf-8"))
+    # utf-8-sig: a byte order mark, which some editors and tools on
+    # Windows put at the start of a UTF-8 file, is skipped, not an error.
+    # A key repeated within one object is refused: parsers disagree on
+    # which copy wins, so the file would mean different things to
+    # different tools. Every string must be valid Unicode text, so a
+    # plan that opens can be saved again (see strict_object).
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        # utf-8-sig counts from after the mark; report the offset in the
+        # file, as a hex editor shows it.
+        if raw.startswith(codecs.BOM_UTF8):
+            exc.object, exc.start, exc.end = raw, exc.start + 3, exc.end + 3
+        raise
+    doc = json.loads(text, object_pairs_hook=strict_object, parse_int=_parse_int)
     # Valid JSON that is not an object at all (a list, a bare string)
     # would otherwise fail later with an AttributeError from .get().
     if not isinstance(doc, dict):
@@ -191,12 +224,12 @@ def _load_project_impl(path: Path) -> NetworkPlan:
     plan_id, name = doc.get("id"), doc.get("name")
     if not isinstance(name, str):
         raise CheckError("the plan's name is missing or not text")
-    if plan_id is not None and (not isinstance(plan_id, str) or not plan_id.strip()):
+    if plan_id is not None and (not isinstance(plan_id, str) or is_blank(plan_id)):
         raise CheckError("the plan's id is not a non-empty string")
     # Two objects of one kind with one id would silently become one when
     # the plan is built or saved.
     for key, what in (("devices", "devices"), ("links", "links"), *STORED_KINDS):
-        check_unique_ids(what, doc.get(key, []))
+        check_unique_ids(what, require_list("plan", doc, key))
     plan = NetworkPlan(name=name, plan_id=plan_id)
     for s in doc.get("subnets", []):
         plan.add_subnet(_subnet_from_dict(s))
