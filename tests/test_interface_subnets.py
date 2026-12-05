@@ -15,6 +15,13 @@ from netplanner.app.controller import AppController
 from netplanner.domain.entities import DeviceStatus, DeviceType, Subnet
 
 
+@pytest.fixture(scope="module")
+def app():
+    from PyQt6.QtWidgets import QApplication
+
+    yield QApplication.instance() or QApplication([])
+
+
 @pytest.fixture()
 def controller():
     c = AppController(repository=MagicMock())
@@ -65,3 +72,44 @@ def test_no_subnet_is_invented_and_a_bad_or_vanished_one_is_dropped(controller):
     _edit(controller, device, [replace(i, subnet_id=None) for i in device.interfaces])
     after = {i.id: i.subnet_id for i in controller.plan.get_device(device.id).interfaces}
     assert (after[a.id], after[b.id], after[c.id]) == (None, None, None)
+
+
+def test_terminals_unparsable_cidrs_and_incoming_assignments(controller):
+    """A terminal takes no subnet; a subnet whose CIDR doesn't parse
+    can't be checked, so its ports keep it; an assignment the edit brings
+    with it is checked like a carried one; a new port gets none."""
+    from netplanner.domain.entities import Interface
+
+    lan = Subnet(cidr="10.0.1.0/24", name="lan")
+    odd = Subnet(cidr="10.0.2.1/24 typo", name="odd")
+    controller.set_subnets([lan, odd])
+    device = controller.add_device("rtr1", DeviceType.ROUTER, 0, 0)
+    a, b, c = device.interfaces[:3]
+    a.ip_address, a.subnet_id = "10.0.1.1/24", lan.id
+    b.ip_address, b.subnet_id = "10.0.2.5/24", odd.id
+    edited = [replace(i, subnet_id=None) for i in device.interfaces]
+    edited[0] = replace(edited[0], terminal=True, ip_address=None)  # now a terminal
+    edited[2] = replace(edited[2], ip_address="192.0.2.1/24", subnet_id=lan.id)  # outside
+    edited.append(Interface(name="New0/1", ip_address="10.0.1.9/24"))
+    controller.edit_interfaces(device.id, edited)
+    after = {i.name: i.subnet_id for i in controller.plan.get_device(device.id).interfaces}
+    assert after[a.name] is None
+    assert after[b.name] == odd.id
+    assert after[c.name] is None
+    assert after["New0/1"] is None
+
+
+def test_a_plain_ok_through_the_dialog_keeps_subnets(app, controller):
+    """The real round trip: the dialog hands back ports without subnet_id,
+    and OK with nothing changed keeps every assignment."""
+    from netplanner.gui.dialogs import DevicePropertiesDialog
+
+    lan = Subnet(cidr="10.0.1.0/24", name="lan")
+    controller.set_subnets([lan])
+    device = controller.add_device("rtr1", DeviceType.ROUTER, 0, 0)
+    device.interfaces[0].ip_address = "10.0.1.1/24"
+    device.interfaces[0].subnet_id = lan.id
+    dialog = DevicePropertiesDialog(device)
+    _edit(controller, device, dialog.result_interfaces())
+    dialog.deleteLater()
+    assert controller.plan.get_device(device.id).interfaces[0].subnet_id == lan.id

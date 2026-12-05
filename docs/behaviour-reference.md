@@ -525,12 +525,15 @@ Applying a parsed interface (`_apply_parsed`):
 
 Name, MAC, rate, cage, module, `subnet_id` and the `terminal` flag are
 never changed on a matched port by the merge itself. The properties
-dialog doesn't carry `subnet_id` either; instead, when its result is
-committed (`AppController.edit_device_properties`), each port keeps the
-subnet it had, matched by interface id, while it has no IP or its IP
-lies inside that subnet, and loses it when the IP lies elsewhere, fails
-to parse, or the subnet is gone (#188). A port that had no subnet isn't
-given one.
+dialog doesn't carry `subnet_id` either; instead, when a device's ports
+are committed (`AppController.edit_device_properties` or
+`edit_interfaces`), each port's assignment (the one it comes with, or
+else the one it had, matched by interface id) is kept while it has no
+IP or its address lies inside the subnet, and dropped when the address
+lies elsewhere or fails to parse, the subnet is gone, or the port is a
+terminal (#188). Only the address is compared, not the prefix length; a
+subnet whose CIDR doesn't parse can't be checked, so its ports keep it.
+A port that had no subnet isn't given one.
 
 Every unmatched parsed name becomes a port, including Cisco
 `Loopback0`, `Vlan10` and `Tunnel0`, and Ubiquiti `eth1.10`.
