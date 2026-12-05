@@ -563,8 +563,9 @@ and MikroTik `vlan-ids`):
 
 - A block starts at a line matching `^interface\s+(\S+)`
   (case-insensitive, no leading whitespace). The name is the first
-  token after `interface`, so `interface range Gi0/1 - 4` yields a
-  port named `range`.
+  token after `interface`. An `interface range ...` block names no one
+  port (IOS expands it in a saved config), so it is skipped, lines and
+  all.
 - A block ends at the next `interface` line, at a line whose stripped
   text is `!`, or at the end of the file. Lines outside a block are
   ignored. Two blocks with the same name give two parsed entries,
@@ -792,7 +793,7 @@ unless a decision is made to change them in both.
 | 9 | Two existing ports with the same match key: only the later one is synced. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 10 | Sync replaces a port's IP but leaves its `subnet_id`, which may then name a subnet the new IP isn't in. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 11 | A Cisco TRUNK result with an empty list clears the port's trunk VLANs on sync. `switchport mode trunk` alone, `allowed vlan all`, `allowed vlan except` with no earlier list, and an `allowed vlan` list past the expansion budget with no earlier list all produce one. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
-| 12 | `interface range ...` yields a port named `range`. | [4.3](#43-names-the-parsers-produce) |
+| 12 | Fixed (#190): `interface range ...` used to yield a port named `range`; its block is skipped. | [4.3](#43-names-the-parsers-produce) |
 | 13 | Fixed (#191, #242): a Cisco `secondary` address, or an address or mask rejected later in a block, used to replace the primary; such lines are now skipped. | [4.3](#43-names-the-parsers-produce) |
 | 14 | Fixed (#255, #256): the MikroTik one-line form `/path add ...` used to lose that entry and the `add` lines after it, and continuation lines weren't joined. | [4.3](#43-names-the-parsers-produce) |
 | 15 | `mirror_interfaces` can write an IP or VLAN onto a terminal; only the dialog's OK step drops it. | [2.3](#23-what-the-flag-does-not-change) |

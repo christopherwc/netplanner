@@ -276,6 +276,12 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
                 name = None
                 break
             name = iface_match.group(1)
+            # `interface range Gi0/1 - 4` configures several ports at once;
+            # IOS expands it in a saved config, so it only turns up in a
+            # hand-written snippet. It names no one port, so its block is
+            # skipped rather than read as a port named "range" (#190).
+            if name.lower() == "range":
+                name = None
             ip_address, vlan_mode, access_vlan, trunk_vlans = None, None, None, []
             continue
         if name is None:

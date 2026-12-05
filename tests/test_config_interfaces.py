@@ -1675,3 +1675,17 @@ def test_mikrotik_script_text_and_chained_commands_are_not_config(config):
     one-line command chained with ";" isn't read, so no port picks up
     another command's fields."""
     assert "ether9" not in {p.name for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+
+
+@pytest.mark.parametrize("opener", ["interface range Gi0/1 - 4", "interface Range Gi0/1 - 4"])
+def test_cisco_interface_range_block_is_skipped(opener):
+    """#190: an interface range names no one port, so its block yields no
+    port named "range", and the interfaces either side are read."""
+    config = (
+        "interface GigabitEthernet0/0\n ip address 192.0.2.1 255.255.255.0\n"
+        f"{opener}\n switchport mode access\n switchport access vlan 10\n"
+        "interface GigabitEthernet0/5\n switchport access vlan 20\n!\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert [p.name for p in parsed] == ["GigabitEthernet0/0", "GigabitEthernet0/5"]
+    assert parsed[1].access_vlan == 20
