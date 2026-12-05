@@ -2024,3 +2024,39 @@ def test_a_port_named_preconfigure_still_reads():
     """Only `preconfigure` followed by a name is IOS-XR's keyword."""
     parsed = parse_interfaces("interface preconfigure\n!\n", ConfigFormat.CISCO_IOS)
     assert [p.name for p in parsed] == ["preconfigure"]
+
+
+def test_ios_xr_sub_modes_prefix_form_and_abbreviated_preconfigure():
+    """An indented `!` closing an IOS-XR sub-mode doesn't end the
+    interface; `ipv4 address A/N` gives A/N under the host-address rule;
+    `int pre X` is port X (#282)."""
+    config = (
+        "interface GigabitEthernet0/0/0/1\n ethernet cfm\n  mep domain d1 service s1\n !\n"
+        " ipv4 address 192.0.2.1 255.255.255.0\n!\n"
+        "interface GigabitEthernet0/0/0/2\n ipv4 address 192.0.2.17/28\n!\n"
+        "interface GigabitEthernet0/0/0/3\n ipv4 address 192.0.2.32/28\n!\n"
+        "int pre TenGigE0/0/0/6\n ipv4 address 192.0.2.65/30\n!\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert [(p.name, p.ip_address) for p in parsed] == [
+        ("GigabitEthernet0/0/0/1", "192.0.2.1/24"),
+        ("GigabitEthernet0/0/0/2", "192.0.2.17/28"),
+        ("GigabitEthernet0/0/0/3", None),  # the network address, refused
+        ("TenGigE0/0/0/6", "192.0.2.65/30"),
+    ]
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("!! IOS XR Admin Configuration 7.5.2\n!\nhostname a\n", "cisco_ios"),
+    ("# 2026-12-05 by RouterOS 7.16\n# copied from !! IOS XR Configuration 7.5.2\n", "mikrotik"),
+    ("set interfaces ethernet eth0 description '!! IOS XR Configuration'\n"
+     "set interfaces ethernet eth0 address 192.0.2.1/24\n", "ubiquiti"),
+    ("!! IOS XR Configuration 7.5.2\ninterface Bundle-Ether1\n"
+     " description link-to-routeros-box\n!\n", "cisco_ios"),
+])
+def test_ios_xr_banner_counts_only_at_a_line_start(text, expected):
+    """The banner is read before the loose vendor rules, and only where a
+    line starts with it (#282)."""
+    from netplanner.domain.entities import detect_config_format
+
+    assert detect_config_format(text, "x.cfg").value == expected
