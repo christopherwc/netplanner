@@ -19,6 +19,13 @@ Logging and error handling here follow three rules:
    trace; wrapping the boundaries gives every failure a verbose,
    contextual report exactly once.
 
+   The exceptions are a stored plan that can't be read back and a
+   failed database operation. Their error text can quote stored
+   content in full (an unknown key, a column the driver can't decode),
+   so those log a short, escaped reason, where it failed and the
+   traceback's frames without the error text, and raise their
+   NetPlanner error with no original attached (see errors.py).
+
 3. **The log file is always verbose; the console is quiet.** The
    rotating file at ~/.local/share/netplanner/logs/netplanner.log
    records DEBUG and up so a crash report contains the actions leading
