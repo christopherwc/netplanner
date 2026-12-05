@@ -545,6 +545,10 @@ class AppController:
         try:
             size = path.stat().st_size
             if size > MAX_CONFIG_BYTES:
+                # Logged here, where the refusal is decided, as each
+                # refusal is; the dialog records only that it skipped it.
+                logger.warning("Config import refused %s: %d bytes, over the %d-byte limit",
+                               path_text(path), size, MAX_CONFIG_BYTES)
                 raise ConfigImportError(
                     f"Config file {path_text(path)} is {size} bytes, over the "
                     f"{MAX_CONFIG_BYTES}-byte limit for an attached config"
@@ -557,8 +561,9 @@ class AppController:
             ) from exc
         text, encoding, replaced = _decode_config(raw)
         if _looks_binary(raw, text):
-            # The dialog logs the refusal at warning level; this records why.
-            logger.info("Config import refused %s: not a text file", path_text(path))
+            # The one record of the refusal; the dialog notes only that it
+            # skipped the file (#202: each failure is logged once).
+            logger.warning("Config import refused %s: not a text file", path_text(path))
             raise ConfigImportError(
                 f"{path_text(path.name)} doesn't look like a text file, so it can't be a "
                 "device config. If it is one, save it as UTF-8 text and import "

@@ -197,3 +197,25 @@ def test_an_unknown_stored_format_is_logged(caplog):
         "Config 'r1.cfg' has a format this build doesn't know, 'hologram'; "
         "reading it as plain text"
     )
+
+
+# ------------------------------------------------------------- log levels
+@pytest.mark.parametrize("kind", ["binary", "missing", "huge"])
+def test_a_refused_config_is_logged_once_at_warning_or_above(dialog, tmp_path, caplog, kind):
+    path = tmp_path / f"{kind}.cfg"
+    if kind == "binary":
+        path.write_bytes(b"\x89PNG\r\n\x1a\n" + bytes(64))
+    elif kind == "huge":
+        path.write_text("x")
+    huge = patch("netplanner.app.controller.MAX_CONFIG_BYTES", 0) if kind == "huge" else None
+    with caplog.at_level(logging.INFO, logger="netplanner"), \
+            patch(f"{D}.PlainMessageBox.warning"):
+        if huge:
+            with huge:
+                _import(dialog, [path])
+        else:
+            _import(dialog, [path])
+    serious = [r for r in caplog.records if r.levelno >= logging.WARNING]
+    assert len(serious) == 1 and serious[0].name == "netplanner.app.controller"
+    assert any(r.levelno == logging.INFO and r.getMessage().startswith("Config import skipped")
+               for r in caplog.records)

@@ -1512,22 +1512,20 @@ class _ConfigsTab(QWidget):
                 if note:
                     notes.append(note)
             except (ConfigImportError, OSError) as exc:
-                # read_config_file already wraps OSError as
-                # ConfigImportError and logs the traceback; OSError stays
-                # in the tuple so this keeps working if a future caller
-                # path reads the file directly.
-                # The picked path escaped, so a line break in a file's
-                # name can't split the log line; an OSError's own text,
-                # which repeats the path, given as its strerror.
-                # A ConfigImportError names the file and says what went
-                # wrong in its own words; only a bare OSError needs both
-                # added, or the message said "Could not read" twice (#202).
+                # read_config wraps OSError as ConfigImportError, logs it
+                # where it was raised, and words it naming the file: shown
+                # as written, with only the outcome logged here (#202: once
+                # each, and "Could not read" said once). A bare OSError, from
+                # a future caller reading the file directly, gets the file
+                # and its strerror (the path escaped, so a line break in a
+                # name can't split the log line) and is logged here.
                 if isinstance(exc, OSError):
-                    why = os_reason(exc)
-                    message = f"Could not read {path_text(path_str)}: {why}"
+                    message = f"Could not read {path_text(path_str)}: {os_reason(exc)}"
+                    logger.warning("Config import skipped for %s: %s",
+                                   path_text(path_str), os_reason(exc))
                 else:
-                    why = message = str(exc)
-                logger.warning("Config import skipped for %s: %s", path_text(path_str), why)
+                    message = str(exc)
+                    logger.info("Config import skipped for %s", path_text(path_str))
                 PlainMessageBox.warning(self, "Import failed", message)
         if notes:
             PlainMessageBox.information(self, "Imported with changes", "\n\n".join(notes))
