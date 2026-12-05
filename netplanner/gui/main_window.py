@@ -29,6 +29,7 @@ from netplanner.permissions import paths_not_private
 from netplanner.persistence.checks import TITLE_NAME_MAX, escaped, path_text
 from netplanner.persistence.repository import StoredPlan
 
+from .app_settings import write_problem
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
 from .panels import PropertiesPanel
@@ -82,6 +83,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.controller = controller
         self._privacy_notice_shown = False
+        self._settings_notice_shown = False
         # `settings` lets tests inject a QSettings backed by a temp file
         # instead of writing the theme choice into the real user config.
         self._settings = settings
@@ -157,12 +159,18 @@ class MainWindow(QMainWindow):
         ))
 
         edit_menu = required(bar.addMenu("&Edit"), "Edit menu")
-        edit_menu.addAction(self._action(
+        self._undo_action = self._action(
             "&Undo", QKeySequence.StandardKey.Undo, self._weak_call("_undo")
-        ))
-        edit_menu.addAction(self._action(
+        )
+        self._redo_action = self._action(
             "&Redo", QKeySequence.StandardKey.Redo, self._weak_call("_redo")
-        ))
+        )
+        edit_menu.addAction(self._undo_action)
+        edit_menu.addAction(self._redo_action)
+        # Edits reach the stack from the canvas and the docks as well as
+        # the menus, so the stack itself says when it changes (#202).
+        self.controller.on_commands_changed = self._weak_call("_update_undo_actions")
+        self._update_undo_actions()
         edit_menu.addSeparator()
         edit_menu.addAction(
             self._action(
@@ -323,6 +331,7 @@ class MainWindow(QMainWindow):
         apply_theme(app, theme, self._system_defaults)
         save_theme(theme, self._settings)
         self._theme = theme
+        self._warn_settings_not_saved()
 
     def _toggle_full_screen(self) -> None:
         # XOR keeps the other state bits, so leaving full screen returns
@@ -421,6 +430,23 @@ class MainWindow(QMainWindow):
         self.controller.save()
         required(self.statusBar(), "status bar").showMessage("Plan saved", 3000)
 
+    def _warn_settings_not_saved(self) -> None:
+        """Tell the user, once, that a preferences write didn't reach
+        the disk (#202).
+
+        QSettings never raises, so a read-only or broken settings file
+        would otherwise lose a theme or recent-files change at exit
+        without a word; app_settings logs each failure. Once a run is
+        enough: the file stays unwritable until the user acts.
+        """
+        if self._settings_notice_shown:
+            return
+        problem = write_problem()
+        if problem is None:
+            return
+        self._settings_notice_shown = True
+        PlainMessageBox.warning(self, "Preferences not saved", problem)
+
     def warn_files_not_private(self) -> None:
         """Tell the user, once, about files that couldn't be made private.
 
@@ -472,6 +498,14 @@ class MainWindow(QMainWindow):
     def _redo(self) -> None:
         self.controller.redo()
         self._refresh_all()
+
+    def _update_undo_actions(self) -> None:
+        """Enable Undo and Redo only when there is something to undo or
+        redo, so neither looks available and then does nothing. A
+        disabled action ignores its shortcut too, as an empty stack did.
+        """
+        self._undo_action.setEnabled(self.controller.commands.can_undo)
+        self._redo_action.setEnabled(self.controller.commands.can_redo)
 
     def _auto_layout(self, algorithm: str = "spring") -> None:
         # Kamada-Kawai takes seconds on a plan of hundreds of devices, and
@@ -565,6 +599,7 @@ class MainWindow(QMainWindow):
                     return
                 # ...gone between the check and reading it: drop it too.
         load_recent_files(self._settings)  # prunes the missing entry
+        self._warn_settings_not_saved()
         required(self.statusBar(), "status bar").showMessage(
             f"{_shown_path(str(path))} is no longer there; removed from Open Recent", 5000)
 
@@ -587,6 +622,7 @@ class MainWindow(QMainWindow):
         if remove_recent_file(path, self._settings) != before:
             required(self.statusBar(), "status bar").showMessage(
                 f"{_shown_path(str(path))} removed from Open Recent", 5000)
+        self._warn_settings_not_saved()
 
     def _open_project_path(self, path: Path) -> None:
         """Import `path`, replacing the current plan, and remember it.
@@ -616,6 +652,7 @@ class MainWindow(QMainWindow):
             # The plan the question was about, not the file read again.
             self.controller.adopt_plan(exists.plan, mode)
         add_recent_file(path, self._settings)
+        self._warn_settings_not_saved()
         # Same refresh as _new_plan: the plan object was replaced, so
         # the canvas, panels and title are all describing something that
         # no longer exists.
