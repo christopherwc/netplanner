@@ -930,7 +930,8 @@ For a failed database operation, the message names the operation, the
 plan, the database file and the reason, and the log adds the full error
 with the database statement but without its values. For a plan that
 can't be read back, the message names the field at fault and quotes at
-most a short piece of the stored value.
+most a short piece of the stored value. The log records the same short
+reason and where reading the plan failed, not the stored value in full.
 
 ---
 
