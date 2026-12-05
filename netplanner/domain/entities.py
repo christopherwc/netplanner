@@ -427,11 +427,11 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
     # closes, so a later block elsewhere doesn't count. A Junos brace
     # config opens each interface with its name alone (ge-0/0/0 {), so
     # this rule doesn't match it. Trailing blank lines don't hide the
-    # footer. A fragment with no interfaces wrapper, whose blocks open at
-    # column 0 (ethernet eth0 {), counts too, but only when one such
-    # block holds an address line the parser reads (#235): a bare
-    # "bridge foo {" or "switch (mode) {" turns up in notes and code,
-    # and a block with no address gives Sync interfaces nothing anyway.
+    # footer. A brace fragment with no interfaces wrapper counts too when
+    # the Ubiquiti parser itself reads an interface address from it
+    # (#235), so detection and Sync interfaces agree on indentation, case
+    # and nesting: a bare "bridge foo {" or "switch (mode) {" in notes or
+    # code gives the parser nothing, and stays plain text.
     tail = "\n".join(text.rstrip().splitlines()[-5:]).lower()
     if "vyatta-config-version" in tail or "vyos-config-version" in tail:
         return ConfigFormat.UBIQUITI
@@ -441,27 +441,21 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
         end = closing.start() if closing else len(text)
         if _BRACE_INTERFACE_RE.search(text, interfaces.end(), end):
             return ConfigFormat.UBIQUITI
-    if _has_top_level_interface_block(text):
+    if _ubiquiti_parser_reads_an_address(text):
         return ConfigFormat.UBIQUITI
     return ConfigFormat.PLAIN_TEXT
 
 
-def _has_top_level_interface_block(text: str) -> bool:
-    """Whether a column-0 "<type> NAME {" block holds an address line.
+def _ubiquiti_parser_reads_an_address(text: str) -> bool:
+    """Whether the Ubiquiti parser reads an interface address from
+    `text`. A cheap check for an interface-type block opener comes first,
+    so ordinary text is never parsed; the parser is linear in its input."""
+    if not _ANY_INTERFACE_OPENER_RE.search(text):
+        return False
+    # Imported here: config_interfaces imports this module.
+    from netplanner.domain.config_interfaces import parse_interfaces
 
-    Each search resumes after the block it checked, and an unclosed block
-    runs to the end of the text, so the work stays linear in its length.
-    """
-    pos = 0
-    while opener := _TOP_INTERFACE_RE.search(text, pos):
-        closing = _BRACE_TOP_CLOSE_RE.search(text, opener.end())
-        end = closing.start() if closing else len(text)
-        if _BRACE_ADDRESS_RE.search(text, opener.end(), end):
-            return True
-        if not closing:
-            return False
-        pos = closing.end()
-    return False
+    return any(p.ip_address for p in parse_interfaces(text, ConfigFormat.UBIQUITI))
 
 
 # [ \t], not \s: \s also matches newlines, and a run of blank lines then
@@ -502,18 +496,12 @@ _BRACE_INTERFACE_RE = re.compile(
 _SET_INTERFACE_RE = re.compile(
     rf"^set interfaces (?:{_UBIQUITI_TYPE_ALT}) ", re.MULTILINE
 )
-# The same "<type> NAME {" line at column 0, opening a top-level block
-# in a fragment with no interfaces wrapper (#235).
-_TOP_INTERFACE_RE = re.compile(
-    rf"^(?:{_UBIQUITI_TYPE_ALT})[ \t]+[^\s{{}}]+[ \t]*\{{[ \t]*\r?$",
-    re.MULTILINE,
-)
-# An indented address line in the shape the Ubiquiti parser reads: an
-# IPv4 address or prefix, optionally in matching quotes, optionally
-# ending in ";".
-_BRACE_ADDRESS_RE = re.compile(
-    r"""^[ \t]+address[ \t]+(['"]?)[\d./]+\1;?[ \t]*\r?$""",
-    re.MULTILINE,
+# A "<type> NAME ... {" line at any indent and in any case, as the
+# Ubiquiti parser reads one: the gate before it is run on a fragment
+# (#235).
+_ANY_INTERFACE_OPENER_RE = re.compile(
+    rf"^[ \t]*(?:{_UBIQUITI_TYPE_ALT})[ \t][^\n{{}}]*\{{[ \t]*\r?$",
+    re.MULTILINE | re.IGNORECASE,
 )
 
 
