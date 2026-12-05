@@ -334,8 +334,9 @@ and `test_user_flows.py::test_security_devices_wire_with_serial_terminals`.
   port, and can be cabled to a network port. The link type is whatever
   tool drew the link; nothing forces Serial.
 - **Config sync.** `mirror_interfaces` matches terminals by name like
-  any port and can write an IP or VLAN onto one. Through the dialog,
-  `result_interfaces` then discards those values on OK
+  any port, so a terminal is never added again as a new port, but it
+  writes no IP or VLAN onto one (#193). The dialog's
+  `result_interfaces` still discards such values on OK
   ([4.4](#44-the-sync-flow-in-the-app)).
 
 ## 3. Positional site membership
@@ -822,4 +823,4 @@ unless a decision is made to change them in both.
 | 12 | Fixed (#190): `interface range ...` used to yield a port named `range`; its block is skipped. | [4.3](#43-names-the-parsers-produce) |
 | 13 | Fixed (#191, #242): a Cisco `secondary` address, or an address or mask rejected later in a block, used to replace the primary; such lines are now skipped. | [4.3](#43-names-the-parsers-produce) |
 | 14 | Fixed (#255, #256): the MikroTik one-line form `/path add ...` used to lose that entry and the `add` lines after it, and continuation lines weren't joined. | [4.3](#43-names-the-parsers-produce) |
-| 15 | `mirror_interfaces` can write an IP or VLAN onto a terminal; only the dialog's OK step drops it. | [2.3](#23-what-the-flag-does-not-change) |
+| 15 | Fixed (#193): `mirror_interfaces` used to write an IP or VLAN onto a terminal, which only the dialog's OK step dropped; a matched terminal is now left as it is. | [2.3](#23-what-the-flag-does-not-change) |

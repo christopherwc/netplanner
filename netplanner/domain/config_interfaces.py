@@ -161,6 +161,11 @@ def mirror_interfaces(
 
 
 def _apply_parsed(interface: Interface, parsed: ParsedInterface) -> None:
+    # A terminal (field wiring, not a network port) carries no IP or VLAN,
+    # as the properties dialog enforces; a config line that happens to
+    # match one changes nothing on it (#193).
+    if interface.terminal:
+        return
     if parsed.ip_address is not None:
         interface.ip_address = parsed.ip_address
     if parsed.vlan_mode is not None:
