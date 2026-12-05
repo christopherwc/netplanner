@@ -59,9 +59,10 @@ from netplanner.domain.entities import (
     VlanMode,
 )
 from netplanner.domain.model import NetworkPlan
-from netplanner.errors import ProjectFileError
+from netplanner.errors import PersistenceError, ProjectFileError
 from netplanner.persistence import checks, repository
 from netplanner.persistence.checks import MAX_COORD, NOT_BLANK_PATTERN
+from netplanner.persistence.db import DeviceRow
 from netplanner.persistence.project_file import FORMAT_VERSION, load_project, save_project
 from netplanner.persistence.repository import (
     _MAX_CAPACITY_GB,
@@ -888,3 +889,76 @@ def test_the_validator_checks_unreached_branches_too():
     """A bad keyword in a definition nothing refers to still fails."""
     with pytest.raises(SchemaError):
         validate(1, {"type": "integer", "$defs": {"unused": {"format": "ipv4"}}})
+
+
+# --------------------------------------- what the user is told, word for word
+def _raw(base: dict, path: tuple, value: Any) -> str:
+    return json.dumps(edited(base, path, value))
+
+
+# (what, the file's text from the base plan, the reason the message
+# quotes). These are the loader's own checks, so the reason is quoted
+# whole rather than cut short with the error's class in front.
+MESSAGES = [
+    ("a repeated key",
+     lambda doc: json.dumps(doc)[:-1] + ', "name": "again"}',
+     "a JSON object repeats the key 'name'"),
+    ("text that isn't valid Unicode",
+     lambda doc: _raw(doc, (*SWITCH, "name"), "a\ud800"),
+     "a string under the key 'name' is not valid Unicode text: 'a\\ud800'"),
+    ("a key that isn't valid Unicode",
+     lambda doc: _raw(doc, ("x\udfff",), 1),
+     "a JSON object key is not valid Unicode text: 'x\\udfff'"),
+    ("devices that aren't a list",
+     lambda doc: _raw(doc, ("devices",), {}),
+     "plan field 'devices' is not a list: {}"),
+    ("ports that aren't a list",
+     lambda doc: _raw(doc, (*SWITCH, "interfaces"), {}),
+     "device field 'interfaces' is not a list: {}"),
+    ("a whole float out of range",
+     lambda doc: _raw(doc, (*SWITCH, "native_vlan"), 4095.0),
+     "device field 'native_vlan' is not a whole number from 1 to 4094: 4095"),
+    ("a fractional VLAN",
+     lambda doc: _raw(doc, (*PORT, "trunk_vlans"), [10, 1.5]),
+     "port field 'trunk_vlans' is not a whole number from 1 to 4094: 1.5"),
+    ("a numeric legacy media class",
+     lambda doc: _raw(doc, (*PORT, "interface_type"), 10),
+     "port field 'interface_type' is not text: 10"),
+    ("a legacy override as text",
+     lambda doc: _raw(doc, (*PORT, "speed_mbps_override"), "fast"),
+     "port field 'speed_mbps_override' is not a number from 0 to 1000000000: 'fast'"),
+]
+
+
+@pytest.mark.parametrize(("what", "text_of", "expected"), MESSAGES,
+                         ids=[case[0] for case in MESSAGES])
+def test_each_new_check_is_quoted_whole_to_the_user(base_doc, tmp_path, what, text_of,
+                                                    expected):
+    path = tmp_path / "plan.netplan"
+    path.write_text(text_of(base_doc), encoding="utf-8")
+    with pytest.raises(ProjectFileError) as caught:
+        load_project(path)
+    assert str(caught.value).endswith(f"(missing or malformed field: {expected})"), what
+    assert caught.value.__cause__ is None and caught.value.__context__ is None
+
+
+@pytest.mark.parametrize(("field", "value", "expected"), [
+    ("name", "a\ud800", "device field 'name' is not valid Unicode text: 'a\\ud800'"),
+    ("interfaces", {}, "device field 'interfaces' is not a list: {}"),
+    ("native_vlan", 4095.0, "device field 'native_vlan' is not a whole number from 1 to 4094: "
+                            "4095"),
+])
+def test_a_stored_plan_with_a_bad_field_is_quoted_whole(tmp_path, field, value, expected):
+    """The same checks, and the same whole reason, for a plan read back
+    from the database."""
+    plan = full_plan()
+    with repository.PlanRepository(db_path=tmp_path / "plans.db") as repo:
+        repo.save(plan)
+        with repo._session_factory() as session:
+            row = session.get(DeviceRow, plan.devices[0].id)
+            row.payload = {**row.payload, field: value}
+            session.commit()
+        with pytest.raises(PersistenceError) as caught:
+            repo.load(plan.id)
+    assert str(caught.value).endswith(f"(malformed or unknown field: {expected})")
+    assert caught.value.__cause__ is None
