@@ -457,7 +457,7 @@ def test_configs_tab_import_view_rename_export_remove(app, device, tmp_path):
         "netplanner.gui.dialogs.QFileDialog.getOpenFileNames",
         return_value=([str(tmp_path / "missing.cfg")], ""),
     ), patch(
-        "netplanner.app.controller.AppController.read_config_file",
+        "netplanner.app.controller.AppController.read_config",
         side_effect=OSError("no such file"),
     ), patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warn:
         tab._import_configs()
@@ -937,7 +937,7 @@ def test_link_dialog_ticking_tracking_drops_the_kept_figure(app):
 
 
 def test_link_dialog_takes_any_figure_a_plan_may_hold(app):
-    from netplanner.persistence.repository import MAX_SPEED_MBPS
+    from netplanner.persistence.checks import MAX_SPEED_MBPS
 
     dialog = LinkPropertiesDialog(Link(a_device_id="a", b_device_id="b", bandwidth_auto=False))
     dialog.unit_combo.setCurrentIndex(1)

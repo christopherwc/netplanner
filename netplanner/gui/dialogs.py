@@ -84,6 +84,7 @@ from netplanner.gui.config_viewer import ConfigViewerDialog
 from netplanner.gui.hardware_tab import HardwareTab
 from netplanner.gui.qtutil import PlainMessageBox, mute, plain, required, weak_call
 from netplanner.persistence.checks import (
+    MAX_SPEED_MBPS,
     TITLE_NAME_MAX,
     escaped,
     failure_frames,
@@ -92,7 +93,6 @@ from netplanner.persistence.checks import (
     path_text,
     shown,
 )
-from netplanner.persistence.repository import MAX_SPEED_MBPS
 
 logger = logging.getLogger(__name__)
 
@@ -137,6 +137,7 @@ VLAN_MIN, VLAN_MAX = 1, 4094  # valid 802.1Q VLAN ID range
 # How much of a port name or VLAN(s) text a refusal quotes, and how many
 # of a list's bad entries it names before "and N more".
 _QUOTE_MAX = 40
+_MAX_NOTES = 5  # import notes listed in one box; see _import_configs
 _PART_QUOTE_MAX = 16
 # How many ports a message names before "and N more".
 _PORTS_LISTED = 5
@@ -1603,6 +1604,7 @@ class _ConfigsTab(QWidget):
             "Config files (*.cfg *.conf *.txt *.rsc *.boot);;All files (*)",
         )
         before = len(self._configs)
+        notes: list[str] = []
         for path_str in paths:
             try:
                 # Import via the controller helper so format detection and
@@ -1611,20 +1613,34 @@ class _ConfigsTab(QWidget):
 
                 from netplanner.app.controller import AppController
 
-                self._configs.append(AppController.read_config_file(Path(path_str)))
+                config, note = AppController.read_config(Path(path_str))
+                self._configs.append(config)
+                if note:
+                    notes.append(note)
             except (ConfigImportError, OSError) as exc:
-                # read_config_file already wraps OSError as
-                # ConfigImportError and logs the traceback; OSError stays
-                # in the tuple so this keeps working if a future caller
-                # path reads the file directly.
-                # The picked path escaped, so a line break in a file's
-                # name can't split the log line; an OSError's own text,
-                # which repeats the path, given as its strerror.
-                why = os_reason(exc) if isinstance(exc, OSError) else str(exc)
-                logger.warning("Config import skipped for %s: %s", path_text(path_str), why)
-                PlainMessageBox.warning(
-                    self, "Import failed", f"Could not read {path_text(path_str)}:\n\n{why}"
-                )
+                # read_config wraps OSError as ConfigImportError, logs it
+                # where it was raised, and words it naming the file: shown
+                # as written, with only the outcome logged here (#202: once
+                # each, and "Could not read" said once). A bare OSError, from
+                # a future caller reading the file directly, gets the file
+                # and its strerror (the path escaped, so a line break in a
+                # name can't split the log line) and is logged here.
+                if isinstance(exc, OSError):
+                    message = f"Could not read {path_text(path_str)}: {os_reason(exc)}"
+                    logger.warning("Config import skipped for %s: %s",
+                                   path_text(path_str), os_reason(exc))
+                else:
+                    message = str(exc)
+                    logger.info("Config import skipped for %s", path_text(path_str))
+                PlainMessageBox.warning(self, "Import failed", message)
+        if notes:
+            # Capped, so a batch of files can't make a box taller than the
+            # screen; the log has a line for each (review, #202).
+            shown_notes = notes[:_MAX_NOTES]
+            if len(notes) > _MAX_NOTES:
+                shown_notes.append(f"…and {len(notes) - _MAX_NOTES} more; the log lists them all.")
+            PlainMessageBox.information(self, "Imported with changes",
+                                        "\n\n".join(shown_notes))
         # Select the last file imported, or keep the current row if none was.
         self._refresh_table(
             len(self._configs) - 1 if len(self._configs) > before else self._selected_index()
@@ -1644,9 +1660,19 @@ class _ConfigsTab(QWidget):
         name, ok = QInputDialog.getText(
             self, "Rename config", "File name:", text=current.filename
         )
-        if ok and name.strip():
-            current.filename = name.strip()
-            self._refresh_table(index)
+        if not ok:
+            return
+        if not name.strip():
+            # Was ignored without a word, which read as a rename that
+            # didn't take (#202).
+            PlainMessageBox.warning(
+                self, "Rename config",
+                f"A config needs a file name; {shown(current.filename, _QUOTE_MAX)} "
+                "keeps its name.",
+            )
+            return
+        current.filename = name.strip()
+        self._refresh_table(index)
 
     def _change_format_of_selected(self) -> None:
         """Override the detected format: detection is a guess, and Sync

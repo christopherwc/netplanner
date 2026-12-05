@@ -867,7 +867,7 @@ def test_the_import_failed_dialog_escapes_the_path(dialog, tmp_path, failure):
         _netplanner_log() as records,
         patch("netplanner.gui.dialogs.QFileDialog.getOpenFileNames",
               return_value=([str(tmp_path / FILE_NAME)], "")),
-        patch("netplanner.app.controller.AppController.read_config_file",
+        patch("netplanner.app.controller.AppController.read_config",
               side_effect=error),
         patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warning,
     ):
@@ -986,8 +986,9 @@ def test_an_oversized_underlay_names_the_limit_whole(tmp_path, suffix):
     with pytest.raises(ExportError) as excinfo:
         export(plan, tmp_path / f"out.{suffix}")
     limit = f"{UNDERLAY_MAX_SIDE_PX}x{UNDERLAY_MAX_SIDE_PX} limit"
-    assert str(excinfo.value).endswith(
-        f"{UNDERLAY_MAX_SIDE_PX + 1}x10 pixels, over the {limit}")
+    assert (f"the underlay 'floor.png' could not be drawn: it is {UNDERLAY_MAX_SIDE_PX + 1}x10 "
+            f"pixels, over the {limit}. Delete it from the canvas (and import the picture "
+            "again if you still need it), then export") in str(excinfo.value)
 
 
 def _png_with_a_damaged_chunk() -> bytes:
@@ -1020,7 +1021,7 @@ def test_a_damaged_underlay_is_reported_as_the_picture_not_the_path(tmp_path, su
         export(_plan_with_picture(data), path)
     error = excinfo.value
     text = str(error)
-    assert "an underlay picture could not be drawn: it could not be decoded" in text
+    assert "the underlay 'floor.png' could not be drawn: it could not be decoded" in text
     assert str(path) not in text and "Could not write" not in text
     assert error.__cause__ is None and error.__context__ is None
     errors = [r for r in records if r.levelno >= logging.ERROR]
@@ -1201,9 +1202,8 @@ def test_pillows_other_decode_errors_are_reported_as_the_picture(tmp_path, error
         pytest.raises(ExportError) as excinfo,
     ):
         export_png(plan, tmp_path / "out.png")
-    assert str(excinfo.value).endswith(
-        f"an underlay picture could not be drawn: it could not be decoded "
-        f"({type(error).__name__})")
+    assert (f"the underlay 'floor.png' could not be drawn: it could not be decoded "
+            f"({type(error).__name__}). Delete it") in str(excinfo.value)
     assert excinfo.value.__context__ is None
 
 

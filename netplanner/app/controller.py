@@ -8,12 +8,15 @@ Qt out of the core layers.
 from __future__ import annotations
 
 import base64
+import codecs
 import ipaddress
 import logging
+import threading
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from pathlib import Path as _Path
+from typing import NamedTuple
 
 from netplanner.app.commands import (
     AddDeviceCommand,
@@ -108,6 +111,7 @@ _BINARY_SIGNATURES = (
 )
 _PADDING = b"\x00\xff\x1a"
 _PADDING_CHARS = "\x00\ufffd\x1a"  # how that padding decodes
+_PADDING_BYTES_FF = b"\xff"  # the one padding byte UTF-8 can't decode
 _BOMS = (
     (b"\xff\xfe\x00\x00", "utf-32"),
     (b"\x00\x00\xfe\xff", "utf-32"),
@@ -117,12 +121,59 @@ _BOMS = (
 )
 
 
-def _decode_config(raw: bytes) -> str:
+class _Replaced(threading.local):
+    """How many invalid sequences the current decode replaced."""
+
+    count = 0
+
+
+_REPLACED = _Replaced()
+_COUNTED_REPLACE = "netplanner.counted-replace"
+
+
+def _counted_replace(exc: UnicodeError) -> tuple[str, int]:
+    """The "replace" error handler, counting as it goes: one U+FFFD per
+    invalid sequence, resuming where "replace" resumes."""
+    if not isinstance(exc, UnicodeDecodeError):  # registered for decoding only
+        raise exc
+    _REPLACED.count += 1
+    return "\ufffd", exc.end
+
+
+codecs.register_error(_COUNTED_REPLACE, _counted_replace)
+
+
+class _Decoded(NamedTuple):
+    text: str
+    encoding: str  # as a user knows it: "UTF-8", "UTF-16"
+    replaced: int  # invalid sequences replaced with U+FFFD
+
+
+def _decode_config(raw: bytes) -> _Decoded:
     """Decode a config's bytes, never raising: by its byte-order mark if it
     has one (Windows tools write UTF-16 with one), else as UTF-8 with a
-    stray invalid byte replaced rather than fatal."""
+    stray invalid byte replaced rather than fatal, and counted, so the
+    import can say the text was changed (#202)."""
     encoding = next((enc for bom, enc in _BOMS if raw.startswith(bom)), "utf-8")
-    return raw.decode(encoding, errors="replace")
+    _REPLACED.count = 0
+    text = raw.decode(encoding, errors=_COUNTED_REPLACE)
+    replaced = _REPLACED.count
+    if encoding == "utf-8" and raw.endswith(_PADDING_BYTES_FF):
+        # Trailing 0xFF flash padding isn't text that was changed: it
+        # decodes to U+FFFD, but _looks_binary already lets it through as
+        # padding, so it isn't counted either (review, #202).
+        _REPLACED.count = 0
+        raw.rstrip(_PADDING).decode(encoding, errors=_COUNTED_REPLACE)
+        replaced = _REPLACED.count
+    label = encoding.removesuffix("-sig").upper()
+    return _Decoded(text, label, replaced)
+
+
+class ConfigRead(NamedTuple):
+    """A config read from disk, and what the user should hear about it."""
+
+    config: ConfigFile
+    note: str | None  # e.g. that invalid bytes were replaced; None if nothing
 
 
 def _looks_binary(raw: bytes, text: str) -> bool:
@@ -555,7 +606,18 @@ class AppController:
 
     @staticmethod
     def read_config_file(path: _Path) -> ConfigFile:
+        """Load a config from disk into an unattached ConfigFile, as
+        read_config does, without its note: a caller that shows the user
+        an import should use read_config, or replaced bytes go unsaid."""
+        return AppController.read_config(path).config
+
+    @staticmethod
+    def read_config(path: _Path) -> ConfigRead:
         """Load a config from disk into an unattached ConfigFile.
+
+        The note says when invalid bytes were replaced, naming the file
+        and the count: the stored text then differs from the file, which
+        matters for a config that will be read back or compared.
 
         Decoded by its byte-order mark, else as UTF-8 with replacement so
         a stray non-UTF-8 byte in a vendor export can't raise (see
@@ -571,20 +633,28 @@ class AppController:
         try:
             size = path.stat().st_size
             if size > MAX_CONFIG_BYTES:
+                # Logged here, where the refusal is decided, as each
+                # refusal is; the dialog records only that it skipped it.
+                logger.warning("Config import refused %s: %d bytes, over the %d-byte limit",
+                               path_text(path), size, MAX_CONFIG_BYTES)
                 raise ConfigImportError(
                     f"Config file {path_text(path)} is {size} bytes, over the "
                     f"{MAX_CONFIG_BYTES}-byte limit for an attached config"
                 )
             raw = path.read_bytes()
         except OSError as exc:
-            logger.exception("Config import failed reading %s", path_text(path))
+            # One line, as the other refusals are: the reason is the
+            # whole story, so no traceback (review, #202).
+            logger.warning("Config import failed reading %s: %s", path_text(path),
+                           os_reason(exc))
             raise ConfigImportError(
                 f"Could not read config file {path_text(path)}: {os_reason(exc)}"
             ) from exc
-        text = _decode_config(raw)
+        text, encoding, replaced = _decode_config(raw)
         if _looks_binary(raw, text):
-            # The dialog logs the refusal at warning level; this records why.
-            logger.info("Config import refused %s: not a text file", path_text(path))
+            # The one record of the refusal; the dialog notes only that it
+            # skipped the file (#202: each failure is logged once).
+            logger.warning("Config import refused %s: not a text file", path_text(path))
             raise ConfigImportError(
                 f"{path_text(path.name)} doesn't look like a text file, so it can't be a "
                 "device config. If it is one, save it as UTF-8 text and import "
@@ -595,12 +665,29 @@ class AppController:
             "Imported config %s (%d bytes, detected format: %s)",
             path_text(path), len(raw), detected.value,
         )
-        return ConfigFile(
+        note = None
+        if replaced:
+            logger.warning("Config %s: replaced %d invalid %s sequence(s)",
+                           path_text(path), replaced, encoding)
+            what, verb = (("sequence that isn't", "was") if replaced == 1
+                          else ("sequences that aren't", "were"))
+            # Only a file read as UTF-8 for want of a byte-order mark can
+            # be in another encoding; one with a mark is cut short or
+            # damaged instead.
+            why = ("The file may be in another encoding (Latin-1, say)"
+                   if encoding == "UTF-8" else "The file may be cut short or damaged")
+            note = (
+                f"{path_text(path.name)}: {replaced} byte {what} valid "
+                f"{encoding} {verb} replaced with \ufffd. {why}; if the exact text "
+                "matters, save it as UTF-8 and import it again."
+            )
+        config = ConfigFile(
             filename=path.name,
             content=text,
             config_format=detected,
             source_path=str(path),
         )
+        return ConfigRead(config, note)
 
     def delete_device(self, device_id: str) -> None:
         """Delete a device and its attached links (undoable as one step)."""
