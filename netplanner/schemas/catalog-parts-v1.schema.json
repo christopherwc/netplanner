@@ -2,12 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/christopherwc/netplanner/main/netplanner/schemas/catalog-parts-v1.schema.json",
   "title": "NetPlanner shared server part pools (parts.json), version 1",
-  "description": "The pools of server parts that families in several vendor files share: CPUs, DIMMs and drives, by pool name. NetPlanner ships them in netplanner/domain/catalog/parts.json, as JSON in UTF-8, optionally after a byte order mark. A server family in a vendor file (catalog-v1.schema.json) names the pools it takes in its options. The loader in netplanner/domain/catalog/__init__.py and hardware.py checks everything this schema states, in every pool whether or not a family takes it, and tests/test_catalog_schema.py checks that the two agree. The contract: every file this schema accepts loads in NetPlanner, apart from the rules below that a schema cannot express. Every number is bounded as in a .netplan file, so what NetPlanner places from the catalog always saves a plan that opens again. A whole number may be written as 2 or 2.0, as JSON Schema allows; NetPlanner reads either. Unknown properties are refused. Rules the loader enforces that this schema cannot express: no JSON object repeats a key; every string and key is valid Unicode text, so none holds a lone surrogate code point (U+D800 to U+DFFF, which a \\u escape can spell); and every pool that a family in a vendor file names is here. NetPlanner's own file also keeps a rule that its tests check, not the loader: every drive states its form and capacity.",
+  "description": "The pools of server parts that families in several vendor files share: CPUs, DIMMs and drives, by pool name. NetPlanner ships them in netplanner/domain/catalog/parts.json, as JSON in UTF-8, optionally after a byte order mark. A server family in a vendor file (catalog-v1.schema.json) names the pools it takes in its options. The loader in netplanner/domain/catalog/__init__.py and hardware.py checks everything this schema states, in every pool whether or not a family takes it, and tests/test_catalog_schema.py checks that the two agree. The contract: every file this schema accepts loads in NetPlanner, apart from the rules below that a schema cannot express. Every number is bounded as in a .netplan file, so what NetPlanner places from the catalog always saves a plan that opens again. A whole number may be written as 2 or 2.0, as JSON Schema allows; NetPlanner reads either. Unknown properties are refused. Rules the loader enforces that this schema cannot express: no JSON object repeats a key; every string and key is valid Unicode text, so none holds a lone surrogate code point (U+D800 to U+DFFF, which a \\u escape can spell); a NIC card port's form names a cage in the cages table of optics.json; and every pool that a family in a vendor file names is here. NetPlanner's own file also keeps a rule that its tests check, not the loader: every drive states its form and capacity.",
   "type": "object",
   "required": [
     "pools"
   ],
   "properties": {
+    "$schema": {
+      "description": "The URL of this schema, for an editor that checks the file as it is written. Optional; NetPlanner reads past it.",
+      "type": "string"
+    },
     "note": {
       "description": "Where the figures came from, and when they were checked.",
       "type": "string"
@@ -103,7 +107,7 @@
       "additionalProperties": false
     },
     "partPortGroup": {
-      "description": "A NIC card's ports. {slot} in the name is replaced with the slot the card is in, and {n} with the port's number, from 1.",
+      "description": "A NIC card's ports. {slot} in the name is replaced with the slot the card is in, and {n} with the port's number, from 1. A count other than 1 needs {n} in the name.",
       "type": "object",
       "required": [
         "name"
@@ -120,10 +124,26 @@
           "$ref": "#/$defs/speed"
         },
         "form": {
-          "description": "The ports' cage, as in a port group. Optional.",
+          "description": "The ports' cage, a key of the cages table in optics.json, as in a port group. Optional.",
           "type": "string"
         }
       },
+      "anyOf": [
+        {
+          "properties": {
+            "count": {
+              "const": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "name": {
+              "pattern": "\\{n\\}"
+            }
+          }
+        }
+      ],
       "additionalProperties": false
     },
     "count": {
@@ -133,9 +153,9 @@
       "maximum": 100000
     },
     "speed": {
-      "description": "A port's rate in Mbit/s, or null for one with no fixed rate (a console, or a radio interface). Default null. At most 1000000000, the most a plan file holds.",
+      "description": "A port's rate in Mbit/s, or null for one with no fixed rate (a console, or a radio interface). Default null. It may be fractional, as a plan file's may: a T1 is 1.544 and an E1 2.048. At most 1000000000, the most a plan file holds.",
       "type": [
-        "integer",
+        "number",
         "null"
       ],
       "minimum": 0,

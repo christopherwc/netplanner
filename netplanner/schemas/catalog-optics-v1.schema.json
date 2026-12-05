@@ -6,6 +6,10 @@
   "type": "object",
   "required": ["cages", "media", "transceivers"],
   "properties": {
+    "$schema": {
+      "description": "The URL of this schema, for an editor that checks the file as it is written. Optional; NetPlanner reads past it.",
+      "type": "string"
+    },
     "note": {
       "description": "Where the figures came from.",
       "type": "string"

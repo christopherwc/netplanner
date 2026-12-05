@@ -23,7 +23,6 @@ and never refuse (see app.validation).
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from functools import cache
 from importlib.resources import files
@@ -46,9 +45,9 @@ from netplanner.persistence.checks import (
     check_text_list,
     label,
     located,
+    parse_json,
     require_list,
     shown,
-    strict_object,
 )
 
 OPTICS_FILE = "optics.json"
@@ -56,7 +55,7 @@ OPTICS_FILE = "optics.json"
 # other is refused. Values are checked as a plan file's are, with its
 # bounds, so a module fitted from the catalog saves a plan that opens
 # again (see netplanner/schemas/catalog-optics-v1.schema.json).
-OPTICS_FILE_KEYS = ("note", "cages", "media", "transceivers")
+OPTICS_FILE_KEYS = ("$schema", "note", "cages", "media", "transceivers")
 MEDIA_KEYS = ("key", "label", "class", "link_type")
 TRANSCEIVER_KEYS = ("model", "manufacturer", "standard", "form", "rate_mbps", "media",
                     "connector", "wavelength_nm", "reach_m", "source", "checked", "builtin")
@@ -101,8 +100,8 @@ class TransceiverSpec:
 def _read() -> dict:
     """optics.json, read as the vendor files are (see catalog._read)."""
     with located(OPTICS_FILE):
-        return json.loads(files(__package__).joinpath(OPTICS_FILE).read_text("utf-8-sig"),
-                          object_pairs_hook=strict_object)
+        doc = parse_json(files(__package__).joinpath(OPTICS_FILE).read_bytes())
+    return doc  # check_keys refuses anything but an object
 
 
 @cache
@@ -110,15 +109,15 @@ def _doc() -> dict:
     """optics.json, every entry checked."""
     doc = _read()
     with located(OPTICS_FILE):
-        check_keys("optics file", doc, OPTICS_FILE_KEYS, OPTICS_FILE_REQUIRED)
-        check_text("optics file", doc, "note")
+        check_keys("the optics file", doc, OPTICS_FILE_KEYS, OPTICS_FILE_REQUIRED)
+        check_text("optics file", doc, "$schema", "note")
         if not isinstance(doc["cages"], dict):
             raise CheckError(f"optics file field 'cages' is not an object: {shown(doc['cages'])}")
         for cage in doc["cages"]:
             check_text_list("cages", doc["cages"], cage)
         for medium in require_list("optics file", doc, "media"):
             with located(label("medium", medium, "key")):
-                check_keys("medium", medium, MEDIA_KEYS, MEDIA_KEYS)
+                check_keys("a medium", medium, MEDIA_KEYS, MEDIA_KEYS)
                 check_text("medium", medium, "key", "label")
                 check_member("medium", medium, "class", _CLASS_NAMES)
                 check_choice("medium", medium, "link_type", LinkType)
@@ -129,7 +128,7 @@ def _doc() -> dict:
 
 
 def _check_transceiver(data: dict) -> None:
-    check_keys("transceiver", data, TRANSCEIVER_KEYS, TRANSCEIVER_REQUIRED)
+    check_keys("a transceiver", data, TRANSCEIVER_KEYS, TRANSCEIVER_REQUIRED)
     check_text("transceiver", data, "model", "manufacturer", "standard", "form", "connector")
     check_number("transceiver", data, "rate_mbps", 0, MAX_SPEED_MBPS, integer=True)
     check_member("transceiver", data, "media", _CLASS_NAMES)

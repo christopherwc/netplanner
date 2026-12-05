@@ -96,6 +96,7 @@ from netplanner.persistence.checks import (
     NOT_BLANK_PATTERN,
     CheckError,
     check_keys,
+    parse_json,
 )
 from netplanner.persistence.project_file import load_project, save_project
 from tests.schema_check import check_schema, validate
@@ -333,6 +334,7 @@ C9300 = ("families", entry("family", "Catalyst 9300"))
 C9300_24T = (*C9300, "models", entry("model", "C9300-24T"))
 GROUP = (*C9300_24T, "ports", 0)  # GigabitEthernet1/0/{n}, 24 of them
 MANAGEMENT = (*C9300, "common_ports", 0)  # GigabitEthernet0/0
+CONSOLE = (*C9300, "common_ports", 1)  # Console (RJ-45)
 C8300 = ("families", entry("family", "Catalyst 8300 Edge"))
 NM_8X = ("modules", entry("model", "C9300-NM-8X"))
 SR630 = ("families", entry("family", "ThinkSystem SR630 V4"))
@@ -395,9 +397,125 @@ def test_a_parts_keys_are_the_fields_of_part():
     assert set(PART_KEYS) == {field.name for field in Part.__dataclass_fields__.values()}
 
 
+# --------------------------------- edits generated from the schemas themselves
+# A value of each JSON type, to find one a property doesn't take.
+_OF_EACH_TYPE: tuple[tuple[str, Any], ...] = (
+    ("array", []), ("object", {}), ("string", "x"), ("boolean", True), ("null", None),
+    ("number", 1.5),
+)
+
+
+def _types(schema: Any, root: dict) -> set[str] | None:
+    """The JSON types a property's schema takes, or None for any."""
+    if schema is False:
+        return set()
+    schema = effective(schema, root)
+    if "type" in schema:
+        names = schema["type"]
+        return set(names if isinstance(names, list) else [names])
+    if "enum" in schema:
+        return {_type_of(value) for value in schema["enum"]}
+    if "anyOf" in schema:
+        found: set[str] = set()
+        for branch in schema["anyOf"]:
+            types = _types(branch, root)
+            if types is None:
+                return None
+            found |= types
+        return found
+    return None
+
+
+def _type_of(value: Any) -> str:
+    return next(name for name, sample in (*_OF_EACH_TYPE, ("integer", 1))
+                if type(sample) is type(value))
+
+
+def _generated(root: dict, definition: str | None, file: str, path: tuple,
+               base: dict) -> list[tuple[str, str, tuple, Any, bool]]:
+    """For each property of an object the schema defines: a value of a
+    type it doesn't take and, where it is bounded, the values just past
+    each bound and on it, applied to a real entry (`path` in `file`).
+
+    Each is (what, file, path, value, whether both should accept it).
+    """
+    schema = root if definition is None else root["$defs"][definition]
+    target: Any = base
+    for step in path:
+        target = (next(e for e in target if e[step[0]] == step[1])
+                  if isinstance(step, tuple) else target[step])
+    cases = []
+    for name, sub in schema["properties"].items():
+        where = f"{file} {definition or 'file'}.{name}"
+        types = _types(sub, root)
+        if types is not None:
+            wrong = next(value for kind, value in _OF_EACH_TYPE if kind not in types)
+            cases.append((f"{where} of the wrong type", file, (*path, name), wrong, False))
+        sub = effective(sub, root)
+        wrap: Any = lambda value: value  # noqa: E731 - a value as the property holds it
+        bounded = sub
+        if sub.get("type") == "object" and isinstance(sub.get("additionalProperties"), dict):
+            bounded = effective(sub["additionalProperties"], root)
+            key = next(iter(target.get(name) or {}), "sm")
+            wrap = lambda value, key=key: {key: value}  # noqa: E731
+        kinds = bounded.get("type")
+        kinds = set(kinds if isinstance(kinds, list) else [kinds])
+        step = 1 if "integer" in kinds else 0.5
+        if "integer" in kinds and "minimum" in bounded:
+            cases.append((f"{where} with a fraction", file, (*path, name),
+                          wrap(bounded["minimum"] + 0.5), False))
+        for bound, sign in (("minimum", -1), ("maximum", 1)):
+            if bound in bounded:
+                edge = bounded[bound]
+                cases.append((f"{where} just past its {bound}", file, (*path, name),
+                               wrap(edge + sign * step), False))
+                cases.append((f"{where} at its {bound}", file, (*path, name), wrap(edge),
+                              True))
+    return cases
+
+
+def _all_generated() -> list[tuple[str, str, tuple, Any, bool]]:
+    return [case for root, definition, _keys, _required, file, path in KEYS
+            if path is not None
+            for case in _generated(root, definition, file, path, shipped(file))]
+
+
+GENERATED = _all_generated()
+
+
+@pytest.mark.parametrize(("what", "name", "path", "value", "accepted"), GENERATED,
+                         ids=[case[0] for case in GENERATED])
+def test_the_loader_refuses_whatever_the_schema_does_property_by_property(
+        monkeypatch, base_docs, what, name, path, value, accepted):
+    """Generated from the schemas, so a check removed from the loader, or
+    a bound loosened there, fails here even if no hand-written edit
+    below touches that property."""
+    doc = edited(base_docs[name], path, value)
+    assert (validate(doc, schema_of(name)) == []) is accepted, what
+    assert loads(monkeypatch, {name: doc}) is accepted, what
+
+
+def test_every_property_gets_a_generated_edit():
+    """Every property of every object the schemas define that has a real
+    entry to edit, among them those a reviewer loosened in the loader."""
+    names = {case[0] for case in GENERATED}
+    for _root, definition, keys, _required, file, path in KEYS:
+        for key in keys if path is not None else ():
+            assert f"{file} {definition or 'file'}.{key} of the wrong type" in names
+    for expected in ("cisco.json family.module_limits just past its maximum",
+                     "lenovo.json part.memory_channels just past its minimum",
+                     "lenovo.json part.detail of the wrong type",
+                     "lenovo.json hardwareSlot.kind of the wrong type",
+                     "cisco.json portGroup.speed just past its maximum",
+                     "cisco.json portGroup.count with a fraction"):
+        assert expected in names, expected
+
+
 # (what, file, path, new value, whether both the loader and the schema accept it)
 EDITS = [
     ("an unknown key on a vendor file", CISCO, ("note",), "x", False),
+    ("a vendor file naming its schema", CISCO, ("$schema",), VENDOR["$id"], True),
+    ("a $schema that isn't text", CISCO, ("$schema",), {"$ref": VENDOR["$id"]}, False),
     ("a manufacturer that isn't text", CISCO, ("manufacturer",), 5, False),
     ("no modules", CISCO, ("modules",), DELETE, True),
     ("families as an object", CISCO, ("families",), {}, False),
@@ -434,7 +552,9 @@ EDITS = [
     ("a port group from -1", CISCO, (*GROUP, "start"), -1, False),
     ("a port with no rate", CISCO, (*GROUP, "speed"), None, True),
     ("a whole float rate", CISCO, (*GROUP, "speed"), 1000.0, True),
-    ("a fractional rate", CISCO, (*GROUP, "speed"), 1000.5, False),
+    ("a fractional rate", CISCO, (*GROUP, "speed"), 1000.5, True),
+    ("a T1's rate", CISCO, (*MANAGEMENT, "speed"), 1.544, True),
+    ("a negative fractional rate", CISCO, (*GROUP, "speed"), -0.5, False),
     ("a NaN rate", CISCO, (*GROUP, "speed"), float("nan"), False),
     ("a speed written as text", CISCO, (*GROUP, "speed"), "1000", False),
     ("the fastest rate a plan holds", CISCO, (*GROUP, "speed"), MAX_SPEED_MBPS, True),
@@ -442,6 +562,9 @@ EDITS = [
     ("a role other than the three", CISCO, (*GROUP, "role"), "uplink", False),
     ("a role that isn't text", CISCO, (*GROUP, "role"), ["data"], False),
     ("a port with built-in optics", CISCO, (*GROUP, "optic"), "10GBASE-SR", True),
+    ("a management port with built-in optics", CISCO, (*MANAGEMENT, "optic"), "10GBASE-SR",
+     True),
+    ("a console port with built-in optics", CISCO, (*CONSOLE, "optic"), "10GBASE-SR", False),
     ("a form that isn't text", CISCO, (*GROUP, "form"), 5, False),
     ("an unknown key on a module", CISCO, (*NM_8X, "price"), 1, False),
     ("a module of a kind", CISCO, (*NM_8X, "kind"), "module", True),
@@ -467,6 +590,11 @@ EDITS = [
     ("slot kinds as text", LENOVO, (*NIC, "slot_kinds"), "ocp", False),
     ("an unknown key on a NIC port", LENOVO, (*NIC, "ports", 0, "role"), "data", False),
     ("a NIC port count of 4.0", LENOVO, (*NIC, "ports", 0, "count"), 4.0, True),
+    ("counted NIC ports without {n}", LENOVO, (*NIC, "ports", 0, "name"), "{slot} Port",
+     False),
+    ("one NIC port without {n}", PARTS_FILE, (*DIMM, "ports"), [{"name": "LAN", "count": 1}],
+     True),
+    ("a fractional NIC port rate", LENOVO, (*NIC, "ports", 0, "speed"), 2.048, True),
     ("a NIC port just too fast", LENOVO, (*NIC, "ports", 0, "speed"), MAX_SPEED_MBPS + 1,
      False),
     ("an unknown key on node bays", LENOVO, (*D3, "speed"), 1000, False),
@@ -475,6 +603,9 @@ EDITS = [
     ("counted node bays without {n}", LENOVO, (*D3, "name"), "Node", False),
     ("an unknown key on the parts file", PARTS_FILE, ("version",), 1, False),
     ("no note on the parts file", PARTS_FILE, ("note",), DELETE, True),
+    ("a parts file naming its schema", PARTS_FILE, ("$schema",), PARTS["$id"], True),
+    ("counted pooled NIC ports without {n}", PARTS_FILE, (*DIMM, "ports"),
+     [{"name": "LAN", "count": 2}], False),
     ("a note that isn't text", PARTS_FILE, ("note",), 5, False),
     ("pools as a list", PARTS_FILE, ("pools",), [], False),
     ("a pool that isn't a list", PARTS_FILE, ("pools", "ddr5-6400-rdimm"), {}, False),
@@ -492,6 +623,8 @@ EDITS = [
                                           "single_socket"), 1, False),
     ("an unknown key on the optics file", OPTICS_FILE, ("version",), 1, False),
     ("no note on the optics file", OPTICS_FILE, ("note",), DELETE, True),
+    ("an optics file naming its schema", OPTICS_FILE, ("$schema",), OPTICS["$id"], True),
+    ("a $schema that is a number", OPTICS_FILE, ("$schema",), 1, False),
     ("a new cage", OPTICS_FILE, ("cages", "CFP2"), ["CFP2"], True),
     ("cages as a list", OPTICS_FILE, ("cages",), [], False),
     ("a cage's forms as text", OPTICS_FILE, ("cages", "SFP"), "SFP", False),
@@ -558,11 +691,21 @@ def test_the_loader_checks_everything_the_schemas_state():
 
 
 # Files the loader refuses that the schema accepts, because they name
-# something in another file: (what, file, path, new value, the schema
-# whose description gives the rule, the words it uses).
+# something in another file or repeat a bay's form: (what, file, path,
+# new value, the schema whose description gives the rule, the words it
+# uses).
 CANT_EXPRESS = [
     ("a cage optics.json doesn't have", CISCO, (*GROUP, "form"), "SFP9000",
-     VENDOR, "form names a cage in the cages table of optics.json"),
+     VENDOR, "a port group's form, a NIC card port's included, names a cage in the cages "
+     "table of optics.json"),
+    ("a NIC port cage optics.json doesn't have", LENOVO, (*NIC, "ports", 0, "form"), "SFP9000",
+     VENDOR, "a NIC card port's included, names a cage"),
+    ("a pooled NIC port cage optics.json doesn't have", PARTS_FILE, (*DIMM, "ports"),
+     [{"name": "LAN", "form": "SFP9000"}], PARTS,
+     "a NIC card port's form names a cage in the cages table of optics.json"),
+    ("two bay entries of one form", LENOVO, (*HARDWARE, "bays"),
+     [{"form": "2.5in", "count": 2}, {"form": "2.5in", "count": 2, "nvme_only": True}],
+     VENDOR, "no two drive bays of one hardware share a form"),
     ("an optic optics.json doesn't have", CISCO, (*GROUP, "optic"), "10GBASE-XX",
      VENDOR, "optic names the standard of a generic transceiver in optics.json"),
     ("an optic that is a builtin PHY", CISCO, (*GROUP, "optic"), "10GBASE-T",
@@ -580,7 +723,7 @@ CANT_EXPRESS = [
 
 @pytest.mark.parametrize(("what", "name", "path", "value", "described_in", "words"),
                          CANT_EXPRESS, ids=[case[0] for case in CANT_EXPRESS])
-def test_the_names_into_another_file_are_described_and_enforced(
+def test_the_rules_a_schema_cant_express_are_described_and_enforced(
         monkeypatch, base_docs, what, name, path, value, described_in, words):
     doc = edited(base_docs[name], path, value)
     assert validate(doc, schema_of(name)) == [], what
@@ -598,10 +741,10 @@ class _Text:
     def joinpath(self, name: str) -> _Text:
         return _Text(self.real.joinpath(name), self.change, name)
 
-    def read_text(self, encoding: str) -> str:
-        # Changed as text, then read as the loader reads the file's bytes.
+    def read_bytes(self) -> bytes:
+        # Changed as text, or as bytes if `change` returns bytes.
         changed = self.change(self.name, self.real.read_text("utf-8"))
-        return changed.encode("utf-8").decode(encoding)
+        return changed if isinstance(changed, bytes) else changed.encode("utf-8")
 
 
 def load_error(monkeypatch: pytest.MonkeyPatch, module: Any, change: Any) -> str | None:
@@ -635,11 +778,30 @@ def _lone_surrogate(name: str, text: str) -> str:
     return text.replace('"', '"\\udc00', 1) if name in (PARTS_FILE, OPTICS_FILE) else text
 
 
+def _cut_short(name: str, text: str) -> str:
+    return text[:-3] if name in ("cisco.json", OPTICS_FILE) else text
+
+
+def _not_utf8(name: str, text: str) -> str | bytes:
+    return text.encode("utf-8").replace(b'"', b'"\xff', 1) \
+        if name in (PARTS_FILE, OPTICS_FILE) else text
+
+
+def _a_list(name: str, text: str) -> str:
+    return "[]" if name in ("cisco.json", OPTICS_FILE) else text
+
+
 @pytest.mark.parametrize(("module", "change", "expected"), [
     (catalog, _repeat_a_key, "cisco.json: a JSON object repeats the key 'x'"),
     (optics, _repeat_a_key, "optics.json: a JSON object repeats the key 'x'"),
     (catalog, _lone_surrogate, "parts.json: a JSON object key is not valid Unicode text"),
     (optics, _lone_surrogate, "optics.json: a JSON object key is not valid Unicode text"),
+    (catalog, _cut_short, "cisco.json: not valid JSON: Expecting "),
+    (optics, _cut_short, "optics.json: not valid JSON: Expecting "),
+    (catalog, _not_utf8, "parts.json: not UTF-8 text: byte 0xff at offset "),
+    (optics, _not_utf8, "optics.json: not UTF-8 text: byte 0xff at offset "),
+    (catalog, _a_list, "cisco.json: the vendor file must be an object, not a list"),
+    (optics, _a_list, "optics.json: the optics file must be an object, not a list"),
 ])
 def test_repeated_keys_and_invalid_text_are_refused_naming_the_file(
         monkeypatch, module, change, expected):
@@ -648,6 +810,21 @@ def test_repeated_keys_and_invalid_text_are_refused_naming_the_file(
     for schema in SCHEMAS.values():
         assert "no JSON object repeats a key" in schema["description"]
         assert "valid Unicode text" in schema["description"]
+
+
+@pytest.mark.parametrize(("raw", "expected"), [
+    (b"1" * 5000, "not valid JSON: 'Exceeds the limit"),
+    (b"[" * 100_000, "not valid JSON: nested too deeply"),
+    (b'{"a": 1, "a": 1}', "a JSON object repeats the key 'a'"),
+    (b"\xef\xbb\xbf{}", None),
+])
+def test_parse_json_turns_every_failure_into_a_check_error(raw, expected):
+    if expected is None:
+        assert parse_json(raw) == {}
+        return
+    with pytest.raises(CheckError) as caught:
+        parse_json(raw)
+    assert str(caught.value).startswith(expected), str(caught.value)
 
 
 def test_a_whole_number_written_as_a_float_loads_as_an_int(monkeypatch, base_docs):
@@ -674,10 +851,36 @@ def test_a_whole_number_written_as_a_float_loads_as_an_int(monkeypatch, base_doc
 WHERE = [
     (CISCO, (*C9300_24T, "speeed"), 1,
      "cisco.json, family 'Catalyst 9300', model 'C9300-24T': "
-     "a model has an unknown key 'speeed'"),
+     "unknown key 'speeed' in a model"),
+    (LENOVO, (*HARDWARE, "gpus"), 2,
+     "lenovo.json, family 'ThinkSystem SR630 V4', model 'ThinkSystem SR630 V4 (4x 2.5in)', "
+     "hardware: unknown key 'gpus' in the hardware"),
+    (LENOVO, (*D3, "speed"), 1,
+     "lenovo.json, family 'ThinkSystem D3 Chassis', model 'ThinkSystem D3 Chassis', "
+     "node bays 'Node {n}': unknown key 'speed' in the node bays"),
+    (CISCO, (*C8300, "module_limits", "sm"), 0,
+     "cisco.json, family 'Catalyst 8300 Edge': family field 'module_limits' at 'sm' is not a "
+     "whole number from 1 to 100000: 0"),
+    (CISCO, (*CONSOLE, "optic"), "10GBASE-SR",
+     "cisco.json, family 'Catalyst 9300', port group 'Console (RJ-45)': "
+     "a console port has no optics"),
+    (LENOVO, (*NIC, "ports", 0, "name"), "{slot} Port",
+     "lenovo.json, family 'ThinkSystem SR630 V4', options, part "
+     "'Broadcom 5719 1GbE RJ45 4-port OCP', port group '{slot} Port': "
+     "a count of 4 needs {n} in the name"),
+    (LENOVO, (*NIC, "ports", 0, "form"), "SFP9000",
+     "lenovo.json, family 'ThinkSystem SR630 V4', options, part "
+     "'Broadcom 5719 1GbE RJ45 4-port OCP', port group '{slot} Port {n}': "
+     "unknown form 'SFP9000': not a cage in optics.json"),
+    (LENOVO, (*HARDWARE, "bays"), [{"form": "M.2", "count": 2}, {"form": "M.2", "count": 1}],
+     "lenovo.json, family 'ThinkSystem SR630 V4', model 'ThinkSystem SR630 V4 (4x 2.5in)', "
+     "hardware, bay 'M.2': another bay entry has the same form"),
+    (OPTICS_FILE, ("cages", "x" * 300), 5, "optics.json: cages field 'xxx"),
+    (PARTS_FILE, ("pools", "x" * 300), {}, "parts.json, pool 'xxx"),
     (CISCO, (*GROUP, "speed"), "1000",
      "cisco.json, family 'Catalyst 9300', model 'C9300-24T', "
-     "port group 'GigabitEthernet1/0/{n}': port group field 'speed' is not a whole number"),
+     "port group 'GigabitEthernet1/0/{n}': "
+     "port group field 'speed' is not a number from 0 to 1000000000"),
     (CISCO, (*C9300, "checked"), "26 Nov 2026",
      "cisco.json, family 'Catalyst 9300': family field 'checked' is not a YYYY-MM-DD date"),
     (CISCO, (*NM_8X, "source"), " ",
@@ -717,15 +920,15 @@ def test_each_error_names_the_file_and_the_entry(monkeypatch, base_docs, name, p
 
 
 @pytest.mark.parametrize(("data", "expected"), [
-    ({"name": "x", "colour": "red"}, "a port group has an unknown key 'colour'"),
-    ({"name": "x", "k" * 300: 1}, "a port group has an unknown key 'kkk"),
-    ({}, "a port group has no 'name'"),
-    ("x", "a port group is a str, not an object"),
-    ([{"name": "x"}], "a port group is a list, not an object"),
+    ({"name": "x", "colour": "red"}, "unknown key 'colour' in a port group"),
+    ({"name": "x", "k" * 300: 1}, "unknown key 'kkk"),
+    ({}, "no 'name' in a port group"),
+    ("x", "a port group must be an object, not a str"),
+    ([{"name": "x"}], "a port group must be an object, not a list"),
 ])
 def test_an_unknown_or_missing_key_is_refused_naming_it_short(data, expected):
     with pytest.raises(CheckError) as caught:
-        check_keys("port group", data, PORT_GROUP_KEYS, ("name",))
+        check_keys("a port group", data, PORT_GROUP_KEYS, ("name",))
     assert str(caught.value).startswith(expected)
     assert "k" * 300 not in str(caught.value)  # quoted through shown()
 
@@ -761,6 +964,18 @@ def test_everything_the_catalog_places_saves_a_plan_that_opens(tmp_path):
     path = tmp_path / "catalog.netplan"
     save_project(_placed_plan(), path)
     assert len(load_project(path).devices) == len(catalog.load_catalog()) + 1
+
+
+def test_a_fractional_rate_is_placed_and_saved_as_written(monkeypatch, base_docs, tmp_path):
+    cisco = edited(base_docs[CISCO], (*MANAGEMENT, "speed"), 1.544)
+    lenovo = edited(base_docs[LENOVO], (*NIC, "ports", 0, "speed"), 2.048)
+    path = tmp_path / "t1.netplan"
+    with catalog_with(monkeypatch, {CISCO: cisco, LENOVO: lenovo}):
+        save_project(_placed_plan(), path)
+    speeds = {(iface.name, iface.max_speed_mbps)
+              for device in load_project(path).devices for iface in device.interfaces}
+    assert ("GigabitEthernet0/0", 1.544) in speeds
+    assert ("Slot 1 Port 1", 2.048) in speeds
 
 
 def test_a_catalog_at_every_bound_still_saves_a_plan_that_opens(monkeypatch, base_docs,

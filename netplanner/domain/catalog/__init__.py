@@ -55,19 +55,24 @@ a node is placed into a free bay as its own device (Device.enclosure_id).
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from functools import cache
 from importlib.resources import files
 
 from netplanner.domain.catalog import optics
-from netplanner.domain.catalog.hardware import Part, ServerHardware, ServerOptions
+from netplanner.domain.catalog.hardware import (
+    Part,
+    ServerHardware,
+    ServerOptions,
+    check_form,
+    check_port_names,
+    check_speed,
+)
 from netplanner.domain.config_interfaces import interface_match_key
 from netplanner.domain.entities import DeviceType, Interface
 from netplanner.persistence.checks import (
     MAX_COUNT,
-    MAX_SPEED_MBPS,
     CheckError,
     check_choice,
     check_date,
@@ -80,9 +85,9 @@ from netplanner.persistence.checks import (
     check_text_list,
     label,
     located,
+    parse_json,
     require_list,
     shown,
-    strict_object,
 )
 
 VENDOR_FILES = (
@@ -103,7 +108,7 @@ ROLES = ("data", "management", "console")
 # a device placed from the catalog saves a plan that opens again. The
 # published schemas (netplanner/schemas/catalog-*.schema.json) state the
 # same rules, apart from the names that refer into another file.
-VENDOR_KEYS = ("manufacturer", "families", "modules")
+VENDOR_KEYS = ("$schema", "manufacturer", "families", "modules")
 FAMILY_KEYS = ("family", "device_type", "source", "checked", "models", "common_ports",
                "module_slots", "module_limits", "hardware", "options", "rack_units", "fits")
 MODEL_KEYS = ("model", "summary", "device_type", "ports", "module_slots", "module_limits",
@@ -111,7 +116,7 @@ MODEL_KEYS = ("model", "summary", "device_type", "ports", "module_slots", "modul
 PORT_GROUP_KEYS = ("name", "count", "start", "speed", "role", "form", "optic")
 NODE_BAY_KEYS = ("name", "count", "start")
 MODULE_KEYS = ("model", "summary", "kind", "fits", "ports", "source", "checked")
-PARTS_FILE_KEYS = ("note", "pools")
+PARTS_FILE_KEYS = ("$schema", "note", "pools")
 VENDOR_REQUIRED = ("manufacturer", "families")
 FAMILY_REQUIRED = ("family", "device_type", "source", "checked", "models")
 MODEL_REQUIRED = ("model", "ports")
@@ -125,7 +130,9 @@ class PortSpec:
     """One port as a template states it."""
 
     name: str
-    speed: int | None  # Mbps; None for a console or a radio
+    # Mbps; None for a console or a radio. A fractional rate (T1, E1) is
+    # a float, as a plan file's max_speed_mbps can be.
+    speed: int | None
     role: str = "data"
     form: str | None = None  # the cage: "RJ45", "SFP+"; None when unstated
     optic: str | None = None  # IEEE type of built-in optics, e.g. "10GBASE-SR"
@@ -220,22 +227,23 @@ def _expand(group: dict, keys: tuple[str, ...] = PORT_GROUP_KEYS,
             what: str = "port group") -> list[PortSpec]:
     """A port group to its ports: {n} in the name counts from `start`."""
     with located(label(what, group, "name")):
-        check_keys(what, group, keys, PORT_GROUP_REQUIRED)
+        check_keys("the node bays" if what == "node bays" else f"a {what}", group, keys,
+                   PORT_GROUP_REQUIRED)
         check_text(what, group, "name", "form", "optic")
         check_number(what, group, "count", 1, MAX_COUNT, integer=True)
         check_number(what, group, "start", 0, MAX_COUNT, integer=True)
-        check_number(what, group, "speed", 0, MAX_SPEED_MBPS, integer=True, optional=True)
+        check_speed(what, group)
         check_member(what, group, "role", ROLES)
+        check_port_names(group)
+        check_form(group)
         count = group.get("count", 1)
         start = group.get("start", 1)
         name = group["name"]
-        if count != 1 and "{n}" not in name:
-            raise CheckError(f"a count of {count} needs {{n}} in the name")
         form, optic = group.get("form"), group.get("optic")
-        if form is not None and form not in optics.cages():
-            raise CheckError(f"unknown form {shown(form)}: not a cage in optics.json")
         if optic is not None and optics.generic(optic) is None:
             raise CheckError(f"unknown optic {shown(optic)}: not a generic type in optics.json")
+        if optic is not None and group.get("role") == "console":
+            raise CheckError("a console port has no optics")
     return [
         PortSpec(
             name.replace("{n}", str(n)), group.get("speed"), group.get("role", "data"),
@@ -262,7 +270,7 @@ def _check_source(what: str, data: dict) -> None:
 def _parse_family(family: dict, pools: dict[str, list[dict]],
                   manufacturer: str) -> list[DeviceTemplate]:
     with located(label("family", family, "family")):
-        check_keys("family", family, FAMILY_KEYS, FAMILY_REQUIRED)
+        check_keys("a family", family, FAMILY_KEYS, FAMILY_REQUIRED)
         check_text("family", family, "family")
         check_choice("family", family, "device_type", DeviceType)
         _check_source("family", family)
@@ -281,7 +289,7 @@ def _parse_model(model: dict, family: dict, manufacturer: str, common: list[Port
                  family_options: ServerOptions | None,
                  family_hardware: ServerHardware | None) -> DeviceTemplate:
     with located(label("model", model, "model")):
-        check_keys("model", model, MODEL_KEYS, MODEL_REQUIRED)
+        check_keys("a model", model, MODEL_KEYS, MODEL_REQUIRED)
         check_text("model", model, "model", "summary")
         if "device_type" in model:
             check_choice("model", model, "device_type", DeviceType)
@@ -327,7 +335,7 @@ def _parse_vendor(doc: dict, pools: dict[str, list[dict]]) -> list[DeviceTemplat
 
 def _parse_module(m: dict, manufacturer: str) -> ModuleTemplate:
     with located(label("module", m, "model")):
-        check_keys("module", m, MODULE_KEYS, MODULE_REQUIRED)
+        check_keys("a module", m, MODULE_KEYS, MODULE_REQUIRED)
         check_text("module", m, "model", "summary", "kind")
         check_text_list("module", m, "fits")
         _check_source("module", m)
@@ -351,15 +359,15 @@ def _read(name: str) -> dict:
     """A catalog file, parsed as a .netplan file is: a byte order mark is
     skipped, and a repeated key or invalid Unicode text refused."""
     with located(name):
-        return json.loads(files(__name__).joinpath(name).read_text("utf-8-sig"),
-                          object_pairs_hook=strict_object)
+        doc = parse_json(files(__name__).joinpath(name).read_bytes())
+    return doc  # check_keys refuses anything but an object
 
 
 def _read_vendor(name: str) -> dict:
     doc = _read(name)
     with located(name):
-        check_keys("vendor file", doc, VENDOR_KEYS, VENDOR_REQUIRED)
-        check_text("vendor file", doc, "manufacturer")
+        check_keys("the vendor file", doc, VENDOR_KEYS, VENDOR_REQUIRED)
+        check_text("vendor file", doc, "$schema", "manufacturer")
         require_list("vendor file", doc, "families")
         require_list("vendor file", doc, "modules")
     return doc
@@ -383,8 +391,8 @@ def part_pools() -> dict[str, list[dict]]:
     """
     doc = _read(PARTS_FILE)
     with located(PARTS_FILE):
-        check_keys("parts file", doc, PARTS_FILE_KEYS, PARTS_FILE_REQUIRED)
-        check_text("parts file", doc, "note")
+        check_keys("the parts file", doc, PARTS_FILE_KEYS, PARTS_FILE_REQUIRED)
+        check_text("parts file", doc, "$schema", "note")
         pools = doc["pools"]
         if not isinstance(pools, dict):
             raise CheckError(f"parts file field 'pools' is not an object: {shown(pools)}")

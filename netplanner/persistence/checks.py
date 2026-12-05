@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import bisect
 import itertools
+import json
 import os
 import re
 import traceback
@@ -31,6 +32,7 @@ from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 from enum import Enum
 from pathlib import Path
+from typing import Any
 
 # The directory holding the netplanner package: failure_summary names
 # the innermost frame under it. Paths are resolved with os.path.realpath,
@@ -256,26 +258,51 @@ def check_choice[E: Enum](what: str, data: dict, name: str, choices: type[E],
         return choices(value)
     except ValueError:
         raise CheckError(
-            f"{what} field {name!r} is not a known {choices.__name__}: {shown(value)}"
+            f"{what} field {shown(name)} is not a known {choices.__name__}: {shown(value)}"
         ) from None
 
 
 def check_keys(what: str, data: object, allowed: Collection[str],
                required: Collection[str] = ()) -> None:
     """`data` is a JSON object with every key in `required` and no key
-    outside `allowed`.
+    outside `allowed`. `what` is a noun phrase: "a model", "the hardware".
 
     For the equipment catalog's files: a misspelt key ("modul_slots")
     would otherwise be skipped, and what it held silently lost.
     """
     if not isinstance(data, dict):
-        raise CheckError(f"a {what} is a {type(data).__name__}, not an object")
+        raise CheckError(f"{what} must be an object, not a {type(data).__name__}")
     unknown = [key for key in data if key not in allowed]
     if unknown:
-        raise CheckError(f"a {what} has an unknown key {shown(unknown[0])}")
+        raise CheckError(f"unknown key {shown(unknown[0])} in {what}")
     missing = [key for key in required if key not in data]
     if missing:
-        raise CheckError(f"a {what} has no {missing[0]!r}")
+        raise CheckError(f"no {shown(missing[0])} in {what}")
+
+
+def parse_json(raw: bytes) -> Any:
+    """A catalog file's bytes as JSON, read as a .netplan file is: UTF-8,
+    a byte order mark skipped, no repeated key or invalid Unicode text.
+
+    Anything wrong is a CheckError, so located() can name the file.
+    """
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        error = CheckError(f"not UTF-8 text: byte 0x{raw[exc.start]:02x} at offset {exc.start}")
+    else:
+        try:
+            return json.loads(text, object_pairs_hook=strict_object)
+        except CheckError:
+            raise
+        except json.JSONDecodeError as exc:
+            error = CheckError(
+                f"not valid JSON: {exc.msg} at line {exc.lineno} column {exc.colno}")
+        except ValueError as exc:  # an integer of more than 4300 digits
+            error = CheckError(f"not valid JSON: {shown(str(exc))}")
+        except RecursionError:
+            error = CheckError("not valid JSON: nested too deeply")
+    raise error
 
 
 @contextmanager
@@ -303,7 +330,7 @@ def label(kind: str, data: object, key: str) -> str:
 def check_member(what: str, data: dict, name: str, choices: Collection[str]) -> None:
     """The field, if present, is one of `choices`, which are text."""
     if name in data and not (isinstance(data[name], str) and data[name] in choices):
-        raise CheckError(f"{what} field {name!r} is not one of {sorted(choices)}: "
+        raise CheckError(f"{what} field {shown(name)} is not one of {sorted(choices)}: "
                          f"{shown(data[name])}")
 
 
@@ -312,20 +339,20 @@ def check_text_list(what: str, data: dict, name: str) -> None:
     if name in data and not (
         isinstance(data[name], list) and all(isinstance(item, str) for item in data[name])
     ):
-        raise CheckError(f"{what} field {name!r} is not a list of text: {shown(data[name])}")
+        raise CheckError(f"{what} field {shown(name)} is not a list of text: {shown(data[name])}")
 
 
 def check_not_blank(what: str, data: dict, name: str) -> None:
     """The field, if present, is text with something other than blanks in it."""
     check_text(what, data, name)
     if name in data and is_blank(data[name]):
-        raise CheckError(f"{what} field {name!r} is blank: {shown(data[name])}")
+        raise CheckError(f"{what} field {shown(name)} is blank: {shown(data[name])}")
 
 
 def check_date(what: str, data: dict, name: str) -> None:
     """The field, if present, is a date written as YYYY-MM-DD."""
     if name in data and not (isinstance(data[name], str) and _DATE.fullmatch(data[name])):
-        raise CheckError(f"{what} field {name!r} is not a YYYY-MM-DD date: "
+        raise CheckError(f"{what} field {shown(name)} is not a YYYY-MM-DD date: "
                          f"{shown(data[name])}")
 
 
@@ -342,15 +369,16 @@ def check_text(what: str, data: dict, *names: str, optional: tuple[str, ...] = (
         if name not in data or (name in optional and data[name] is None):
             continue
         if not isinstance(data[name], str):
-            raise CheckError(f"{what} field {name!r} is not text: {shown(data[name])}")
-        check_unicode(f"{what} field {name!r}", data[name])
+            raise CheckError(f"{what} field {shown(name)} is not text: {shown(data[name])}")
+        check_unicode(f"{what} field {shown(name)}", data[name])
 
 
 def check_bool(what: str, data: dict, *names: str) -> None:
     """Each named field, if present, is true or false."""
     for name in names:
         if name in data and not isinstance(data[name], bool):
-            raise CheckError(f"{what} field {name!r} is not true or false: {shown(data[name])}")
+            raise CheckError(
+                f"{what} field {shown(name)} is not true or false: {shown(data[name])}")
 
 
 def check_number(
@@ -377,7 +405,7 @@ def check_number(
 
 
 def _number(what: str, name: str, value: object, low: float, high: float,
-            integer: bool) -> int | float:
+            integer: bool, key: str | None = None) -> int | float:
     """`value` checked as check_number describes, a whole float made an int.
 
     The error quotes the value as stored (4095.0), not as converted.
@@ -389,7 +417,8 @@ def _number(what: str, name: str, value: object, low: float, high: float,
     if isinstance(number, bool) or not isinstance(number, kinds) or not low <= number <= high:
         kind = "a whole number" if integer else "a number"
         raise CheckError(
-            f"{what} field {name!r} is not {kind} from {low} to {high}: {shown(value)}"
+            f"{what} field {shown(name)}{'' if key is None else f' at {shown(key)}'} "
+            f"is not {kind} from {low} to {high}: {shown(value)}"
         )
     return number
 
@@ -405,7 +434,7 @@ def check_color(what: str, data: dict, name: str = "color") -> None:
     if name in data and not (
         isinstance(data[name], str) and _HEX_COLOR.fullmatch(data[name])
     ):
-        raise CheckError(f"{what} field {name!r} is not a #rrggbb color: {shown(data[name])}")
+        raise CheckError(f"{what} field {shown(name)} is not a #rrggbb color: {shown(data[name])}")
 
 
 def check_number_list(
@@ -416,7 +445,7 @@ def check_number_list(
         return
     values = data[name]
     if not isinstance(values, list):
-        raise CheckError(f"{what} field {name!r} is not a list: {shown(values)}")
+        raise CheckError(f"{what} field {shown(name)} is not a list: {shown(values)}")
     data[name] = [_number(what, name, value, low, high, integer) for value in values]
 
 
@@ -432,10 +461,10 @@ def check_number_map(what: str, data: dict, name: str, low: float, high: float, 
     mapping = data[name]
     if not isinstance(mapping, dict) or not all(isinstance(k, str) for k in mapping):
         raise CheckError(
-            f"{what} field {name!r} is not a map of names to numbers: {shown(mapping)}"
+            f"{what} field {shown(name)} is not a map of names to numbers: {shown(mapping)}"
         )
     for key, value in mapping.items():
-        mapping[key] = _number(what, name, value, low, high, integer)
+        mapping[key] = _number(what, name, value, low, high, integer, key)
 
 
 def require_list(what: str, data: dict, name: str) -> list:
@@ -446,7 +475,7 @@ def require_list(what: str, data: dict, name: str) -> list:
     """
     items = data.get(name, [])
     if not isinstance(items, list):
-        raise CheckError(f"{what} field {name!r} is not a list: {shown(items)}")
+        raise CheckError(f"{what} field {shown(name)} is not a list: {shown(items)}")
     return items
 
 
