@@ -95,3 +95,30 @@ def test_another_saved_plan_keeps_the_usual_question():
     assert title == "Plan already saved"
     assert "already saved, as 'Branch office'" in text
     assert "you have open" not in text
+
+
+def test_after_discard_it_claims_no_save(window):
+    """Review: after Discard nothing was saved, so the question mustn't
+    say changes just saved would be lost; and it names the plan as the
+    title bar does, an unsaved rename included."""
+    window.controller.rename_plan("Renamed on screen")
+    asked = _open_again(window, Button.Discard, Button.Cancel)
+    assert asked[1][0] == "Plan already open"
+    text = asked[1][1]
+    assert "you just saved" not in text and "doesn't have is lost" in text
+    assert "'Renamed on screen'" in text
+
+
+def test_with_nothing_unsaved_only_the_one_question_is_asked(window):
+    window._save()
+    asked = _open_again(window, Button.Cancel)
+    assert [title for title, _ in asked] == ["Plan already open"]
+    assert "you just saved" not in asked[0][1]
+
+
+def test_open_recent_asks_the_same(window):
+    with patch(f"{MW}.PlainMessageBox.question",
+               side_effect=[Button.Save, Button.Cancel]) as asked:
+        window._open_recent(window.path)
+    assert [c.args[1] for c in asked.call_args_list] == ["Unsaved changes", "Plan already open"]
+    assert "you just saved" in asked.call_args_list[1].args[2]
