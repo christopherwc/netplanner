@@ -51,9 +51,9 @@ to ask before committing.
 - A session may merge **the PR it opened** with
   `gh pr merge <n> --merge --match-head-commit <sha>`, then delete the
   branch with `git push origin --delete <branch>`, once both of these hold:
-  - "CI passed" is green on that head
-  - the branch is up to date (`mergeStateStatus` is `CLEAN`, or `UNSTABLE`
-    when only non-required checks failed)
+  - every check on that head is green, not only the required "CI passed"
+  - the branch is up to date and clean (`mergeStateStatus` is `CLEAN`;
+    never `UNSTABLE`)
 - Sessions may comment on issues the task touches, tick their checklists,
   close them, and push to the wiki repo, as the skill describes.
 - Sessions may open issues for problems they find and don't fix, never
