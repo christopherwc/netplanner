@@ -558,6 +558,28 @@ def test_interface_match_key_unifies_ten_gig_variants():
     assert len({interface_match_key(v) for v in variants}) == 1
 
 
+@pytest.mark.parametrize("long, short", [
+    ("GigE0/1", "Gi0/1"),
+    ("TenGigE0/0/0/1", "Te0/0/0/1"),
+    ("FortyGigE1/0/1", "Fo1/0/1"),
+    ("FiveGigE1/0/1", "Fi1/0/1"),
+    ("TwoGigE1/0/1", "Tw1/0/1"),
+    ("HundredGigE0/0/0/0", "Hu0/0/0/0"),
+    ("TwentyFiveGigE1/0/1", "Twe1/0/1"),
+    ("FiftyGigE1/0/1", "Fif1/0/1"),
+])
+def test_interface_match_key_unifies_gige_spellings(long, short):
+    """IOS-XR's "...GigE" long forms match their short forms (#186)."""
+    assert interface_match_key(long) == interface_match_key(short)
+
+
+@pytest.mark.parametrize("name", ["tenant1", "gigport1", "lobby0", "vlanif10", "ether1"])
+def test_interface_match_key_needs_the_type_to_end(name):
+    """A variant followed by more letters isn't that type: the name is
+    only lowercased (#186)."""
+    assert interface_match_key(name.upper()) == name
+
+
 def test_interface_match_key_distinguishes_different_ports():
     assert interface_match_key("Gig0/1") != interface_match_key("Gig0/2")
     assert interface_match_key("Gig0/1") != interface_match_key("Ten0/1")

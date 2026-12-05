@@ -436,8 +436,9 @@ match key decides which ports survive a template re-apply.
 
 1. `lowered = name.strip().lower()`.
 2. Try every variant in the prefix table below, **longest variant
-   first**. The first variant that `lowered` starts with is replaced
-   by its canonical code, and the rest of the string is kept as is.
+   first**. The first variant that `lowered` starts with, and that is
+   not followed by a letter, is replaced by its canonical code, and the
+   rest of the string is kept as is (#186).
 3. If no variant matches, the key is `lowered`.
 
 The order among variants of equal length doesn't matter: two
@@ -446,13 +447,13 @@ name.
 
 | Canonical | Variants |
 |---|---|
-| `gi` | `gigabitethernet`, `gig`, `gi` |
-| `tw` | `twogigabitethernet`, `tw` |
-| `fi` | `fivegigabitethernet`, `fi` |
+| `gi` | `gigabitethernet`, `gige`, `gig`, `gi` |
+| `tw` | `twogigabitethernet`, `twogige`, `tw` |
+| `fi` | `fivegigabitethernet`, `fivegige`, `fi` |
 | `fif` | `fiftygigabitethernet`, `fiftygige`, `fif` |
 | `twe` | `twentyfivegige`, `twentyfivegigabitethernet`, `twe` |
-| `te` | `tengigabitethernet`, `tengig`, `ten`, `te` |
-| `fo` | `fortygigabitethernet`, `forty`, `fo` |
+| `te` | `tengigabitethernet`, `tengige`, `tengig`, `ten`, `te` |
+| `fo` | `fortygigabitethernet`, `fortygige`, `forty`, `fo` |
 | `hu` | `hundredgigabitethernet`, `hundredgige`, `hundred`, `hu` |
 | `fou` | `fourhundredgigabitethernet`, `fourhundredgige`, `fou` |
 | `fa` | `fastethernet`, `fast`, `fa` |
@@ -463,8 +464,10 @@ name.
 | `tu` | `tunnel`, `tu` |
 | `vl` | `vlan`, `vl` |
 
-There is no word boundary. A prefix matches whatever follows it, and
-a short variant equal to its canonical code leaves the name unchanged.
+A variant must end where the name's type ends: the character after
+it is a digit, a punctuation mark, a space or nothing, never a letter
+(#186). A short variant equal to its canonical code leaves the name
+unchanged.
 Verified outputs:
 
 | Name | Key |
@@ -477,7 +480,9 @@ Verified outputs:
 | `Port-channel1` | `po1` |
 | `Vlan10` | `vl10` |
 | `Loopback0` | `lo0` |
-| `ether1` (MikroTik) | `ether1` (`eth` + `er1`) |
+| `TenGigE0/0/0/1`, `Te0/0/0/1` | `te0/0/0/1` |
+| `GigE0/1` | `gi0/1` |
+| `ether1` (MikroTik), `tenant1` | unchanged: a letter follows `eth` and `ten` |
 | `TenGigE0/0/0/1` | `tee0/0/0/1` (does **not** match `Te0/0/0/1`) |
 | `GigE0/1` | `gie0/1` (does not match `Gi0/1`) |
 | `FortyGigE1/1` | `fogige1/1` (does not match `Fo1/1`) |
@@ -834,7 +839,7 @@ unless a decision is made to change them in both.
 | 5 | Fixed (#183): `AppController.add_link`'s docstring said the speed is derived "when both are known" (one known end is enough) and that nothing recomputes it behind the user's back, but `recompute_auto_link_speeds` does for auto links. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 6 | Fixed (#184): `peer_speeds_for` used to resolve the far port plan-wide, `derived_link_speed` only on the link's device. Both now use `interface_for`. | [1.5](#15-peer-speeds-in-the-interfaces-editor) |
 | 7 | Fixed (#185): template re-apply used to give two template ports with the same match key the same old port's id; the second now takes the next old port with that key, or a fresh id. No catalog template has such a pair. | [2.2](#22-what-the-flag-changes) |
-| 8 | The match key has no word boundary, so `TenGigE`, `GigE`, `FortyGigE` and `FiveGigE` names don't match their short forms. | [4.1](#41-the-match-key) |
+| 8 | Fixed (#186): the match key had no word boundary, so `TenGigE`, `GigE`, `FortyGigE` and `FiveGigE` names didn't match their short forms; those spellings are now variants, and a variant must end where the name's type ends. | [4.1](#41-the-match-key) |
 | 9 | Two existing ports with the same match key: only the later one is synced. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 10 | Fixed (#188): a device edit used to drop every port's `subnet_id` (the dialog doesn't carry it), and sync could leave one naming a subnet its new IP isn't in; a port now keeps its subnet exactly while its IP fits. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 11 | A Cisco TRUNK result with an empty list clears the port's trunk VLANs on sync. `switchport mode trunk` alone, `allowed vlan all`, `allowed vlan except` with no earlier list, and an `allowed vlan` list past the expansion budget with no earlier list all produce one. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
