@@ -577,10 +577,15 @@ and MikroTik `vlan-ids`):
     digits, each ending at whitespace or the line's end: the result is
     `A/prefix`, from Python's
     `ipaddress.IPv4Network("A/M", strict=False)`. `M` must be a
-    netmask, leading 1 bits then 0 bits (`/1` to `/32`). A line whose
+    netmask, leading 1 bits then 0 bits (`/1` to `/32`), and `A/prefix`
+    a host address an interface can carry, by the same rule as for
+    Ubiquiti (not a network or broadcast address of a prefix shorter
+    than /31, and not in 0.0.0.0/8, loopback, multicast, reserved or
+    255.255.255.255). A line whose
     mask is a wildcard (host) mask such as `0.0.0.255`, or `0.0.0.0`,
     or whose address or mask Python rejects (leading zeros, as in
-    `010.0.0.2`), is skipped and leaves the address read so far, and so
+    `010.0.0.2`), or whose `A/prefix` isn't a host address, is skipped
+    and leaves the address read so far, and so
     is a line with the word `secondary` after the mask. A later valid
     primary line replaces the address.
   - `switchport mode trunk` sets TRUNK.
@@ -637,7 +642,7 @@ and MikroTik `vlan-ids`):
     and is a host address an interface can carry, by the same rule as
     for Ubiquiti below: `A.B.C.D` or `A.B.C.D/N` with `N` from 1 to 32
     written plainly, read by `ipaddress`, not the network or broadcast
-    address of a prefix shorter than /31, and not unspecified,
+    address of a prefix shorter than /31, and not in 0.0.0.0/8,
     loopback, multicast, reserved or 255.255.255.255. A skipped value
     doesn't add the name, use up an interface slot or set its position.
     The IP is the first kept `address=` added for that name, kept as
@@ -722,7 +727,7 @@ and MikroTik `vlan-ids`):
   `A.B.C.D/N` with `N` from 1 to 32 written plainly (no netmask,
   hostmask or zero-padded prefix), `ipaddress` reads it, and it is a
   host address: not the network or broadcast address of a prefix
-  shorter than /31, and not unspecified, loopback, multicast, reserved
+  shorter than /31, and not in 0.0.0.0/8, loopback, multicast, reserved
   or 255.255.255.255. A skipped value doesn't replace an address
   already kept.
 - Results are kept by name: the first address in the file for a name
