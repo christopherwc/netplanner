@@ -164,8 +164,12 @@ def _cidr_problem(cidr: str) -> str:
     # Quoted on one line and cut short: a subnet loaded from a file can
     # hold any text, and the error's own text quotes it again.
     if "/" not in cidr:
-        return (f"{shown(cidr, _CIDR_QUOTE_MAX)} needs a prefix length, "
-                f"such as {escaped(cidr, _CIDR_QUOTE_MAX)}/24")
+        # The example repeats the text with /24 added, so it is offered
+        # only when the text shows whole, with nothing cut or escaped:
+        # anything else wouldn't be a network to type.
+        plain = len(cidr) <= _CIDR_QUOTE_MAX and escaped(cidr, _CIDR_QUOTE_MAX) == cidr
+        example = f"such as {cidr}/24" if plain else "such as /24"
+        return f"{shown(cidr, _CIDR_QUOTE_MAX)} needs a prefix length, {example}"
     try:
         IPv4Network(cidr)
     except ValueError as exc:

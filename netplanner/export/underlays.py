@@ -69,10 +69,12 @@ def faded_underlay(shape: UnderlayShape, size: tuple[int, int] | None = None) ->
             else:
                 picture = source.convert("RGBA")  # decodes the pixels
                 problem = ""
-    except (ValueError, OSError, Image.DecompressionBombError) as exc:
+    except (ValueError, OSError, SyntaxError, EOFError, Image.DecompressionBombError) as exc:
         # Not base64 (binascii.Error is a ValueError), not a picture
-        # (UnidentifiedImageError is an OSError) or cut short. Named by
-        # its class only: the decoder's text is no help to the user.
+        # (UnidentifiedImageError is an OSError), cut short or damaged:
+        # Pillow's decoders also raise SyntaxError for a corrupt file and
+        # EOFError for one that ends early. Named by its class only: the
+        # decoder's text is no help to the user.
         problem = f"it could not be decoded ({type(exc).__name__})"
     if problem:
         # Raised outside the handler: nothing of the picture's data

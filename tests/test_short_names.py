@@ -170,11 +170,50 @@ def test_characters_that_move_or_hide_text_are_escaped(char, shown_as):
     assert shown(f"a{char}b") == f"'a{shown_as}b'"
 
 
-def test_shown_quotes_text_without_doubling_backslashes():
+# Format characters (category Cf) other than the two joiners: invisible,
+# and able to reorder, hide or join the text around them. Given as code
+# points, so no such character sits in this file.
+@pytest.mark.parametrize("code", [
+    0x061C,  # Arabic letter mark
+    0x200B,  # zero-width space
+    0x2060,  # word joiner
+    0xFEFF,  # byte order mark
+    0x00AD,  # soft hyphen
+    0xE0001, 0xE0041, 0xE007F,  # tag characters
+    0x202E,  # right-to-left override
+])
+def test_format_characters_are_escaped(code):
+    char = chr(code)
+    as_escape = repr(char)[1:-1]
+    assert as_escape.startswith("\\")
+    assert escaped(f"a{char}b") == f"a{as_escape}b"
+    assert shown(f"a{char}b") == f"'a{as_escape}b'"
+
+
+@pytest.mark.parametrize("code", [0x200C, 0x200D])  # ZWNJ, ZWJ
+def test_the_joiners_are_left_as_they_are(code):
+    assert escaped(f"a{chr(code)}b") == f"a{chr(code)}b"
+
+
+def test_shown_escapes_a_quote_and_a_backslash_inside_its_quotes():
     assert shown("core-sw1") == "'core-sw1'"
-    assert shown("C:\\configs\\sw1.cfg") == "'C:\\configs\\sw1.cfg'"
-    assert shown("O'Brien's switch") == "'O'Brien's switch'"
+    assert shown("C:\\configs\\sw1.cfg") == "'C:\\\\configs\\\\sw1.cfg'"
+    assert shown("O'Brien's switch") == "'O\\'Brien\\'s switch'"
+    # A name can't close its own quotes and pass the rest off as text.
+    assert shown("a' (also on 'core") == "'a\\' (also on \\'core'"
+    # A backslash and an n read differently from an escaped line break.
+    assert shown("a\\nb") == "'a\\\\nb'" and shown("a\nb") == "'a\\nb'"
+    # Bare text, as in a list, is escaped without the quoting rules.
+    assert escaped("O'Brien\\x") == "O'Brien\\x"
     assert shown(5000) == "5000" and shown([1, "a"]) == "[1, 'a']"
+
+
+def test_a_non_string_is_never_cut_inside_an_escape():
+    for value in (["\x1b" * 50], {"k": "\x1b" * 50}, [("x" * 7 + "\x1b") * 9]):
+        text = shown(value, 40)
+        assert len(text) <= 40
+        # Every backslash in what is left starts a whole \x1b escape.
+        assert text.count("\\") == text.count("\\x1b")
 
 
 def test_shown_keeps_its_closing_quote_and_never_cuts_an_escape():
@@ -408,6 +447,11 @@ def test_a_typed_network_is_quoted_short_in_the_subnets_refusal():
     for cidr in (NAME, NAME + "/24"):
         _assert_short(_cidr_problem(cidr), 300)
     assert _cidr_problem("10.0.2.0") == "'10.0.2.0' needs a prefix length, such as 10.0.2.0/24"
+    # The example only when the text shows whole: never cut, never escaped.
+    for cidr in (NAME, "10.0.2.0" + "0" * 40, "10.0.2.0\x1b"):
+        problem = _cidr_problem(cidr)
+        assert problem.endswith("needs a prefix length, such as /24")
+        assert "…/24" not in problem
 
 
 # -------------------------------------------------------------- exporters
@@ -885,10 +929,24 @@ def test_an_oversized_underlay_names_the_limit_whole(tmp_path, suffix):
         f"{UNDERLAY_MAX_SIDE_PX + 1}x10 pixels, over the {limit}")
 
 
+def _png_with_a_damaged_chunk() -> bytes:
+    """A PNG whose image data is scrambled, with a checksum to match, so
+    it opens and then fails as its pixels are decoded."""
+    import zlib
+
+    data = _png()
+    at = data.index(b"IDAT")
+    length = int.from_bytes(data[at - 4:at], "big")
+    body = bytes(b ^ 0x55 for b in data[at + 4:at + 4 + length])
+    crc = zlib.crc32(b"IDAT" + body).to_bytes(4, "big")
+    return data[:at + 4] + body + crc + data[at + 8 + length:]
+
+
 @pytest.mark.parametrize("suffix", ["pdf", "png"])
 @pytest.mark.parametrize("data", [
     base64.b64encode(b"not a picture at all").decode(),  # UnidentifiedImageError
     base64.b64encode(_png()[:60]).decode(),  # a PNG cut short
+    base64.b64encode(_png_with_a_damaged_chunk()).decode(),
     "not base64!",
 ])
 def test_a_damaged_underlay_is_reported_as_the_picture_not_the_path(tmp_path, suffix, data):
@@ -966,7 +1024,7 @@ def test_reason_keeps_the_start_of_a_foreign_error():
 # ------------------------------------------------- module text, titles
 def test_module_text_in_a_link_ends_message_is_escaped():
     lr, er = _module("/10GBASE-LR"), _module("/10GBASE-ER")
-    lr.standard, er.standard = "LR\x1b[31m" + "x" * 200, "ER‮" + "y" * 200
+    lr.standard, er.standard = "LR\x1b[31m" + "x" * 200, "ER\u202e" + "y" * 200
     plan = _pair("sw", Interface(name="a", transceiver=lr), Interface(name="b", transceiver=er))
     (message,) = [i.message for i in validate(plan) if "interoperate" in i.message]
     _assert_short(message, 400)
@@ -974,7 +1032,7 @@ def test_module_text_in_a_link_ends_message_is_escaped():
     lr.media = "copper"  # different media: the labels instead
     (message,) = [i.message for i in validate(plan) if "different media" in i.message]
     _assert_short(message, 400)
-    assert "‮" not in message
+    assert "\u202e" not in message
 
 
 def test_window_titles_name_things_short(app, controller):
@@ -1053,3 +1111,21 @@ def test_an_exported_path_reads_in_full_as_everywhere_else(app, controller):
         window._export_pdf()
     assert window.statusBar().currentMessage() == f"Exported {path}"
     window.deleteLater()
+
+
+@pytest.mark.parametrize("error", [SyntaxError("broken PNG file"), EOFError()])
+def test_pillows_other_decode_errors_are_reported_as_the_picture(tmp_path, error):
+    """Pillow's decoders raise SyntaxError for some corrupt files and
+    EOFError for some that end early, outside its OSError family."""
+    from netplanner.export.png_exporter import export_png
+
+    plan = _plan_with_picture(base64.b64encode(_png()).decode())
+    with (
+        patch("netplanner.export.underlays.Image.open", side_effect=error),
+        pytest.raises(ExportError) as excinfo,
+    ):
+        export_png(plan, tmp_path / "out.png")
+    assert str(excinfo.value).endswith(
+        f"an underlay picture could not be drawn: it could not be decoded "
+        f"({type(error).__name__})")
+    assert excinfo.value.__context__ is None

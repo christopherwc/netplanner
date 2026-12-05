@@ -136,21 +136,39 @@ def check_all_text(what: str, value: object) -> None:
 
 # What _pieces escapes: control characters, line and paragraph
 # separators, surrogates, private-use and unassigned code points, and
-# the bidi controls, which reorder the text around them. Everything else
-# shows as it is, spaces of every kind and other format characters such
-# as the joiners in emoji and Persian names among them.
-_ESCAPED_CATEGORIES = frozenset({"Cc", "Zl", "Zp", "Cs", "Co", "Cn"})
-_BIDI_CONTROLS = frozenset(
-    [0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A)])
+# format characters, which are invisible and can reorder, hide or join
+# the text around them: the bidi controls, zero-width spaces, the word
+# joiner, the byte order mark, the soft hyphen, the tag characters:
+# the format characters main_window._shown_pieces marks too, so a name
+# hides nothing in the title that the Open menu shows. The exceptions
+# are the zero-width joiner and non-joiner, which emoji sequences and
+# Persian names need to read correctly. Everything else shows as it is,
+# spaces of every kind among them.
+_ESCAPED_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Cs", "Co", "Cn"})
+_JOINERS = frozenset({0x200C, 0x200D})  # ZWNJ, ZWJ
 _CUT = "…"
+
+# One piece of a repr(): a whole backslash escape, or one character.
+_REPR_PIECE = re.compile(
+    r"\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|N\{[^}]*\}|.)|.", re.DOTALL)
+
+
+def _is_escaped(ch: str) -> bool:
+    return unicodedata.category(ch) in _ESCAPED_CATEGORIES and ord(ch) not in _JOINERS
 
 
 def _pieces(text: str) -> list[str]:
     """How each character of `text` shows, one piece per character: as
     itself, or as its Python escape (\\n, \\x1b, \\u202e)."""
-    return [repr(ch)[1:-1] if (unicodedata.category(ch) in _ESCAPED_CATEGORIES
-                               or ord(ch) in _BIDI_CONTROLS) else ch
-            for ch in text]
+    return [repr(ch)[1:-1] if _is_escaped(ch) else ch for ch in text]
+
+
+def _quoted_pieces(text: str) -> list[str]:
+    """_pieces for text inside shown()'s quotes: a quote and a backslash
+    escaped too, so a name can't close its own quotes early or pass
+    itself off as an escape."""
+    return ["\\'" if ch == "'" else "\\\\" if ch == "\\" else piece
+            for ch, piece in zip(text, _pieces(text), strict=True)]
 
 
 def _cut_end(pieces: list[str], limit: int) -> str:
@@ -183,16 +201,19 @@ def shown(value: object, limit: int = 80) -> str:
     """A name or stored value as a log line or message quotes it.
 
     Text is quoted in single quotes, with the characters _pieces lists
-    escaped, and cut in the middle when longer than `limit` (quotes
-    included): on one line, never cut inside an escape, the closing
-    quote always kept. Any other value (a number, a list) is shown as
-    its repr, cut the same way. The message goes to the log and to the
-    user, and a corrupt field can hold anything, up to a whole
-    running-config with its secrets in it.
+    escaped, and a quote or backslash inside escaped as \\' and \\\\,
+    and cut in the middle when longer than `limit` (quotes included):
+    on one line, never cut inside an escape, the closing quote always
+    kept. Any other value (a number, a list) is shown as its repr, split
+    into whole escapes and cut the same way. The message goes to the log
+    and to the user, and a corrupt field can hold anything, up to a
+    whole running-config with its secrets in it.
     """
     if isinstance(value, str):
-        return "'" + _cut_middle(_pieces(value), max(limit - 2, 1)) + "'"
-    return _cut_middle(_pieces(repr(value)), limit)
+        return "'" + _cut_middle(_quoted_pieces(value), max(limit - 2, 1)) + "'"
+    # repr() escapes everything _pieces would (and the joiners as well);
+    # the pattern keeps each escape whole, so the cut never splits one.
+    return _cut_middle(_REPR_PIECE.findall(repr(value)), limit)
 
 
 def brief(text: str, limit: int = 160) -> str:
