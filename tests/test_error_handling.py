@@ -341,8 +341,8 @@ def test_well_formed_components_still_load(tmp_path):
     assert drive.devices[0].components[0].capacity_gb == 960.5
     # The largest values allowed still make a card summary, not an OverflowError.
     from netplanner.domain.entities import hardware_summary
-    from netplanner.persistence.repository import _MAX_CAPACITY_GB, _MAX_COUNT
-    biggest = {"quantity": _MAX_COUNT, "capacity_gb": _MAX_CAPACITY_GB}
+    from netplanner.persistence.checks import MAX_CAPACITY_GB, MAX_COUNT
+    biggest = {"quantity": MAX_COUNT, "capacity_gb": MAX_CAPACITY_GB}
     for kind in ("memory", "drive"):
         loaded = load_project(_server_file(tmp_path, {**DRIVE, **biggest, "kind": kind}))
         assert "TB" in hardware_summary(loaded.devices[0].components)

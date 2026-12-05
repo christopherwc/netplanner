@@ -937,7 +937,7 @@ def test_link_dialog_ticking_tracking_drops_the_kept_figure(app):
 
 
 def test_link_dialog_takes_any_figure_a_plan_may_hold(app):
-    from netplanner.persistence.repository import MAX_SPEED_MBPS
+    from netplanner.persistence.checks import MAX_SPEED_MBPS
 
     dialog = LinkPropertiesDialog(Link(a_device_id="a", b_device_id="b", bandwidth_auto=False))
     dialog.unit_combo.setCurrentIndex(1)

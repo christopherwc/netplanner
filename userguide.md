@@ -287,6 +287,14 @@ Generic devices get a sensible default port set. When you're documenting real
 hardware, start from the **template catalog** instead. It contains hundreds
 of models from Cisco, Meraki, MikroTik, Dell, HPE, Lenovo, Supermicro and
 others, each with its real port list, console and management ports.
+The catalog's files are described by JSON Schemas,
+[`netplanner/schemas/catalog-v1.schema.json`](netplanner/schemas/catalog-v1.schema.json)
+for each vendor's templates, plus
+[`catalog-parts-v1`](netplanner/schemas/catalog-parts-v1.schema.json) and
+[`catalog-optics-v1`](netplanner/schemas/catalog-optics-v1.schema.json)
+for the shared server parts and the optics, if you want another tool to
+read them. A file can name its schema in a `$schema` key, so an editor
+checks it as you type.
 
 ### Placing a model from the catalog
 
@@ -640,7 +648,9 @@ labels ("DMZ", "Rack 3"), caveats, or planned changes.
 **File → Import underlay (PDF or image)…** places a drawing behind the
 whole diagram, so you can lay equipment out over the real building. It
 accepts PDF (multi-page PDFs ask which page to use), PNG, JPEG, BMP, GIF,
-WebP and TIFF.
+WebP and TIFF. A picture that reads but can't be stored in the plan (as
+a PNG) is refused with its size; save it as a PNG or JPEG file and
+import that.
 
 ![A floor-plan underlay behind the diagram](docs/images/underlay.png)
 
@@ -838,7 +848,9 @@ plan*, *Open saved plan…*, *Open project…*, *Open Recent* and closing
 the window ask first:
 **Save** saves them and goes on, **Discard** goes on without them, and
 **Cancel** leaves everything as it was. Undoing back to the last save
-counts as saved.
+counts as saved. Pressing OK in a dialog without changing anything, or
+pressing and releasing a resize handle in place, is no change: it adds
+no undo step and doesn't count as unsaved.
 
 A `.netplan` file contains **everything**: devices, ports, cables,
 sites, text boxes, underlays and attached configs.
@@ -889,6 +901,12 @@ Three tips:
   output pixels (roughly 2800 × 2800), the PNG is drawn at a smaller
   scale, text included, so it fits in memory. The log file says by how
   much.
+
+If an export fails (a full disk, say), any file already at that path is
+left as it was: the PDF or PNG is written to a temporary file beside it
+and only moved into place once complete. An underlay picture that can't
+be drawn stops the export and is named: delete it from the canvas (and
+import the picture again if you still need it), then export.
 
 ---
 

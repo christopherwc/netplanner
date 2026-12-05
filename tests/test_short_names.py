@@ -289,14 +289,19 @@ def _commands(plan: NetworkPlan, name: str) -> list:
 def test_undo_descriptions_and_their_log_lines_quote_a_name_short():
     plan = NetworkPlan("short names")
     stack = CommandStack()
+    commands = _commands(plan, NAME)
+    # A rename to the name it has changes nothing and isn't pushed (#161),
+    # so the device starts under another name and the rename is real.
+    plan.devices[0].name = "before"
     with _netplanner_log() as records:
-        for command in _commands(plan, NAME):
+        for command in commands:
             _assert_short(command.description, 120)
             stack.push(command)
             stack.undo()
             stack.redo()
     _assert_log_short(records, 200)
     assert {r.getMessage().split(":")[0] for r in records} == {"Command", "Undo", "Redo"}
+    assert any("Rename device" in r.getMessage() for r in records)
 
 
 def test_short_names_read_naturally_in_undo_descriptions():
@@ -981,8 +986,9 @@ def test_an_oversized_underlay_names_the_limit_whole(tmp_path, suffix):
     with pytest.raises(ExportError) as excinfo:
         export(plan, tmp_path / f"out.{suffix}")
     limit = f"{UNDERLAY_MAX_SIDE_PX}x{UNDERLAY_MAX_SIDE_PX} limit"
-    assert str(excinfo.value).endswith(
-        f"{UNDERLAY_MAX_SIDE_PX + 1}x10 pixels, over the {limit}")
+    assert (f"the underlay 'floor.png' could not be drawn: it is {UNDERLAY_MAX_SIDE_PX + 1}x10 "
+            f"pixels, over the {limit}. Delete it from the canvas (and import the picture "
+            "again if you still need it), then export") in str(excinfo.value)
 
 
 def _png_with_a_damaged_chunk() -> bytes:
@@ -1015,7 +1021,7 @@ def test_a_damaged_underlay_is_reported_as_the_picture_not_the_path(tmp_path, su
         export(_plan_with_picture(data), path)
     error = excinfo.value
     text = str(error)
-    assert "an underlay picture could not be drawn: it could not be decoded" in text
+    assert "the underlay 'floor.png' could not be drawn: it could not be decoded" in text
     assert str(path) not in text and "Could not write" not in text
     assert error.__cause__ is None and error.__context__ is None
     errors = [r for r in records if r.levelno >= logging.ERROR]
@@ -1196,9 +1202,8 @@ def test_pillows_other_decode_errors_are_reported_as_the_picture(tmp_path, error
         pytest.raises(ExportError) as excinfo,
     ):
         export_png(plan, tmp_path / "out.png")
-    assert str(excinfo.value).endswith(
-        f"an underlay picture could not be drawn: it could not be decoded "
-        f"({type(error).__name__})")
+    assert (f"the underlay 'floor.png' could not be drawn: it could not be decoded "
+            f"({type(error).__name__}). Delete it") in str(excinfo.value)
     assert excinfo.value.__context__ is None
 
 
