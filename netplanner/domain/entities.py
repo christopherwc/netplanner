@@ -427,7 +427,11 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
     # closes, so a later block elsewhere doesn't count. A Junos brace
     # config opens each interface with its name alone (ge-0/0/0 {), so
     # this rule doesn't match it. Trailing blank lines don't hide the
-    # footer.
+    # footer. A brace fragment with no interfaces wrapper counts too when
+    # the Ubiquiti parser itself reads an interface address from it
+    # (#235), so detection and Sync interfaces agree on indentation, case
+    # and nesting: a bare "bridge foo {" or "switch (mode) {" in notes or
+    # code gives the parser nothing, and stays plain text.
     tail = "\n".join(text.rstrip().splitlines()[-5:]).lower()
     if "vyatta-config-version" in tail or "vyos-config-version" in tail:
         return ConfigFormat.UBIQUITI
@@ -437,7 +441,30 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
         end = closing.start() if closing else len(text)
         if _BRACE_INTERFACE_RE.search(text, interfaces.end(), end):
             return ConfigFormat.UBIQUITI
+    if _ubiquiti_parser_reads_an_address(text):
+        return ConfigFormat.UBIQUITI
     return ConfigFormat.PLAIN_TEXT
+
+
+def _ubiquiti_parser_reads_an_address(text: str) -> bool:
+    """Whether the Ubiquiti parser reads an interface address from the
+    start of `text`. Only the first _FRAGMENT_SAMPLE characters are
+    looked at: a full config.boot is caught by the rules above, so this
+    one is for fragments, which are short, and detection runs on the GUI
+    thread for every imported file. A cheap check for an interface-type
+    block opener comes first, so ordinary text is never parsed."""
+    sample = text[:_FRAGMENT_SAMPLE]
+    if not _ANY_INTERFACE_OPENER_RE.search(sample):
+        return False
+    # Imported here: config_interfaces imports this module.
+    from netplanner.domain.config_interfaces import parse_interfaces
+
+    return any(p.ip_address for p in parse_interfaces(sample, ConfigFormat.UBIQUITI))
+
+
+# How much of a file the fragment rule parses (#235): far more than a
+# pasted fragment, and little enough to parse at once.
+_FRAGMENT_SAMPLE = 64 * 1024
 
 
 # [ \t], not \s: \s also matches newlines, and a run of blank lines then
@@ -477,6 +504,13 @@ _BRACE_INTERFACE_RE = re.compile(
 )
 _SET_INTERFACE_RE = re.compile(
     rf"^set interfaces (?:{_UBIQUITI_TYPE_ALT}) ", re.MULTILINE
+)
+# A "<type> NAME ... {" line at any indent and in any case, as the
+# Ubiquiti parser reads one: the gate before it is run on a fragment
+# (#235).
+_ANY_INTERFACE_OPENER_RE = re.compile(
+    rf"^[ \t]*(?:{_UBIQUITI_TYPE_ALT})[ \t][^\n{{}}]*\{{[ \t]*\r?$",
+    re.MULTILINE | re.IGNORECASE,
 )
 
 
