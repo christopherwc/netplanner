@@ -184,11 +184,6 @@ def _apply_parsed(interface: Interface, parsed: ParsedInterface) -> None:
     if interface.terminal:
         return
     if parsed.ip_address is not None:
-        # A new IP may not be in the subnet the port was assigned to, and
-        # nothing here knows the plan's subnets to check, so the stale
-        # assignment goes; an unchanged IP keeps it (#188).
-        if parsed.ip_address != interface.ip_address:
-            interface.subnet_id = None
         interface.ip_address = parsed.ip_address
     if parsed.vlan_mode is not None:
         interface.vlan_mode = parsed.vlan_mode

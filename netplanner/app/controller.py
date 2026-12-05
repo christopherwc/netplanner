@@ -8,7 +8,9 @@ Qt out of the core layers.
 from __future__ import annotations
 
 import base64
+import ipaddress
 import logging
+from dataclasses import replace
 from pathlib import Path
 from pathlib import Path as _Path
 
@@ -135,6 +137,41 @@ def _looks_binary(raw: bytes, text: str) -> bool:
     )
     return non_text > len(text) * MAX_NON_TEXT_SHARE
 
+
+
+def _carry_subnets(
+    old: list[Interface], new: list[Interface], subnets: dict[str, Subnet]
+) -> list[Interface]:
+    """`new`, each port keeping the subnet it had in `old` (matched by
+    interface id) while its IP is still inside that subnet (#188).
+
+    The properties dialog doesn't carry subnet_id, and config sync or a
+    hand edit can move a port's IP out of its subnet; so an assignment is
+    kept when the port has no IP or its IP lies in the subnet, and dropped
+    when the IP lies elsewhere or the subnet is gone. A port that had no
+    subnet isn't given one: subnets may overlap, so choosing is the
+    user's call.
+    """
+    old_by_id = {iface.id: iface for iface in old}
+    result: list[Interface] = []
+    for iface in new:
+        previous = old_by_id.get(iface.id)
+        subnet = subnets.get(previous.subnet_id) if previous and previous.subnet_id else None
+        if iface.subnet_id is None and subnet is not None and _in_subnet(iface.ip_address, subnet):
+            iface = replace(iface, subnet_id=subnet.id)
+        result.append(iface)
+    return result
+
+
+def _in_subnet(ip_address: str | None, subnet: Subnet) -> bool:
+    """Whether a port's IP (CIDR or bare, or none) fits `subnet`: no IP
+    contradicts nothing; one that doesn't parse or lies elsewhere does."""
+    if not ip_address:
+        return True
+    try:
+        return ipaddress.ip_interface(ip_address).ip in subnet.network
+    except ValueError:
+        return False
 
 class AppController:
     def __init__(self, repository: PlanRepository | None = None):
@@ -319,6 +356,9 @@ class AppController:
         """Update model, loopback IP, notes, native VLAN, status, and
         interfaces as one undo step. `manufacturer` is left unchanged
         when not given."""
+        device = self.plan.get_device(device_id)
+        if device is not None:
+            new_interfaces = _carry_subnets(device.interfaces, new_interfaces, self.plan.subnets)
         self.commands.push(
             EditDevicePropertiesCommand(
                 self.plan, device_id, device_model, loopback_ip, notes,
