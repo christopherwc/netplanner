@@ -499,11 +499,12 @@ _BRACE_TOP_CLOSE_RE = re.compile(r"^\}[ \t]*\r?$", re.MULTILINE)
 # alike (#179, #226). Not pppoe: EdgeOS nests `pppoe 0 {` inside an
 # ethernet block, where it would name an interface "0", and a PPPoE
 # session's address is dynamic anyway; nor wwan, whose address is
-# dynamic too; nor openvpn, whose address is a `local-address`.
+# dynamic too. openvpn's address is a `local-address`, which the parser
+# reads for it (#225).
 UBIQUITI_INTERFACE_TYPES = (
     "bonding", "bridge", "dummy", "ethernet", "geneve", "ipv6-tunnel",
-    "l2tpv3", "loopback", "macsec", "pseudo-ethernet", "switch", "tunnel",
-    "virtual-ethernet", "vti", "vxlan", "wireguard", "wireless",
+    "l2tpv3", "loopback", "macsec", "openvpn", "pseudo-ethernet", "switch",
+    "tunnel", "virtual-ethernet", "vti", "vxlan", "wireguard", "wireless",
 )
 _UBIQUITI_TYPE_ALT = "|".join(re.escape(t) for t in UBIQUITI_INTERFACE_TYPES)
 _BRACE_INTERFACE_RE = re.compile(

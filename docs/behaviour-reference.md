@@ -696,11 +696,25 @@ and MikroTik `vlan-ids`):
 **Ubiquiti EdgeOS/VyOS** (`_parse_ubiquiti`), IP addresses only:
 
 - The interface types are `bonding`, `bridge`, `dummy`, `ethernet`,
-  `geneve`, `ipv6-tunnel`, `l2tpv3`, `loopback`, `macsec`,
+  `geneve`, `ipv6-tunnel`, `l2tpv3`, `loopback`, `macsec`, `openvpn`,
   `pseudo-ethernet`, `switch`, `tunnel`, `virtual-ethernet`, `vti`,
   `vxlan`, `wireguard` and `wireless`. Not `pppoe` (EdgeOS nests it
-  inside an ethernet block) or `wwan`, whose addresses are dynamic, nor
-  `openvpn`, whose address is a `local-address`.
+  inside an ethernet block) or `wwan`, whose addresses are dynamic.
+- An `openvpn` interface's address is its `local-address` (#225), not
+  an `address`: `set interfaces openvpn NAME local-address A`, with an
+  optional `subnet-mask M` on the same line, or, in brace form, a
+  `local-address A` line or a `local-address A {` block holding a
+  `subnet-mask M` line, directly in the interface's block. A mask must
+  be a netmask, and `A/prefix` a host address, by the Cisco rule; with
+  one the address is `A/prefix`, without one `A`, and with one that
+  fails or is malformed, nothing. A bare entry followed by a masked one
+  for the same address gives the masked form; a later rejected mask
+  leaves what was kept. A local-address block still open when the
+  fragment ends, or at an `interfaces {` reset, gives its bare address.
+  An `address` line inside an OpenVPN block isn't read.
+  `remote-address` is the far end's and isn't read, and a server- or
+  client-mode interface (whose address comes from `server subnet` or
+  the server) syncs nothing.
 - Both forms are read in one pass, line by line in file order.
 - Flat form: a stripped line matching
   `^set interfaces TYPE NAME [vif N] address A`, with `TYPE` one of
