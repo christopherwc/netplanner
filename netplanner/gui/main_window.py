@@ -25,6 +25,7 @@ from netplanner.app.controller import AppController
 from netplanner.errors import PlanExistsError, ProjectFileError
 from netplanner.permissions import paths_not_private
 
+from .app_settings import default_settings, settings_problem
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
 from .panels import PropertiesPanel
@@ -72,9 +73,12 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.controller = controller
         self._privacy_notice_shown = False
+        self._settings_notice_shown = False
         # `settings` lets tests inject a QSettings backed by a temp file
         # instead of writing the theme choice into the real user config.
-        self._settings = settings
+        # One store for the window, so its status() says how the last of
+        # this window's writes went.
+        self._settings = settings if settings is not None else default_settings()
         app = running_application()
         self._system_defaults = capture_system_defaults(app)
         self._theme = load_saved_theme(self._settings)
@@ -317,6 +321,7 @@ class MainWindow(QMainWindow):
         apply_theme(app, theme, self._system_defaults)
         save_theme(theme, self._settings)
         self._theme = theme
+        self._warn_settings_not_saved()
 
     def _toggle_full_screen(self) -> None:
         # XOR keeps the other state bits, so leaving full screen returns
@@ -409,6 +414,23 @@ class MainWindow(QMainWindow):
     def _save(self) -> None:
         self.controller.save()
         required(self.statusBar(), "status bar").showMessage("Plan saved", 3000)
+
+    def _warn_settings_not_saved(self) -> None:
+        """Tell the user, once, that a preferences write didn't reach
+        the disk (#202).
+
+        QSettings never raises, so a read-only or broken settings file
+        would otherwise lose a theme or recent-files change at exit
+        without a word; app_settings logs each failure. Once a run is
+        enough: the file stays unwritable until the user acts.
+        """
+        if self._settings_notice_shown:
+            return
+        problem = settings_problem(self._settings)
+        if problem is None:
+            return
+        self._settings_notice_shown = True
+        PlainMessageBox.warning(self, "Preferences not saved", problem)
 
     def warn_files_not_private(self) -> None:
         """Tell the user, once, about files that couldn't be made private.
@@ -561,6 +583,7 @@ class MainWindow(QMainWindow):
                     return
                 # ...gone between the check and reading it: drop it too.
         load_recent_files(self._settings)  # prunes the missing entry
+        self._warn_settings_not_saved()
         required(self.statusBar(), "status bar").showMessage(
             f"{_shown_path(str(path))} is no longer there; removed from Open Recent", 5000)
 
@@ -581,6 +604,7 @@ class MainWindow(QMainWindow):
         if remove_recent_file(path, self._settings) != before:
             required(self.statusBar(), "status bar").showMessage(
                 f"{_shown_path(str(path))} removed from Open Recent", 5000)
+        self._warn_settings_not_saved()
 
     def _open_project_path(self, path: Path) -> None:
         """Import `path`, replacing the current plan, and remember it.
@@ -610,6 +634,7 @@ class MainWindow(QMainWindow):
             # The plan the question was about, not the file read again.
             self.controller.adopt_plan(exists.plan, mode)
         add_recent_file(path, self._settings)
+        self._warn_settings_not_saved()
         # Same refresh as _new_plan: the plan object was replaced, so
         # the canvas, panels and title are all describing something that
         # no longer exists.

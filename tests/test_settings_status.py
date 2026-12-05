@@ -91,3 +91,51 @@ def test_a_read_only_folder_is_reported(tmp_path, caplog):
         assert settings_problem(store) is not None
     finally:
         folder.chmod(0o700)
+
+
+# ------------------------------------------------------------- the window
+@pytest.fixture(scope="module")
+def app():
+    from PyQt6.QtWidgets import QApplication
+
+    yield QApplication.instance() or QApplication([])
+
+
+def _window(app, store: QSettings, tmp_path):
+    from netplanner.app.controller import AppController
+    from netplanner.gui.main_window import MainWindow
+    from netplanner.persistence.repository import PlanRepository
+
+    controller = AppController(repository=PlanRepository(tmp_path / "plans.db"))
+    return MainWindow(controller, settings=store), controller
+
+
+def test_the_window_warns_once_when_preferences_are_not_saved(app, unwritable, tmp_path):
+    from unittest.mock import patch
+
+    window, controller = _window(app, unwritable, tmp_path)
+    try:
+        with patch("netplanner.gui.main_window.PlainMessageBox.warning") as warning:
+            window._set_theme(Theme.DARK)
+            window._set_theme(Theme.LIGHT)
+        warning.assert_called_once()
+        assert warning.call_args[0][1] == "Preferences not saved"
+        assert warning.call_args[0][2] == settings_problem(unwritable)
+    finally:
+        window.close()
+        window.deleteLater()
+        controller.close()
+
+
+def test_the_window_says_nothing_when_preferences_are_saved(app, tmp_path):
+    from unittest.mock import patch
+
+    window, controller = _window(app, _store(tmp_path / "prefs.ini"), tmp_path)
+    try:
+        with patch("netplanner.gui.main_window.PlainMessageBox.warning") as warning:
+            window._set_theme(Theme.DARK)
+        warning.assert_not_called()
+    finally:
+        window.close()
+        window.deleteLater()
+        controller.close()
