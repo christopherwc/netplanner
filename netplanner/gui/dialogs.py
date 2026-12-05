@@ -55,6 +55,7 @@ from netplanner.domain.entities import (
     DEFAULT_MAX_SPEED_MBPS,
     GBPS,
     MBPS,
+    SPEED_DECIMALS,
     Component,
     ConfigFile,
     ConfigFormat,
@@ -73,6 +74,7 @@ from netplanner.domain.entities import (
     format_speed_mbps,
     format_speed_value,
     negotiate_rates,
+    normalize_mbps,
 )
 from netplanner.errors import ConfigImportError
 from netplanner.export.styles import link_style_for
@@ -154,7 +156,7 @@ def _cabled_ports_warning(names: list[str]) -> str:
     )
 
 
-def _format_mbps(mbps: int) -> str:
+def _format_mbps(mbps: float) -> str:
     """Render a Mbps figure in whichever unit reads better."""
     return format_speed_mbps(mbps)
 
@@ -199,6 +201,19 @@ class _UnitCombo(QComboBox):
         self.remember_unit()
 
 
+class _RateSpinBox(QDoubleSpinBox):
+    """A rate field that shows a figure as it reads, not padded out.
+
+    The decimals set how finely a rate is kept (a T1's 1.544), but a
+    1000 Mbps link should still read "1000", not "1000.000". The link
+    dialog always gives it decimals (_apply_unit), so the text always
+    has a point to trim back to.
+    """
+
+    def textFromValue(self, value: float) -> str:
+        return f"{value:.{self.decimals()}f}".rstrip("0").rstrip(".")
+
+
 class _SpeedEdit(QLineEdit):
     """The port's maximum rate, as a bare number in the row's unit.
 
@@ -212,7 +227,7 @@ class _SpeedEdit(QLineEdit):
     unknown rather than quietly filled in with a plausible figure.
     """
 
-    def __init__(self, mbps: int | None, unit: int, parent=None):
+    def __init__(self, mbps: float | None, unit: int, parent=None):
         super().__init__(parent)
         # Six decimals is far past anything real; it exists so that
         # re-expressing a rate in Mbps never truncates what Gbps held.
@@ -222,12 +237,14 @@ class _SpeedEdit(QLineEdit):
         self.setPlaceholderText("unknown")
         self.set_mbps(mbps, unit)
 
-    def mbps(self, unit: int) -> int | None:
+    def mbps(self, unit: int) -> float | None:
         """The rate in Mbps, or None when the field is blank.
 
-        Anything that does not resolve to at least 1 Mbps reads as
-        unknown. The validator keeps out non-numbers, so the remaining
-        cases are a blank field and a figure rounding to zero.
+        Kept to the kilobit, so a T1 typed as 1.544 Mbps stays 1.544 and
+        a 64 kbps channel as 0.064; a whole figure comes back as an int
+        (normalize_mbps). Anything rounding to zero reads as unknown. The
+        validator keeps out non-numbers, so the remaining cases are a
+        blank field and a figure rounding to zero.
         """
         text = self.text().strip()
         if not text:
@@ -236,10 +253,9 @@ class _SpeedEdit(QLineEdit):
             value = float(text)
         except ValueError:
             return None
-        mbps = round(value * unit)
-        return mbps if mbps >= 1 else None
+        return normalize_mbps(value * unit)
 
-    def set_mbps(self, mbps: int | None, unit: int) -> None:
+    def set_mbps(self, mbps: float | None, unit: int) -> None:
         """Show a stored rate in `unit`, or clear the field for None."""
         self.setText("" if mbps is None else format_speed_value(mbps, unit))
 
@@ -264,7 +280,7 @@ class DevicePropertiesDialog(QDialog):
     def __init__(
         self,
         device: Device,
-        peer_speeds: dict[str, int | None] | None = None,
+        peer_speeds: dict[str, float | None] | None = None,
         parent=None,
         *,
         linked_ports: set[str] | None = None,
@@ -688,7 +704,7 @@ class _InterfacesTab(QWidget):
     def __init__(
         self,
         device: Device,
-        peer_speeds: dict[str, int | None] | None = None,
+        peer_speeds: dict[str, float | None] | None = None,
         parent=None,
         *,
         linked_ports: set[str] | None = None,
@@ -750,7 +766,7 @@ class _InterfacesTab(QWidget):
     def _append_row(
         self,
         name: str,
-        max_speed_mbps: int | None,
+        max_speed_mbps: float | None,
         ip: str,
         mac: str,
         vlan_mode: VlanMode,
@@ -785,7 +801,7 @@ class _InterfacesTab(QWidget):
     def _build_row(
         self,
         name: str,
-        max_speed_mbps: int | None,
+        max_speed_mbps: float | None,
         ip: str,
         mac: str,
         vlan_mode: VlanMode,
@@ -1021,7 +1037,7 @@ class _InterfacesTab(QWidget):
         self._refresh_negotiated(row)
 
     # ----------------------------------------------------------------- result
-    def _row_rate_mbps(self, row: int) -> int | None:
+    def _row_rate_mbps(self, row: int) -> float | None:
         """The maximum this row's port states for itself, in Mbps."""
         speed_edit = self.table.cellWidget(row, COL_MAX_SPEED)
         unit_combo = self.table.cellWidget(row, COL_UNIT)
@@ -1692,7 +1708,7 @@ class LinkPropertiesDialog(QDialog):
         self,
         link: Link,
         endpoints: str = "",
-        derived_speed_mbps: int | None = None,
+        derived_speed_mbps: float | None = None,
         parent=None,
     ):
         super().__init__(parent)
@@ -1750,7 +1766,7 @@ class LinkPropertiesDialog(QDialog):
         # Bandwidth is stored in Mbps but entered in whichever unit suits
         # the number: 500 Mbps and 100 Gbps are both natural to type, and
         # forcing one unit makes the other awkward.
-        self.bandwidth_spin = QDoubleSpinBox()
+        self.bandwidth_spin = _RateSpinBox()
         self.bandwidth_spin.setDecimals(0)
         self.bandwidth_spin.setRange(0, MAX_SPEED_MBPS)
         # 0 doubles as "unset": a spinbox has no empty state, and a link
@@ -1857,7 +1873,7 @@ class LinkPropertiesDialog(QDialog):
             self.type_combo.setCurrentIndex(self.LINK_TYPE_CHOICES.index(media.link_type))
 
     # ------------------------------------------------------------ bandwidth
-    def _apply_unit(self, index: int, mbps: int | None) -> None:
+    def _apply_unit(self, index: int, mbps: float | None) -> None:
         """Configure the spinbox for a unit and show `mbps` in it."""
         _, factor = BANDWIDTH_UNITS[index]
         # Remember the unit the displayed number is currently in. On a
@@ -1868,9 +1884,11 @@ class LinkPropertiesDialog(QDialog):
         self._setting_field = True
         self.bandwidth_spin.setSuffix(f" {BANDWIDTH_UNITS[index][0]}")
         self.bandwidth_spin.setRange(0, MAX_SPEED_MBPS / factor)
-        # Gbps needs decimals for sub-gigabit links (500 Mbps), and three
-        # of them to hold any whole Mbps figure (1234 is 1.234 Gbps).
-        self.bandwidth_spin.setDecimals(0 if factor == 1 else 3)
+        # Rates are kept to the kilobit (normalize_mbps): three decimals
+        # in Mbps hold a T1's 1.544, and six in Gbps hold any such figure
+        # (1.544 Mbps is 0.001544 Gbps). Fewer would round the value
+        # itself, not just how it reads.
+        self.bandwidth_spin.setDecimals(SPEED_DECIMALS if factor == 1 else SPEED_DECIMALS + 3)
         self.bandwidth_spin.setValue((mbps or 0) / factor)
         self._setting_field = False
 
@@ -1881,14 +1899,14 @@ class LinkPropertiesDialog(QDialog):
 
     def _on_unit_changed(self, index: int) -> None:
         """Switch units, preserving the value rather than the number."""
-        current = round(self.bandwidth_spin.value() * self._display_factor) or None
+        current = normalize_mbps(self.bandwidth_spin.value() * self._display_factor)
         self._apply_unit(index, current)
 
-    def _current_mbps(self) -> int | None:
+    def _current_mbps(self) -> float | None:
         """The field's value in Mbps, whatever unit it's displayed in."""
-        return round(self.bandwidth_spin.value() * self._display_factor) or None
+        return normalize_mbps(self.bandwidth_spin.value() * self._display_factor)
 
-    def _set_mbps(self, mbps: int) -> None:
+    def _set_mbps(self, mbps: float) -> None:
         """Set the field from a Mbps figure, picking a readable unit."""
         index = 1 if mbps >= 1000 else 0
         self.unit_combo.setCurrentIndex(index)
@@ -1907,7 +1925,7 @@ class LinkPropertiesDialog(QDialog):
     def result_bandwidth_auto(self) -> bool:
         return self.auto_check.isChecked()
 
-    def result_bandwidth(self) -> int | None:
+    def result_bandwidth(self) -> float | None:
         if self.auto_check.isChecked():
             return self._derived  # as the model's recompute would store it
         if self._keeps_stored:

@@ -203,7 +203,7 @@ class RenameDeviceCommand(Command):
             d.name = self.old_name
 
 
-def _follow_port_speeds(plan: NetworkPlan) -> dict[str, int | None]:
+def _follow_port_speeds(plan: NetworkPlan) -> dict[str, float | None]:
     """Recompute every auto-tracking link's speed after a port edit.
 
     Returns the figure each changed link had before, by link id, for
@@ -215,7 +215,7 @@ def _follow_port_speeds(plan: NetworkPlan) -> dict[str, int | None]:
     return {link_id: before[link_id] for link_id in plan.recompute_auto_link_speeds()}
 
 
-def _restore_link_speeds(plan: NetworkPlan, speeds: dict[str, int | None]) -> None:
+def _restore_link_speeds(plan: NetworkPlan, speeds: dict[str, float | None]) -> None:
     """Put back the figures _follow_port_speeds recorded."""
     for link in plan.links:
         if link.id in speeds:
@@ -239,7 +239,7 @@ class EditInterfacesCommand(Command):
         device = plan.get_device(device_id)
         self.old_interfaces = list(device.interfaces) if device else []
         self.description = "Edit interfaces"
-        self.speeds_before: dict[str, int | None] = {}
+        self.speeds_before: dict[str, float | None] = {}
 
     def execute(self) -> None:
         d = self.plan.get_device(self.device_id)
@@ -318,7 +318,7 @@ class EditDevicePropertiesCommand(Command):
     def execute(self) -> None:
         # Port types may have changed, so auto-tracking links follow, and
         # the speeds they had are kept for undo (see _follow_port_speeds).
-        self.speeds_before: dict[str, int | None] = {}
+        self.speeds_before: dict[str, float | None] = {}
         d = self.plan.get_device(self.device_id)
         if d is None:
             return  # nothing to edit, so no speed moves either
@@ -524,7 +524,7 @@ class EditLinkCommand(Command):
         link_id: str,
         label: str,
         link_type: LinkType,
-        bandwidth_mbps: int | None,
+        bandwidth_mbps: float | None,
         bandwidth_auto: bool = False,
         *,
         cable: str | None = None,
