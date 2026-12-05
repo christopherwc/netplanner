@@ -164,8 +164,13 @@ def test_a_failed_save_on_close_gives_the_reason(window, controller):
 
 # ------------------------------------------------------------- startup
 def test_the_startup_failure_dialog_says_where_the_details_went(app, monkeypatch):
+    import sys
+
     import netplanner.main as main_mod
 
+    # main() installs its excepthook; put the suite's back afterwards, or a
+    # later failing slot would open an unanswered dialog and hang the run.
+    monkeypatch.setattr(sys, "excepthook", sys.excepthook)
     monkeypatch.setattr("netplanner.log.setup_logging", lambda *a, **k: None)
     monkeypatch.setattr("netplanner.app.controller.AppController.__init__",
                         lambda self, *a, **k: (_ for _ in ()).throw(OSError("read-only")))
