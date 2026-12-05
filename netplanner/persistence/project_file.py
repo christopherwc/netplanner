@@ -18,8 +18,8 @@ from .checks import (
     brief,
     check_unique_ids,
     is_blank,
-    refuse_duplicate_keys,
     require_list,
+    strict_object,
 )
 from .repository import (
     _device_from_dict,
@@ -176,8 +176,9 @@ def _load_project_impl(path: Path) -> NetworkPlan:
     # Windows put at the start of a UTF-8 file, is skipped, not an error.
     # A key repeated within one object is refused: parsers disagree on
     # which copy wins, so the file would mean different things to
-    # different tools.
-    doc = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=refuse_duplicate_keys)
+    # different tools. Every string must be valid Unicode text, so a
+    # plan that opens can be saved again (see strict_object).
+    doc = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=strict_object)
     # Valid JSON that is not an object at all (a list, a bare string)
     # would otherwise fail later with an AttributeError from .get().
     if not isinstance(doc, dict):

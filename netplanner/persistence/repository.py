@@ -305,7 +305,7 @@ def _device_to_dict(d: Device, *, include_local_paths: bool = True) -> dict:
     ConfigFile.source_path records where a config was imported from, so
     the dialog can show it and a re-import can find it again. That is
     useful in the local database and wrong in a file meant to be sent to
-    someone: "/home/chris/clients/acme-bank/core-sw.cfg" describes the
+    someone: "/home/you/clients/acme-bank/core-sw.cfg" describes the
     sender's filesystem and their client list, neither of which is part
     of the network being documented. Callers that export set
     include_local_paths=False.

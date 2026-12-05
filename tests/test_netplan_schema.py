@@ -29,6 +29,7 @@ import copy
 import dataclasses
 import json
 import re
+import tomllib
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -337,7 +338,10 @@ def schema_for_check(check: str, args: tuple, kwargs: dict) -> list[tuple[str, d
                 for name in args[2:]]
     if check == "check_color":
         name = args[2] if len(args) > 2 else "color"
-        return [(name, {"type": "string", "pattern": f"^{checks._HEX_COLOR.pattern}$"})]
+        # fullmatch in the code; a length of 7 in the schema, so no engine's
+        # reading of $ matters.
+        return [(name, {"type": "string", "pattern": f"^{checks._HEX_COLOR.pattern}",
+                        "minLength": 7, "maxLength": 7})]
     if check == "check_choice":
         name, choices = args[2], args[3]
         return [(name, {"enum": [member.value for member in choices]})]
@@ -397,9 +401,12 @@ def test_every_field_the_loader_checks_is_typed_and_bounded_as_the_schema_says(
 
 def test_the_plan_id_pattern_is_the_loaders_and_lists_what_strip_removes():
     assert SCHEMA["properties"]["id"]["pattern"] == NOT_BLANK_PATTERN
+    # The characters themselves, written as JSON escapes in the file, not
+    # regex escapes, which Go's RE2 doesn't accept.
+    assert "\\" not in NOT_BLANK_PATTERN
     blank = {chr(code) for code in range(0x110000) if checks.is_blank(chr(code))}
     assert blank == {chr(code) for code in range(0x110000) if chr(code).isspace()}
-    assert "﻿" not in blank  # a BOM inside an id is a character like any other
+    assert "\ufeff" not in blank  # a BOM inside an id is a character like any other
 
 
 # ----------------------------------------------- the schema agrees with the loader
@@ -433,7 +440,7 @@ EDITS = [
     ("a plan id of \\x1c", ("id",), "\x1c", False),
     ("a plan id of NEL", ("id",), "\x85", False),
     ("a plan id of \\v", ("id",), "\v", False),
-    ("a plan id of U+FEFF", ("id",), "﻿", True),
+    ("a plan id of U+FEFF", ("id",), "\ufeff", True),
     ("a plan id with spaces around it", ("id",), " a ", True),
     ("no name", ("name",), DELETE, False),
     ("a wrong format", ("format",), "other", False),
@@ -520,6 +527,7 @@ EDITS = [
     ("a link without auto speed", ("links", 0, "bandwidth_auto"), DELETE, True),
     ("a site color by name", ("sites", 0, "color"), "red", False),
     ("a site color with a newline", ("sites", 0, "color"), "#00838f\n", False),
+    ("a site color with a letter after it", ("sites", 0, "color"), "#00838fx", False),
     ("a site color in capitals", ("sites", 0, "color"), "#00838F", True),
     ("a negative site width", ("sites", 0, "width"), -1, False),
     ("a site just too wide", ("sites", 0, "width"), MAX_COORD + 1, False),
@@ -622,6 +630,83 @@ def test_a_repeated_key_is_refused_naming_it(tmp_path, text):
         load_project(path)
 
 
+# Files the loader refuses that the schema accepts, because no JSON
+# Schema keyword can say why: (what, the file's text from the base plan,
+# the words the schema's description uses for the rule, whether Python
+# can parse the text to validate it).
+def _with(base: dict, path: tuple, value: Any) -> str:
+    return json.dumps(edited(base, path, value))
+
+
+def _with_number(base: dict, path: tuple, digits: str) -> str:
+    return json.dumps(edited(base, path, "NUMBER")).replace('"NUMBER"', digits)
+
+
+LONG = "1" * 4301  # one digit past Python's limit for reading an int
+CANT_EXPRESS = [
+    ("a lone surrogate in a name", lambda doc: _with(doc, (*SWITCH, "name"), "a\ud800"),
+     "valid Unicode text", True),
+    ("a lone surrogate in a key", lambda doc: _with(doc, ("x\udfff",), 1),
+     "valid Unicode text", True),
+    ("a lone surrogate in a list in an open field",
+     lambda doc: _with(doc, (*PORT, "type_label_override"), [["\udc00"]]),
+     "valid Unicode text", True),
+    ("a lone surrogate in a port id list",
+     lambda doc: _with(doc, (*BLADE, "components", 2, "interface_ids"), ["\ud800"]),
+     "valid Unicode text", True),
+    ("a 4301-digit number in an open field",
+     lambda doc: _with_number(doc, ("generator",), LONG), "4300 digits", False),
+    ("a 4301-digit number in a legacy field",
+     lambda doc: _with_number(doc, (*PORT, "type_label_override"), LONG), "4300 digits",
+     False),
+    ("a link to a device that isn't there",
+     lambda doc: _with(doc, ("links", 0, "a_device_id"), "missing"), "name a device", True),
+    ("a repeated key",
+     lambda doc: json.dumps(doc)[:-1] + ', "name": "again"}', "repeats a key", True),
+]
+
+
+@pytest.mark.parametrize(("what", "text_of", "words", "parses"), CANT_EXPRESS,
+                         ids=[case[0] for case in CANT_EXPRESS])
+def test_the_rules_a_schema_cant_express_are_described_and_enforced(
+        base_doc, tmp_path, what, text_of, words, parses):
+    text = text_of(base_doc)
+    path = tmp_path / "plan.netplan"
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ProjectFileError):
+        load_project(path)
+    assert words in SCHEMA["description"]
+    if parses:  # the schema itself has nothing against the file
+        assert validate(json.loads(text), SCHEMA) == [], what
+
+
+@pytest.mark.parametrize("path", [("generator",), (*PORT, "type_label_override")])
+def test_a_long_number_in_an_open_field_passes_the_schema(base_doc, path):
+    assert validate(edited(base_doc, path, 10 ** 4400), SCHEMA) == []
+
+
+def test_a_lone_surrogate_is_refused_naming_where(tmp_path, base_doc):
+    path = tmp_path / "plan.netplan"
+    path.write_text(_with(base_doc, ("x" * 300,), "a\ud800"), encoding="utf-8")
+    with pytest.raises(ProjectFileError, match=r"under the key 'xxx.*valid Unicode text") as caught:
+        load_project(path)
+    assert "x" * 300 not in str(caught.value)  # quoted short
+
+
+def test_a_stored_payload_with_a_lone_surrogate_is_refused():
+    """The same check applies to plans read back from the database."""
+    with pytest.raises(ValueError, match="device field 'name' is not valid Unicode text"):
+        repository._device_from_dict({"name": "a\ud800", "device_type": "router"})
+
+
+def test_the_package_ships_the_schema():
+    """pyproject's package data is what puts the schema in the wheel."""
+    pyproject = tomllib.loads(
+        (Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(encoding="utf-8"))
+    assert pyproject["tool"]["setuptools"]["package-data"]["netplanner.schemas"] == ["*.json"]
+    assert files("netplanner.schemas").joinpath("__init__.py").is_file()
+
+
 def test_a_long_repeated_key_is_quoted_short(tmp_path):
     key = "k" * 500
     path = tmp_path / "twice.netplan"
@@ -717,6 +802,15 @@ def test_const_and_enum_compare_with_json_equality_at_any_depth(value, const, sa
     assert (validate(value, {"enum": [const]}) == []) is same
 
 
+def test_lengths_count_code_points():
+    schema = {"minLength": 2, "maxLength": 3}
+    assert validate("ab", schema) == []
+    assert validate("\U0001f600\U0001f600", schema) == []  # two, not four
+    assert validate("a", schema) == ["$: 'a' is shorter than 2"]
+    assert validate("abcd", schema) == ["$: 'abcd' is longer than 3"]
+    assert validate(5, schema) == []
+
+
 def test_keywords_for_one_type_ignore_values_of_another():
     schema = {"pattern": "x", "minimum": 5, "items": False, "required": ["a"]}
     assert validate(None, schema) == []
@@ -727,10 +821,12 @@ def test_keywords_for_one_type_ignore_values_of_another():
 
 @pytest.mark.parametrize(("pattern", "matches", "misses"), [
     ("^#[0-9a-fA-F]{6}$", ["#00ff00", "#ABCDEF"], ["#00ff0", "#00ff00\n", " #00ff00"]),
-    (NOT_BLANK_PATTERN, ["a", " a ", "﻿"], ["", " ", "\x1c\x85\v　"]),
+    (NOT_BLANK_PATTERN, ["a", " a ", "\ufeff"], ["", " ", "\x1c\x85\v\u3000"]),
     ("a+b*c?d{2,}e{1,3}f{2}", ["addeff", "abcdddeeeff"], ["adeff"]),
     ("\\$\\.\\u0041[\\]\\-]", ["$.A]", "$.A-"], ["$xA]"]),
     ("[a-]", ["-"], ["b"]),
+    ("[\\-a]", ["-", "a"], ["b"]),
+    ("^a{2,2}$", ["aa"], ["aaa"]),
 ])
 def test_patterns_are_read_as_ecma_262_reads_them(pattern, matches, misses):
     schema = {"type": "string", "pattern": pattern}
@@ -743,7 +839,8 @@ def test_patterns_are_read_as_ecma_262_reads_them(pattern, matches, misses):
 @pytest.mark.parametrize("pattern", [
     "a$b", "a^", "\\d", "\\w", "\\s", "\\S", "\\b", ".", "(a)", "a|b", "(?=a)", "(?<!a)",
     "a]", "a}", "*a", "a{x}", "\\u00g1", "\\", "[a", "[]", "[^]", "[[a]]", "[a&&b]",
-    "[a--b]", "[\\d]",
+    "[a--b]", "[\\d]", "\\-", "\\:", "\\#", "a{3,2}", "[z-a]", "\U0001f600",
+    "[\U0001f600]", "\\ud800", "[\\udc00]",
 ])
 def test_a_pattern_construct_the_validator_doesnt_translate_is_refused(pattern):
     with pytest.raises(SchemaError, match="pattern"):
@@ -751,7 +848,9 @@ def test_a_pattern_construct_the_validator_doesnt_translate_is_refused(pattern):
 
 
 @pytest.mark.parametrize(("schema", "message"), [
-    ({"minLength": 1}, "unsupported keyword(s) minLength"),
+    ({"minProperties": 1}, "unsupported keyword(s) minProperties"),
+    ({"minLength": -1}, "minLength must be a whole number"),
+    ({"maxLength": True}, "maxLength must be a whole number"),
     ({"$defs": {"x": {"oneOf": []}}}, "#/$defs/x: unsupported keyword(s) oneOf"),
     ({"$ref": "#/$defs/missing"}, "names no definition"),
     ({"$ref": "other.json#/x"}, "unsupported $ref"),

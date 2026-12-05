@@ -42,6 +42,7 @@ ANNOTATIONS = frozenset({"$schema", "$id", "title", "description"})
 ASSERTIONS = frozenset({
     "$ref", "type", "const", "enum", "anyOf", "properties", "required",
     "additionalProperties", "items", "minimum", "maximum", "pattern",
+    "minLength", "maxLength",
 })
 SUPPORTED = ANNOTATIONS | ASSERTIONS | {"$defs"}
 
@@ -76,27 +77,39 @@ def _is_number(value: Any) -> bool:
 
 
 # Characters that may follow a backslash as themselves: the regex syntax
-# characters, which both engines read the same way when escaped.
-_IDENTITY_ESCAPES = frozenset("^$\\.*+?()[]{}|/-")
+# characters, which every engine reads the same way when escaped. These
+# are the only identity escapes ECMA-262 allows with its u flag; `-` is
+# allowed too, but only in a class.
+_IDENTITY_ESCAPES = frozenset("^$\\.*+?()[]{}|/")
 _HEX4 = re.compile(r"[0-9a-fA-F]{4}")
-_BRACES = re.compile(r"\{(\d+)(,\d*)?\}")
+_BRACES = re.compile(r"\{(\d+)(?:,(\d*))?\}")
 
 
 @lru_cache
 def _compile(pattern: str) -> re.Pattern[str]:
-    return re.compile(_translate(pattern))
+    translated = _translate(pattern)
+    try:
+        return re.compile(translated)
+    except re.error as exc:  # a class range out of order, say
+        raise SchemaError(f"pattern {pattern!r}: {exc}") from None
 
 
 def _translate(pattern: str) -> str:
     """`pattern`, an ECMA-262 regex, as a Python regex with the same meaning.
 
-    Supported: `^` first, `$` last, literal characters, `\\uXXXX`, an
-    escaped syntax character, character classes (negated or not, with
-    ranges) and the quantifiers `*`, `+`, `?` and `{n}`, `{n,}`, `{n,m}`.
+    Supported: `^` first, `$` last, literal characters up to U+FFFF,
+    `\\uXXXX` (not a surrogate), an escaped syntax character (and `\\-`
+    in a class), character classes (negated or not, with ranges) and the
+    quantifiers `*`, `+`, `?` and `{n}`, `{n,}`, `{n,m}` with n <= m.
     Everything else raises SchemaError: `.`, `\\d`, `\\w`, `\\s` and `\\b`
-    match different characters in the two engines, and groups,
-    alternation and lookarounds aren't needed.
+    match different characters in different engines, other identity
+    escapes are errors under ECMA-262's u flag, and groups, alternation
+    and lookarounds aren't needed.
     """
+    beyond = [char for char in pattern if ord(char) > 0xFFFF]
+    if beyond:
+        # Without the u flag ECMA-262 reads one as two UTF-16 units.
+        raise SchemaError(f"pattern {pattern!r}: {beyond[0]!r} is above U+FFFF")
     out: list[str] = []
     i, atom = 0, False
     while i < len(pattern):
@@ -108,7 +121,7 @@ def _translate(pattern: str) -> str:
             out.append(r"\Z")  # Python's $ also matches before a final newline
             i, atom = i + 1, False
         elif char == "\\":
-            text, i = _escape(pattern, i)
+            text, i = _escape(pattern, i, in_class=False)
             out.append(text)
             atom = True
         elif char == "[":
@@ -119,6 +132,8 @@ def _translate(pattern: str) -> str:
             braces = _BRACES.match(pattern, i)
             if not atom or (char == "{" and not braces):
                 raise SchemaError(f"pattern {pattern!r}: unsupported quantifier at {i}")
+            if braces and braces.group(2) and int(braces.group(1)) > int(braces.group(2)):
+                raise SchemaError(f"pattern {pattern!r}: a quantifier at {i} with min > max")
             end = braces.end() if char == "{" and braces else i + 1
             out.append(pattern[i:end])
             i, atom = end, False
@@ -130,13 +145,15 @@ def _translate(pattern: str) -> str:
     return "".join(out)
 
 
-def _escape(pattern: str, i: int) -> tuple[str, int]:
+def _escape(pattern: str, i: int, *, in_class: bool) -> tuple[str, int]:
     """The escape at pattern[i] (a backslash) as Python reads it, and the
     index after it."""
     following = pattern[i + 1:i + 2]
     if following == "u" and _HEX4.fullmatch(pattern, i + 2, i + 6):
+        if 0xD800 <= int(pattern[i + 2:i + 6], 16) <= 0xDFFF:
+            raise SchemaError(f"pattern {pattern!r}: a surrogate escape at {i}")
         return pattern[i:i + 6], i + 6
-    if following and following in _IDENTITY_ESCAPES:
+    if following and (following in _IDENTITY_ESCAPES or (in_class and following == "-")):
         return pattern[i:i + 2], i + 2
     raise SchemaError(f"pattern {pattern!r}: escape \\{following} at {i} is not supported")
 
@@ -150,7 +167,7 @@ def _class(pattern: str, i: int) -> tuple[str, int]:
     opened = len(out)
     while i < len(pattern) and pattern[i] != "]":
         if pattern[i] == "\\":
-            text, i = _escape(pattern, i)
+            text, i = _escape(pattern, i, in_class=True)
             out.append(text)
         elif pattern[i] == "[" or pattern[i:i + 2] in ("&&", "~~", "||", "--"):
             # Python reserves these for set operations and warns.
@@ -207,6 +224,11 @@ def check_schema(schema: Any, root: dict | None = None, path: str = "#") -> None
         and all(isinstance(name, str) for name in schema["required"])
     ):
         raise SchemaError(f"{path}: required must be a list of names")
+    for key in ("minLength", "maxLength"):
+        if key in schema and not (
+            type(schema[key]) is int and schema[key] >= 0  # bool is no length
+        ):
+            raise SchemaError(f"{path}: {key} must be a whole number of at least 0")
     for key in ("minimum", "maximum"):
         if key in schema and not _is_number(schema[key]):
             raise SchemaError(f"{path}: {key} must be a number")
@@ -308,6 +330,13 @@ def _check(value: Any, schema: Any, root: dict, path: str, errors: list[str]) ->
             errors.append(f"{path}: {_shown(value)} is below the minimum {schema['minimum']}")
         if "maximum" in schema and not value <= schema["maximum"]:
             errors.append(f"{path}: {_shown(value)} is above the maximum {schema['maximum']}")
+    if isinstance(value, str):
+        # Counted in code points, as the specification says, which is
+        # what Python's len counts.
+        if "minLength" in schema and len(value) < schema["minLength"]:
+            errors.append(f"{path}: {_shown(value)} is shorter than {schema['minLength']}")
+        if "maxLength" in schema and len(value) > schema["maxLength"]:
+            errors.append(f"{path}: {_shown(value)} is longer than {schema['maxLength']}")
     if isinstance(value, str) and "pattern" in schema \
             and not _compile(schema["pattern"]).search(value):
         errors.append(f"{path}: {_shown(value)} does not match {schema['pattern']!r}")

@@ -29,11 +29,17 @@ _HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 # Unicode spaces. Spelled out rather than written \S, which means
 # something slightly different in each regex engine, so the published
 # schema can carry the very same pattern for a plan id that isn't blank.
+# The class holds the characters themselves rather than \uXXXX regex
+# escapes, which some engines (Go's RE2) don't accept.
 NOT_BLANK_PATTERN = (
-    "[^\\u0009-\\u000d\\u001c-\\u0020\\u0085\\u00a0\\u1680"
-    "\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]"
+    "[^\t-\r\x1c- \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]"
 )
 _NOT_BLANK = re.compile(NOT_BLANK_PATTERN)
+
+# A lone UTF-16 surrogate code point. JSON's \u escapes can spell one,
+# but it isn't a character, so a string holding one isn't valid Unicode
+# text and can't be written out as UTF-8 again.
+_SURROGATE = re.compile("[\ud800-\udfff]")
 
 
 def is_blank(text: str) -> bool:
@@ -41,18 +47,40 @@ def is_blank(text: str) -> bool:
     return _NOT_BLANK.search(text) is None
 
 
-def refuse_duplicate_keys(pairs: list[tuple[str, object]]) -> dict:
-    """An object_pairs_hook for json.loads: one key may appear only once.
+def check_unicode(what: str, text: str) -> None:
+    """`text` is valid Unicode text: it holds no lone surrogate code point."""
+    if _SURROGATE.search(text):
+        raise ValueError(f"{what} is not valid Unicode text: {shown(text)}")
+
+
+def strict_object(pairs: list[tuple[str, object]]) -> dict:
+    """An object_pairs_hook for json.loads: no key appears twice, and
+    every key and string is valid Unicode text.
 
     json.loads keeps the last of a repeated key, other parsers the first
     or both, so a file with one would read differently in another tool.
+    Objects nested in the values have been through this hook already;
+    strings in the values, and in lists at any depth, are checked here.
     """
     data: dict = {}
     for key, value in pairs:
+        check_unicode("a JSON object key", key)
         if key in data:
             raise ValueError(f"a JSON object repeats the key {shown(key)}")
+        _check_strings(key, value)
         data[key] = value
     return data
+
+
+def _check_strings(key: str, value: object) -> None:
+    """Every string in `value`, or in its lists at any depth, is valid text."""
+    pending = [value]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, str):
+            check_unicode(f"a string under the key {shown(key)}", item)
+        elif isinstance(item, list):
+            pending.extend(item)
 
 
 def shown(value: object, limit: int = 80) -> str:
@@ -107,6 +135,7 @@ def check_text(what: str, data: dict, *names: str, optional: tuple[str, ...] = (
             continue
         if not isinstance(data[name], str):
             raise ValueError(f"{what} field {name!r} is not text: {shown(data[name])}")
+        check_unicode(f"{what} field {name!r}", data[name])
 
 
 def check_bool(what: str, data: dict, *names: str) -> None:
