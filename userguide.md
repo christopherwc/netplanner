@@ -640,7 +640,9 @@ labels ("DMZ", "Rack 3"), caveats, or planned changes.
 **File → Import underlay (PDF or image)…** places a drawing behind the
 whole diagram, so you can lay equipment out over the real building. It
 accepts PDF (multi-page PDFs ask which page to use), PNG, JPEG, BMP, GIF,
-WebP and TIFF.
+WebP and TIFF. A picture that reads but can't be stored in the plan (as
+a PNG) is refused with its size; save it as a PNG or JPEG file and
+import that.
 
 ![A floor-plan underlay behind the diagram](docs/images/underlay.png)
 
@@ -889,6 +891,12 @@ Three tips:
   output pixels (roughly 2800 × 2800), the PNG is drawn at a smaller
   scale, text included, so it fits in memory. The log file says by how
   much.
+
+If an export fails (a full disk, say), any file already at that path is
+left as it was: the PDF or PNG is written to a temporary file beside it
+and only moved into place once complete. An underlay picture that can't
+be drawn stops the export and is named: delete it from the canvas, or
+import the picture again, then export.
 
 ---
 
