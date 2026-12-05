@@ -87,7 +87,7 @@ commands (one per line; '#' starts a comment; quote args with spaces):
   eval <python>               run Python with win, ctl, plan, app, scene in scope
                               (the rest of the line as written, quotes and all)
   wait <ms>                   let the event loop run
-  help | quit                 quit discards unsaved edits (eval ctl.save() first)
+  help | quit                 quit discards unsaved edits unless an answer is queued
 """
 
 
@@ -255,11 +255,11 @@ class Driver(QObject):
             if not line or line.startswith("#"):
                 return
             print(f"> {line}")
-            head, _, tail = line.partition(" ")
+            head, *tail = line.split(None, 1)
             if head.lower() == "eval":
                 # Python, passed on as written: shlex would strip its
                 # quotes, so eval ctl.rename_plan("X") lost the string (#214).
-                cmd, rest = "eval", [tail.strip()]
+                cmd, rest = "eval", [_unwrapped(tail[0] if tail else "")]
             else:
                 args = shlex.split(line)
                 cmd, rest = args[0].lower().replace("-", "_"), args[1:]
@@ -314,7 +314,7 @@ class Driver(QObject):
         self.win.palette_dock.reset_to_select()
 
     def cmd_link(self, a: str, a_port: str, b: str, b_port: str, media: str = "ethernet") -> None:
-        if QApplication.platformName() == "wayland":
+        if QApplication.platformName().startswith("wayland"):  # wayland-egl too
             # A Wayland compositor shows a popup only in answer to a real
             # input event; the driver's clicks are synthetic, so each port
             # picker closes the moment it opens and no link is made (#154).
@@ -476,12 +476,24 @@ class Driver(QObject):
         QTest.qWait(int(ms))
 
     def cmd_quit(self) -> None:
-        # Unsaved edits would make the window ask to save on close, and the
-        # watcher's answer to that is Cancel, so quit would never exit (#158).
-        # The driver's plans live in a throwaway home: discard them.
-        self.ctl.commands.mark_clean()
+        # Unsaved edits make the window ask to save on close, and with no
+        # answer queued the watcher's reply is Cancel, so quit would never
+        # exit (#158). Then the edits are discarded, and said so; a queued
+        # answer (answer Save, answer Discard) is left to the question.
+        if self.ctl.has_unsaved_changes and not self.answers:
+            print("  unsaved edits discarded (queue 'answer Save' first to keep them)")
+            self.ctl.commands.mark_clean()
         self.quitting.set()  # before the loop exits, so the feeder sees it in time
         self.app.quit()  # aboutToQuit then closes the database (see __init__)
+
+
+def _unwrapped(code: str) -> str:
+    """An eval argument with one pair of quotes around the whole of it
+    taken off, as shlex took them off before #214, so an older script's
+    eval "assert ..." still runs its assert rather than naming a string."""
+    if len(code) >= 2 and code[0] in "'\"" and code[-1] == code[0] and code[0] not in code[1:-1]:
+        return code[1:-1]
+    return code
 
 
 def _shown(action) -> str:
