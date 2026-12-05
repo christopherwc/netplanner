@@ -1,0 +1,7 @@
+# The source distribution carries the whole test suite, with everything
+# it reads, so `pytest` runs from an unpacked sdist (#238): the helpers
+# and fixtures in tests/, and the commit-message check that
+# tests/test_commit_messages.py exercises.
+graft tests
+include .github/scripts/check_commits.py
+global-exclude __pycache__ *.py[cod]

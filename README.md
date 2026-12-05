@@ -687,6 +687,16 @@ a schedule, and is called by the release workflow:
 | Build and verify distributions | `uv build`, installs the wheel clean, checks the console script |
 | CI passed | aggregate gate — fails if any job above failed or was canceled; this is the one branch protection requires |
 
+The source distribution carries the whole test suite, with the helpers,
+fixtures and commit-message check it reads (`MANIFEST.in`), so the tests
+run from an unpacked sdist too:
+
+```bash
+uv build --sdist && tar xzf dist/netplanner-*.tar.gz -C /tmp
+cd /tmp/netplanner-*/ && uv venv && uv pip install '.[dev]'
+QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q
+```
+
 Every job that runs the project installs with `uv sync --locked`, so a
 lockfile that disagrees with `pyproject.toml` fails the run rather than
 resolving around it. The static analysis job installs only semgrep, from
