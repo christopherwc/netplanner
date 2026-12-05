@@ -51,8 +51,9 @@ class ParsedInterface:
     being set is what decides whether access_vlan/trunk_vlans apply.
     `trunk_vlans_stated` is False when a TRUNK port's config gives no
     finite list (Cisco's `switchport mode trunk` alone, `allowed vlan
-    all` or `except`): sync then leaves the port's trunk list as it is
-    rather than clearing it (#189).
+    all` or `except`, `add`/`remove` with no list before them, or a list
+    past the expansion budget): sync then leaves the port's trunk list as
+    it is rather than clearing it (#189).
     """
 
     name: str
@@ -282,9 +283,10 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
     # A written list keeps its order; after an add or remove it is a set,
     # sorted once when the interface is done.
     trunk_vlans: list[int] | set[int] = []
-    # Whether the block states a finite trunk list. IOS's default, and
-    # `allowed vlan all` and `except`, mean every VLAN (but some), which
-    # no list here represents (#189).
+    # Whether the block states a finite trunk list. IOS's default,
+    # `allowed vlan all` and `except`, and those plus or minus a few, mean
+    # every VLAN (but some), which no list here represents; so does a list
+    # past the expansion budget with nothing stated before it (#189).
     stated = False
 
     memberships = 0
@@ -358,31 +360,32 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
             vlan_mode = VlanMode.TRUNK
             keyword = (trunk_match.group(1) or "").lower()
             text = trunk_match.group(2).strip().lower()
-            if not keyword and text == "all":
-                # Every VLAN again: no finite list (#189).
-                trunk_vlans, stated = [], False
+            # IOS's own meanings (#189): "all" and "except" allow every VLAN
+            # (but some), and every VLAN plus or minus a few is still no
+            # finite list, so each leaves the list unstated and the port's
+            # own list stands; "none" states an empty one.
+            if not keyword and text in ("all", "none"):
+                trunk_vlans, stated = [], text == "none"
                 continue
             if keyword == "except":
-                # IOS's "except" means "allow every VLAN but these" --
-                # there is no finite list to represent that, so this line
-                # contributes nothing; whatever was stated before it stands,
-                # and with nothing stated the port's own list is left (#189).
+                trunk_vlans, stated = [], False
+                continue
+            if keyword in ("add", "remove") and not stated:
                 continue
             ids = _parse_vlan_ranges(trunk_match.group(2).rstrip(), work)
             if ids is None:
                 continue  # past the work budget: whatever came before stands
             if keyword in ("add", "remove"):
-                # A saved config writes add/remove only after a list, so
-                # one on its own is read as building that list.
                 if not isinstance(trunk_vlans, set):
                     trunk_vlans = set(trunk_vlans)  # once: from here it stays a set
                 if keyword == "add":
                     trunk_vlans.update(ids)
                 else:
                     trunk_vlans.difference_update(ids)
-            else:
-                trunk_vlans = ids  # a list, or "none"
-            stated = True
+            elif ids:
+                trunk_vlans, stated = ids, True
+            # A bare list naming no VLAN (a typo, or nothing at all) is a
+            # line IOS rejects, so it changes nothing.
             continue
         access_match = _CISCO_ACCESS_VLAN_RE.match(line)
         if access_match:

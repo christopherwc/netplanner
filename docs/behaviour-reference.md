@@ -521,7 +521,8 @@ Applying a parsed interface (`_apply_parsed`):
 | `vlan_mode` is `None` | VLAN fields untouched |
 | `vlan_mode` ACCESS, `access_vlan` set | mode ACCESS and that access VLAN; trunk list kept |
 | `vlan_mode` ACCESS, `access_vlan` `None` | mode ACCESS; access VLAN and trunk list kept |
-| `vlan_mode` TRUNK | mode TRUNK; trunk list **replaced** by the parsed list, even when it is empty; access VLAN kept |
+| `vlan_mode` TRUNK, list stated | mode TRUNK; trunk list **replaced** by the parsed list, even when it is empty (`none`); access VLAN kept |
+| `vlan_mode` TRUNK, no list stated (`trunk_vlans_stated` False) | mode TRUNK; trunk list and access VLAN kept (#189) |
 
 Name, MAC, rate, cage, module, `subnet_id` and the `terminal` flag are
 never changed on a matched port. `subnet_id` stays as it was even when
@@ -614,17 +615,22 @@ and MikroTik `vlan-ids`):
   - `switchport trunk allowed vlan` followed by whitespace, an
     optional keyword (`add`, `remove` or `except`, as a whole word)
     and a list, always sets TRUNK. Then:
-    - A bare list replaces the trunk list, in its written order
-      (de-duplicated, not sorted). An empty bare list clears it.
-    - `add` and `remove` merge with the list so far; from then on the
-      block's list is sorted when the block ends.
-    - `except` leaves the list as it is.
-    - An empty `add`, `remove` or `except` list changes no IDs, but
-      `add` and `remove` still switch the list to sorted: `30,10`
-      then an empty `add` gives `10, 30`.
+    - The block starts with no list stated (`trunk_vlans_stated`
+      False): IOS's default is every VLAN, which no list here
+      represents, and sync then leaves the port's own list (#189).
+    - A bare list naming at least one VLAN replaces the trunk list, in
+      its written order (de-duplicated, not sorted), and states it. A
+      bare list naming none (a typo, or only spaces) changes nothing.
+    - `none` states an empty list; `all` and `except` (every VLAN, or
+      all but some) clear it and leave none stated.
+    - `add` and `remove` merge with a stated list; from then on the
+      block's list is sorted when the block ends. With no list stated
+      they change nothing (every VLAN plus or minus a few is still no
+      finite list). An empty `add` or `remove` changes no IDs, but
+      still switches a stated list to sorted.
     - A list past the expansion budget, or any list once the budget
-      is spent, changes nothing, but the line still sets TRUNK. So
-      after that point an empty bare list no longer clears.
+      is spent, changes nothing, but the line still sets TRUNK; `all`,
+      `none` and `except` are read before the budget is consulted.
     - `switchport trunk allowed vlan` with nothing after it, not even
       a space, is not recognised.
   - `switchport access vlan N` (`N` matched by `\d+`) sets ACCESS, and
