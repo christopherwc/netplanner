@@ -91,7 +91,8 @@ To keep the roadmap honest, here is the baseline it starts from:
   vendor is detected automatically and the viewer is read-only.
   Interfaces can be synced from a config for **Cisco IOS**, **MikroTik
   RouterOS** and **Ubiquiti/VyOS**.
-- **Validation**: duplicate device names, duplicate IPs, unreadable IPs and
+- **Validation**: duplicate device names, duplicate IPs (loopbacks included,
+  [#302](https://github.com/christopherwc/netplanner/pull/302)), unreadable IPs and
   loopbacks, duplicate MACs,
   overlapping subnets, isolated devices and empty trunks.
 - **Persistence and export**: plans in SQLite through SQLAlchemy

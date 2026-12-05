@@ -771,7 +771,11 @@ white page.
 - **Duplicate device names**, ignoring case and surrounding spaces. Renaming
   or adding a device refuses a name another device has, but a plan saved
   before that, or imported, can still hold two.
-- **Duplicate IP addresses**
+- **Duplicate IP addresses**, on ports and loopbacks alike: a loopback that
+  is also a port's address on another device is an error. Two routers
+  given one loopback get a warning, since an anycast loopback is sometimes
+  shared on purpose. A loopback that repeats a port on its own device (a
+  `Loopback0` port synced from a config) is fine.
 - **IP addresses that can't be read**, on a port or as a device's loopback,
   such as `10.0.0.256/24`. Device properties refuses either on OK, so one
   comes only from a plan file or an older save.
