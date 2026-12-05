@@ -46,6 +46,7 @@ from .checks import (
     check_position,
     check_text,
     check_unique_ids,
+    failure_summary,
     require_object,
     shown,
 )
@@ -200,12 +201,15 @@ class PlanRepository:
             # does not know, or a hand-edited database. Distinguished
             # from the failures above because the fix is different — the
             # database is reachable, the data in it is not usable.
-            logger.exception("Stored plan id=%s is malformed", plan_id)
+            # Logged short, and not chained: the error's own text can
+            # quote stored content in full (see failure_summary).
+            logger.error("Stored plan id=%s is malformed: %s",
+                         plan_id, failure_summary(exc))
             raise PersistenceError(
                 f"Plan id={plan_id} in {self.db_path} is stored in a form this "
                 f"version cannot read (malformed or unknown field: "
                 f"{type(exc).__name__}: {brief(str(exc))})"
-            ) from exc
+            ) from None
         logger.debug("Loaded %s", self._describe(plan))
         return plan
 

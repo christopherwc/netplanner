@@ -16,7 +16,9 @@ OverflowError.
 from __future__ import annotations
 
 import re
+import traceback
 from enum import Enum
+from pathlib import Path
 
 # Far past anything drawn on a canvas, and small enough that sums of
 # coordinates and sizes stay ordinary floats.
@@ -44,6 +46,19 @@ def brief(text: str, limit: int = 160) -> str:
     """
     line = text.partition("\n")[0]
     return line if len(line) <= limit else line[: limit - 1] + "…"
+
+
+def failure_summary(exc: BaseException) -> str:
+    """Why and where rebuilding a stored plan failed, without its text.
+
+    The log gets this in place of the error's traceback. The traceback's
+    last line is the error's own text, which brief() cuts in the message
+    but the log would record in full; this keeps the class, the brief()
+    text and the innermost frame, which is where the plan was rejected.
+    """
+    frame = traceback.extract_tb(exc.__traceback__)[-1]
+    return (f"{type(exc).__name__}: {brief(str(exc))} "
+            f"(at {Path(frame.filename).name}:{frame.lineno} in {frame.name})")
 
 
 def check_choice[E: Enum](what: str, data: dict, name: str, choices: type[E],

@@ -5,8 +5,11 @@ is re-raised as one of these, with a message that states what was being
 attempted, on which object, and why it failed — so an error dialog or a
 log line is diagnosable on its own, without reproducing the problem.
 
-The original exception is always chained with ``raise ... from exc`` so
-the full underlying traceback stays in the log.
+The original exception is chained with ``raise ... from exc`` so the
+full underlying traceback stays in the log. The one exception is a
+stored plan that can't be rebuilt: its error's text can quote stored
+content in full, so the loaders log a short reason and where it failed
+instead, and raise ``from None``.
 """
 
 from __future__ import annotations

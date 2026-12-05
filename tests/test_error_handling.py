@@ -9,8 +9,10 @@ and to what, because that message is all a user sees in the dialog.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
+import logging.handlers
 import os
 import sys
 from pathlib import Path
@@ -23,7 +25,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from netplanner.domain.entities import ConfigFile, Device, DeviceType, Interface, VlanMode
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ConfigImportError, PersistenceError
-from netplanner.persistence.checks import brief
+from netplanner.persistence.checks import brief, failure_summary
 from netplanner.persistence.db import (
     DeviceRow,
     PlanRow,
@@ -103,8 +105,9 @@ def test_load_reports_a_payload_it_cannot_understand(tmp_path):
     message = str(excinfo.value)
     assert plan.id in message
     assert "cannot read" in message
-    # The underlying cause stays attached for the log.
-    assert isinstance(excinfo.value.__cause__, ValueError)
+    # Not chained: the log records a short reason instead (see
+    # test_an_unreadable_plan_is_logged_short).
+    assert excinfo.value.__cause__ is None
 
 
 def test_load_tolerates_a_row_with_no_meta(tmp_path):
@@ -643,6 +646,146 @@ def test_a_long_stored_order_is_logged_short(tmp_path, caplog):
     assert len(loaded.devices) == 1
     assert "not a list of ids" in caplog.text
     assert "MARKER-long-" in caplog.text and LONG_MARKER not in caplog.text
+
+
+# ------------------------------------------ unreadable plans: a short log
+# A stored key the device builder doesn't know: Device(**data) names it
+# in full in its TypeError, which is the traceback's last line.
+HUGE_KEY = "MARKER-key-" + "k" * 5000 + "-TAIL"
+MULTILINE_KEY = "MARKER-lines-" + "k" * 5000 + "\nSECOND-LINE-of-the-key"
+
+
+@contextlib.contextmanager
+def _netplanner_log():
+    """Every record the netplanner loggers emit, whatever else is set up."""
+    handler = logging.handlers.BufferingHandler(capacity=1_000_000)
+    root = logging.getLogger("netplanner")
+    level = root.level
+    root.addHandler(handler)
+    root.setLevel(logging.DEBUG)
+    try:
+        yield handler.buffer
+    finally:
+        root.removeHandler(handler)
+        root.setLevel(level)
+
+
+def _as_written(records) -> str:
+    """The records as a log file holds them: tracebacks and chained causes."""
+    formatter = logging.Formatter("%(levelname)s %(name)s %(funcName)s: %(message)s")
+    return "\n".join(formatter.format(record) for record in records)
+
+
+def _unreadable_plan(tmp_path, where, key):
+    """A plan whose one device holds `key`; returns what reads it back."""
+    if where == "file":
+        path = _project_with_device(tmp_path, {key: 1})
+        return lambda: load_project(path)
+    repo = PlanRepository(db_path=tmp_path / "plans.db")
+    plan, device = _plan_with_device()
+    repo.save(plan)
+    with repo._session_factory() as session:
+        row = session.get(DeviceRow, device.id)
+        row.payload = {**row.payload, key: 1}
+        session.commit()
+    return lambda: repo.load(plan.id)
+
+
+def _assert_short(text: str, key: str) -> None:
+    assert key not in text
+    assert "-TAIL" not in text and "SECOND-LINE" not in text
+    assert "k" * 200 not in text
+    assert "MARKER-" in text  # the brief() start of the key is kept
+    assert "TypeError: " in text and "unexpected keyword" in text
+    assert "(at repository.py:" in text and " in _device_from_dict)" in text
+
+
+@pytest.mark.parametrize("key", [HUGE_KEY, MULTILINE_KEY])
+@pytest.mark.parametrize("where", ["file", "database"])
+def test_an_unreadable_plan_is_logged_short(tmp_path, where, key):
+    """The log records the class, the brief() reason and where it
+    failed, never the error's full text, which quotes the stored key."""
+    load = _unreadable_plan(tmp_path, where, key)
+    with _netplanner_log() as records:
+        with pytest.raises(PersistenceError) as excinfo:
+            load()
+        # As a caller logging the error with its traceback would write it.
+        logging.getLogger("netplanner.test").error("caller", exc_info=excinfo.value)
+    error = excinfo.value
+    assert error.__cause__ is None and error.__suppress_context__
+    handled = [r for r in records if r.funcName in ("load", "load_project")
+               and r.levelno == logging.ERROR]
+    assert len(handled) == 1 and handled[0].exc_info is None
+    text = _as_written(records)
+    _assert_short(text, key)
+    assert f"{type(error).__name__}: {error}" in text
+
+
+@pytest.mark.parametrize("where", ["file", "database"])
+def test_an_unreadable_plan_opened_from_the_menu_is_logged_short(app, tmp_path, where):
+    """Through the guarded menu action, which logs the raised error with
+    its traceback and any chained cause, and shows it in a dialog."""
+    from PyQt6.QtCore import QSettings
+
+    from netplanner.app.controller import AppController
+    from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    key = MULTILINE_KEY
+    load = _unreadable_plan(tmp_path, where, key)
+    with pytest.raises(PersistenceError) as direct:
+        load()
+    expected = f"{type(direct.value).__name__}: {direct.value}"
+
+    controller = AppController(repository=PlanRepository(db_path=tmp_path / "plans.db"))
+    window = MainWindow(controller, settings=QSettings(
+        str(tmp_path / "s.ini"), QSettings.Format.IniFormat))
+    menu = next(a.menu() for a in window.menuBar().actions() if a.text() == "&File")
+    actions = {a.text(): a for a in menu.actions()}
+    mw = "netplanner.gui.main_window"
+    if where == "file":
+        path = str(tmp_path / "one-device.netplan")
+        pick = patch(f"{mw}.QFileDialog.getOpenFileName", return_value=(path, ""))
+        action = actions["&Open project…"]
+    else:
+        stored = controller.saved_plans()[0][0]
+        pick = contextlib.ExitStack()
+        pick.enter_context(patch(f"{mw}.SavedPlansDialog.exec", return_value=1))
+        pick.enter_context(patch(f"{mw}.SavedPlansDialog.selected_plan_id",
+                                 return_value=stored))
+        action = actions["Open sa&ved plan…"]
+    try:
+        with (
+            _netplanner_log() as records,
+            pick,
+            patch.object(PlainMessageBox, "critical") as critical,
+        ):
+            action.trigger()
+        critical.assert_called_once()
+        assert expected in critical.call_args.args[2]
+        guarded = [r for r in records if r.getMessage().startswith("Menu action")]
+        assert len(guarded) == 1 and guarded[0].exc_info is not None
+        text = _as_written(records)
+        _assert_short(text, key)
+        assert expected in text
+    finally:
+        controller.commands.mark_clean()
+        window.close()
+        window.deleteLater()
+        controller.close()
+
+
+def test_failure_summary_names_the_class_the_reason_and_the_frame():
+    def reject():
+        raise ValueError("first line " + "z" * 300 + "\nsecond line")
+
+    with pytest.raises(ValueError) as excinfo:
+        reject()
+    summary = failure_summary(excinfo.value)
+    assert summary.startswith("ValueError: first line z")
+    assert "z" * 200 not in summary and "second line" not in summary
+    assert summary.endswith("(at test_error_handling.py:"
+                            f"{excinfo.value.__traceback__.tb_next.tb_lineno} in reject)")
 
 
 def test_a_statement_error_without_orig_keeps_only_its_first_line():

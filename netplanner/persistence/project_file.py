@@ -13,7 +13,7 @@ from pathlib import Path
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import PersistenceError, ProjectFileError
 
-from .checks import STORED_KINDS, brief, check_unique_ids
+from .checks import STORED_KINDS, brief, check_unique_ids, failure_summary
 from .repository import (
     _device_from_dict,
     _device_to_dict,
@@ -149,11 +149,14 @@ def load_project(path: Path) -> NetworkPlan:
             f"corrupt or deliberately malformed"
         ) from exc
     except (KeyError, TypeError, ValueError) as exc:
-        logger.exception("Project file has unexpected structure: %s", path)
+        # Logged short, and not chained: the error's own text can quote
+        # the file's content in full (see failure_summary).
+        logger.error("Project file has unexpected structure: %s: %s",
+                     path, failure_summary(exc))
         raise ProjectFileError(
             f"Project file {path} does not look like a NetPlanner plan "
             f"(missing or malformed field: {brief(str(exc))})"
-        ) from exc
+        ) from None
 
 
 def _load_project_impl(path: Path) -> NetworkPlan:
