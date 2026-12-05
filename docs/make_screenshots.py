@@ -253,11 +253,19 @@ def build_plan(c, *, underlay=False):
             "sec_site": sec_site, "tb": tb}
 
 
-def make_window(*, underlay=False, plan=True, size=(1500, 950)):
+# The committed set's window size. The palette once held the window to
+# this height; it scrolls now, so the size is set outright (#199).
+WINDOW_SIZE = (1500, 1197)
+
+
+def make_window(*, underlay=False, plan=True, size=WINDOW_SIZE):
     repo = PlanRepository(db_path=TMP / f"plans-{os.urandom(4).hex()}.db")
     c = AppController(repo)
     objs = build_plan(c, underlay=underlay) if plan else {}
     w = MainWindow(c, settings=SETTINGS)
+    # A throwaway plan: closing it never asks to save (#139), as nobody
+    # is here to answer a headless question.
+    w._confirm_discard = lambda: True  # type: ignore[method-assign]
     w.resize(*size)
     w.show()
     w._refresh_all()
