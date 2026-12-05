@@ -1,0 +1,404 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/christopherwc/netplanner/main/netplanner/schemas/catalog-v1.schema.json",
+  "title": "NetPlanner equipment template file (one vendor), version 1",
+  "description": "One vendor's equipment templates: its product families, each family's models and their ports, module slots and server hardware, and the network modules that fit them. NetPlanner ships one such file per vendor in netplanner/domain/catalog/ (cisco.json, dell.json and so on; VENDOR_FILES in netplanner/domain/catalog/__init__.py lists them), as JSON in UTF-8, optionally after a byte order mark. The shared server part pools (parts.json) and the optics tables (optics.json) have schemas of their own, catalog-parts-v1.schema.json and catalog-optics-v1.schema.json. The loader in netplanner/domain/catalog/__init__.py and hardware.py checks everything this schema states, and tests/test_catalog_schema.py checks that the two agree. The contract: every file this schema accepts loads in NetPlanner, apart from the rules below that a schema cannot express. Every number is bounded as in a .netplan file, so what NetPlanner places from the catalog always saves a plan that opens again. A whole number may be written as 2 or 2.0, as JSON Schema allows; NetPlanner reads either. Unknown properties are refused. Rules the loader enforces that this schema cannot express: no JSON object repeats a key; every string and key is valid Unicode text, so none holds a lone surrogate code point (U+D800 to U+DFFF, which a \\u escape can spell); no two drive bays of one hardware share a form; and the names that refer into another file: a port group's form, a NIC card port's included, names a cage in the cages table of optics.json; a port group's optic names the standard of a generic transceiver in optics.json, one with an empty manufacturer that isn't builtin; and the pools in a family's options name pools in parts.json. NetPlanner's own files also keep rules that its tests check, not the loader: no two models in all the files share a manufacturer and model number (manufacturer/model is a template's key); checked is a real calendar date and source an https URL; a model's port names are unique once expanded; a console port has no speed; a module's fits name models of the same file that have module slots, and its port names hold {slot}; a compute node's fits name enclosure models; and each part with slot_kinds fits a hardware slot kind that some model of its family has.",
+  "type": "object",
+  "required": ["manufacturer", "families"],
+  "properties": {
+    "$schema": {
+      "description": "The URL of this schema, for an editor that checks the file as it is written. Optional; NetPlanner reads past it.",
+      "type": "string"
+    },
+    "manufacturer": {
+      "description": "The vendor's name, as the template picker shows it.",
+      "type": "string"
+    },
+    "families": {
+      "description": "Product families, in the order the picker lists them.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/family"}
+    },
+    "modules": {
+      "description": "Network modules (uplink modules, line cards, supervisors, interconnects) that fit this vendor's models. Optional; absent means none.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/module"}
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "count": {
+      "description": "A whole number of things: at most 100000, far past any real device.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "speed": {
+      "description": "A port's rate in Mbit/s, or null for one with no fixed rate (a console, or a radio interface). Default null. It may be fractional, as a plan file's may: a T1 is 1.544 and an E1 2.048. At most 1000000000, the most a plan file holds.",
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1000000000
+    },
+    "source": {
+      "description": "Where the figures were transcribed from: in NetPlanner's own files, the vendor's data sheet URL. Not blank: it holds a character other than those Python's str.strip() removes, which the pattern lists as the characters themselves (written as JSON escapes).",
+      "type": "string",
+      "pattern": "[^\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]"
+    },
+    "checked": {
+      "description": "The date the source was last checked, as YYYY-MM-DD: \"currently in production\" only holds as of a date.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "deviceType": {
+      "description": "DeviceType in netplanner/domain/entities.py.",
+      "enum": [
+        "router",
+        "switch",
+        "firewall",
+        "server",
+        "enclosure",
+        "access_point",
+        "dish_radio",
+        "ap_radio",
+        "workstation",
+        "other",
+        "access_control_panel",
+        "security_camera",
+        "card_reader",
+        "keypad",
+        "rex_sensor",
+        "door_contact",
+        "fire_alarm_panel",
+        "intrusion_alarm_panel"
+      ]
+    },
+    "moduleSlots": {
+      "description": "The slots a network module goes in, in the order they fill. Each is the slot's id, which prefixes the numbers of its module's ports (\"1/1\" gives TenGigabitEthernet1/1/1), or a name (\"ICM 1\", whose module's ports are named \"ICM 1 Q1\" and so on). The id is not blank and holds no colon. A kind may follow a colon (\"3/0:supervisor\", \"0/2:pim\"): a module of that kind goes only in a slot of the same kind. Without one the kind is \"module\". The kinds are SLOT_KINDS in netplanner/domain/catalog/__init__.py.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "anyOf": [
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*$"},
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*:module$"},
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*:supervisor$"},
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*:linecard$"},
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*:nim$"},
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*:pim$"},
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*:sm$"},
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*:icm$"}
+        ]
+      }
+    },
+    "moduleLimits": {
+      "description": "At most this many slots of a kind in use at once, by kind ({\"sm\": 1}: one service module, whichever slot it takes).",
+      "type": "object",
+      "properties": {
+        "module": {"$ref": "#/$defs/count"},
+        "supervisor": {"$ref": "#/$defs/count"},
+        "linecard": {"$ref": "#/$defs/count"},
+        "nim": {"$ref": "#/$defs/count"},
+        "pim": {"$ref": "#/$defs/count"},
+        "sm": {"$ref": "#/$defs/count"},
+        "icm": {"$ref": "#/$defs/count"}
+      },
+      "additionalProperties": false
+    },
+    "rackUnits": {
+      "description": "The model's height in rack units. Optional: a tower without a rack kit, or a blade node, has none.",
+      "$ref": "#/$defs/count"
+    },
+    "fits": {
+      "description": "For a compute node, the enclosure models of the same file it goes in. Optional; absent means none.",
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "family": {
+      "description": "A product family: the models in it and what they share.",
+      "type": "object",
+      "required": ["family", "device_type", "source", "checked", "models"],
+      "properties": {
+        "family": {"description": "The family's name, such as Catalyst 9300.", "type": "string"},
+        "device_type": {
+          "description": "The type of device each model places, unless a model states its own.",
+          "$ref": "#/$defs/deviceType"
+        },
+        "source": {"$ref": "#/$defs/source"},
+        "checked": {"$ref": "#/$defs/checked"},
+        "models": {"type": "array", "items": {"$ref": "#/$defs/model"}},
+        "common_ports": {
+          "description": "Ports every model in the family has, after its own (console, management). Optional; absent means none.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/portGroup"}
+        },
+        "module_slots": {
+          "description": "The module slots of every model that doesn't state its own. Optional; absent means none.",
+          "$ref": "#/$defs/moduleSlots"
+        },
+        "module_limits": {
+          "description": "The module limits of every model that doesn't state its own. Optional; absent means none.",
+          "$ref": "#/$defs/moduleLimits"
+        },
+        "hardware": {
+          "description": "The server hardware of every model that doesn't state its own. Optional.",
+          "$ref": "#/$defs/hardware"
+        },
+        "options": {"$ref": "#/$defs/options"},
+        "rack_units": {
+          "description": "The height of every model that doesn't state its own.",
+          "$ref": "#/$defs/rackUnits"
+        },
+        "fits": {
+          "description": "The enclosures every model that doesn't state its own fits.",
+          "$ref": "#/$defs/fits"
+        }
+      },
+      "additionalProperties": false
+    },
+    "model": {
+      "description": "One model: a template NetPlanner can place.",
+      "type": "object",
+      "required": ["model", "ports"],
+      "properties": {
+        "model": {"description": "The vendor's model number.", "type": "string"},
+        "summary": {
+          "description": "A one-line spec, which goes in a placed device's notes. Default empty.",
+          "type": "string"
+        },
+        "device_type": {
+          "description": "This model's type, where it differs from its family's.",
+          "$ref": "#/$defs/deviceType"
+        },
+        "ports": {
+          "description": "The model's own ports, before its family's common ports.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/portGroup"}
+        },
+        "module_slots": {"$ref": "#/$defs/moduleSlots"},
+        "module_limits": {"$ref": "#/$defs/moduleLimits"},
+        "hardware": {"$ref": "#/$defs/hardware"},
+        "rack_units": {"$ref": "#/$defs/rackUnits"},
+        "node_bays": {"$ref": "#/$defs/nodeBays"},
+        "fits": {"$ref": "#/$defs/fits"}
+      },
+      "additionalProperties": false
+    },
+    "portGroup": {
+      "description": "One port, or a run of numbered ports: {\"name\": \"GigabitEthernet1/0/{n}\", \"count\": 48, \"speed\": 1000} is 48 ports. Names follow what the device itself calls the port, so a running config matches them. A count other than 1 needs {n} in the name. In a module's ports, {slot} in the name is replaced with the slot the module goes in.",
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string"},
+        "count": {"description": "How many ports. Default 1.", "$ref": "#/$defs/count"},
+        "start": {
+          "description": "The number {n} takes for the first port. Default 1.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "speed": {"$ref": "#/$defs/speed"},
+        "role": {
+          "description": "ROLES in netplanner/domain/catalog/__init__.py: data, an ordinary network port (the default); management, an out-of-band management port; console, a serial console, placed as a terminal with no rate and never with an optic.",
+          "enum": ["data", "management", "console"]
+        },
+        "form": {
+          "description": "The port's cage, a key of the cages table in optics.json (RJ45, SFP+, QSFP28 and so on). Optional; absent means unknown, and any module fits.",
+          "type": "string"
+        },
+        "optic": {
+          "description": "For a port with optics built in, the IEEE type of those optics (10GBASE-SR): the standard of a generic transceiver in optics.json. The port is placed with that module fitted.",
+          "type": "string"
+        }
+      },
+      "anyOf": [
+        {"properties": {"count": {"const": 1}}},
+        {"properties": {"name": {"pattern": "\\{n\\}"}}}
+      ],
+      "$ref": "#/$defs/consoleOptics",
+      "additionalProperties": false
+    },
+    "consoleOptics": {
+      "description": "A console port has no optics: its role isn't console, or it has no optic.",
+      "anyOf": [
+        {"properties": {"role": {"enum": ["data", "management"]}}},
+        {"properties": {"optic": false}}
+      ]
+    },
+    "nodeBays": {
+      "description": "An enclosure's bays for compute nodes, as a port group without a rate: {\"name\": \"Bay {n}\", \"count\": 12}. A count other than 1 needs {n} in the name.",
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string"},
+        "count": {"description": "How many bays. Default 1.", "$ref": "#/$defs/count"},
+        "start": {
+          "description": "The number {n} takes for the first bay. Default 1.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      },
+      "anyOf": [
+        {"properties": {"count": {"const": 1}}},
+        {"properties": {"name": {"pattern": "\\{n\\}"}}}
+      ],
+      "additionalProperties": false
+    },
+    "module": {
+      "description": "A network module and the ports it adds to its host.",
+      "type": "object",
+      "required": ["model", "summary", "fits", "ports", "source", "checked"],
+      "properties": {
+        "model": {"description": "The vendor's part number.", "type": "string"},
+        "summary": {"description": "A one-line spec.", "type": "string"},
+        "kind": {
+          "description": "The kind of slot it goes in: SLOT_KINDS in netplanner/domain/catalog/__init__.py. Default module.",
+          "enum": ["module", "supervisor", "linecard", "nim", "pim", "sm", "icm"]
+        },
+        "fits": {
+          "description": "The model numbers of the hosts it fits, in the same file.",
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "ports": {
+          "description": "Its ports, each name holding {slot}.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/portGroup"}
+        },
+        "source": {"$ref": "#/$defs/source"},
+        "checked": {"$ref": "#/$defs/checked"}
+      },
+      "additionalProperties": false
+    },
+    "hardware": {
+      "description": "What a server chassis holds. CPUs, DIMMs, drives and power supplies are counted against it; controllers, boot modules, NIC cards and GPUs each take one named slot. Every count defaults to 0 and every list to none.",
+      "type": "object",
+      "properties": {
+        "cpu": {"description": "CPU sockets.", "$ref": "#/$defs/capacity"},
+        "dimm": {"description": "DIMM slots.", "$ref": "#/$defs/capacity"},
+        "psu": {"description": "Power supply bays.", "$ref": "#/$defs/capacity"},
+        "bays": {
+          "description": "Drive bays, at most one entry per form (the loader checks this; see above).",
+          "type": "array",
+          "items": {"$ref": "#/$defs/bay"}
+        },
+        "slots": {
+          "description": "Named slots for positional parts.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/hardwareSlot"}
+        },
+        "max_cpu_tdp_w": {
+          "description": "The hottest CPU this configuration can cool, in watts, where the vendor states it. Advice only.",
+          "$ref": "#/$defs/count"
+        },
+        "dimm_mts_1dpc": {
+          "description": "Memory speed in MT/s with one DIMM per channel, where the vendor states it. Advice only.",
+          "$ref": "#/$defs/count"
+        },
+        "dimm_mts_2dpc": {
+          "description": "Memory speed in MT/s with two DIMMs per channel, where the vendor states it. Advice only.",
+          "$ref": "#/$defs/count"
+        }
+      },
+      "additionalProperties": false
+    },
+    "capacity": {
+      "description": "A whole number of places, 0 or more.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "bay": {
+      "description": "Drive bays of one form factor.",
+      "type": "object",
+      "required": ["form", "count"],
+      "properties": {
+        "form": {"description": "The form factor (2.5in, 3.5in, E3.S 1T, M.2...), which a drive's form must match.", "type": "string"},
+        "count": {"$ref": "#/$defs/count"},
+        "nvme_only": {
+          "description": "True for bays that take NVMe drives only (a direct-connect NVMe backplane). Default false.",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "hardwareSlot": {
+      "description": "A named place for one positional part.",
+      "type": "object",
+      "required": ["id", "kind"],
+      "properties": {
+        "id": {"description": "Its name, such as Slot 3 or OCP. A NIC card's ports are named after it (OCP Port 1).", "type": "string"},
+        "kind": {"description": "The kind of part it takes (pcie, ocp, controller, boot, mezz and so on), matched against a part's slot_kinds.", "type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "options": {
+      "description": "The parts a server family takes. Optional: a family without it offers no parts.",
+      "type": "object",
+      "properties": {
+        "pools": {
+          "description": "Names of shared pools in parts.json (CPUs, DIMMs, drives). Default none.",
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "parts": {
+          "description": "The vendor's own parts: controllers, boot modules, NIC cards, GPUs, power supplies. Default none.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/part"}
+        }
+      },
+      "additionalProperties": false
+    },
+    "part": {
+      "description": "Something that can be fitted in a server. The same definition as in catalog-parts-v1.schema.json.",
+      "type": "object",
+      "required": ["kind", "model"],
+      "properties": {
+        "kind": {
+          "description": "COMPONENT_KINDS in netplanner/domain/entities.py.",
+          "enum": ["cpu", "memory", "drive", "controller", "boot", "nic", "gpu", "psu"]
+        },
+        "model": {"type": "string"},
+        "detail": {"description": "A line of detail for the picker. Default empty.", "type": "string"},
+        "capacity_gb": {
+          "description": "Memory or drive size in GB, per unit.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "cores": {"description": "A CPU's cores.", "type": "integer", "minimum": 0, "maximum": 100000},
+        "tdp_w": {"description": "A CPU's thermal design power, in watts.", "$ref": "#/$defs/count"},
+        "memory_channels": {"description": "A CPU's DDR channels per socket.", "$ref": "#/$defs/count"},
+        "single_socket": {"description": "A CPU that works in a 1-socket server only. Default false.", "type": "boolean"},
+        "mrdimm": {"description": "Memory that runs at one DIMM per channel only. Default false.", "type": "boolean"},
+        "form": {"description": "A drive's form factor, matched against a chassis's bays. Default empty.", "type": "string"},
+        "slot_kinds": {
+          "description": "For a positional part, the hardware slot kinds it fits. Default none: a capacity part.",
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "ports": {
+          "description": "A NIC card's ports. Default none.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/partPortGroup"}
+        }
+      },
+      "additionalProperties": false
+    },
+    "partPortGroup": {
+      "description": "A NIC card's ports. {slot} in the name is replaced with the slot the card is in, and {n} with the port's number, from 1. A count other than 1 needs {n} in the name.",
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string"},
+        "count": {"description": "How many ports. Default 1.", "$ref": "#/$defs/count"},
+        "speed": {"$ref": "#/$defs/speed"},
+        "form": {"description": "The ports' cage, a key of the cages table in optics.json, as in a port group. Optional.", "type": "string"}
+      },
+      "anyOf": [
+        {"properties": {"count": {"const": 1}}},
+        {"properties": {"name": {"pattern": "\\{n\\}"}}}
+      ],
+      "additionalProperties": false
+    }
+  }
+}

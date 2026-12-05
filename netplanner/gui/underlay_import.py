@@ -92,7 +92,8 @@ def load_underlay(
 
     Raises:
         UnderlayImportError: the file is unreadable, too large, not a
-            PDF or a supported image, or password-protected.
+            PDF or a supported image, or password-protected, or its
+            picture couldn't be stored as a PNG.
     """
     try:
         size = path.stat().st_size
@@ -113,7 +114,7 @@ def load_underlay(
     else:
         image = _read_image(path)
 
-    png = _encode_png(image)
+    png = _encode_png(image, path.name)
     longest = max(image.width(), image.height())
     scale = DEFAULT_LONGEST_SIDE / longest
     logger.info(
@@ -204,13 +205,25 @@ def _read_image(path: Path) -> QImage:
     return image
 
 
-def _encode_png(image: QImage) -> bytes:
-    """PNG bytes for `image`, scaled down until under MAX_UNDERLAY_PNG_BYTES."""
+def _encode_png(image: QImage, name: str) -> bytes:
+    """PNG bytes for `image`, scaled down until under MAX_UNDERLAY_PNG_BYTES.
+
+    A failed encode is refused, naming the file: it used to give empty
+    bytes, stored as an underlay that drew nothing, with the import
+    reported as done (#202).
+    """
     while True:
         buffer = QBuffer()
         buffer.open(QIODevice.OpenModeFlag.WriteOnly)
-        image.save(buffer, "PNG")
-        data = bytes(buffer.data().data())
+        data = bytes(buffer.data().data()) if image.save(buffer, "PNG") else b""
+        if not data:
+            logger.error("Underlay %s: PNG encode failed at %dx%d",
+                         path_text(name), image.width(), image.height())
+            raise UnderlayImportError(
+                f"{path_text(name)} was read, but couldn't be stored as a PNG picture "
+                f"({image.width()}x{image.height()} pixels). Try saving it as a PNG or "
+                "JPEG file and importing that."
+            )
         if len(data) <= MAX_UNDERLAY_PNG_BYTES:
             return data
         logger.info(
