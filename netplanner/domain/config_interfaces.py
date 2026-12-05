@@ -395,9 +395,10 @@ def _parse_vlan_ranges(raw: str, work: _Work) -> list[int] | None:
     return vlans
 
 
-# A.B.C.D or A.B.C.D/N, N from 1 to 32 written plainly: VyOS and EdgeOS
-# never write a netmask, hostmask or zero-padded prefix after the slash,
-# though ipaddress would read them.
+# A.B.C.D or A.B.C.D/N, N from 1 to 32 written plainly: VyOS, EdgeOS and
+# RouterOS write interface addresses in CIDR form, never with a netmask,
+# hostmask or zero-padded prefix after the slash, though ipaddress would
+# read them. The Ubiquiti and MikroTik parsers both use this rule.
 _INTERFACE_ADDRESS_RE = re.compile(r"\d{1,3}(?:\.\d{1,3}){3}(?:/(?:[1-9]|[12]\d|3[0-2]))?")
 
 
@@ -492,7 +493,10 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
 
         if current_path == "ip address":
             name, address = fields.get("interface"), fields.get("address")
-            if name and address and note(name):
+            # Only a host address an interface can carry, as for Ubiquiti
+            # (#241): "address=10.0.0/24" or a network address is skipped,
+            # and doesn't add the interface on its own.
+            if name and address and _is_interface_address(address) and note(name):
                 ip_by_name[name] = address
         elif current_path == "interface bridge port":
             name, pvid = fields.get("interface"), fields.get("pvid")
