@@ -85,8 +85,9 @@ commands (one per line; '#' starts a comment; quote args with spaces):
   fit                         fit every item into the view (do this before ss)
   undo | redo | layout [spring|circular|kamada_kawai] | zoom <in|out|reset>
   eval <python>               run Python with win, ctl, plan, app, scene in scope
+                              (the rest of the line as written, quotes and all)
   wait <ms>                   let the event loop run
-  help | quit
+  help | quit                 quit discards unsaved edits (eval ctl.save() first)
 """
 
 
@@ -254,8 +255,14 @@ class Driver(QObject):
             if not line or line.startswith("#"):
                 return
             print(f"> {line}")
-            args = shlex.split(line)
-            cmd, rest = args[0].lower().replace("-", "_"), args[1:]
+            head, _, tail = line.partition(" ")
+            if head.lower() == "eval":
+                # Python, passed on as written: shlex would strip its
+                # quotes, so eval ctl.rename_plan("X") lost the string (#214).
+                cmd, rest = "eval", [tail.strip()]
+            else:
+                args = shlex.split(line)
+                cmd, rest = args[0].lower().replace("-", "_"), args[1:]
             handler = getattr(self, f"cmd_{cmd}", None)
             if handler is None:
                 raise ValueError(f"unknown command {cmd!r} (try 'help')")
@@ -307,6 +314,13 @@ class Driver(QObject):
         self.win.palette_dock.reset_to_select()
 
     def cmd_link(self, a: str, a_port: str, b: str, b_port: str, media: str = "ethernet") -> None:
+        if QApplication.platformName() == "wayland":
+            # A Wayland compositor shows a popup only in answer to a real
+            # input event; the driver's clicks are synthetic, so each port
+            # picker closes the moment it opens and no link is made (#154).
+            raise RuntimeError(
+                "port pickers can't open on Wayland from the driver's synthetic clicks; "
+                "run with QT_QPA_PLATFORM=offscreen (the default) or xcb under xvfb-run")
         before = len(self.ctl.plan.links)
         items = [self._device_item(a), self._device_item(b)]  # fail before clicking anything
         self.cmd_tool(media)
@@ -462,6 +476,10 @@ class Driver(QObject):
         QTest.qWait(int(ms))
 
     def cmd_quit(self) -> None:
+        # Unsaved edits would make the window ask to save on close, and the
+        # watcher's answer to that is Cancel, so quit would never exit (#158).
+        # The driver's plans live in a throwaway home: discard them.
+        self.ctl.commands.mark_clean()
         self.quitting.set()  # before the loop exits, so the feeder sees it in time
         self.app.quit()  # aboutToQuit then closes the database (see __init__)
 
