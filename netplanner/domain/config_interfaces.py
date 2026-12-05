@@ -458,7 +458,31 @@ def _cidr_from_netmask(address: str, netmask: str) -> str | None:
 _MIKROTIK_PATH_RE = re.compile(r"^/(\S.*)$")
 # A key starts only where a word does, so a long run of word characters
 # with no "=" is scanned once rather than again from each of its letters.
-_MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|\S+)')
+# An unquoted value stops at "]", so `[find interface=ether1]` reads
+# ether1, not "ether1]".
+_MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|[^\s\]]+)')
+# A `set [ find FILTER ] CHANGES` line: the filter, and what it sets.
+_MIKROTIK_SET_FIND_RE = re.compile(r"^set\s*\[\s*find\b([^\]]*)\](.*)$")
+
+
+def _mikrotik_set_address(match: re.Match[str], ip_by_name: dict[str, str]) -> None:
+    """Apply a `set [ find ... ] address=...` line to the kept addresses.
+
+    It changes an interface's kept address only when its filter names
+    that interface (and, if it names an address, the kept one), and the
+    new address comes after the "]". Anything else (a filter for another
+    entry, a set before any add, a move to another interface) can't be
+    tied to the kept entry, so it is ignored (#246).
+    """
+    found = {k: v.strip('"') for k, v in _MIKROTIK_KV_RE.findall(match.group(1))}
+    changes = {k: v.strip('"') for k, v in _MIKROTIK_KV_RE.findall(match.group(2))}
+    name, address = found.get("interface"), changes.get("address")
+    if (
+        name in ip_by_name and address and _is_interface_address(address)
+        and found.get("address", ip_by_name[name]) == ip_by_name[name]
+        and "interface" not in changes
+    ):
+        ip_by_name[name] = address
 
 
 def _parse_mikrotik(content: str) -> list[ParsedInterface]:
@@ -492,16 +516,22 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
         fields = {k: v.strip('"') for k, v in _MIKROTIK_KV_RE.findall(line)}
 
         if current_path == "ip address":
+            set_match = _MIKROTIK_SET_FIND_RE.match(line)
+            if set_match:
+                _mikrotik_set_address(set_match, ip_by_name)
+                continue
+            # Any other line, an `add` or a `set N` that states the
+            # interface and address outright, is read as an entry.
             name, address = fields.get("interface"), fields.get("address")
             # Only a host address an interface can carry, as for Ubiquiti
             # (#241): "address=10.0.0/24" or a network address is skipped,
-            # and doesn't add the interface on its own.
-            # An interface with several addresses keeps the first one added,
-            # as the Ubiquiti parser does (#246); a `set` line edits the
-            # entry it finds, so it still replaces the address.
+            # and doesn't add the interface on its own. A disabled entry
+            # isn't in use (#249). An interface with several addresses keeps
+            # the first one added, as the Ubiquiti parser does (#246).
             if (
-                name and address and _is_interface_address(address) and note(name)
-                and (name not in ip_by_name or line.startswith("set"))
+                name and address and fields.get("disabled") != "yes"
+                and _is_interface_address(address) and note(name)
+                and name not in ip_by_name
             ):
                 ip_by_name[name] = address
         elif current_path == "interface bridge port":

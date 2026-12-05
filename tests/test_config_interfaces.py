@@ -1394,15 +1394,52 @@ def test_mikrotik_skipped_address_uses_no_slot_and_sets_no_position():
         "ether1", "ether2"]
 
 
-def test_mikrotik_interface_with_several_addresses_keeps_the_first():
-    """#246: a second `add` for an interface doesn't replace its first
-    address, as for Ubiquiti; a `set` that edits the entry still does."""
-    added = (
-        "/ip address\nadd address=10.0.0.1/24 interface=ether1\n"
-        "add address=192.0.2.1/24 interface=ether1\n"
+ADDED = (
+    "/ip address\nadd address=10.0.0.1/24 interface=ether1\n"
+    "add address=10.0.0.2/24 interface=ether1\n"
+)
+
+
+@pytest.mark.parametrize("line, kept", [
+    # Edits of the kept entry.
+    ("set [ find interface=ether1 ] address=10.0.0.9/24", "10.0.0.9/24"),
+    ("set [find interface=ether1] address=10.0.0.9/24", "10.0.0.9/24"),
+    ("set [ find address=10.0.0.1/24 interface=ether1 ] address=10.0.0.9/24", "10.0.0.9/24"),
+    # Sets that can't be tied to the kept entry.
+    ("set [ find address=10.0.0.2/24 interface=ether1 ] comment=lan2", "10.0.0.1/24"),
+    ("set [ find address=10.0.0.2/24 interface=ether1 ] address=10.0.0.9/24", "10.0.0.1/24"),
+    ("set 1 address=10.0.0.9/24 interface=ether1", "10.0.0.1/24"),
+    ("set [ find address=10.0.0.1/24 ] address=10.0.0.9/24", "10.0.0.1/24"),
+    ("set [ find interface=ether1 ] address=10.0.0.0/24", "10.0.0.1/24"),
+    ("set [ find interface=ether1 ] address=10.0.0.9/24 interface=ether2", "10.0.0.1/24"),
+    ("set [ find interface=ether1 ] disabled=yes", "10.0.0.1/24"),
+])
+def test_mikrotik_set_changes_the_kept_address_only_when_it_targets_it(line, kept):
+    """#246: a second `add` is ignored, and a `set` replaces the kept
+    address only when its filter names that interface (and its kept
+    address, if any) and the new address comes after the "]"."""
+    parsed = parse_interfaces(ADDED + line + "\n", ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", kept)]
+
+
+def test_mikrotik_set_before_any_add_and_disabled_entries_are_ignored():
+    """A `set` that matches nothing yet makes up no address, and an entry
+    with disabled=yes isn't in use, so the active one is kept (#249)."""
+    config = (
+        "/ip address\nset [ find interface=ether1 ] address=10.0.0.9/24\n"
+        "add address=10.0.0.1/24 disabled=yes interface=ether1\n"
+        "add address=10.0.0.2/24 interface=ether1\n"
     )
-    parsed = parse_interfaces(added, ConfigFormat.MIKROTIK)
-    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "10.0.0.1/24")]
-    edited = added + "set [ find interface=ether1 ] address=198.51.100.1/24\n"
-    parsed = parse_interfaces(edited, ConfigFormat.MIKROTIK)
-    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "198.51.100.1/24")]
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "10.0.0.2/24")]
+
+
+def test_mikrotik_unspaced_find_filter_names_no_extra_interface():
+    """An unquoted value stops at "]", so `[find interface=ether1]` reads
+    ether1 on every path, not an interface named "ether1]"."""
+    config = (
+        "/interface bridge port\nadd bridge=br0 interface=ether1\n"
+        "set [find interface=ether1] pvid=10\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [p.name for p in parsed] == ["ether1"]

@@ -632,8 +632,16 @@ and MikroTik `vlan-ids`):
     loopback, multicast, reserved or 255.255.255.255. A skipped value
     doesn't add the name, use up an interface slot or set its position.
     The IP is the first kept `address=` added for that name, kept as
-    written; a later `add` for it is ignored, as for Ubiquiti, but a
-    `set` line edits the entry it finds and replaces it.
+    written; a later `add` for it is ignored, as for Ubiquiti, and so
+    is an entry with `disabled=yes`. A `set [ find ... ] address=A`
+    line replaces it only when the filter names that interface (and,
+    if it names an address, the kept one), `A` comes after the `]`
+    and the line doesn't also move the entry to another interface;
+    any other `set [ find ... ]` (a filter for another entry, a set
+    before any `add`) is ignored. A `set N ...` that names both the
+    interface and the address is read like an `add`. `remove` lines
+    aren't read.
+    An unquoted value stops at `]`.
   - `interface bridge port`: `interface=`, with or without a `pvid`.
   - `interface bridge vlan`: each entry of `tagged=`, then each entry
     of `untagged=` (comma lists, empty entries skipped). If the line's
