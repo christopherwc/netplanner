@@ -14,7 +14,8 @@ Interaction model:
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 
 from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import (
@@ -1292,39 +1293,45 @@ class PlanScene(QGraphicsScene):
         self._link_items: list[QGraphicsItem] = []
         # Active VLAN highlight filter; empty set = show everything normally.
         self.vlan_filter: set[int] = set()
-        # Each enclosure's node count, worked out once per paint pass
-        # (drawBackground) and dropped when the pass ends (drawForeground),
-        # and likewise for the length of a rebuild, so enclosure cards
-        # don't each scan the plan (#228). Nothing changes the plan in the
-        # middle of either, and outside them it is None, so it can never
-        # be read stale.
+        # Each enclosure's node count, held for one paint pass or rebuild
+        # (see counting_nodes), so enclosure cards don't each scan the
+        # plan (#228). Outside those it is None and each card counts for
+        # itself, so a count is never read from before an edit.
         self._seated: dict[str, int] | None = None
-
-    def drawBackground(self, painter, rect) -> None:
-        """A paint pass starts: count each enclosure's nodes once for it."""
-        self._seated = self.controller.plan.seated_counts()
-        super().drawBackground(painter, rect)
-
-    def drawForeground(self, painter, rect) -> None:
-        """A paint pass ends: the counts may be out of date by the next."""
-        super().drawForeground(painter, rect)
-        self._seated = None
 
     @property
     def seated(self) -> dict[str, int] | None:
-        """The current paint pass's node counts, or None outside a pass."""
+        """The node counts of the pass or rebuild under way, or None."""
         return self._seated
+
+    @contextmanager
+    def counting_nodes(self) -> Iterator[None]:
+        """Hold every enclosure's node count for the block, counted once.
+
+        The plan doesn't change while a pass paints or a rebuild makes
+        items. The counts are dropped when the block ends, however it
+        ends, and a block inside another keeps the outer one's counts.
+        """
+        outer = self._seated
+        self._seated = outer if outer is not None else self.controller.plan.seated_counts()
+        try:
+            yield
+        finally:
+            self._seated = outer
+
+    def render(self, painter, target=QRectF(), source=QRectF(),  # noqa: B008 - Qt's own defaults
+               mode=Qt.AspectRatioMode.KeepAspectRatio) -> None:
+        """Draw the scene (a print or picture of it) as one paint pass."""
+        with self.counting_nodes():
+            super().render(painter, target, source, mode)
 
     # -------------------------------------------------------------- rebuild
     def rebuild(self) -> None:
         """Recreate every graphics item from the plan (full refresh)."""
         # Each new card is sized as it is added, which lays it out: the
         # node counts serve the whole rebuild, as they do a paint pass.
-        self._seated = self.controller.plan.seated_counts()
-        try:
+        with self.counting_nodes():
             self._rebuild()
-        finally:
-            self._seated = None
         self.plan_changed.emit()
 
     def _rebuild(self) -> None:
@@ -1779,6 +1786,12 @@ class NetworkCanvas(QGraphicsView):
     set_show_details(), and zoom_in()/zoom_out()/reset_zoom(); Esc
     resets the palette to select mode.
     """
+
+    def paintEvent(self, event) -> None:
+        """One paint pass of the view: enclosure node counts are worked
+        out once for it rather than once per card (#228)."""
+        with self._scene.counting_nodes():
+            super().paintEvent(event)
 
     def __init__(self, controller: AppController, parent=None):
         self._scene = PlanScene(controller)

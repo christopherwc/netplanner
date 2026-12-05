@@ -353,19 +353,61 @@ def test_an_enclosure_card_shows_a_node_seated_since_the_last_rebuild(app):
     scene = PlanScene(controller)
     scene.rebuild()
     image = QImage(400, 300, QImage.Format.Format_ARGB32)
+    real = nodecard.build_card
 
-    def lines() -> list[str]:
-        real = nodecard.build_card
-        with patch.object(nodecard, "build_card", side_effect=real) as build_card:
+    def drawn() -> set[str]:
+        """The enclosure line of each card for the frame built in a paint."""
+        built = []
+
+        def record(*args, **kwargs):
+            built.append(card := real(*args, **kwargs))
+            return card
+
+        with patch.object(nodecard, "build_card", side_effect=record):
             painter = QPainter(image)
             scene.render(painter)
             painter.end()
-        return [build_card.side_effect(*c.args, **c.kwargs).enclosure_line
-                for c in build_card.call_args_list if c.args[0].id == frame.id]
+        return {card.enclosure_line for card in built if card.name == frame.name}
 
-    assert set(lines()) == {f"Nodes: 0/{len(host.node_bays)} bays"}
+    assert drawn() == {f"Nodes: 0/{len(host.node_bays)} bays"}
     controller.add_node(frame.id, nodes_for(host)[0], host.node_bays[0])  # no rebuild
-    assert set(lines()) == {f"Nodes: 1/{len(host.node_bays)} bays"}
+    assert drawn() == {f"Nodes: 1/{len(host.node_bays)} bays"}
+
+
+def test_the_canvas_counts_enclosure_nodes_once_per_repaint(app):
+    """The real view's paint, not only scene.render, holds the counts."""
+    from netplanner.gui.canvas import NetworkCanvas
+
+    reads = {}
+    for enclosures in (5, 40):
+        controller = AppController(repository=MagicMock())
+        controller.plan = _enclosure_plan(enclosures)
+        canvas = NetworkCanvas(controller)
+        canvas.resize(600, 400)
+        canvas.grab()  # first paint: the scene index and every card's size
+        calls, counting = _counting_devices()
+        with counting:
+            for _ in range(3):
+                canvas.viewport().update()
+                canvas.grab()
+        reads[enclosures] = calls["devices"]
+        assert canvas.scene().seated is None
+    assert reads[5] == reads[40]
+
+
+def test_node_counts_are_dropped_however_a_block_ends(app):
+    controller = AppController(repository=MagicMock())
+    controller.plan = _enclosure_plan(2)
+    scene = PlanScene(controller)
+    with scene.counting_nodes():
+        outer = scene.seated
+        with scene.counting_nodes():
+            assert scene.seated is outer  # an inner block keeps the outer counts
+        assert scene.seated is outer
+    assert scene.seated is None
+    with pytest.raises(RuntimeError), scene.counting_nodes():
+        raise RuntimeError("a pass that fails")
+    assert scene.seated is None
 
 
 def test_a_card_off_any_scene_counts_its_nodes_itself(app):
