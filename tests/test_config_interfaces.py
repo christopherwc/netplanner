@@ -1608,6 +1608,9 @@ def test_cisco_host_addresses_are_kept(line, expected):
      "        mode site-to-site\n    }\n}\n", "10.255.1.1"),
     ("interfaces {\n    openvpn vtun0 {\n        local-address 10.255.1.1 {\n"
      "            subnet-mask 255.255.255.0\n        }\n    }\n}\n", "10.255.1.1/24"),
+    # A local-address block with no subnet-mask gives the bare address.
+    ("interfaces {\n    openvpn vtun0 {\n        local-address 10.255.1.1 {\n"
+     "            description lab\n        }\n    }\n}\n", "10.255.1.1"),
 ])
 def test_ubiquiti_openvpn_local_address_syncs(config, expected):
     """#225: an OpenVPN interface's address is its local-address, with
