@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import logging
 from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import NamedTuple
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
@@ -37,6 +39,7 @@ from .checks import (
     MAX_COORD,
     STORED_KINDS,
     CheckError,
+    add_checked_link,
     check_all_text,
     check_bool,
     check_choice,
@@ -64,6 +67,16 @@ from .db import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+class StoredPlan(NamedTuple):
+    """One plan in the database, as list_plans gives it."""
+
+    plan_id: str
+    name: str
+    # UTC ISO 8601 text as save() wrote it, or None for a plan last saved
+    # before times were recorded. A hand-edited database can hold anything.
+    saved_at: str | None
 
 
 class PlanRepository:
@@ -135,6 +148,7 @@ class PlanRepository:
                 )
             row = session.get(PlanRow, plan.id) or PlanRow(id=plan.id)
             row.name = plan.name
+            row.saved_at = datetime.now(UTC).isoformat(timespec="seconds")
             row.meta = {
                 "subnets": [asdict(s) for s in plan.subnets.values()],
                 "vlans": [asdict(v) for v in plan.vlans.values()],
@@ -249,7 +263,7 @@ class PlanRepository:
             for d_row in _in_order(row.devices, meta.get("device_order")):
                 plan.add_device(_device_from_dict(d_row.payload))
             for l_row in _in_order(row.links, meta.get("link_order")):
-                plan.add_link(_link_from_dict(l_row.payload))
+                add_checked_link(plan, _link_from_dict(l_row.payload))
             # Every key and string must be valid Unicode text, as in a
             # .netplan file (see strict_object), so a plan that loads can
             # be exported and opened again. Checked last, so a field the
@@ -259,8 +273,8 @@ class PlanRepository:
                                                *(l_row.payload for l_row in row.links)])
             return plan
 
-    def list_plans(self) -> list[tuple[str, str]]:
-        """Return (id, name) for every stored plan.
+    def list_plans(self) -> list[StoredPlan]:
+        """Return the id, name and last-saved time of every stored plan.
 
         Guarded like save/load: this feeds the open-plan dialog, and a
         locked or missing database should reach the user as a message
@@ -270,8 +284,8 @@ class PlanRepository:
         """
         try:
             with self._session_factory() as session:
-                return [(plan_id, name) for plan_id, name
-                        in session.query(PlanRow.id, PlanRow.name).all()]
+                return [StoredPlan(plan_id, name, saved_at) for plan_id, name, saved_at
+                        in session.query(PlanRow.id, PlanRow.name, PlanRow.saved_at).all()]
         except (SQLAlchemyError, OSError) as exc:
             _log_failure(exc, "Could not list plans in %s", self.db_path)
             message = (f"Could not list stored plans in {self.db_path}: "
@@ -520,7 +534,7 @@ def _interface_from_dict(data: dict) -> Interface:
     # The legacy rate fields are checked whether or not they are used,
     # so a file is either well formed or not, whatever else it holds.
     check_text("port", data, "interface_type")
-    check_number("port", data, "speed_mbps_override", 0, _MAX_SPEED_MBPS, optional=True)
+    check_number("port", data, "speed_mbps_override", 0, MAX_SPEED_MBPS, optional=True)
     # Plans written before the rate became a field of its own carried it
     # as "speed_mbps_override": a figure only for ports the media class
     # did not cover, with everything else falling back to that class.
@@ -535,7 +549,7 @@ def _interface_from_dict(data: dict) -> Interface:
             if legacy_speed is not None
             else _LEGACY_TYPE_SPEEDS_MBPS.get(legacy_type, DEFAULT_MAX_SPEED_MBPS)
         )
-    check_number("port", data, "max_speed_mbps", 0, _MAX_SPEED_MBPS, optional=True)
+    check_number("port", data, "max_speed_mbps", 0, MAX_SPEED_MBPS, optional=True)
     # Older plans predate VLAN support; default to plain access-mode VLAN 1.
     data["vlan_mode"] = check_choice("port", data, "vlan_mode", VlanMode, "access")
     data.setdefault("access_vlan", 1)
@@ -555,8 +569,9 @@ def _interface_from_dict(data: dict) -> Interface:
 
 # The port editor's ceiling: it takes up to 1,000,000 in Gbps. Anything
 # the app lets you save has to load again, so the check can't be any
-# tighter; it is still small enough that sums stay ordinary floats.
-_MAX_SPEED_MBPS = 1_000_000_000
+# tighter; it is still small enough that sums stay ordinary floats. The
+# link dialog's field shares it, so it can show any figure a plan holds.
+MAX_SPEED_MBPS = 1_000_000_000
 # The Link dialog offers up to 200 km; this leaves room for older plans.
 _MAX_LENGTH_M = 1_000_000
 
@@ -570,7 +585,7 @@ def _transceiver_from_dict(data: object) -> Transceiver:
     data = require_object("module", data)
     check_text("module", data, "model", "standard", "form", "media",
                "manufacturer", "connector")
-    check_number("module", data, "rate_mbps", 0, _MAX_SPEED_MBPS, integer=True)
+    check_number("module", data, "rate_mbps", 0, MAX_SPEED_MBPS, integer=True)
     check_number("module", data, "wavelength_nm", 0, _MAX_WAVELENGTH_NM, integer=True,
                  optional=True)
     check_number_map("module", data, "reach_m", 0, _MAX_LENGTH_M)
@@ -591,7 +606,7 @@ def _link_from_dict(data: dict) -> Link:
     data = require_object("link", data)
     check_text("link", data, "a_device_id", "b_device_id", "label", "id",
                optional=("a_interface_id", "b_interface_id", "cable"))
-    check_number("link", data, "bandwidth_mbps", 0, _MAX_SPEED_MBPS, optional=True)
+    check_number("link", data, "bandwidth_mbps", 0, MAX_SPEED_MBPS, optional=True)
     check_number("link", data, "length_m", 0, _MAX_LENGTH_M, optional=True)
     check_bool("link", data, "bandwidth_auto")
     # Absent: the Link default, Ethernet, rather than a malformed plan.

@@ -19,8 +19,13 @@ rather than an accident.
 Conventions used below:
 
 - Rates are in Mbps. `None` means "unknown" and is never the same as
-  `0`. The app writes whole numbers, but a loaded plan can carry
-  floats: the loader accepts any number from 0 to 1,000,000,000 for a
+  `0`. A port's or link's rate may be fractional (a T1 is 1.544, an E1
+  2.048): the editors keep a typed rate to the kilobit and store a
+  whole figure as an int, so whole-rate plans save unchanged
+  (`normalize_mbps` in `netplanner/domain/entities.py`, since #272 and
+  #275). A port rate nobody typed in is given back exactly, so OK in
+  the interfaces editor leaves a stored `0` or a figure finer than a
+  kilobit as it was (since #291). The loader accepts any number from 0 to 1,000,000,000 for a
   port's `max_speed_mbps` and a link's `bandwidth_mbps`, while a
   transceiver's `rate_mbps` must be an integer in that range
   (`netplanner/persistence/repository.py`).
@@ -158,33 +163,35 @@ figure changed, in link order.
 The link dialog (`LinkPropertiesDialog` in `netplanner/gui/dialogs.py`)
 is opened with the link's current derived speed:
 
-- The "Track interface speeds" box is enabled only when the derived
-  speed is not `None`, and starts ticked only when `bandwidth_auto` is
-  true **and** the derived speed is not `None`. Its label names the
-  derived speed, or says "not available" when that speed is `None` or
-  `0`.
+- The "Track interface speeds" box is enabled when the derived speed
+  is not `None`, or when the link is tracking (`bandwidth_auto` true),
+  has a port at either end, and has no figure of its own (#197). It
+  starts ticked when `bandwidth_auto` is true and the box is enabled.
+  Its label names the derived speed (`0` included), or says "not
+  available" when that speed is `None`.
 - The figure field opens on the stored `bandwidth_mbps` (`None` shows
-  as 0). When the box starts ticked and the derived speed is non-zero,
-  the field is then set to the derived speed instead. Either way, a
-  figure of 1000 or more is shown in Gbps with 2 decimals, anything
-  less in Mbps with none, the unit chosen from the figure shown. The field is capped at 400,000 Mbps
-  (400 Gbps).
-- `bandwidth_auto` on OK is whether the box is ticked. So accepting
-  the dialog on a link whose derived speed is `None` always stores
-  `bandwidth_auto = False`.
-- `bandwidth_mbps` on OK is the derived speed when the box is ticked
-  and the derived speed is truthy. Otherwise it is the field's figure
-  converted to Mbps and rounded, with `0` stored as `None`.
+  as "not set"). When the box starts ticked, the field shows the
+  derived speed instead (`None` as "not set"). A figure of 1000 or
+  more is shown in Gbps with 6 decimals, anything less in Mbps with 3,
+  trailing zeros dropped, so any figure kept to the kilobit shows
+  exactly (a T1 reads `1.544 Mbps`). The field's range is
+  the loader's, up to 1,000,000,000 Mbps (#182).
+- `bandwidth_auto` on OK is whether the box is ticked.
+- `bandwidth_mbps` on OK is the derived speed when the box is ticked,
+  as the model's recompute would store it. Otherwise, when the box
+  started unticked and neither it nor the field has been touched, it
+  is the stored figure, kept exactly, `0` or a fraction included
+  (#182); switching the unit doesn't count as touching the field.
+  Otherwise it is the field's figure converted to Mbps and kept to
+  the kilobit (`normalize_mbps`), with a figure rounding to `0` stored
+  as `None`.
 
-Because the field holds the figure in its own precision and range,
-OK on a hand-entered figure can change it: 1234 Mbps opens as
-1.23 Gbps and is stored as 1230, and 800000 is capped to 400000.
-
-A derived speed of `0` is a corner of these rules. The box is enabled
-and, on an auto link, ticked, but labelled "not available". The field
-isn't set from the derived speed, so it shows the stored figure, and
-OK stores that figure (`0` becomes `None`) with `bandwidth_auto` true.
-The next recompute then sets the link back to `0`.
+So OK with nothing changed keeps a figure of the link's own exactly.
+A tracking link is a different case: OK stores what tracking would.
+When the box opens ticked, OK stores the derived speed, which can
+differ from a stale stored figure, or `None`. When a tracking link
+with a stored figure has no derived speed, the box opens greyed and
+unticked (#197), so OK keeps the figure and turns tracking off.
 
 Pinned by `test_interface_speed.py::test_auto_tracking_links_follow_a_rate_change`,
 `test_interface_speed.py::test_a_hand_entered_link_speed_still_wins`,
@@ -195,9 +202,9 @@ Pinned by `test_interface_speed.py::test_auto_tracking_links_follow_a_rate_chang
 and `test_user_flows.py::test_a_port_speed_edit_carries_its_cable_and_undoes_once`.
 `test_entities.py::test_recomputed_speed_undoes_with_the_interface_edit`
 checks that undo reverts the speed, in a case where the restored figure
-and a re-derived one are the same. No test pins the link dialog
-clearing `bandwidth_auto` when the derived speed is `None`, the
-dialog's rounding and cap, or the derived-`0` case.
+and a re-derived one are the same. The link dialog's rules are pinned by the
+`test_link_dialog_*` tests in `test_coverage_dialogs.py`, among them
+`test_link_dialog_ok_keeps_a_hand_entered_figure`.
 `test_interface_speed.py::test_edit_interfaces_moves_auto_link_speeds_and_undo_restores_them`
 pins `edit_interfaces` recomputing, and restoring the exact figure on
 undo.
@@ -287,7 +294,7 @@ and `test_security_devices.py::test_payloads_written_before_terminals_load_as_ne
 | Card block | name and IP, MAC, VLAN lines | the name line only, 14 units tall | `build_card` in `netplanner/export/nodecard.py` |
 | Port picker when cabling | `name  (rate)` | `name` only | `PlanScene._pick_interface` in `netplanner/gui/canvas.py` |
 | Interfaces editor row | all cells editable | rate, unit, cage, module and VLAN mode disabled; IP, MAC and VLAN cells read `—` | `_set_terminal_cells` |
-| Editor result on OK | built from the cells | rebuilt as `Interface(name, max_speed_mbps=None, terminal=True)` keeping only its name and id; any IP, MAC, VLAN, cage or module is discarded | `result_interfaces` |
+| Editor result on OK | built from the cells; a rate cell nobody typed in gives back its stored figure exactly | rebuilt as `Interface(name, max_speed_mbps=None, terminal=True)` keeping only its name and id; any IP, MAC, VLAN, cage or module is discarded | `result_interfaces` |
 | Unticking the box | n/a | IP, MAC and VLAN cells reset to `""`, the zero MAC and `1` | `_set_terminal_cells` |
 | Template re-apply | a matching old port keeps its id, IP, MAC and VLAN settings; see below for cage and module | a matching old terminal keeps only its id | `merge_template_interfaces` |
 
@@ -436,8 +443,10 @@ match key decides which ports survive a template re-apply.
 
 1. `lowered = name.strip().lower()`.
 2. Try every variant in the prefix table below, **longest variant
-   first**. The first variant that `lowered` starts with is replaced
-   by its canonical code, and the rest of the string is kept as is.
+   first**. The first variant that `lowered` starts with, and that is
+   not followed by a letter, is replaced by its canonical code; spaces
+   right after it are dropped and the rest of the string is kept as is
+   (#186).
 3. If no variant matches, the key is `lowered`.
 
 The order among variants of equal length doesn't matter: two
@@ -446,25 +455,37 @@ name.
 
 | Canonical | Variants |
 |---|---|
-| `gi` | `gigabitethernet`, `gig`, `gi` |
-| `tw` | `twogigabitethernet`, `tw` |
-| `fi` | `fivegigabitethernet`, `fi` |
-| `fif` | `fiftygigabitethernet`, `fiftygige`, `fif` |
-| `twe` | `twentyfivegige`, `twentyfivegigabitethernet`, `twe` |
-| `te` | `tengigabitethernet`, `tengig`, `ten`, `te` |
-| `fo` | `fortygigabitethernet`, `forty`, `fo` |
-| `hu` | `hundredgigabitethernet`, `hundredgige`, `hundred`, `hu` |
-| `fou` | `fourhundredgigabitethernet`, `fourhundredgige`, `fou` |
+| `gi` | `gigabitethernet`, `gige`, `gig`, `gi` |
+| `tw` | `twogigabitethernet`, `twogige`, `twogig`, `tw` |
+| `fi` | `fivegigabitethernet`, `fivegige`, `fivegig`, `fi` |
+| `fif` | `fiftygigabitethernet`, `fiftygige`, `fiftygig`, `fif` |
+| `twe` | `twentyfivegige`, `twentyfivegigabitethernet`, `twentyfivegig`, `twe`, `tf` |
+| `te` | `tengigabitethernet`, `tengige`, `tengig`, `ten`, `te` |
+| `fo` | `fortygigabitethernet`, `fortygige`, `fortygig`, `forty`, `fo` |
+| `hu` | `hundredgigabitethernet`, `hundredgige`, `hundredgig`, `hundred`, `hu` |
+| `th` | `twohundredgigabitethernet`, `twohundredgige`, `twohundredgig`, `twohundred`, `th` |
+| `fou` | `fourhundredgigabitethernet`, `fourhundredgige`, `fourhundredgig`, `fou`, `fh` |
 | `fa` | `fastethernet`, `fast`, `fa` |
 | `eth` | `ethernet`, `eth` |
 | `se` | `serial`, `se` |
 | `lo` | `loopback`, `lo` |
 | `po` | `port-channel`, `po` |
+| `be` | `bundle-ether`, `be` |
+| `mg` | `mgmteth`, `mg` |
 | `tu` | `tunnel`, `tu` |
 | `vl` | `vlan`, `vl` |
 
-There is no word boundary. A prefix matches whatever follows it, and
-a short variant equal to its canonical code leaves the name unchanged.
+A variant must end where the name's type ends: the character after
+it is a digit, a punctuation mark, a space or nothing, never a letter
+(#186). A short variant equal to its canonical code leaves the name
+unchanged.
+
+IOS-XR's own short names `TF`, `TH`, `FH`, `BE` and `Mg`, as its help
+text lists them, are variants (#280). Its `Fi` (FiftyGigE) is not: on
+IOS-XE `Fi` is FiveGigabitEthernet, and the key can't tell the two
+apart, so an IOS-XR port named `Fi0/0/0/1` doesn't match a config's
+`FiftyGigE0/0/0/1` (`fif0/0/0/1`).
+
 Verified outputs:
 
 | Name | Key |
@@ -477,21 +498,31 @@ Verified outputs:
 | `Port-channel1` | `po1` |
 | `Vlan10` | `vl10` |
 | `Loopback0` | `lo0` |
-| `ether1` (MikroTik) | `ether1` (`eth` + `er1`) |
-| `TenGigE0/0/0/1` | `tee0/0/0/1` (does **not** match `Te0/0/0/1`) |
-| `GigE0/1` | `gie0/1` (does not match `Gi0/1`) |
-| `FortyGigE1/1` | `fogige1/1` (does not match `Fo1/1`) |
-| `FiveGigE1/0/1` | `fivegige1/0/1` (does not match `Fi1/0/1`) |
-| `Gigabit0/1` | `giabit0/1` |
+| `TenGigE0/0/0/1`, `Te0/0/0/1` | `te0/0/0/1` |
+| `GigE0/1`, `Gi 0/1` | `gi0/1` |
+| `FortyGigE1/1`, `FortyGig1/1`, `Fo1/1` | `fo1/1` |
+| `FiveGigE1/0/1`, `Fi1/0/1` | `fi1/0/1` |
+| `HundredGig1/0/1`, `Hu1/0/1` | `hu1/0/1` |
+| `TwentyFiveGigE0/0/0/1`, `TF0/0/0/1` | `twe0/0/0/1` |
+| `TwoHundredGigE0/0/0/1`, `TH0/0/0/1` | `th0/0/0/1` |
+| `FourHundredGigE0/0/0/1`, `FourHundredGig0/0/0/1`, `FH0/0/0/1` | `fou0/0/0/1` |
+| `Bundle-Ether10`, `BE10` | `be10` |
+| `MgmtEth0/RP0/CPU0/0`, `Mg0/RP0/CPU0/0` | `mg0/rp0/cpu0/0` |
+| `Fi0/0/0/1`; `FiftyGigE0/0/0/1` | `fi0/0/0/1`; `fif0/0/0/1` (IOS-XR's `Fi` doesn't match) |
+| `mgmt0` (NX-OS) | `mgmt0` |
+| `ether1` (MikroTik), `tenant1`, `Gigabit0/1` | unchanged but lowercased: a letter follows `eth`, `ten` and `gig` |
 
 Pinned by `test_config_interfaces.py::test_interface_match_key_unifies_cisco_name_variants`,
 `test_config_interfaces.py::test_interface_match_key_unifies_ten_gig_variants`,
 `test_config_interfaces.py::test_interface_match_key_distinguishes_different_ports`,
 `test_config_interfaces.py::test_interface_match_key_is_case_insensitive_for_non_cisco_names`,
 `test_config_interfaces.py::test_interface_match_key_strips_surrounding_whitespace`,
-`test_config_interfaces.py::test_interface_match_key_falls_through_unchanged_for_unrecognized_prefixes`
+`test_config_interfaces.py::test_interface_match_key_falls_through_unchanged_for_unrecognized_prefixes`,
+`test_config_interfaces.py::test_interface_match_key_unifies_gige_spellings`,
+`test_config_interfaces.py::test_interface_match_key_needs_the_type_to_end`,
+`test_config_interfaces.py::test_interface_match_key_reads_ios_xr_short_names`,
+`test_config_interfaces.py::test_interface_match_key_ios_xr_keys`
 and `test_templates.py::test_template_port_names_match_how_a_running_config_names_them`.
-The `GigE`-style mismatches have no test.
 
 ### 4.2 Merging parsed interfaces onto existing ports
 
@@ -499,11 +530,16 @@ The `GigE`-style mismatches have no test.
 
 1. Copy every existing interface (same id, own copy of `trunk_vlans`).
    The inputs are not mutated.
-2. Build a map from match key to index. When two existing ports have
-   the same key, the **later** one wins, and the earlier one is never
-   updated.
+2. Group the ports by match key.
 3. For each parsed interface, in parsed order:
-   - If its key is in the map, apply it to that port.
+   - If one port has its key, apply it to that port.
+   - If several do, apply it to the one whose name equals the parsed
+     name ignoring case and surrounding spaces; failing that, to the
+     only one of them (or of all of them, when none is so named) that
+     isn't a terminal. When every one is a terminal, it is a terminal
+     match. Otherwise the match is ambiguous: the entry is left out and
+     no port changes, and `sync_outcome` lists it with the ports it
+     could mean (#187).
    - Otherwise append `Interface(name=parsed.name)`, named exactly as
      the config wrote it, with the `Interface` defaults (1000 Mbps,
      ACCESS, VLAN 1, the zero MAC, a new id, not a terminal). Apply
@@ -521,11 +557,20 @@ Applying a parsed interface (`_apply_parsed`):
 | `vlan_mode` is `None` | VLAN fields untouched |
 | `vlan_mode` ACCESS, `access_vlan` set | mode ACCESS and that access VLAN; trunk list kept |
 | `vlan_mode` ACCESS, `access_vlan` `None` | mode ACCESS; access VLAN and trunk list kept |
-| `vlan_mode` TRUNK | mode TRUNK; trunk list **replaced** by the parsed list, even when it is empty; access VLAN kept |
+| `vlan_mode` TRUNK, list stated | mode TRUNK; trunk list **replaced** by the parsed list, even when it is empty (`none`); access VLAN kept |
+| `vlan_mode` TRUNK, no list stated (`trunk_vlans_stated` False) | mode TRUNK; trunk list and access VLAN kept (#189) |
 
 Name, MAC, rate, cage, module, `subnet_id` and the `terminal` flag are
-never changed on a matched port. `subnet_id` stays as it was even when
-the IP is replaced by one in another subnet.
+never changed on a matched port by the merge itself. The properties
+dialog doesn't carry `subnet_id` either; instead, when a device's ports
+are committed (`AppController.edit_device_properties` or
+`edit_interfaces`), each port's assignment (the one it comes with, or
+else the one it had, matched by interface id) is kept while it has no
+IP or its address lies inside the subnet, and dropped when the address
+lies elsewhere or fails to parse, the subnet is gone, or the port is a
+terminal (#188). Only the address is compared, not the prefix length; a
+subnet whose CIDR doesn't parse can't be checked, so its ports keep it.
+A port that had no subnet isn't given one.
 
 Every unmatched parsed name becomes a port, including Cisco
 `Loopback0`, `Vlan10` and `Tunnel0`, and Ubiquiti `eth1.10`.
@@ -579,7 +624,10 @@ and MikroTik `vlan-ids`):
 
 - A block starts at a line opening with `interface`, or any
   abbreviation of it down to `int` (case-insensitive, no leading
-  whitespace). The name is the next token; when that is a bare type
+  whitespace). The name is the next token, after IOS-XR's
+  `preconfigure` keyword (abbreviated down to `pre`) when one stands
+  first with a name after it (`interface preconfigure TenGigE0/0/0/5`
+  is `TenGigE0/0/0/5`, #282); when that is a bare type
   (letters and `-` only) and a number follows after a space, the two
   are joined, so `interface Vlan 10` is `Vlan10`. A block that names
   several ports, `interface range ...` (the keyword abbreviated down to
@@ -587,15 +635,21 @@ and MikroTik `vlan-ids`):
   as `Ethernet1/1-4`, is skipped, lines and all: IOS and NX-OS expand
   these in a saved config, so they only turn up in hand-written
   snippets.
-- A block ends at the next `interface` line, at a line whose stripped
-  text is `!`, or at the end of the file. Lines outside a block are
+- A block ends at the next `interface` line, at a line that is `!` at
+  column 0 (trailing spaces allowed), or at the end of the file. An
+  indented `!`, which closes an IOS-XR sub-mode such as `ethernet cfm`,
+  doesn't end it (#282). A sub-interface (`Bundle-Ether10.100`,
+  `Gi0/1.10`) is a block of its own, so a sync adds it as a port when
+  the device has none by that name. Lines outside a block are
   ignored. Two blocks with the same name give two parsed entries,
   applied in order.
 - Keyword phrases are matched with single spaces between their words,
   case-insensitive, after optional leading whitespace. `ip  address`
   or `switchport  mode trunk` (two spaces) is ignored.
 - Within a block, the last matching line wins for each field:
-  - `ip address A M`, where `A` and `M` are each four groups of 1 to 3
+  - `ip address A M`, or IOS-XR's `ipv4 address A M` or `A/N` (#282;
+    `A/N` gives `A/N` when it passes the host-address rule below), where
+    `A` and `M` are each four groups of 1 to 3
     digits, each ending at whitespace or the line's end: the result is
     `A/prefix`, from Python's
     `ipaddress.IPv4Network("A/M", strict=False)`. `M` must be a
@@ -614,17 +668,22 @@ and MikroTik `vlan-ids`):
   - `switchport trunk allowed vlan` followed by whitespace, an
     optional keyword (`add`, `remove` or `except`, as a whole word)
     and a list, always sets TRUNK. Then:
-    - A bare list replaces the trunk list, in its written order
-      (de-duplicated, not sorted). An empty bare list clears it.
-    - `add` and `remove` merge with the list so far; from then on the
-      block's list is sorted when the block ends.
-    - `except` leaves the list as it is.
-    - An empty `add`, `remove` or `except` list changes no IDs, but
-      `add` and `remove` still switch the list to sorted: `30,10`
-      then an empty `add` gives `10, 30`.
+    - The block starts with no list stated (`trunk_vlans_stated`
+      False): IOS's default is every VLAN, which no list here
+      represents, and sync then leaves the port's own list (#189).
+    - A bare list naming at least one VLAN replaces the trunk list, in
+      its written order (de-duplicated, not sorted), and states it. A
+      bare list naming none (a typo, or only spaces) changes nothing.
+    - `none` states an empty list; `all` and `except` (every VLAN, or
+      all but some) clear it and leave none stated.
+    - `add` and `remove` merge with a stated list; from then on the
+      block's list is sorted when the block ends. With no list stated
+      they change nothing (every VLAN plus or minus a few is still no
+      finite list). An empty `add` or `remove` changes no IDs, but
+      still switches a stated list to sorted.
     - A list past the expansion budget, or any list once the budget
-      is spent, changes nothing, but the line still sets TRUNK. So
-      after that point an empty bare list no longer clears.
+      is spent, changes nothing, but the line still sets TRUNK; `all`,
+      `none` and `except` are read before the budget is consulted.
     - `switchport trunk allowed vlan` with nothing after it, not even
       a space, is not recognised.
   - `switchport access vlan N` (`N` matched by `\d+`) sets ACCESS, and
@@ -804,7 +863,14 @@ tests in `test_config_interfaces.py`, and there by
    "interface" for N = 1 and "interfaces" otherwise. N is the number of
    parsed entries applied, whether they matched a port or were added;
    an entry matching a terminal isn't counted, and the message goes on
-   "Left K terminal(s) unchanged: <names>." when there are any.
+   "Left K terminal(s) unchanged: <names>." when there are any. An
+   ambiguous entry isn't counted either, and the message goes on
+   "Skipped K interface(s), each matching more than one port:", one
+   "  <name>: <port>, <port>" line per entry, then "Rename one of each
+   set of ports exactly as the config names it, or remove the extra
+   port, then sync again." (#187).
+   The counts and names come from `sync_outcome`, which resolves
+   matches exactly as `mirror_interfaces` does.
 
 The change lives only in the dialog until OK, so it is part of the
 dialog's single undo step, and Cancel discards it. Sync writes no IP or
@@ -820,16 +886,16 @@ unless a decision is made to change them in both.
 | # | Behaviour | Section |
 |---|---|---|
 | 1 | Fixed (#197): accepting the link dialog on a link whose derived speed is `None` used to store `bandwidth_auto = False`, so the link stops tracking even if its ports gain rates later. | [1.4](#14-when-a-links-stored-speed-changes) |
-| 2 | Accepting the link dialog can change a hand-entered figure: 1000 Mbps or more is held to 2 decimals of a Gbps (1234 becomes 1230), and the field caps at 400,000 Mbps. | [1.4](#14-when-a-links-stored-speed-changes) |
+| 2 | Fixed (#182): accepting the link dialog used to change a hand-entered figure: 1000 Mbps or more was held to 2 decimals of a Gbps (1234 became 1230), and the field capped at 400,000 Mbps. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 3 | Fixed (#197): with a derived speed of `0`, the link dialog used to tick "Track interface speeds" but labels it "not available", and OK stores the field's figure with tracking on; the next recompute sets `0`. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 4 | Fixed (#183): `edit_interfaces` / `EditInterfacesCommand` used not to recompute auto link speeds; only the properties command did. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 5 | Fixed (#183): `AppController.add_link`'s docstring said the speed is derived "when both are known" (one known end is enough) and that nothing recomputes it behind the user's back, but `recompute_auto_link_speeds` does for auto links. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 6 | Fixed (#184): `peer_speeds_for` used to resolve the far port plan-wide, `derived_link_speed` only on the link's device. Both now use `interface_for`. | [1.5](#15-peer-speeds-in-the-interfaces-editor) |
 | 7 | Fixed (#185): template re-apply used to give two template ports with the same match key the same old port's id; the second now takes the next old port with that key, or a fresh id. No catalog template has such a pair. | [2.2](#22-what-the-flag-changes) |
-| 8 | The match key has no word boundary, so `TenGigE`, `GigE`, `FortyGigE` and `FiveGigE` names don't match their short forms. | [4.1](#41-the-match-key) |
-| 9 | Two existing ports with the same match key: only the later one is synced. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
-| 10 | Sync replaces a port's IP but leaves its `subnet_id`, which may then name a subnet the new IP isn't in. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
-| 11 | A Cisco TRUNK result with an empty list clears the port's trunk VLANs on sync. `switchport mode trunk` alone, `allowed vlan all`, `allowed vlan except` with no earlier list, and an `allowed vlan` list past the expansion budget with no earlier list all produce one. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
+| 8 | Fixed (#186): the match key had no word boundary, so `TenGigE`, `GigE`, `FortyGigE` and `FiveGigE` names didn't match their short forms; those spellings and the `-Gig` abbreviations are now variants, a variant must end where the name's type ends, and a space after the type is dropped. | [4.1](#41-the-match-key) |
+| 9 | Fixed (#187): of two existing ports with the same match key, only the later one used to be synced. Now the one named exactly as the config writes it (ignoring case), or else the only one that isn't a terminal, is synced; otherwise the entry is skipped and the Sync message names it with its ports. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
+| 10 | Fixed (#188): a device edit used to drop every port's `subnet_id` (the dialog doesn't carry it), and sync could leave one naming a subnet its new IP isn't in; a port now keeps its subnet exactly while its IP fits. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
+| 11 | Fixed (#189): a Cisco TRUNK result with no finite list (`switchport mode trunk` alone, `allowed vlan all` or `except`, `add`/`remove` with no list stated, or a list past the expansion budget) used to clear the port's trunk VLANs on sync; it now leaves them. `allowed vlan none` still clears them, and a list naming no VLAN changes nothing. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
 | 12 | Fixed (#190): `interface range ...` used to yield a port named `range`; its block is skipped. | [4.3](#43-names-the-parsers-produce) |
 | 13 | Fixed (#191, #242): a Cisco `secondary` address, or an address or mask rejected later in a block, used to replace the primary; such lines are now skipped. | [4.3](#43-names-the-parsers-produce) |
 | 14 | Fixed (#255, #256): the MikroTik one-line form `/path add ...` used to lose that entry and the `add` lines after it, and continuation lines weren't joined. | [4.3](#43-names-the-parsers-produce) |

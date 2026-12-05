@@ -39,6 +39,7 @@ from netplanner.app.commands import (
 from netplanner.app.controller import AppController
 from netplanner.app.validation import validate
 from netplanner.domain.catalog import find_template, load_catalog, nodes_for, optics
+from netplanner.domain.config_interfaces import SyncOutcome
 from netplanner.domain.entities import (
     UNDERLAY_MAX_SIDE_PX,
     Component,
@@ -524,7 +525,8 @@ def test_a_sync_names_the_file_short(dialog, parsed):
     found = parsed if parsed is not None else [MagicMock()]
     with (
         patch("netplanner.gui.dialogs.parse_interfaces", return_value=found),
-        patch.object(dialog._interfaces, "apply_parsed_interfaces", return_value=(1, [])),
+        patch.object(dialog._interfaces, "apply_parsed_interfaces",
+                     return_value=SyncOutcome(1, (), ())),
         patch("netplanner.gui.dialogs.PlainMessageBox.information") as told,
     ):
         dialog._sync_interfaces_from_config(config)
@@ -537,7 +539,7 @@ def test_a_sync_names_the_terminals_it_left_short(dialog):
     with (
         patch("netplanner.gui.dialogs.parse_interfaces", return_value=[MagicMock()]),
         patch.object(dialog._interfaces, "apply_parsed_interfaces",
-                     return_value=(0, terminals)),
+                     return_value=SyncOutcome(0, tuple(terminals), ())),
         patch("netplanner.gui.dialogs.PlainMessageBox.information") as told,
     ):
         dialog._sync_interfaces_from_config(config)
@@ -548,6 +550,31 @@ def test_a_sync_names_the_terminals_it_left_short(dialog):
     _assert_short(last, 5 * 40 + 100)
     assert last.startswith("Left 8 terminals unchanged: ")
     assert last.endswith(", and 3 more.")
+
+
+def test_a_sync_names_the_ambiguous_matches_short(dialog):
+    config = dialog._configs._configs[0]
+    ambiguous = tuple(
+        (f"{NAME}-{n}", tuple(f"{NAME}-port-{n}-{m}" for m in range(8)))
+        for n in range(7)
+    )
+    with (
+        patch("netplanner.gui.dialogs.parse_interfaces", return_value=[MagicMock()]),
+        patch.object(dialog._interfaces, "apply_parsed_interfaces",
+                     return_value=SyncOutcome(0, (), ambiguous)),
+        patch("netplanner.gui.dialogs.PlainMessageBox.information") as told,
+    ):
+        dialog._sync_interfaces_from_config(config)
+    text = told.call_args.args[2]
+    assert NAME not in text
+    assert "\r" not in text and "\x1b" not in text
+    sets = [line for line in text.splitlines() if line.startswith("  ")]
+    # Five sets, each on one line with five ports, then how many more.
+    assert len(sets) == 6
+    assert sets[-1] == "  and 2 more"
+    for line in sets[:-1]:
+        assert line.endswith(", and 3 more")
+        assert len(line) < 7 * 40 + 60
 
 
 def test_a_short_config_name_reads_as_before(app):
@@ -1173,3 +1200,38 @@ def test_pillows_other_decode_errors_are_reported_as_the_picture(tmp_path, error
     assert (f"the underlay 'floor.png' could not be drawn: it could not be decoded "
             f"({type(error).__name__}). Delete it") in str(excinfo.value)
     assert excinfo.value.__context__ is None
+
+
+# ------------------------------------------------------------ database
+_DB_DIR = "/".join(["db\r\n\x1b[31mINFO netplanner fake line", *["d" * 100] * 3])
+
+
+def test_a_database_that_cant_be_opened_is_named_short(tmp_path):
+    from netplanner.errors import PersistenceError
+    from netplanner.persistence.db import make_engine
+
+    path = tmp_path / _DB_DIR / "plans.db"  # the folder doesn't exist
+    with _netplanner_log() as records, pytest.raises(PersistenceError) as excinfo:
+        make_engine(path)
+    message = str(excinfo.value)
+    assert message.startswith("Could not open the database ")
+    assert "\r" not in message and "\x1b" not in message
+    assert "/".join(["d" * 100] * 3) not in message
+    _assert_paths_escaped(records)
+
+
+def test_a_database_that_cant_be_updated_is_named_short(tmp_path):
+    from netplanner.errors import PersistenceError
+    from netplanner.persistence.db import make_engine
+
+    folder = tmp_path / _DB_DIR
+    folder.mkdir(parents=True)
+    with (
+        _netplanner_log() as records,
+        patch("netplanner.persistence.db._add_missing_columns",
+              side_effect=PersistenceError("needs a new column")),
+        pytest.raises(PersistenceError),
+    ):
+        make_engine(folder / "plans.db")
+    assert any("Could not update the database at" in r.getMessage() for r in records)
+    _assert_paths_escaped(records)

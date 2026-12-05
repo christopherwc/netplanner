@@ -8,6 +8,7 @@ import logging
 import types
 import unicodedata
 import weakref
+from datetime import datetime
 from pathlib import Path
 
 from PyQt6.QtCore import QEvent, QSettings, Qt
@@ -22,10 +23,19 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
-from netplanner.errors import PlanExistsError, ProjectFileError, error_text
+from netplanner.errors import (
+    NewerFormatError,
+    PlanExistsError,
+    ProjectFileError,
+    error_text,
+    failure_text,
+)
+from netplanner.log import details_text
 from netplanner.permissions import paths_not_private
 from netplanner.persistence.checks import TITLE_NAME_MAX, escaped, path_text
+from netplanner.persistence.repository import StoredPlan
 
+from .app_settings import write_problem
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
 from .panels import PropertiesPanel
@@ -68,11 +78,18 @@ def zoom_in_shortcuts() -> list[QKeySequence]:
     return [ctrl_equal] + [k for k in standard if k != ctrl_equal]
 
 
+def _action_name(text: str) -> str:
+    """A menu item's text as an error names it: "E&xport PDF…" reads
+    "Export PDF"."""
+    return text.replace("&&", "\0").replace("&", "").replace("\0", "&").removesuffix("…")
+
+
 class MainWindow(QMainWindow):
     def __init__(self, controller: AppController, settings: QSettings | None = None):
         super().__init__()
         self.controller = controller
         self._privacy_notice_shown = False
+        self._settings_notice_shown = False
         # `settings` lets tests inject a QSettings backed by a temp file
         # instead of writing the theme choice into the real user config.
         self._settings = settings
@@ -126,9 +143,10 @@ class MainWindow(QMainWindow):
             "&Open project…", None, self._weak_call("_import_project")
         ))
         recent_menu = required(file_menu.addMenu("Open &Recent"), "Open Recent menu")
-        # Guarded like every action: an error building the list must be
-        # reported, not left to escape a Qt slot and abort the app.
-        recent_menu.aboutToShow.connect(self._guarded(self._weak_call("_populate_recent_menu")))
+        # Guarded like every action: an error building the list is
+        # reported where it happened, naming the menu.
+        recent_menu.aboutToShow.connect(
+            self._guarded(self._weak_call("_populate_recent_menu"), "Open Recent"))
         recent_menu.setToolTipsVisible(True)  # the full path of a shortened entry
         self._recent_menu = recent_menu
         file_menu.addAction(self._action(
@@ -147,12 +165,18 @@ class MainWindow(QMainWindow):
         ))
 
         edit_menu = required(bar.addMenu("&Edit"), "Edit menu")
-        edit_menu.addAction(self._action(
+        self._undo_action = self._action(
             "&Undo", QKeySequence.StandardKey.Undo, self._weak_call("_undo")
-        ))
-        edit_menu.addAction(self._action(
+        )
+        self._redo_action = self._action(
             "&Redo", QKeySequence.StandardKey.Redo, self._weak_call("_redo")
-        ))
+        )
+        edit_menu.addAction(self._undo_action)
+        edit_menu.addAction(self._redo_action)
+        # Edits reach the stack from the canvas and the docks as well as
+        # the menus, so the stack itself says when it changes (#202).
+        self.controller.on_commands_changed = self._weak_call("_update_undo_actions")
+        self._update_undo_actions()
         edit_menu.addSeparator()
         edit_menu.addAction(
             self._action(
@@ -198,7 +222,8 @@ class MainWindow(QMainWindow):
         for label, algorithm in (("&Spring", "spring"), ("&Circular", "circular"),
                                  ("&Kamada-Kawai", "kamada_kawai")):
             layout_menu.addAction(
-                self._action(label, None, self._weak_call("_auto_layout", algorithm))
+                self._action(label, None, self._weak_call("_auto_layout", algorithm),
+                             f"Auto layout ({_action_name(label)})")
             )
         plan_menu.addAction(self._action("&Validate", None, self._weak_call("_validate")))
         plan_menu.addAction(self._action("&Subnets…", None, self._weak_call("_edit_subnets")))
@@ -210,17 +235,17 @@ class MainWindow(QMainWindow):
             "&Lock all underlays", None, self._weak_call("_set_underlays_locked", True)
         ))
 
-    def _action(self, text: str, shortcut, slot) -> QAction:
+    def _action(self, text: str, shortcut, slot, name: str | None = None) -> QAction:
         """Build a menu action whose slot is wrapped in _guarded.
 
-        PyQt6 aborts the whole process on an unhandled exception inside
-        a slot, so every menu action goes through the guard: failures
-        surface as an error dialog and the app keeps running.
+        An exception escaping a slot would reach sys.excepthook (see
+        main._report_unhandled), which can only say something failed.
+        The guard reports it where it happened, naming the action.
         """
         action = QAction(text, self)
         if shortcut is not None:
             action.setShortcut(shortcut)
-        action.triggered.connect(self._guarded(slot))
+        action.triggered.connect(self._guarded(slot, name or _action_name(text)))
         return action
 
     def _weak_call(self, method_name: str, *args):
@@ -236,7 +261,7 @@ class MainWindow(QMainWindow):
         """
         return weak_call(self, method_name, *args)
 
-    def _guarded(self, slot):
+    def _guarded(self, slot, action: str = "That action"):
         """Wrap a slot so exceptions become an error dialog, not a crash.
 
         Holds `self` only through a weakref, for the same reason
@@ -277,13 +302,11 @@ class MainWindow(QMainWindow):
                 # everything needed to diagnose the failure: it quotes the
                 # error's first line, escaped and cut (see errors.error_text).
                 logger.exception("Menu action '%s' failed", name)
-                from netplanner.log import log_file_path
-
+                # Named, so the user knows which action to check (#202).
                 PlainMessageBox.critical(
                     weak_self(),  # None is a valid (parentless) QWidget parent
                     "Error",
-                    f"That action failed:\n\n{type(exc).__name__}: {error_text(exc)}\n\n"
-                    f"Details were written to:\n{log_file_path()}",
+                    failure_text(exc, f"{action} failed:", details_text()),
                 )
 
         wrapper.__name__ = wrapper.__qualname__ = name
@@ -303,7 +326,8 @@ class MainWindow(QMainWindow):
             action = QAction(label, self)
             action.setCheckable(True)
             action.setChecked(theme is self._theme)
-            action.triggered.connect(self._guarded(self._weak_call("_set_theme", theme)))
+            action.triggered.connect(
+                self._guarded(self._weak_call("_set_theme", theme), "Changing the theme"))
             group.addAction(action)
             theme_menu.addAction(action)
             self._theme_actions[theme] = action
@@ -313,6 +337,7 @@ class MainWindow(QMainWindow):
         apply_theme(app, theme, self._system_defaults)
         save_theme(theme, self._settings)
         self._theme = theme
+        self._warn_settings_not_saved()
 
     def _toggle_full_screen(self) -> None:
         # XOR keeps the other state bits, so leaving full screen returns
@@ -353,7 +378,8 @@ class MainWindow(QMainWindow):
             action = QAction(_menu_label(str(path)), self._recent_menu)
             action.setToolTip(_plain_tooltip(_shown_path(str(path))))
             action.setData(str(path))
-            action.triggered.connect(self._guarded(self._weak_call("_open_recent", path)))
+            action.triggered.connect(
+                self._guarded(self._weak_call("_open_recent", path), "Opening a recent project"))
             self._recent_menu.addAction(action)
 
     # --------------------------------------------------------------- handlers
@@ -391,11 +417,14 @@ class MainWindow(QMainWindow):
             return
         try:
             go_on = self._confirm_discard()
-        except Exception:  # anything escaping closeEvent would abort the app
-            logger.exception("Saving before closing failed")
+        except Exception as exc:  # reported here: the window must stay usable
+            logger.exception("Closing failed")
+            # With the reason, so the user can fix it and close (#202).
+            # Not "couldn't be saved": the failure may come before any save.
             PlainMessageBox.critical(
                 self, "Not closed",
-                "The plan couldn't be saved, so the window stays open.",
+                failure_text(exc, "Closing failed, so the window stays open:",
+                             details_text()),
             )
             go_on = False
         if go_on:
@@ -406,6 +435,23 @@ class MainWindow(QMainWindow):
     def _save(self) -> None:
         self.controller.save()
         required(self.statusBar(), "status bar").showMessage("Plan saved", 3000)
+
+    def _warn_settings_not_saved(self) -> None:
+        """Tell the user, once, that a preferences write didn't reach
+        the disk (#202).
+
+        QSettings never raises, so a read-only or broken settings file
+        would otherwise lose a theme or recent-files change at exit
+        without a word; app_settings logs each failure. Once a run is
+        enough: the file stays unwritable until the user acts.
+        """
+        if self._settings_notice_shown:
+            return
+        problem = write_problem()
+        if problem is None:
+            return
+        self._settings_notice_shown = True
+        PlainMessageBox.warning(self, "Preferences not saved", problem)
 
     def warn_files_not_private(self) -> None:
         """Tell the user, once, about files that couldn't be made private.
@@ -458,6 +504,14 @@ class MainWindow(QMainWindow):
     def _redo(self) -> None:
         self.controller.redo()
         self._refresh_all()
+
+    def _update_undo_actions(self) -> None:
+        """Enable Undo and Redo only when there is something to undo or
+        redo, so neither looks available and then does nothing. A
+        disabled action ignores its shortcut too, as an empty stack did.
+        """
+        self._undo_action.setEnabled(self.controller.commands.can_undo)
+        self._redo_action.setEnabled(self.controller.commands.can_redo)
 
     def _auto_layout(self, algorithm: str = "spring") -> None:
         # Kamada-Kawai takes seconds on a plan of hundreds of devices, and
@@ -543,6 +597,11 @@ class MainWindow(QMainWindow):
             try:
                 self._open_project_path(path)
                 return
+            except NewerFormatError as exc:
+                # Not the file's fault: it opens once NetPlanner is updated,
+                # so it keeps its place in the list (review, #237).
+                PlainMessageBox.warning(self, "Newer project file", error_text(exc))
+                return
             except ProjectFileError as exc:
                 # Only the file's own faults: a plan that couldn't be stored
                 # is another PersistenceError, reported as it is.
@@ -551,12 +610,15 @@ class MainWindow(QMainWindow):
                     return
                 # ...gone between the check and reading it: drop it too.
         load_recent_files(self._settings)  # prunes the missing entry
+        self._warn_settings_not_saved()
         required(self.statusBar(), "status bar").showMessage(
             f"{_shown_path(str(path))} is no longer there; removed from Open Recent", 5000)
 
     def _offer_to_forget(self, path: Path, exc: ProjectFileError) -> None:
         """Say why a recent project won't open, and offer to drop it."""
-        logger.warning("Recent project %s won't open: %s", path_text(path), exc)
+        # load_project logged the failure and its reason where it found
+        # it; this records only what the window did about it (#202).
+        logger.info("Recent project %s won't open; offering to remove it", path_text(path))
         # The message names the path; both are shown as _shown_path shows
         # a path, so neither can hide or add a line.
         answer = PlainMessageBox.question(
@@ -571,6 +633,7 @@ class MainWindow(QMainWindow):
         if remove_recent_file(path, self._settings) != before:
             required(self.statusBar(), "status bar").showMessage(
                 f"{_shown_path(str(path))} removed from Open Recent", 5000)
+        self._warn_settings_not_saved()
 
     def _open_project_path(self, path: Path) -> None:
         """Import `path`, replacing the current plan, and remember it.
@@ -580,7 +643,7 @@ class MainWindow(QMainWindow):
         way.
         """
         try:
-            self.controller.import_project(path)
+            renumbered = self.controller.import_project(path)
         except PlanExistsError as exists:
             # Importing would replace a stored plan: never silently, as a
             # file can carry any plan's id.
@@ -598,12 +661,24 @@ class MainWindow(QMainWindow):
                 return
             mode = "replace" if answer == QMessageBox.StandardButton.Yes else "copy"
             # The plan the question was about, not the file read again.
-            self.controller.adopt_plan(exists.plan, mode)
+            renumbered = self.controller.adopt_plan(exists.plan, mode)
         add_recent_file(path, self._settings)
+        self._warn_settings_not_saved()
         # Same refresh as _new_plan: the plan object was replaced, so
         # the canvas, panels and title are all describing something that
         # no longer exists.
         self._refresh_all()
+        if renumbered:
+            # Until #202 this was only logged: the plan opened looking
+            # like the file, though its ids no longer matched it.
+            # Not "a copy": with Yes (replace) the plan keeps its own id;
+            # only the clashing device and link ids are new (review).
+            PlainMessageBox.information(
+                self, "Imported with new ids",
+                "Some of this file's devices or links have the same ids as "
+                "ones in another saved plan, so they were given new ids as "
+                "the plan was stored. The other saved plan is unchanged.",
+            )
 
     def _export_project(self) -> None:
         """Write a .netplan file, after warning about attached configs."""
@@ -615,6 +690,9 @@ class MainWindow(QMainWindow):
         )
         if path:
             self.controller.export_project(Path(path))
+            # As the PDF and PNG exports confirm theirs (#202).
+            required(self.statusBar(), "status bar").showMessage(
+                f"Exported {path_text(Path(path))}", 3000)
 
     def _confirm_config_disclosure(self, carriers: list[str]) -> bool:
         """Ask before writing attached configs into a shareable file.
@@ -814,8 +892,30 @@ def _menu_label(text: str) -> str:
     return _shortened(text).replace("&", "&&")
 
 
-def _saved_plan_entries(plans: list[tuple[str, str]]) -> list[SavedPlanEntry]:
-    """The rows of File → Open saved plan…, sorted by name.
+def _saved_time(saved_at: object) -> datetime | None:
+    """A stored plan's last-saved time in local time, or None when it has
+    none: saved before times were recorded, or not a time at all (a
+    hand-edited database can hold anything in the column)."""
+    if not isinstance(saved_at, str):
+        return None
+    try:
+        when = datetime.fromisoformat(saved_at)
+    except ValueError:
+        return None
+    if when.tzinfo is None:
+        return None  # save() always writes UTC with its offset
+    try:
+        return when.astimezone()
+    except (OverflowError, OSError):
+        return None  # a time at the very edge of the calendar
+
+
+def _saved_plan_entries(plans: list[StoredPlan]) -> list[SavedPlanEntry]:
+    """The rows of File → Open saved plan…, newest save first (#213).
+
+    Each row ends with when the plan was last saved, in local time. Plans
+    saved before times were recorded have none and come last, by name,
+    as all rows were sorted before; ties go by name too.
 
     A name can come from an imported file, so it is shown as
     _shortened shows it: plain, on one line, and not too long, with the
@@ -825,22 +925,33 @@ def _saved_plan_entries(plans: list[tuple[str, str]]) -> list[SavedPlanEntry]:
     can be any text. Rows that still read the same are numbered, so no
     two rows ever look alike.
     """
-    ordered = sorted(plans, key=lambda p: (p[1].casefold(), p[1], p[0]))
-    names = [_shortened(name, _PLAN_LABEL_MAX) for _plan_id, name in ordered]
+    times = {p.plan_id: _saved_time(p.saved_at) for p in plans}
+
+    def newest_first(p: StoredPlan) -> tuple:
+        when = times[p.plan_id]
+        return (when is None, -when.timestamp() if when else 0.0,
+                p.name.casefold(), p.name, p.plan_id)
+
+    ordered = sorted(plans, key=newest_first)
+    names = [_shortened(p.name, _PLAN_LABEL_MAX) for p in ordered]
     counts: dict[str, int] = {}
     for label in names:
         counts[label] = counts.get(label, 0) + 1
     entries = []
     seen: set[str] = set()
-    for (plan_id, name), label in zip(ordered, names, strict=True):
+    for (plan_id, name, _), label in zip(ordered, names, strict=True):
         if counts[label] > 1:
             label = f"{label}  (id {_shortened(plan_id, _PLAN_ID_MAX)})"
         unique, number = label, 2
         while unique in seen:
             unique, number = f"{label} ({number})", number + 1
         seen.add(unique)
-        tooltip = _plain_tooltip(f"{_shown_path(name)}\nid {_shown_path(plan_id)}")
-        entries.append(SavedPlanEntry(plan_id, unique, tooltip))
+        when = times[plan_id]
+        saved = f"saved {when:%Y-%m-%d %H:%M}" if when else "save time not recorded"
+        tooltip = _plain_tooltip(
+            f"{_shown_path(name)}\nid {_shown_path(plan_id)}\n{saved}")
+        shown = f"{unique}  —  {when:%Y-%m-%d %H:%M}" if when else unique
+        entries.append(SavedPlanEntry(plan_id, shown, tooltip))
     return entries
 
 

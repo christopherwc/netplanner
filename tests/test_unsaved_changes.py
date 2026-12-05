@@ -149,7 +149,8 @@ def test_closing_stays_open_when_the_save_fails(window, controller):
         window.close()
     assert window.isVisible()
     critical.assert_called_once()
-    assert "couldn't be saved" in critical.call_args.args[2]
+    assert critical.call_args.args[2].startswith(
+        "Closing failed, so the window stays open:\n\ndisk full")
 
 
 def test_a_window_never_shown_closes_without_asking(window, controller):

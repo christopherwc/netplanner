@@ -2429,7 +2429,7 @@ def test_renamed_plan_appears_in_plan_listings(tmp_path):
     ctrl = AppController(repository=repo)
     ctrl.rename_plan("Branch Office")
     ctrl.save()
-    assert ("Branch Office") in [name for _, name in repo.list_plans()]
+    assert ("Branch Office") in [p.name for p in repo.list_plans()]
 
 
 def test_device_and_link_order_survive_a_resave(tmp_path):
