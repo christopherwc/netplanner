@@ -490,6 +490,9 @@ def _cidr_from_netmask(address: str, netmask: str) -> str | None:
 _MIKROTIK_PATH_RE = re.compile(r"^/(\S.*)$")
 # A key starts only where a word does, so a long run of word characters
 # with no "=" is scanned once rather than again from each of its letters.
+# The `add` or `set` word that turns a path line into a one-line command:
+# a whole word after the menu, set off by a space or v7's "/" (#255).
+_MIKROTIK_ONE_LINE_RE = re.compile(r"[ /](add|set)(?=\s|$)")
 # An unquoted value stops at "]", so `[find interface=ether1]` reads
 # ether1, not "ether1]".
 _MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|[^\s\]]+)')
@@ -560,17 +563,27 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
     for line in _mikrotik_lines(content):
         if not line or line.startswith("#"):
             continue
+        path = current_path
         path_match = _MIKROTIK_PATH_RE.match(line)
         if path_match:
+            rest = path_match.group(1)
+            # A one-line command, `/ip address add ...` or v7's
+            # `/ip/address/add ...`, runs in that menu without making it
+            # the current one, as on the router (#255).
+            command = _MIKROTIK_ONE_LINE_RE.search(rest)
+            menu = rest[:command.start(1)] if command else rest
             # RouterOS v7 may write a path with slashes (/ip/address)
             # rather than spaces; both mean the same menu (#250).
-            current_path = " ".join(path_match.group(1).lower().replace("/", " ").split())
-            continue
+            menu = " ".join(menu.lower().replace("/", " ").split())
+            if not command:
+                current_path = menu
+                continue
+            path, line = menu, rest[command.start(1):].strip()
         if not line.startswith(("add", "set")):
             continue
         fields = {k: v.strip('"') for k, v in _MIKROTIK_KV_RE.findall(line)}
 
-        if current_path == "ip address":
+        if path == "ip address":
             # Only `add` lines are read here (#246). A `set` edits entries
             # chosen by position or by a filter, which can't be resolved
             # without the router's own table, and an /export lists every
@@ -589,7 +602,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
                 and name not in ip_by_name
             ):
                 ip_by_name[name] = address
-        elif current_path == "interface bridge port":
+        elif path == "interface bridge port":
             name, pvid = fields.get("interface"), fields.get("pvid")
             if name and note(name):
                 # Bridge membership alone is worth recording — like a
@@ -598,7 +611,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
                 pvid_number = _vlan_number(pvid) if pvid and pvid.isdigit() else None
                 if pvid_number is not None:
                     pvid_by_name[name] = pvid_number
-        elif current_path == "interface bridge vlan":
+        elif path == "interface bridge vlan":
             vlan_ids = _parse_vlan_ranges(fields.get("vlan-ids", ""), work)
             if vlan_ids is None:
                 continue  # past the work budget: the line adds nothing
@@ -609,7 +622,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
             for port in _split_port_list(fields.get("untagged", "")):
                 if note(port) and vlan_ids:
                     access_vlan_by_name[port] = vlan_ids[0]
-        elif current_path == "interface vlan":
+        elif path == "interface vlan":
             parent, vlan_id = fields.get("interface"), fields.get("vlan-id")
             vlan_number = _vlan_number(vlan_id) if vlan_id and vlan_id.isdigit() else None
             if parent and vlan_number is not None and note(parent):

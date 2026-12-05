@@ -1593,3 +1593,34 @@ def test_cisco_address_that_is_no_host_address_is_skipped(line):
 def test_cisco_host_addresses_are_kept(line, expected):
     config = f"interface GigabitEthernet0/1\n {line}\n!\n"
     assert [p.ip_address for p in parse_interfaces(config, ConfigFormat.CISCO_IOS)] == [expected]
+
+
+@pytest.mark.parametrize("line", [
+    "/ip address add address=192.0.2.1/24 interface=ether1",
+    "/ip/address add address=192.0.2.1/24 interface=ether1",
+    "/ip/address/add address=192.0.2.1/24 interface=ether1",
+    "/IP Address add address=192.0.2.1/24 interface=ether1",
+])
+def test_mikrotik_one_line_command_is_read_in_its_menu(line):
+    """#255: a one-line command runs in its menu without making it the
+    current one, so the entry is read and the lines after it stay under
+    the path before it."""
+    config = (
+        "/interface bridge port\nadd bridge=br0 interface=ether2 pvid=20\n"
+        f"{line}\n"
+        "add bridge=br0 interface=ether3 pvid=30\n"
+    )
+    parsed = {p.name: p for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+    assert parsed["ether1"].ip_address == "192.0.2.1/24"
+    assert parsed["ether3"].access_vlan == 30  # still under bridge port
+
+
+def test_mikrotik_menu_named_like_a_command_word_is_a_plain_path():
+    """Only a whole `add`/`set` word after the menu makes a command: a
+    menu such as /ip address-list is still just a path."""
+    config = (
+        "/ip address-list\nadd address=192.0.2.1 list=allow\n"
+        "/ip address\nadd address=192.0.2.1/24 interface=ether1\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "192.0.2.1/24")]
