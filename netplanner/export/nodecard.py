@@ -44,6 +44,7 @@ and Pillow each clip shapes differently.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -210,14 +211,20 @@ def _wrap_hardware(summary: str) -> list[str]:
     return lines
 
 
-def _enclosure_line(device: Device, plan: NetworkPlan | None) -> str:
+def _enclosure_line(
+    device: Device, plan: NetworkPlan | None, seated: Mapping[str, int] | None = None
+) -> str:
     """Where a blade sits, or how full an enclosure is.
 
     Needs the plan for the other end of the relation; without one (a
     card built for a lone device) a node still says which bay it is in.
+    `seated` is the plan's seated_counts(), when the caller has it.
     """
     if device.device_type is DeviceType.ENCLOSURE:
-        nodes = len(plan.nodes_in(device.id)) if plan is not None else 0
+        if seated is not None:
+            nodes = seated.get(device.id, 0)
+        else:
+            nodes = len(plan.nodes_in(device.id)) if plan is not None else 0
         host = find_template(f"{device.manufacturer}/{device.device_model}")
         if host is not None and host.node_bays:
             return f"Nodes: {nodes}/{len(host.node_bays)} bays"
@@ -230,9 +237,17 @@ def _enclosure_line(device: Device, plan: NetworkPlan | None) -> str:
 
 
 def build_card(
-    device: Device, vlan_filter: set[int] | None = None, plan: NetworkPlan | None = None
+    device: Device,
+    vlan_filter: set[int] | None = None,
+    plan: NetworkPlan | None = None,
+    seated: Mapping[str, int] | None = None,
 ) -> NodeCard:
     """Compute the card contents and size for a device.
+
+    `seated` is `plan.seated_counts()`, for a caller building many cards
+    from one plan as it stands: an enclosure's card then reads its node
+    count from it rather than scanning the plan for its nodes (#228).
+    Without it, each enclosure's card does that scan.
 
     `vlan_filter` drives VLAN highlighting: when it is non-empty, every
     interface and the card itself are marked as matching or not, and the
@@ -288,7 +303,7 @@ def build_card(
     model_line = f"{device.manufacturer} {device.device_model}".strip()
     if model_line:
         height += MODEL_H
-    enclosure_line = _enclosure_line(device, plan)
+    enclosure_line = _enclosure_line(device, plan, seated)
     if enclosure_line:
         height += ENCLOSURE_H
     hardware_lines = _wrap_hardware(hardware_summary(device.components))

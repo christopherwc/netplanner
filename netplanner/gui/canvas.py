@@ -124,6 +124,11 @@ class DeviceItem(QGraphicsItem):
         scene = self.scene()
         return scene.vlan_filter if isinstance(scene, PlanScene) else set()
 
+    def _seated(self) -> dict[str, int] | None:
+        """The scene's node counts for the paint pass under way, if any."""
+        scene = self.scene()
+        return scene.seated if isinstance(scene, PlanScene) else None
+
     def _details_on(self) -> bool:
         """Whether the scene is showing detailed cards vs compact nodes."""
         scene = self.scene()
@@ -133,7 +138,8 @@ class DeviceItem(QGraphicsItem):
         """Item bounds: sized from the card layout, or the compact node."""
         if self._details_on():
             if self._card_size is None:
-                card = nodecard.build_card(self.device, plan=self.controller.plan)
+                card = nodecard.build_card(
+                    self.device, plan=self.controller.plan, seated=self._seated())
                 self._card_size = (card.width, card.height)
             width, height = self._card_size
             return QRectF(-width / 2, -height / 2, width, height)
@@ -217,7 +223,8 @@ class DeviceItem(QGraphicsItem):
         Layout and sizing come from export.nodecard, so this rendering is
         pixel-compatible with the PDF/PNG exporters.
         """
-        card = nodecard.build_card(self.device, self._vlan_filter(), self.controller.plan)
+        card = nodecard.build_card(
+            self.device, self._vlan_filter(), self.controller.plan, self._seated())
         rect = self.boundingRect()
         self._frame(painter, rect, card)
 
@@ -440,7 +447,8 @@ class DeviceItem(QGraphicsItem):
         in compact mode too.
         """
         rect = self.boundingRect()
-        card = nodecard.build_card(self.device, self._vlan_filter(), self.controller.plan)
+        card = nodecard.build_card(
+            self.device, self._vlan_filter(), self.controller.plan, self._seated())
         self._frame(painter, rect, card)
 
         glyph_rect = QRectF(rect.left() + 6, rect.top(), 28, rect.height())
@@ -1284,10 +1292,42 @@ class PlanScene(QGraphicsScene):
         self._link_items: list[QGraphicsItem] = []
         # Active VLAN highlight filter; empty set = show everything normally.
         self.vlan_filter: set[int] = set()
+        # Each enclosure's node count, worked out once per paint pass
+        # (drawBackground) and dropped when the pass ends (drawForeground),
+        # and likewise for the length of a rebuild, so enclosure cards
+        # don't each scan the plan (#228). Nothing changes the plan in the
+        # middle of either, and outside them it is None, so it can never
+        # be read stale.
+        self._seated: dict[str, int] | None = None
+
+    def drawBackground(self, painter, rect) -> None:
+        """A paint pass starts: count each enclosure's nodes once for it."""
+        self._seated = self.controller.plan.seated_counts()
+        super().drawBackground(painter, rect)
+
+    def drawForeground(self, painter, rect) -> None:
+        """A paint pass ends: the counts may be out of date by the next."""
+        super().drawForeground(painter, rect)
+        self._seated = None
+
+    @property
+    def seated(self) -> dict[str, int] | None:
+        """The current paint pass's node counts, or None outside a pass."""
+        return self._seated
 
     # -------------------------------------------------------------- rebuild
     def rebuild(self) -> None:
         """Recreate every graphics item from the plan (full refresh)."""
+        # Each new card is sized as it is added, which lays it out: the
+        # node counts serve the whole rebuild, as they do a paint pass.
+        self._seated = self.controller.plan.seated_counts()
+        try:
+            self._rebuild()
+        finally:
+            self._seated = None
+        self.plan_changed.emit()
+
+    def _rebuild(self) -> None:
         self.clear()
         self._device_items.clear()
         self._text_items.clear()
@@ -1307,6 +1347,9 @@ class PlanScene(QGraphicsScene):
         for device in self.controller.plan.devices:
             item = DeviceItem(device, self.controller)
             self.addItem(item)
+            # Sized now, while the node counts are at hand, rather than
+            # when Qt first indexes the scene, which comes before a paint.
+            item.boundingRect()
             self._device_items[device.id] = item
         # Sites first so they're underneath; z-values enforce it anyway,
         # but creation order keeps the scene's item list readable.
@@ -1321,7 +1364,6 @@ class PlanScene(QGraphicsScene):
             self._text_items[textbox.id] = text_item
 
         self.update_links()
-        self.plan_changed.emit()
 
     def _pixmap_for(self, underlay: Underlay) -> tuple[QPixmap, str]:
         """The decoded picture for an underlay, decoded once per id.
