@@ -631,7 +631,9 @@ and MikroTik `vlan-ids`):
     address of a prefix shorter than /31, and not unspecified,
     loopback, multicast, reserved or 255.255.255.255. A skipped value
     doesn't add the name, use up an interface slot or set its position.
-    The IP is the last kept `address=` for that name, kept as written.
+    The IP is the first kept `address=` added for that name, kept as
+    written; a later `add` for it is ignored, as for Ubiquiti, but a
+    `set` line edits the entry it finds and replaces it.
   - `interface bridge port`: `interface=`, with or without a `pvid`.
   - `interface bridge vlan`: each entry of `tagged=`, then each entry
     of `untagged=` (comma lists, empty entries skipped). If the line's

@@ -496,7 +496,13 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
             # Only a host address an interface can carry, as for Ubiquiti
             # (#241): "address=10.0.0/24" or a network address is skipped,
             # and doesn't add the interface on its own.
-            if name and address and _is_interface_address(address) and note(name):
+            # An interface with several addresses keeps the first one added,
+            # as the Ubiquiti parser does (#246); a `set` line edits the
+            # entry it finds, so it still replaces the address.
+            if (
+                name and address and _is_interface_address(address) and note(name)
+                and (name not in ip_by_name or line.startswith("set"))
+            ):
                 ip_by_name[name] = address
         elif current_path == "interface bridge port":
             name, pvid = fields.get("interface"), fields.get("pvid")

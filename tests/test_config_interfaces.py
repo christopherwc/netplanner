@@ -268,14 +268,14 @@ def test_mikrotik_missing_interface_field_contributes_nothing():
     assert parse_interfaces(config, ConfigFormat.MIKROTIK) == []
 
 
-def test_mikrotik_repeated_interface_keeps_the_last_address():
+def test_mikrotik_repeated_interface_keeps_the_first_address():
     config = (
         "/ip address\n"
         "add address=10.0.0.1/24 interface=ether1\n"
         "add address=10.0.0.2/24 interface=ether1\n"
     )
     parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
-    assert parsed == [ParsedInterface(name="ether1", ip_address="10.0.0.2/24")]
+    assert parsed == [ParsedInterface(name="ether1", ip_address="10.0.0.1/24")]
 
 
 # ------------------------------------------------- MikroTik: VLAN membership
@@ -1392,3 +1392,17 @@ def test_mikrotik_skipped_address_uses_no_slot_and_sets_no_position():
     )
     assert [p.name for p in parse_interfaces(config, ConfigFormat.MIKROTIK)] == [
         "ether1", "ether2"]
+
+
+def test_mikrotik_interface_with_several_addresses_keeps_the_first():
+    """#246: a second `add` for an interface doesn't replace its first
+    address, as for Ubiquiti; a `set` that edits the entry still does."""
+    added = (
+        "/ip address\nadd address=10.0.0.1/24 interface=ether1\n"
+        "add address=192.0.2.1/24 interface=ether1\n"
+    )
+    parsed = parse_interfaces(added, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "10.0.0.1/24")]
+    edited = added + "set [ find interface=ether1 ] address=198.51.100.1/24\n"
+    parsed = parse_interfaces(edited, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "198.51.100.1/24")]
