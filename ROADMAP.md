@@ -241,7 +241,7 @@ precise target.
 - [x] Clear error reporting. Every failure path explains what happened
       and nothing fails silently (builds on `netplanner/errors.py` and
       `log.py`; the audit is #202).
-      ([#284](https://github.com/christopherwc/netplanner/pull/284), [#292](https://github.com/christopherwc/netplanner/pull/292), [#293](https://github.com/christopherwc/netplanner/pull/293), [#295](https://github.com/christopherwc/netplanner/pull/295), [#297](https://github.com/christopherwc/netplanner/pull/297), [#298](https://github.com/christopherwc/netplanner/pull/298))
+      ([#284](https://github.com/christopherwc/netplanner/pull/284), [#292](https://github.com/christopherwc/netplanner/pull/292), [#293](https://github.com/christopherwc/netplanner/pull/293), [#295](https://github.com/christopherwc/netplanner/pull/295), [#297](https://github.com/christopherwc/netplanner/pull/297), [#298](https://github.com/christopherwc/netplanner/pull/298), [#306](https://github.com/christopherwc/netplanner/pull/306))
 - [x] Regression guard for the PyQt6 GC/segfault class of bugs (#23):
       a stress test that repeatedly builds and tears down the window in
       CI.
