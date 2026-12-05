@@ -826,7 +826,7 @@ def test_control_characters_in_a_stored_key_are_escaped(tmp_path, where):
     for text in (str(excinfo.value), _as_written(records)):
         assert "\r" not in text and "\x1b" not in text
         assert "\nINFO netplanner forged" not in text and "f" * 100 not in text
-        assert "argument '\\r" in text  # escaped, as repr writes it
+        assert "argument \\'\\r" in text  # escaped, as repr writes it
 
 
 def test_brief_escapes_control_characters():

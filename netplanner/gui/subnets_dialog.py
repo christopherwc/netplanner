@@ -167,9 +167,10 @@ def _cidr_problem(cidr: str) -> str:
         # The example repeats the text with /24 added, so it is offered
         # only when the text shows whole, with nothing cut or escaped:
         # anything else wouldn't be a network to type.
-        plain = len(cidr) <= _CIDR_QUOTE_MAX and escaped(cidr, _CIDR_QUOTE_MAX) == cidr
-        example = f"such as {cidr}/24" if plain else "such as /24"
-        return f"{shown(cidr, _CIDR_QUOTE_MAX)} needs a prefix length, {example}"
+        problem = f"{shown(cidr, _CIDR_QUOTE_MAX)} needs a prefix length"
+        if len(cidr) <= _CIDR_QUOTE_MAX and escaped(cidr, _CIDR_QUOTE_MAX) == cidr:
+            return f"{problem}, such as {cidr}/24"
+        return problem
     try:
         IPv4Network(cidr)
     except ValueError as exc:

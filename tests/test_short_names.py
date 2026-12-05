@@ -460,8 +460,8 @@ def test_a_typed_network_is_quoted_short_in_the_subnets_refusal():
     # The example only when the text shows whole: never cut, never escaped.
     for cidr in (NAME, "10.0.2.0" + "0" * 40, "10.0.2.0\x1b"):
         problem = _cidr_problem(cidr)
-        assert problem.endswith("needs a prefix length, such as /24")
-        assert "…/24" not in problem
+        assert problem.endswith("' needs a prefix length")
+        assert "such as" not in problem and "/24" not in problem
 
 
 # -------------------------------------------------------------- exporters
@@ -1027,8 +1027,23 @@ def test_failure_frames_of_a_lone_error_have_no_separator():
 
 def test_reason_keeps_the_start_of_a_foreign_error():
     text = reason(TypeError("got an unexpected keyword argument " + repr(NAME)))
-    assert text.startswith("TypeError: 'got an unexpected keyword argument '\\r\\n")
+    # The error's text holds repr(NAME), so its backslashes show doubled.
+    assert text.startswith("TypeError: 'got an unexpected keyword argument \\'\\\\r\\\\n")
     assert text.endswith("…'") and "\n" not in text
+
+
+def test_reason_quotes_a_foreign_error_as_shown_does():
+    # A quote and a backslash inside are escaped, so the text can't
+    # close its own quotes early or pass itself off as an escape.
+    assert reason(KeyError("a' (also 'b")) == "KeyError: '\"a\\' (also \\'b\"'"
+    assert reason(ValueError("C:\\n")) == "ValueError: 'C:\\\\n'"
+    # Cut at the end, within REASON_LIMIT, between whole escapes.
+    for text in ("\\" * 100, "'" * 100, "x" + "\x1b" * 100):
+        quoted = reason(ValueError(text))
+        assert len(quoted) <= len("ValueError: ") + 60
+        assert quoted.endswith("…'")
+        body = quoted[len("ValueError: '"):-len("…'")]
+        assert body.replace("\\\\", "").replace("\\'", "").replace("\\x1b", "").count("\\") == 0
 
 
 # ------------------------------------------------- module text, titles

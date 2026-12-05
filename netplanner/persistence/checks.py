@@ -265,13 +265,14 @@ def reason(exc: BaseException) -> str:
     are the point. Any other error, such as the TypeError for an
     unexpected keyword naming a stored key, can quote stored content in
     full, so it gets its class and its text quoted, escaped as shown()
-    escapes it, and cut at the end to REASON_LIMIT.
+    escapes it (a quote and a backslash inside included), and cut at the
+    end to REASON_LIMIT, between whole escapes.
     """
     if isinstance(exc, CheckError):
         return brief(str(exc))
     # Cut at the end, unlike a name: an error's text says what went
     # wrong first, and what it quotes after.
-    quoted = _cut_end(_pieces(str(exc)), REASON_LIMIT - 2)
+    quoted = _cut_end(_quoted_pieces(str(exc)), REASON_LIMIT - 2)
     return f"{type(exc).__name__}: '{quoted}'"
 
 
