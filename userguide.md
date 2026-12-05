@@ -958,6 +958,17 @@ the same short reason and where reading the plan failed. In both cases
 the log may quote a short, escaped fragment of the stored text, never
 the stored value in full.
 
+The same goes for a PNG or PDF export that fails while drawing, and for
+a config whose interfaces can't be synced: the message and the log give
+a short reason and where it failed, not the full error text, which
+could quote a label or a line of the config.
+
+Names you give things (devices, sites, links, underlays, text boxes,
+config files) are quoted the same way wherever they appear in the log,
+an undo step, a validation message or a question: on one line, with any
+control characters escaped, and cut short when long, so a name that came
+from an imported file can't fill the screen or break up a log line.
+
 ---
 
 *The screenshots are generated headlessly from the real application with a
