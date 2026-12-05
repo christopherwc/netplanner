@@ -18,12 +18,15 @@ path rather than by (format, scope, organization, application).
 
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 
 from PyQt6.QtCore import QSettings
 
 from netplanner.permissions import PRIVATE_DIR_MODE, PRIVATE_FILE_MODE, restrict_to_owner
+
+logger = logging.getLogger(__name__)
 
 _ENV_OVERRIDE = "NETPLANNER_SETTINGS_PATH"
 
@@ -35,7 +38,29 @@ def default_settings() -> QSettings:
     return QSettings("NetPlanner", "NetPlanner")
 
 
-def restrict_settings_file(settings: QSettings) -> None:
+def settings_problem(settings: QSettings) -> str | None:
+    """What went wrong with the last write to `settings`, as a status-bar
+    line, or None if it reached the disk.
+
+    QSettings never raises: a settings file it can't write (a read-only
+    folder, a full disk, a directory where the file should be) only
+    shows in status(), and a changed theme or recent-files list would
+    otherwise be lost at exit without a word (#202).
+    """
+    status = settings.status()
+    if status is QSettings.Status.NoError:
+        return None
+    reason = "it couldn't be read" if status is QSettings.Status.FormatError else (
+        "it couldn't be written"
+    )
+    return (
+        f"Preferences not saved to {settings.fileName()}: {reason}. "
+        "The theme and recent files will be back to their last saved state "
+        "next time NetPlanner starts."
+    )
+
+
+def restrict_settings_file(settings: QSettings) -> bool:
     """Narrow the settings file and its directory to owner-only.
 
     Unlike the plans database and the log directory, QSettings writes
@@ -49,8 +74,15 @@ def restrict_settings_file(settings: QSettings) -> None:
     Called after every write rather than once at startup: sync() can
     recreate the file, which would otherwise reset its mode back to the
     umask default.
+
+    Returns whether the write reached the disk; a failed one is logged,
+    and settings_problem() words it for the window.
     """
     settings.sync()  # flush to disk first — chmod needs the file to exist
+    problem = settings_problem(settings)
+    if problem is not None:
+        logger.warning("%s (QSettings status: %s)", problem, settings.status().name)
     path = Path(settings.fileName())
     restrict_to_owner(path, PRIVATE_FILE_MODE)
     restrict_to_owner(path.parent, PRIVATE_DIR_MODE)
+    return problem is None
