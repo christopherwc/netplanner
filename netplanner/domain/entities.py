@@ -409,6 +409,9 @@ def device_name_key(name: str) -> str:
     return unicodedata.normalize("NFKC", name).strip().casefold()
 
 
+_IOS_XR_BANNER_RE = re.compile(r"^!! ios xr (?:admin )?configuration\b", re.MULTILINE)
+
+
 def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
     """Best-effort guess at a config's vendor from its contents.
 
@@ -423,6 +426,13 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
     # (#232). NetPlanner has no Junos parser, so it is plain text.
     if _JUNOS_RE.search(head):
         return ConfigFormat.PLAIN_TEXT
+    # An IOS-XR running-config opens with this banner and has no `version`
+    # line; its interface syntax is read as Cisco's (#282). Only a line
+    # that starts with it counts, and it is checked before the loose
+    # vendor rules below, so a description quoting another vendor's name
+    # doesn't win, and one quoting this banner elsewhere doesn't either.
+    if _IOS_XR_BANNER_RE.search(head):
+        return ConfigFormat.CISCO_IOS
 
     # MikroTik exports open with "# <date> by RouterOS" and use /path lines,
     # written with spaces or, in RouterOS v7, slashes (#250). Only a line

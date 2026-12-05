@@ -248,7 +248,7 @@ Right-click a device → **Edit properties…** opens a tabbed dialog. The
 |---|---|
 | **Manufacturer / Device model** | Free text, such as `Cisco` / `C9300-48P`. Shown on the card's model line. |
 | **Apply template…** | Replaces the ports with a catalog model's real ones. See [section 5](#5-vendor-templates-modules-and-server-hardware). |
-| **Loopback IP** | A device-level address in CIDR form (`10.255.0.1/32`), not tied to any port. Highlighted on the card. |
+| **Loopback IP** | A device-level address in CIDR form (`10.255.0.1/32`), not tied to any port. Highlighted on the card. An address without a prefix reads as a `/32`; text that isn't an address is refused on OK, even when another field was the one edited, until it is fixed or cleared. |
 | **Native VLAN** | Device-wide native or management VLAN, 1–4094. Defaults to **1**. |
 | **Status** | **Active**, **Planned** or **Broken**. See below. |
 | **Notes** | Free text shown at the bottom of the card. |
@@ -588,7 +588,7 @@ Support by vendor:
 
 | Format | IPs | VLANs |
 |---|---|---|
-| Cisco IOS | `ip address` | `switchport access vlan`, `switchport mode trunk` and `switchport trunk allowed vlan` (including ranges like `10-12,20` and `add`/`remove` lines; `except` is recognised but not applied). An `interface range`, list or dash-range block (`Gi0/1 - 4`, `Ethernet1/1-4`) is skipped: it names no single port |
+| Cisco IOS (and IOS-XR's addresses) | `ip address`, or IOS-XR's `ipv4 address` (an IOS-XR running-config is recognised by its `!! IOS XR Configuration` banner, so a copy without it needs **Format…**; an `interface preconfigure` block is read as that port, and a sub-interface such as `Bundle-Ether10.100` is added as a port of its own) | `switchport access vlan`, `switchport mode trunk` and `switchport trunk allowed vlan` (including ranges like `10-12,20` and `add`/`remove` lines; `except` is recognised but not applied). An `interface range`, list or dash-range block (`Gi0/1 - 4`, `Ethernet1/1-4`) is skipped: it names no single port |
 | MikroTik RouterOS | `/ip address` | Bridge VLAN filtering (`/interface bridge vlan` tagged/untagged lists, or `pvid`), and `/interface vlan` sub-interfaces |
 | Ubiquiti / VyOS | `set interfaces … address` commands (quoted, as VyOS exports them, or bare) and `address` lines in brace blocks, on ethernet, bonding, bridge, switch, wireless, WireGuard, tunnel, VTI, VXLAN and VyOS's other interface types with a static address (not PPPoE or WWAN; for OpenVPN, its `local-address`, with the prefix its `subnet-mask` gives; a server- or client-mode OpenVPN interface syncs nothing), directly inside an interface or its `vif` block (an `address` in any other nested block, such as `dhcpv6-options` or `vif-s`, is ignored, and so is an interface block outside `interfaces {`, such as an IPsec peer's `tunnel`; a fragment with no `interfaces {` wrapper still counts its top-level interface blocks); an interface with several addresses syncs the first one in the file | Not synced |
 | Plain text | — | — |
@@ -759,6 +759,10 @@ white page.
   or adding a device refuses a name another device has, but a plan saved
   before that, or imported, can still hold two.
 - **Duplicate IP addresses**
+- **IP addresses that can't be read**, on a port or as a device's loopback,
+  such as `10.0.0.256/24`. Device properties refuses an unreadable loopback
+  on OK, but a port's IP cell takes any text, and a plan file or an older
+  save can hold either.
 - **Duplicate MAC addresses**, usually a copy-paste error
 - **Overlapping subnets**, from the plan's address list (see below)
 - **Devices with no links**
@@ -766,6 +770,17 @@ white page.
 - **Links plugged into a port that no longer exists**, for example after
   applying a template that dropped a cabled port. Delete the link and
   draw it again to a port.
+- **Modules that don't fit their cage**, such as a QSFP module in an SFP
+  port (a warning: some platforms take a module their cage wasn't built
+  for)
+- **Cables and modules that can't work together on a link**: two ends
+  that drive different media or use different optical standards, or a
+  cable that doesn't suit the module in a port it is plugged into
+- **Links drawn in the wrong line style**, an Ethernet line run in fiber
+  or the reverse (for information only)
+- **Compute nodes that don't sit properly in an enclosure**: a bay the
+  enclosure doesn't have, a node that doesn't fit it, or two nodes in one
+  bay
 - **Server hardware advice**, on servers placed from a catalog template:
   mixed CPU, DIMM or PSU models, memory population and speed, CPU power
   beyond the cooling limit, and a drive that fits no bay of the chassis

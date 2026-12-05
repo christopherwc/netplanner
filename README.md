@@ -332,7 +332,7 @@ config-sync name matching.
   doesn't have is added. MAC address and port speed are never
   touched — only what the config actually states.
 
-  **Cisco IOS**: IP addressing (`ip address`) and VLANs
+  **Cisco IOS**: IP addressing (`ip address`; IOS-XR's `ipv4 address` too) and IOS VLANs
   (`switchport access vlan` / `switchport mode trunk` +
   `switchport trunk allowed vlan`, including `10-12,20` range syntax and
   `add`/`remove` continuation lines). `switchport trunk allowed vlan
@@ -389,7 +389,8 @@ config-sync name matching.
   all of its cabling back, interface assignments intact. Every way of
   deleting asks first, and names the devices and cables it will remove.
   Deleting a cable frees the ports at both ends for reuse.
-- **Validation** — Plan → Validate flags duplicate device names, duplicate IPs, duplicate MACs
+- **Validation** — Plan → Validate flags duplicate device names, duplicate IPs, IPs and loopbacks that
+  aren't addresses, duplicate MACs
   (typically a copy-paste typo), overlapping subnets (entered in
   *Plan → Subnets…*), devices with no links, and cables whose port was
   removed.
