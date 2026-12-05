@@ -1,7 +1,7 @@
 """Extracting interface configuration from an attached device config,
 and mirroring it onto the device's actual interfaces.
 
-Three things this deliberately does not do:
+Four things this deliberately does not do:
 
 - Rename or remove existing interfaces the config doesn't mention —
   only interfaces the config actually describes are touched.
@@ -15,6 +15,8 @@ Three things this deliberately does not do:
   filtering do, so Ubiquiti syncs IP addressing only. Cisco IOS and
   MikroTik both sync VLAN membership; all three vendors sync IP
   addressing, which is unambiguous everywhere.
+- Write an IP or VLAN onto a terminal (field wiring, not a network
+  port), as the properties dialog doesn't allow one either (#193).
 
 Nothing here raises on malformed input: a line that doesn't match a
 known pattern is skipped, not fatal, so a config that parses
@@ -143,7 +145,8 @@ def mirror_interfaces(
     wrote it (not abbreviated) since there's no existing row to defer
     to. Order is preserved: matched interfaces stay where they were,
     unmatched parsed interfaces are appended in the order they were
-    parsed.
+    parsed. A parsed interface matching a terminal leaves it as it is;
+    matched_terminals() names those for the caller to report.
     """
     result = [replace(iface, trunk_vlans=list(iface.trunk_vlans)) for iface in existing]
     key_to_index = {interface_match_key(iface.name): i for i, iface in enumerate(result)}
@@ -160,7 +163,26 @@ def mirror_interfaces(
     return result
 
 
+def matched_terminals(existing: list[Interface], parsed: list[ParsedInterface]) -> list[str]:
+    """The names of the terminals in `existing` that a parsed interface
+    matches, once each in order: mirror_interfaces() leaves these as they
+    are (#193). Matched as mirror_interfaces() matches, the last
+    interface with a key winning."""
+    by_key = {interface_match_key(iface.name): iface for iface in existing}
+    names: list[str] = []
+    for p in parsed:
+        iface = by_key.get(interface_match_key(p.name))
+        if iface is not None and iface.terminal and iface.name not in names:
+            names.append(iface.name)
+    return names
+
+
 def _apply_parsed(interface: Interface, parsed: ParsedInterface) -> None:
+    # A terminal (field wiring, not a network port) carries no IP or VLAN,
+    # as the properties dialog enforces; a config line that happens to
+    # match one changes nothing on it (#193).
+    if interface.terminal:
+        return
     if parsed.ip_address is not None:
         interface.ip_address = parsed.ip_address
     if parsed.vlan_mode is not None:

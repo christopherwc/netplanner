@@ -341,8 +341,9 @@ and `test_user_flows.py::test_security_devices_wire_with_serial_terminals`.
   port, and can be cabled to a network port. The link type is whatever
   tool drew the link; nothing forces Serial.
 - **Config sync.** `mirror_interfaces` matches terminals by name like
-  any port and can write an IP or VLAN onto one. Through the dialog,
-  `result_interfaces` then discards those values on OK
+  any port, so a terminal is never added again as a new port, but it
+  writes no IP or VLAN onto one (#193), and the dialog's sync message
+  names the terminals it left unchanged
   ([4.4](#44-the-sync-flow-in-the-app)).
 
 ## 3. Positional site membership
@@ -515,6 +516,7 @@ Applying a parsed interface (`_apply_parsed`):
 
 | Parsed value | Effect |
 |---|---|
+| any, on a port flagged `terminal` | nothing: a terminal carries no IP or VLAN (#193) |
 | `ip_address` not `None` | replaces the port's IP |
 | `vlan_mode` is `None` | VLAN fields untouched |
 | `vlan_mode` ACCESS, `access_vlan` set | mode ACCESS and that access VLAN; trunk list kept |
@@ -800,12 +802,14 @@ tests in `test_config_interfaces.py`, and there by
    `mirror_interfaces` on them, and reload the table.
 3. Report "Synced N interface(s) from '<filename>'.", with
    "interface" for N = 1 and "interfaces" otherwise. N is the number of
-   parsed entries, whether they matched a port or were added.
+   parsed entries applied, whether they matched a port or were added;
+   an entry matching a terminal isn't counted, and the message goes on
+   "Left K terminal(s) unchanged: <names>." when there are any.
 
 The change lives only in the dialog until OK, so it is part of the
-dialog's single undo step, and Cancel discards it. Because OK rebuilds
-terminal rows from their name and id alone, an IP or VLAN that sync
-wrote onto a terminal does not survive OK.
+dialog's single undo step, and Cancel discards it. Sync writes no IP or
+VLAN onto a terminal, and OK rebuilds terminal rows from their name and
+id alone in any case.
 
 ## 5. Known quirks
 
@@ -829,4 +833,4 @@ unless a decision is made to change them in both.
 | 12 | Fixed (#190): `interface range ...` used to yield a port named `range`; its block is skipped. | [4.3](#43-names-the-parsers-produce) |
 | 13 | Fixed (#191, #242): a Cisco `secondary` address, or an address or mask rejected later in a block, used to replace the primary; such lines are now skipped. | [4.3](#43-names-the-parsers-produce) |
 | 14 | Fixed (#255, #256): the MikroTik one-line form `/path add ...` used to lose that entry and the `add` lines after it, and continuation lines weren't joined. | [4.3](#43-names-the-parsers-produce) |
-| 15 | `mirror_interfaces` can write an IP or VLAN onto a terminal; only the dialog's OK step drops it. | [2.3](#23-what-the-flag-does-not-change) |
+| 15 | Fixed (#193): `mirror_interfaces` used to write an IP or VLAN onto a terminal, which only the dialog's OK step dropped; a matched terminal is now left as it is. | [2.3](#23-what-the-flag-does-not-change) |
