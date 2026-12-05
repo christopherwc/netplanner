@@ -29,15 +29,39 @@ from functools import cache
 from importlib.resources import files
 
 from netplanner.domain.entities import Interface, Link, LinkType, Transceiver
-from netplanner.persistence.checks import check_keys
+from netplanner.persistence.checks import (
+    MAX_LENGTH_M,
+    MAX_SPEED_MBPS,
+    MAX_WAVELENGTH_NM,
+    CheckError,
+    check_bool,
+    check_choice,
+    check_date,
+    check_keys,
+    check_member,
+    check_not_blank,
+    check_number,
+    check_number_map,
+    check_text,
+    check_text_list,
+    label,
+    located,
+    require_list,
+    shown,
+    strict_object,
+)
 
 OPTICS_FILE = "optics.json"
-# The keys each object in optics.json may hold; any other is refused (see
-# netplanner/schemas/catalog-optics-v1.schema.json).
+# The keys each object in optics.json may hold, and those it must; any
+# other is refused. Values are checked as a plan file's are, with its
+# bounds, so a module fitted from the catalog saves a plan that opens
+# again (see netplanner/schemas/catalog-optics-v1.schema.json).
 OPTICS_FILE_KEYS = ("note", "cages", "media", "transceivers")
 MEDIA_KEYS = ("key", "label", "class", "link_type")
 TRANSCEIVER_KEYS = ("model", "manufacturer", "standard", "form", "rate_mbps", "media",
                     "connector", "wavelength_nm", "reach_m", "source", "checked", "builtin")
+OPTICS_FILE_REQUIRED = ("cages", "media", "transceivers")
+TRANSCEIVER_REQUIRED = tuple(key for key in TRANSCEIVER_KEYS if key != "builtin")
 
 
 @dataclass(frozen=True)
@@ -75,14 +99,54 @@ class TransceiverSpec:
 
 
 def _read() -> dict:
-    return json.loads(files(__package__).joinpath(OPTICS_FILE).read_text("utf-8"))
+    """optics.json, read as the vendor files are (see catalog._read)."""
+    with located(OPTICS_FILE):
+        return json.loads(files(__package__).joinpath(OPTICS_FILE).read_text("utf-8-sig"),
+                          object_pairs_hook=strict_object)
 
 
 @cache
 def _doc() -> dict:
+    """optics.json, every entry checked."""
     doc = _read()
-    check_keys("optics file", doc, OPTICS_FILE_KEYS)
+    with located(OPTICS_FILE):
+        check_keys("optics file", doc, OPTICS_FILE_KEYS, OPTICS_FILE_REQUIRED)
+        check_text("optics file", doc, "note")
+        if not isinstance(doc["cages"], dict):
+            raise CheckError(f"optics file field 'cages' is not an object: {shown(doc['cages'])}")
+        for cage in doc["cages"]:
+            check_text_list("cages", doc["cages"], cage)
+        for medium in require_list("optics file", doc, "media"):
+            with located(label("medium", medium, "key")):
+                check_keys("medium", medium, MEDIA_KEYS, MEDIA_KEYS)
+                check_text("medium", medium, "key", "label")
+                check_member("medium", medium, "class", _CLASS_NAMES)
+                check_choice("medium", medium, "link_type", LinkType)
+        for data in require_list("optics file", doc, "transceivers"):
+            with located(label("transceiver", data, "model")):
+                _check_transceiver(data)
     return doc
+
+
+def _check_transceiver(data: dict) -> None:
+    check_keys("transceiver", data, TRANSCEIVER_KEYS, TRANSCEIVER_REQUIRED)
+    check_text("transceiver", data, "model", "manufacturer", "standard", "form", "connector")
+    check_number("transceiver", data, "rate_mbps", 0, MAX_SPEED_MBPS, integer=True)
+    check_member("transceiver", data, "media", _CLASS_NAMES)
+    check_number("transceiver", data, "wavelength_nm", 0, MAX_WAVELENGTH_NM, integer=True,
+                 optional=True)
+    check_number_map("transceiver", data, "reach_m", 0, MAX_LENGTH_M)
+    check_not_blank("transceiver", data, "source")
+    check_bool("transceiver", data, "builtin")
+    # A generic IEEE type has no maker and no date; a vendor part has both.
+    if data["manufacturer"]:
+        check_date("transceiver", data, "checked")
+    else:
+        check_text("transceiver", data, "checked")
+        if data["checked"]:
+            raise CheckError(
+                f"a generic type, with no manufacturer, has a checked date: "
+                f"{shown(data['checked'])}")
 
 
 @cache
@@ -93,8 +157,6 @@ def cages() -> dict[str, tuple[str, ...]]:
 
 @cache
 def load_media() -> tuple[Media, ...]:
-    for m in _doc()["media"]:
-        check_keys("cable medium", m, MEDIA_KEYS)
     return tuple(
         Media(m["key"], m["label"], m["class"], LinkType(m["link_type"]))
         for m in _doc()["media"]
@@ -106,7 +168,6 @@ def find_media(key: str | None) -> Media | None:
 
 
 def _spec(data: dict) -> TransceiverSpec:
-    check_keys("transceiver", data, TRANSCEIVER_KEYS)
     return TransceiverSpec(
         part=Transceiver(
             model=data["model"],

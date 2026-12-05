@@ -91,7 +91,7 @@ def test_a_counted_port_group_must_number_its_ports():
     assert [p.name for p in _expand({"name": "ether{n}", "count": 3, "start": 2})] == [
         "ether2", "ether3", "ether4",
     ]
-    with pytest.raises(ValueError, match=r"no \{n\}"):
+    with pytest.raises(ValueError, match=r"port group 'LAN': a count of 2 needs \{n\}"):
         _expand({"name": "LAN", "count": 2})
 
 

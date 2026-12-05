@@ -34,7 +34,12 @@ from netplanner.domain.model import NetworkPlan
 from netplanner.errors import IdConflictError, PersistenceError
 
 from .checks import (
+    MAX_CAPACITY_GB,
     MAX_COORD,
+    MAX_COUNT,
+    MAX_LENGTH_M,
+    MAX_SPEED_MBPS,
+    MAX_WAVELENGTH_NM,
     STORED_KINDS,
     CheckError,
     check_all_text,
@@ -375,13 +380,6 @@ def _device_from_dict(data: dict) -> Device:
     return Device(**data)
 
 
-# Far past any real server (a few hundred drives, a few hundred cores
-# per CPU, a 1 PB drive), and small enough that the card's totals
-# (quantity x size) stay ordinary floats instead of overflowing.
-_MAX_COUNT = 100_000
-_MAX_CAPACITY_GB = 1_000_000
-
-
 def _component_from_dict(data: dict) -> Component:
     """Rebuild a Component, refusing fields of the wrong type.
 
@@ -393,9 +391,9 @@ def _component_from_dict(data: dict) -> Component:
     """
     data = require_object("component", data)
     check_text("component", data, "kind", "model", "slot", "detail", "form", "id")
-    check_number("component", data, "quantity", 1, _MAX_COUNT, integer=True)
-    check_number("component", data, "capacity_gb", 0, _MAX_CAPACITY_GB, optional=True)
-    check_number("component", data, "cores", 0, _MAX_COUNT, integer=True, optional=True)
+    check_number("component", data, "quantity", 1, MAX_COUNT, integer=True)
+    check_number("component", data, "capacity_gb", 0, MAX_CAPACITY_GB, optional=True)
+    check_number("component", data, "cores", 0, MAX_COUNT, integer=True, optional=True)
     ids = data.get("interface_ids", [])
     if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
         raise CheckError(f"component field 'interface_ids' is not a list of ids: {shown(ids)}")
@@ -520,7 +518,7 @@ def _interface_from_dict(data: dict) -> Interface:
     # The legacy rate fields are checked whether or not they are used,
     # so a file is either well formed or not, whatever else it holds.
     check_text("port", data, "interface_type")
-    check_number("port", data, "speed_mbps_override", 0, _MAX_SPEED_MBPS, optional=True)
+    check_number("port", data, "speed_mbps_override", 0, MAX_SPEED_MBPS, optional=True)
     # Plans written before the rate became a field of its own carried it
     # as "speed_mbps_override": a figure only for ports the media class
     # did not cover, with everything else falling back to that class.
@@ -535,7 +533,7 @@ def _interface_from_dict(data: dict) -> Interface:
             if legacy_speed is not None
             else _LEGACY_TYPE_SPEEDS_MBPS.get(legacy_type, DEFAULT_MAX_SPEED_MBPS)
         )
-    check_number("port", data, "max_speed_mbps", 0, _MAX_SPEED_MBPS, optional=True)
+    check_number("port", data, "max_speed_mbps", 0, MAX_SPEED_MBPS, optional=True)
     # Older plans predate VLAN support; default to plain access-mode VLAN 1.
     data["vlan_mode"] = check_choice("port", data, "vlan_mode", VlanMode, "access")
     data.setdefault("access_vlan", 1)
@@ -553,27 +551,15 @@ def _interface_from_dict(data: dict) -> Interface:
     return Interface(**data)
 
 
-# The port editor's ceiling: it takes up to 1,000,000 in Gbps. Anything
-# the app lets you save has to load again, so the check can't be any
-# tighter; it is still small enough that sums stay ordinary floats.
-_MAX_SPEED_MBPS = 1_000_000_000
-# The Link dialog offers up to 200 km; this leaves room for older plans.
-_MAX_LENGTH_M = 1_000_000
-
-
-# Far past any optical band (1675 nm is the top of the U band).
-_MAX_WAVELENGTH_NM = 100_000
-
-
 def _transceiver_from_dict(data: object) -> Transceiver:
     """Rebuild the module fitted in a port, refusing fields of the wrong type."""
     data = require_object("module", data)
     check_text("module", data, "model", "standard", "form", "media",
                "manufacturer", "connector")
-    check_number("module", data, "rate_mbps", 0, _MAX_SPEED_MBPS, integer=True)
-    check_number("module", data, "wavelength_nm", 0, _MAX_WAVELENGTH_NM, integer=True,
+    check_number("module", data, "rate_mbps", 0, MAX_SPEED_MBPS, integer=True)
+    check_number("module", data, "wavelength_nm", 0, MAX_WAVELENGTH_NM, integer=True,
                  optional=True)
-    check_number_map("module", data, "reach_m", 0, _MAX_LENGTH_M)
+    check_number_map("module", data, "reach_m", 0, MAX_LENGTH_M)
     return Transceiver(**data)
 
 
@@ -591,8 +577,8 @@ def _link_from_dict(data: dict) -> Link:
     data = require_object("link", data)
     check_text("link", data, "a_device_id", "b_device_id", "label", "id",
                optional=("a_interface_id", "b_interface_id", "cable"))
-    check_number("link", data, "bandwidth_mbps", 0, _MAX_SPEED_MBPS, optional=True)
-    check_number("link", data, "length_m", 0, _MAX_LENGTH_M, optional=True)
+    check_number("link", data, "bandwidth_mbps", 0, MAX_SPEED_MBPS, optional=True)
+    check_number("link", data, "length_m", 0, MAX_LENGTH_M, optional=True)
     check_bool("link", data, "bandwidth_auto")
     # Absent: the Link default, Ethernet, rather than a malformed plan.
     data["link_type"] = check_choice("link", data, "link_type", LinkType,
