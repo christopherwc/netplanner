@@ -39,6 +39,7 @@ from netplanner.app.commands import (
 from netplanner.app.controller import AppController
 from netplanner.app.validation import validate
 from netplanner.domain.catalog import find_template, load_catalog, nodes_for, optics
+from netplanner.domain.config_interfaces import SyncOutcome
 from netplanner.domain.entities import (
     UNDERLAY_MAX_SIDE_PX,
     Component,
@@ -524,7 +525,8 @@ def test_a_sync_names_the_file_short(dialog, parsed):
     found = parsed if parsed is not None else [MagicMock()]
     with (
         patch("netplanner.gui.dialogs.parse_interfaces", return_value=found),
-        patch.object(dialog._interfaces, "apply_parsed_interfaces", return_value=(1, [])),
+        patch.object(dialog._interfaces, "apply_parsed_interfaces",
+                     return_value=SyncOutcome(1, (), ())),
         patch("netplanner.gui.dialogs.PlainMessageBox.information") as told,
     ):
         dialog._sync_interfaces_from_config(config)
@@ -537,7 +539,7 @@ def test_a_sync_names_the_terminals_it_left_short(dialog):
     with (
         patch("netplanner.gui.dialogs.parse_interfaces", return_value=[MagicMock()]),
         patch.object(dialog._interfaces, "apply_parsed_interfaces",
-                     return_value=(0, terminals)),
+                     return_value=SyncOutcome(0, tuple(terminals), ())),
         patch("netplanner.gui.dialogs.PlainMessageBox.information") as told,
     ):
         dialog._sync_interfaces_from_config(config)
@@ -548,6 +550,31 @@ def test_a_sync_names_the_terminals_it_left_short(dialog):
     _assert_short(last, 5 * 40 + 100)
     assert last.startswith("Left 8 terminals unchanged: ")
     assert last.endswith(", and 3 more.")
+
+
+def test_a_sync_names_the_ambiguous_matches_short(dialog):
+    config = dialog._configs._configs[0]
+    ambiguous = tuple(
+        (f"{NAME}-{n}", tuple(f"{NAME}-port-{n}-{m}" for m in range(8)))
+        for n in range(7)
+    )
+    with (
+        patch("netplanner.gui.dialogs.parse_interfaces", return_value=[MagicMock()]),
+        patch.object(dialog._interfaces, "apply_parsed_interfaces",
+                     return_value=SyncOutcome(0, (), ambiguous)),
+        patch("netplanner.gui.dialogs.PlainMessageBox.information") as told,
+    ):
+        dialog._sync_interfaces_from_config(config)
+    text = told.call_args.args[2]
+    assert NAME not in text
+    assert "\r" not in text and "\x1b" not in text
+    sets = [line for line in text.splitlines() if line.startswith("  ")]
+    # Five sets, each on one line with five ports, then how many more.
+    assert len(sets) == 6
+    assert sets[-1] == "  and 2 more"
+    for line in sets[:-1]:
+        assert line.endswith(", and 3 more")
+        assert len(line) < 7 * 40 + 60
 
 
 def test_a_short_config_name_reads_as_before(app):

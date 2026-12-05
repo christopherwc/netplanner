@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Sequence
 from dataclasses import replace
 from typing import ClassVar, NamedTuple, cast
 
@@ -153,7 +154,7 @@ class _RowProblem(NamedTuple):
 BANDWIDTH_UNITS = (("Mbps", 1), ("Gbps", 1000))
 
 
-def _listed_ports(names: list[str]) -> str:
+def _listed_ports(names: Sequence[str]) -> str:
     """Port names for a sentence: bare, as port names read, but each
     on one line and cut short, as a name loaded from a file can be
     anything. The first few only, as the delete question lists
@@ -164,7 +165,7 @@ def _listed_ports(names: list[str]) -> str:
     return listed
 
 
-def _cabled_ports_warning(names: list[str]) -> str:
+def _cabled_ports_warning(names: Sequence[str]) -> str:
     """'Gig0/1 has a cable plugged in. Removing it leaves …' for a
     question about removing ports that are cabled."""
     plural = len(names) != 1
@@ -636,9 +637,14 @@ class DevicePropertiesDialog(QDialog):
             # Several ports share these names' match key and none is named
             # exactly so: which one is meant is the user's call (#187).
             count = len(outcome.ambiguous)
+            # Names from the config and the ports they could mean, each
+            # on one line and cut short, the first few sets only.
             lines = "\n".join(
-                f"  {name}: {', '.join(ports)}" for name, ports in outcome.ambiguous
+                f"  {escaped(name, _QUOTE_MAX)}: {_listed_ports(ports)}"
+                for name, ports in outcome.ambiguous[:_PORTS_LISTED]
             )
+            if count > _PORTS_LISTED:
+                lines += f"\n  and {count - _PORTS_LISTED} more"
             message += (
                 f"\n\nSkipped {count} interface{'s' if count != 1 else ''}, each matching "
                 f"more than one port:\n{lines}\nRename one of each set of ports exactly "
