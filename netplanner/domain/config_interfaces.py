@@ -49,6 +49,11 @@ class ParsedInterface:
     represented here. `None` means "the config didn't say" and leaves
     the matching field on a synced Interface untouched; `vlan_mode`
     being set is what decides whether access_vlan/trunk_vlans apply.
+    `trunk_vlans_stated` is False when a TRUNK port's config gives no
+    finite list (Cisco's `switchport mode trunk` alone, `allowed vlan
+    all` or `except`, `add`/`remove` with no list before them, or a list
+    past the expansion budget): sync then leaves the port's trunk list as
+    it is rather than clearing it (#189).
     """
 
     name: str
@@ -56,6 +61,7 @@ class ParsedInterface:
     vlan_mode: VlanMode | None = None
     access_vlan: int | None = None
     trunk_vlans: tuple[int, ...] = ()
+    trunk_vlans_stated: bool = True
 
 
 # The most interfaces one config yields. A device has at most a few
@@ -127,11 +133,17 @@ def interface_match_key(name: str) -> str:
     known Cisco prefixes — MikroTik's "ether1", Ubiquiti's "eth0" —
     fall through unchanged but lowercased, which is already how those
     vendors' own tooling treats interface names.
+
+    A variant counts only where the name's type ends: the next
+    character isn't a letter. So "TenGigE0/1" isn't read as "Ten" plus
+    "GigE0/1", and "tenant1" isn't shortened at all. Spaces between the
+    type and its number are dropped, so "Gi 0/1" is "gi0/1" (#186).
     """
     lowered = name.strip().lower()
     for variant, canonical in _CISCO_PREFIXES:
-        if lowered.startswith(variant):
-            return canonical + lowered[len(variant) :]
+        rest = lowered[len(variant) :]
+        if lowered.startswith(variant) and not rest[:1].isalpha():
+            return canonical + rest.lstrip()
     return lowered
 
 
@@ -140,41 +152,94 @@ def mirror_interfaces(
 ) -> list[Interface]:
     """Apply parsed config values onto a copy of `existing`.
 
-    Matched by interface_match_key(). A parsed interface matching no
-    existing one becomes a new Interface, named exactly as the config
-    wrote it (not abbreviated) since there's no existing row to defer
-    to. Order is preserved: matched interfaces stay where they were,
-    unmatched parsed interfaces are appended in the order they were
-    parsed. A parsed interface matching a terminal leaves it as it is;
-    matched_terminals() names those for the caller to report.
+    Matched by interface_match_key(). Where several ports share a key, the
+    one named exactly as the config writes it (ignoring case) is the
+    match, or else the only one that isn't a terminal; with no such port
+    the match is ambiguous and the parsed interface is left out, as
+    sync_outcome() reports (#187). A parsed interface matching no existing
+    one becomes a new Interface, named exactly as the config wrote it (not
+    abbreviated) since there's no existing row to defer to. Order is
+    preserved: matched interfaces stay where they were, unmatched parsed
+    interfaces are appended in the order they were parsed. A parsed
+    interface matching a terminal leaves it as it is; sync_outcome() names
+    those for the caller to report.
     """
     result = [replace(iface, trunk_vlans=list(iface.trunk_vlans)) for iface in existing]
-    key_to_index = {interface_match_key(iface.name): i for i, iface in enumerate(result)}
+    matcher = _Matcher(result)
     for p in parsed:
-        key = interface_match_key(p.name)
-        index = key_to_index.get(key)
-        if index is None:
+        found = matcher.find(p.name)
+        if not found:
             new_iface = Interface(name=p.name)
             _apply_parsed(new_iface, p)
             result.append(new_iface)
-            key_to_index[key] = len(result) - 1
-        else:
-            _apply_parsed(result[index], p)
+            matcher.add(new_iface)
+        elif len(found) == 1:
+            _apply_parsed(found[0], p)
     return result
 
 
-def matched_terminals(existing: list[Interface], parsed: list[ParsedInterface]) -> list[str]:
-    """The names of the terminals in `existing` that a parsed interface
-    matches, once each in order: mirror_interfaces() leaves these as they
-    are (#193). Matched as mirror_interfaces() matches, the last
-    interface with a key winning."""
-    by_key = {interface_match_key(iface.name): iface for iface in existing}
-    names: list[str] = []
+@dataclass(frozen=True)
+class SyncOutcome:
+    """What mirror_interfaces() does with a parse: how many parsed
+    interfaces it applies (matched or added), the terminals it leaves as
+    they are (#193), and the parsed names it leaves out, each with the
+    ports it could mean, because those share its match key and none is
+    named exactly so (#187)."""
+
+    applied: int
+    terminals: tuple[str, ...]
+    ambiguous: tuple[tuple[str, tuple[str, ...]], ...]
+
+
+def sync_outcome(existing: list[Interface], parsed: list[ParsedInterface]) -> SyncOutcome:
+    """The SyncOutcome of mirror_interfaces(existing, parsed), each name
+    once in order."""
+    matcher = _Matcher(existing)
+    applied = 0
+    terminals: list[str] = []
+    ambiguous: dict[str, tuple[str, ...]] = {}
     for p in parsed:
-        iface = by_key.get(interface_match_key(p.name))
-        if iface is not None and iface.terminal and iface.name not in names:
-            names.append(iface.name)
-    return names
+        found = matcher.find(p.name)
+        if len(found) > 1:
+            ambiguous.setdefault(p.name, tuple(iface.name for iface in found))
+        elif found and found[0].terminal:
+            if found[0].name not in terminals:
+                terminals.append(found[0].name)
+        else:
+            applied += 1
+            if not found:  # added as a new port, as mirror_interfaces() does
+                matcher.add(Interface(name=p.name))
+    return SyncOutcome(applied, tuple(terminals), tuple(ambiguous.items()))
+
+
+class _Matcher:
+    """Finds the port a parsed name matches (#187)."""
+
+    def __init__(self, interfaces: list[Interface]) -> None:
+        self._by_key: dict[str, list[Interface]] = {}
+        for iface in interfaces:
+            self.add(iface)
+
+    def add(self, iface: Interface) -> None:
+        self._by_key.setdefault(interface_match_key(iface.name), []).append(iface)
+
+    def find(self, name: str) -> list[Interface]:
+        """The ports `name` could mean: none (no match), one (the match),
+        or several (ambiguous). Of several sharing its match key, the one
+        named exactly so (ignoring case) is the match, or else the one
+        that isn't a terminal, a terminal taking no values; with every
+        one a terminal, the first stands for them."""
+        candidates = self._by_key.get(interface_match_key(name), [])
+        if len(candidates) <= 1:
+            return candidates
+        wanted = name.strip().lower()
+        exact = [iface for iface in candidates if iface.name.strip().lower() == wanted]
+        if len(exact) == 1:
+            return exact
+        ports = [iface for iface in exact or candidates if not iface.terminal]
+        if not ports:
+            return candidates[:1]
+        return ports if len(ports) > 1 else ports[:1]
 
 
 def _apply_parsed(interface: Interface, parsed: ParsedInterface) -> None:
@@ -189,7 +254,7 @@ def _apply_parsed(interface: Interface, parsed: ParsedInterface) -> None:
         interface.vlan_mode = parsed.vlan_mode
         if parsed.vlan_mode is VlanMode.ACCESS and parsed.access_vlan is not None:
             interface.access_vlan = parsed.access_vlan
-        elif parsed.vlan_mode is VlanMode.TRUNK:
+        elif parsed.vlan_mode is VlanMode.TRUNK and parsed.trunk_vlans_stated:
             interface.trunk_vlans = list(parsed.trunk_vlans)
 
 
@@ -201,23 +266,32 @@ def _apply_parsed(interface: Interface, parsed: ParsedInterface) -> None:
 # person or a device might actually write has to map to the same
 # canonical code, not just the two extremes.
 _CISCO_FAMILIES: dict[str, tuple[str, ...]] = {
-    "gi": ("gigabitethernet", "gig", "gi"),
+    # IOS-XR and some IOS-XE releases spell the long forms "GigE",
+    # "TenGigE", "FortyGigE" and so on (#186).
+    "gi": ("gigabitethernet", "gige", "gig", "gi"),
     # IOS-XE multigigabit and high-speed names, as Catalyst switches state
     # them: TwoGigabitEthernet1/0/1, TwentyFiveGigE1/1/1, FiftyGigabitEthernet1/0/1,
     # HundredGigE1/1/1.
-    "tw": ("twogigabitethernet", "tw"),
-    "fi": ("fivegigabitethernet", "fi"),
-    "fif": ("fiftygigabitethernet", "fiftygige", "fif"),
-    "twe": ("twentyfivegige", "twentyfivegigabitethernet", "twe"),
-    "te": ("tengigabitethernet", "tengig", "ten", "te"),
-    "fo": ("fortygigabitethernet", "forty", "fo"),
-    "hu": ("hundredgigabitethernet", "hundredgige", "hundred", "hu"),
-    "fou": ("fourhundredgigabitethernet", "fourhundredgige", "fou"),
+    "tw": ("twogigabitethernet", "twogige", "twogig", "tw"),
+    "fi": ("fivegigabitethernet", "fivegige", "fivegig", "fi"),
+    "fif": ("fiftygigabitethernet", "fiftygige", "fiftygig", "fif"),
+    # IOS-XR abbreviates some types differently from IOS-XE, as its own
+    # help text lists them ("short name is TF", "TH", "FH", "BE", "Mg"):
+    # those short names are variants of the same families (#280). Its "Fi"
+    # (FiftyGigE) can't join: on IOS-XE "Fi" is FiveGigabitEthernet.
+    "twe": ("twentyfivegige", "twentyfivegigabitethernet", "twentyfivegig", "twe", "tf"),
+    "te": ("tengigabitethernet", "tengige", "tengig", "ten", "te"),
+    "fo": ("fortygigabitethernet", "fortygige", "fortygig", "forty", "fo"),
+    "hu": ("hundredgigabitethernet", "hundredgige", "hundredgig", "hundred", "hu"),
+    "th": ("twohundredgigabitethernet", "twohundredgige", "twohundredgig", "twohundred", "th"),
+    "fou": ("fourhundredgigabitethernet", "fourhundredgige", "fourhundredgig", "fou", "fh"),
     "fa": ("fastethernet", "fast", "fa"),
     "eth": ("ethernet", "eth"),
     "se": ("serial", "se"),
     "lo": ("loopback", "lo"),
     "po": ("port-channel", "po"),
+    "be": ("bundle-ether", "be"),
+    "mg": ("mgmteth", "mg"),
     "tu": ("tunnel", "tu"),
     "vl": ("vlan", "vl"),
 }
@@ -277,6 +351,11 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
     # A written list keeps its order; after an add or remove it is a set,
     # sorted once when the interface is done.
     trunk_vlans: list[int] | set[int] = []
+    # Whether the block states a finite trunk list. IOS's default,
+    # `allowed vlan all` and `except`, and those plus or minus a few, mean
+    # every VLAN (but some), which no list here represents; so does a list
+    # past the expansion budget with nothing stated before it (#189).
+    stated = False
 
     memberships = 0
     work = _Work()
@@ -295,6 +374,7 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
                     access_vlan=access_vlan,
                     trunk_vlans=tuple(sorted(trunk_vlans) if isinstance(trunk_vlans, set)
                                       else trunk_vlans),
+                    trunk_vlans_stated=stated or vlan_mode is not VlanMode.TRUNK,
                 )
             )
 
@@ -320,6 +400,7 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
             ):
                 name = None
             ip_address, vlan_mode, access_vlan, trunk_vlans = None, None, None, []
+            stated = False
             continue
         if name is None:
             continue
@@ -346,23 +427,33 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
         if trunk_match:
             vlan_mode = VlanMode.TRUNK
             keyword = (trunk_match.group(1) or "").lower()
+            text = trunk_match.group(2).strip().lower()
+            # IOS's own meanings (#189): "all" and "except" allow every VLAN
+            # (but some), and every VLAN plus or minus a few is still no
+            # finite list, so each leaves the list unstated and the port's
+            # own list stands; "none" states an empty one.
+            if not keyword and text in ("all", "none"):
+                trunk_vlans, stated = [], text == "none"
+                continue
+            if keyword == "except":
+                trunk_vlans, stated = [], False
+                continue
+            if keyword in ("add", "remove") and not stated:
+                continue
             ids = _parse_vlan_ranges(trunk_match.group(2).rstrip(), work)
             if ids is None:
                 continue  # past the work budget: whatever came before stands
-            if keyword in ("add", "remove") and not isinstance(trunk_vlans, set):
-                trunk_vlans = set(trunk_vlans)  # once: from here it stays a set
-            if keyword == "add":
-                trunk_vlans.update(ids)  # type: ignore[union-attr]  # a set here
-            elif keyword == "remove":
-                trunk_vlans.difference_update(ids)  # type: ignore[union-attr]
-            elif keyword == "except":
-                # IOS's "except" means "allow every VLAN but these" --
-                # there is no finite list to represent that, so this
-                # line contributes nothing rather than guessing at one;
-                # whatever was parsed before it (if anything) stands.
-                pass
-            else:
-                trunk_vlans = ids
+            if keyword in ("add", "remove"):
+                if not isinstance(trunk_vlans, set):
+                    trunk_vlans = set(trunk_vlans)  # once: from here it stays a set
+                if keyword == "add":
+                    trunk_vlans.update(ids)
+                else:
+                    trunk_vlans.difference_update(ids)
+            elif ids:
+                trunk_vlans, stated = ids, True
+            # A bare list naming no VLAN (a typo, or nothing at all) is a
+            # line IOS rejects, so it changes nothing.
             continue
         access_match = _CISCO_ACCESS_VLAN_RE.match(line)
         if access_match:

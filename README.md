@@ -387,7 +387,8 @@ config-sync name matching.
   all of its cabling back, interface assignments intact. Every way of
   deleting asks first, and names the devices and cables it will remove.
   Deleting a cable frees the ports at both ends for reuse.
-- **Validation** — Plan → Validate flags duplicate device names, duplicate IPs, duplicate MACs
+- **Validation** — Plan → Validate flags duplicate device names, duplicate IPs, IPs and loopbacks that
+  aren't addresses, duplicate MACs
   (typically a copy-paste typo), overlapping subnets (entered in
   *Plan → Subnets…*), devices with no links, and cables whose port was
   removed.
@@ -428,7 +429,7 @@ config-sync name matching.
 - **Persistence** — plans are saved to SQLite
   (`~/.local/share/netplanner/plans.db`) with *File → Save*, and
   reopened with *File → Open saved plan…* (`Ctrl+O`), which lists them
-  by name; portable `.netplan` JSON import/export is also available.
+  newest save first, with when each was last saved; portable `.netplan` JSON import/export is also available.
   Replacing or closing a plan with unsaved changes asks to save,
   discard or cancel first.
 - **Export** — one-click PDF (reportlab) and PNG (Pillow) that match the

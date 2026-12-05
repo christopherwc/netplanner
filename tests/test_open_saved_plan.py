@@ -23,7 +23,7 @@ from netplanner.app.controller import AppController
 from netplanner.domain.entities import DeviceType
 from netplanner.errors import PersistenceError
 from netplanner.gui.saved_plans_dialog import SavedPlanEntry, SavedPlansDialog
-from netplanner.persistence.repository import PlanRepository
+from netplanner.persistence.repository import PlanRepository, StoredPlan
 
 Button = QMessageBox.StandardButton
 MW = "netplanner.gui.main_window"
@@ -100,7 +100,7 @@ def test_the_controller_lists_what_is_stored(controller):
     assert controller.saved_plans() == []
     a = _store(controller, "Alpha")
     b = _store(controller, "Beta")
-    assert sorted(controller.saved_plans()) == sorted([(a, "Alpha"), (b, "Beta")])
+    assert sorted(p[:2] for p in controller.saved_plans()) == sorted([(a, "Alpha"), (b, "Beta")])
 
 
 def test_opening_a_saved_plan_replaces_the_current_one(window, controller):
@@ -112,7 +112,7 @@ def test_opening_a_saved_plan_replaces_the_current_one(window, controller):
     exec_patch, pick_patch, fake = _choose(wanted)
     with exec_patch, pick_patch:
         _file_action(window, "Open sa&ved plan…").trigger()
-    assert sorted(fake.entries) == sorted(pid for pid, _ in controller.saved_plans())
+    assert sorted(fake.entries) == sorted(p.plan_id for p in controller.saved_plans())
     assert controller.plan.id == wanted
     assert controller.plan.name == "Head Office"
     assert len(controller.plan.devices) == 3
@@ -167,7 +167,7 @@ def test_unsaved_changes_are_asked_about_first(window, controller, answer):
         assert fake.entries is None  # never got as far as the list
         return
     assert controller.plan.id == wanted
-    stored = {pid for pid, _ in controller.saved_plans()}
+    stored = {p.plan_id for p in controller.saved_plans()}
     # Save stored the edited plan before it was replaced; Discard didn't,
     # and the list offered matches what was stored when it was built.
     assert (edited.id in stored) == (answer == Button.Save)
@@ -178,7 +178,7 @@ def test_a_failed_load_reports_and_keeps_the_current_plan(app, tmp_path):
     from netplanner.gui.main_window import MainWindow
 
     repo = MagicMock()
-    repo.list_plans.return_value = [("p1", "Broken")]
+    repo.list_plans.return_value = [StoredPlan("p1", "Broken", None)]
     repo.load.side_effect = PersistenceError(
         "Plan id=p1 is stored in a form this version cannot read")
     controller = AppController(repository=repo)
@@ -214,14 +214,18 @@ def test_a_failed_listing_is_reported(window, controller):
     assert "Could not list" in critical.call_args.args[2]
 
 
+def _row(plan_id, name, saved_at=None):
+    return StoredPlan(plan_id, name, saved_at)
+
+
 def test_rows_are_sorted_plain_one_line_and_shortened():
     from netplanner.gui.main_window import _PLAN_LABEL_MAX, _saved_plan_entries
 
     long_name = "Campus " + "x" * 200
     entries = _saved_plan_entries([
-        ("id-b", "beta"),
-        ("id-a", "Alpha <b>&amp;</b>\nsecond line"),
-        ("id-c", long_name),
+        _row("id-b", "beta"),
+        _row("id-a", "Alpha <b>&amp;</b>\nsecond line"),
+        _row("id-c", long_name),
     ])
     assert [e.plan_id for e in entries] == ["id-a", "id-b", "id-c"]
     assert entries[0].label == "Alpha <b>&amp;</b>↵second line"  # no markup, no mnemonic
@@ -237,7 +241,7 @@ def test_rows_sharing_a_name_show_the_id():
     from netplanner.gui.main_window import _saved_plan_entries
 
     entries = _saved_plan_entries([
-        ("aaaaaaaa1111", "Same"), ("bbbbbbbb2222", "Same"), ("cccc", "Other"),
+        _row("aaaaaaaa1111", "Same"), _row("bbbbbbbb2222", "Same"), _row("cccc", "Other"),
     ])
     labels = [e.label for e in entries]
     assert labels == ["Other", "Same  (id aaaaaaaa1111)", "Same  (id bbbbbbbb2222)"]
@@ -247,7 +251,7 @@ def test_ids_sharing_a_start_are_still_told_apart():
     """Imported ids are any text, so their first characters can match."""
     from netplanner.gui.main_window import _saved_plan_entries
 
-    entries = _saved_plan_entries([("site-plan-1", "Same"), ("site-plan-2", "Same")])
+    entries = _saved_plan_entries([_row("site-plan-1", "Same"), _row("site-plan-2", "Same")])
     assert [e.label for e in entries] == [
         "Same  (id site-plan-1)", "Same  (id site-plan-2)"]
 
@@ -256,7 +260,7 @@ def test_ids_that_shorten_alike_are_numbered():
     from netplanner.gui.main_window import _saved_plan_entries
 
     one, two = "x" * 30 + "A" + "y" * 30, "x" * 30 + "B" + "y" * 30
-    entries = _saved_plan_entries([(one, "Same"), (two, "Same"), ("z", "Same")])
+    entries = _saved_plan_entries([_row(one, "Same"), _row(two, "Same"), _row("z", "Same")])
     labels = [e.label for e in entries]
     assert len(set(labels)) == 3
     assert labels[0] + " (2)" == labels[1]  # same shortened id, numbered
@@ -266,7 +270,7 @@ def test_ids_that_shorten_alike_are_numbered():
 def test_an_id_shown_beside_a_name_cannot_split_or_reorder_the_row():
     from netplanner.gui.main_window import _saved_plan_entries
 
-    entries = _saved_plan_entries([("evil\n\u202eid", "Same"), ("plain", "Same")])
+    entries = _saved_plan_entries([_row("evil\n\u202eid", "Same"), _row("plain", "Same")])
     label = entries[0].label
     assert "\n" not in label and "\u202e" not in label
     assert label == "Same  (id evil↵⟨U+202E⟩id)"
@@ -277,10 +281,53 @@ def test_long_names_that_shorten_alike_are_told_apart():
 
     head, tail = "Campus " + "a" * 60, "b" * 60
     entries = _saved_plan_entries(
-        [("id-1", head + "ONE" + tail), ("id-2", head + "TWO" + tail)])
+        [_row("id-1", head + "ONE" + tail), _row("id-2", head + "TWO" + tail)])
     assert entries[0].label != entries[1].label
     assert entries[0].label.endswith("(id id-1)")
     assert entries[1].label.endswith("(id id-2)")
+
+
+def test_rows_go_newest_save_first_and_show_the_local_time():
+    """#213: the list leads with what was saved last, and says when."""
+    from datetime import datetime
+
+    from netplanner.gui.main_window import _saved_plan_entries
+
+    entries = _saved_plan_entries([
+        _row("old", "Alpha", "2026-01-02T03:04:05+00:00"),
+        _row("new", "Zulu", "2026-03-04T05:06:07+00:00"),
+        _row("legacy", "Beta"),  # saved before times were recorded
+    ])
+    assert [e.plan_id for e in entries] == ["new", "old", "legacy"]
+    local = datetime.fromisoformat("2026-03-04T05:06:07+00:00").astimezone()
+    assert entries[0].label == f"Zulu  —  {local:%Y-%m-%d %H:%M}"
+    assert f"saved {local:%Y-%m-%d %H:%M}" in entries[0].tooltip
+    assert entries[2].label == "Beta"
+    assert "save time not recorded" in entries[2].tooltip
+
+
+def test_rows_with_one_save_time_go_by_name():
+    from netplanner.gui.main_window import _saved_plan_entries
+
+    when = "2026-01-02T03:04:05+00:00"
+    entries = _saved_plan_entries([_row("b", "beta", when), _row("a", "Alpha", when)])
+    assert [e.plan_id for e in entries] == ["a", "b"]
+
+
+@pytest.mark.parametrize("saved_at", [
+    "yesterday", "2026-01-02T03:04:05", 12345, "", "\u202e2026",
+    # Before year 1 and after year 9999 once in UTC, so they overflow
+    # in every local zone, the test runner's included.
+    "0001-01-01T00:00:00+01:00", "9999-12-31T23:59:59-12:00"])
+def test_an_unreadable_save_time_is_shown_as_not_recorded(saved_at):
+    """A hand-edited database can hold anything in the column: text that
+    is no time, a time with no zone, a number, or a time at the edge of
+    the calendar that local time can't hold."""
+    from netplanner.gui.main_window import _saved_plan_entries
+
+    [entry] = _saved_plan_entries([_row("p", "Plan", saved_at)])
+    assert entry.label == "Plan"
+    assert "save time not recorded" in entry.tooltip
 
 
 def test_the_dialog_lists_entries_and_picks_one(app):
@@ -358,7 +405,7 @@ def test_a_damaged_row_does_not_hide_the_list(tmp_path):
                 con.execute("UPDATE plans SET meta = ? WHERE id = ?", ("{bad", bad))
         finally:
             con.close()
-        assert sorted(controller.saved_plans()) == sorted(
+        assert sorted(p[:2] for p in controller.saved_plans()) == sorted(
             [(good, "Good"), (bad, "Damaged")])
     finally:
         controller.close()

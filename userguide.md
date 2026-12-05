@@ -248,7 +248,7 @@ Right-click a device → **Edit properties…** opens a tabbed dialog. The
 |---|---|
 | **Manufacturer / Device model** | Free text, such as `Cisco` / `C9300-48P`. Shown on the card's model line. |
 | **Apply template…** | Replaces the ports with a catalog model's real ones. See [section 5](#5-vendor-templates-modules-and-server-hardware). |
-| **Loopback IP** | A device-level address in CIDR form (`10.255.0.1/32`), not tied to any port. Highlighted on the card. |
+| **Loopback IP** | A device-level address in CIDR form (`10.255.0.1/32`), not tied to any port. Highlighted on the card. An address without a prefix reads as a `/32`; text that isn't an address is refused on OK, even when another field was the one edited, until it is fixed or cleared. |
 | **Native VLAN** | Device-wide native or management VLAN, 1–4094. Defaults to **1**. |
 | **Status** | **Active**, **Planned** or **Broken**. See below. |
 | **Notes** | Free text shown at the bottom of the card. |
@@ -568,6 +568,12 @@ access and trunk membership, then applies them to the Interfaces tab:
 
 - Interfaces are matched by name, and full names match NetPlanner's short
   forms: `GigabitEthernet0/1` in the config matches `Gig0/1` on the card.
+  If two ports on the card would both match (say `Gi0/1` and `Gig0/1`
+  for the config's `GigabitEthernet0/1`), the one named exactly as the
+  config writes it, ignoring case, is synced. If neither is, the
+  interface is skipped and the message names it and both ports: rename
+  one of them as the config does, or remove the extra one, and sync
+  again. A terminal never takes the values, so it doesn't count here.
 - An interface the config doesn't mention is left alone. One the config
   mentions that the device lacks is added.
 - **MAC addresses and speeds are never touched.**
@@ -751,6 +757,10 @@ white page.
   or adding a device refuses a name another device has, but a plan saved
   before that, or imported, can still hold two.
 - **Duplicate IP addresses**
+- **IP addresses that can't be read**, on a port or as a device's loopback,
+  such as `10.0.0.256/24`. Device properties refuses an unreadable loopback
+  on OK, but a port's IP cell takes any text, and a plan file or an older
+  save can hold either.
 - **Duplicate MAC addresses**, usually a copy-paste error
 - **Overlapping subnets**, from the plan's address list (see below)
 - **Devices with no links**
@@ -758,6 +768,17 @@ white page.
 - **Links plugged into a port that no longer exists**, for example after
   applying a template that dropped a cabled port. Delete the link and
   draw it again to a port.
+- **Modules that don't fit their cage**, such as a QSFP module in an SFP
+  port (a warning: some platforms take a module their cage wasn't built
+  for)
+- **Cables and modules that can't work together on a link**: two ends
+  that drive different media or use different optical standards, or a
+  cable that doesn't suit the module in a port it is plugged into
+- **Links drawn in the wrong line style**, an Ethernet line run in fiber
+  or the reverse (for information only)
+- **Compute nodes that don't sit properly in an enclosure**: a bay the
+  enclosure doesn't have, a node that doesn't fit it, or two nodes in one
+  bay
 - **Server hardware advice**, on servers placed from a catalog template:
   mixed CPU, DIMM or PSU models, memory population and speed, CPU power
   beyond the cooling limit, and a drive that fits no bay of the chassis
@@ -801,7 +822,7 @@ file show up here too.
 | **New plan** (`Ctrl+N`) | Starts an empty, untitled plan. |
 | **Rename plan…** | Sets the plan's name, which is also the export title. |
 | **Save** (`Ctrl+S`) | Saves to your local plan database (`~/.local/share/netplanner/plans.db`). |
-| **Open saved plan…** (`Ctrl+O`) | Lists the plans saved in your local plan database, by name, and opens the one you pick, replacing the current plan. Plans that share a name also show their id; hover over a row for the full name. With nothing saved yet, it says so. A saved plan that can't be read says why and leaves the current plan as it was. |
+| **Open saved plan…** (`Ctrl+O`) | Lists the plans saved in your local plan database, the most recently saved first, each with the date and time it was last saved in your local time, and opens the one you pick, replacing the current plan. A plan last saved by a version from before save times were recorded shows no time and is listed last, by name, until you save it again. An older version saving to the same database leaves the time it last showed in place. Plans that share a name also show their id; hover over a row for the full name and save time. With nothing saved yet, it says so. A saved plan that can't be read says why and leaves the current plan as it was. |
 | **Open project…** | Opens a `.netplan` file, replacing the current plan. If the file is a plan already saved in your plan database, NetPlanner asks first: **Yes** replaces the saved plan with the file, **No** imports it as a separate copy, **Cancel** leaves everything as it was. |
 | **Open Recent** | The last five projects you opened, most recent first. Files that have since been moved or deleted drop off the list; click one that went while the menu was open and it drops off too, with a note in the status bar. A file that is still there but won't open (corrupt, unreadable, or not a plan) says why, and offers to remove it from the list. |
 | **Export project…** | Writes the plan to a portable `.netplan` (JSON) file. |
