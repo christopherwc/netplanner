@@ -258,7 +258,7 @@ precise target.
       checked date): `netplanner/schemas/catalog-v1.schema.json`, with
       `catalog-parts-v1` and `catalog-optics-v1` for `parts.json` and
       `optics.json`, checked against the catalog loader by the tests
-      ([#NNN](https://github.com/christopherwc/netplanner/pull/NNN))
+      ([#287](https://github.com/christopherwc/netplanner/pull/287))
 - [ ] **Conformance corpus**: a directory of language-neutral fixtures
       (input `.netplan` files and the expected result for each).
       Coverage:
