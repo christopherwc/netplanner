@@ -12,18 +12,28 @@ report a ValueError as a malformed plan rather than letting it escape. Numbers
 are checked with plain comparisons, never a float conversion, so NaN,
 infinity and a 400-digit integer are simply out of range rather than an
 OverflowError.
+
+The equipment catalog's loader (netplanner/domain/catalog) uses the
+same checks and bounds on its JSON files, so a device placed from the
+catalog always saves a plan that opens again. That is why this module
+imports nothing from netplanner, and nothing beyond the standard
+library: the domain layer can use it without depending on the rest of
+persistence.
 """
 from __future__ import annotations
 
 import bisect
 import itertools
+import json
 import os
 import re
 import traceback
 import unicodedata
+from collections.abc import Collection, Iterator
+from contextlib import contextmanager
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from netplanner.domain.entities import Link
@@ -54,9 +64,34 @@ class CheckError(ValueError):
     quoted whole, unlike an error raised elsewhere (see reason).
     """
 
+class LocatedError(CheckError):
+    """A CheckError whose message starts with where it happened (see located)."""
+
+
 # Far past anything drawn on a canvas, and small enough that sums of
 # coordinates and sizes stay ordinary floats.
 MAX_COORD = 10_000_000
+
+# Far past any real server (a few hundred drives, a few hundred cores
+# per CPU, a 1 PB drive), and small enough that the card's totals
+# (quantity x size) stay ordinary floats instead of overflowing.
+MAX_COUNT = 100_000
+MAX_CAPACITY_GB = 1_000_000
+
+# The port editor's ceiling: it takes up to 1,000,000 in Gbps. Anything
+# the app lets you save has to load again, so the check can't be any
+# tighter; it is still small enough that sums stay ordinary floats. The
+# link dialog's field shares it, so it can show any figure a plan holds.
+MAX_SPEED_MBPS = 1_000_000_000
+# The Link dialog offers up to 200 km; this leaves room for older plans.
+MAX_LENGTH_M = 1_000_000
+# Far past any optical band (1675 nm is the top of the U band).
+MAX_WAVELENGTH_NM = 100_000
+
+# A date as YYYY-MM-DD, ASCII digits only. Matched whole (fullmatch); the
+# published catalog schemas carry it as ^...$.
+DATE_PATTERN = "[0-9]{4}-[0-9]{2}-[0-9]{2}"
+_DATE = re.compile(DATE_PATTERN)
 
 _HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
@@ -392,8 +427,124 @@ def check_choice[E: Enum](what: str, data: dict, name: str, choices: type[E],
         return choices(value)
     except ValueError:
         raise CheckError(
-            f"{what} field {name!r} is not a known {choices.__name__}: {shown(value)}"
+            f"{what} field {shown(name)} is not a known {choices.__name__}: {shown(value)}"
         ) from None
+
+
+def check_keys(what: str, data: object, allowed: Collection[str],
+               required: Collection[str] = ()) -> None:
+    """`data` is a JSON object with every key in `required` and no key
+    outside `allowed`. `what` is a noun phrase: "a model", "the hardware".
+
+    For the equipment catalog's files: a misspelt key ("modul_slots")
+    would otherwise be skipped, and what it held silently lost.
+    """
+    if not isinstance(data, dict):
+        raise CheckError(f"{what} must be an object, not a {type(data).__name__}")
+    unknown = [key for key in data if key not in allowed]
+    if unknown:
+        raise CheckError(f"unknown key {shown(unknown[0])} in {what}")
+    missing = [key for key in required if key not in data]
+    if missing:
+        raise CheckError(f"no {shown(missing[0])} in {what}")
+
+
+# How deeply a catalog file's arrays and objects may nest: the shipped
+# files go about ten deep. Checked before parsing, so the limit doesn't
+# rest on where an interpreter's json module runs out of stack, or on
+# whether it does at all (3.14's no longer fails on unclosed brackets).
+MAX_JSON_DEPTH = 100
+# A JSON string, escapes included, or a bracket outside one.
+_JSON_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[\[\]{}]', re.S)
+
+
+def check_depth(text: str, limit: int = MAX_JSON_DEPTH) -> None:
+    """`text`'s arrays and objects nest at most `limit` deep."""
+    depth = 0
+    for match in _JSON_TOKEN.finditer(text):
+        token = match.group()
+        if token in ("[", "{"):
+            depth += 1
+            if depth > limit:
+                raise CheckError(f"not valid JSON: nested more than {limit} deep")
+        elif token in ("]", "}"):
+            depth -= 1
+
+
+def parse_json(raw: bytes) -> Any:
+    """A catalog file's bytes as JSON, read as a .netplan file is: UTF-8,
+    a byte order mark skipped, no repeated key or invalid Unicode text.
+    It nests at most MAX_JSON_DEPTH deep.
+
+    Anything wrong is a CheckError, so located() can name the file.
+    """
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        error = CheckError(f"not UTF-8 text: byte 0x{raw[exc.start]:02x} at offset {exc.start}")
+    else:
+        check_depth(text)
+        try:
+            return json.loads(text, object_pairs_hook=strict_object)
+        except CheckError:
+            raise
+        except json.JSONDecodeError as exc:
+            error = CheckError(
+                f"not valid JSON: {exc.msg} at line {exc.lineno} column {exc.colno}")
+        except ValueError as exc:  # an integer of more than 4300 digits
+            error = CheckError(f"not valid JSON: {shown(str(exc))}")
+    raise error
+
+
+@contextmanager
+def located(where: str) -> Iterator[None]:
+    """Name where a CheckError raised inside happened, outermost first:
+    "cisco.json, model 'C9300-48P': a model has an unknown key 'speeed'".
+
+    `where` should quote any stored value through shown().
+    """
+    try:
+        yield
+    except LocatedError as exc:
+        raise LocatedError(f"{where}, {exc}") from None
+    except CheckError as exc:
+        raise LocatedError(f"{where}: {exc}") from None
+
+
+def label(kind: str, data: object, key: str) -> str:
+    """How located() names an object: "model 'C9300-48P'", or just
+    "model" when it has no text under `key` to go by."""
+    name = data.get(key) if isinstance(data, dict) else None
+    return f"{kind} {shown(name)}" if isinstance(name, str) else kind
+
+
+def check_member(what: str, data: dict, name: str, choices: Collection[str]) -> None:
+    """The field, if present, is one of `choices`, which are text."""
+    if name in data and not (isinstance(data[name], str) and data[name] in choices):
+        raise CheckError(f"{what} field {shown(name)} is not one of {sorted(choices)}: "
+                         f"{shown(data[name])}")
+
+
+def check_text_list(what: str, data: dict, name: str) -> None:
+    """The field, if present, is a list of text."""
+    if name in data and not (
+        isinstance(data[name], list) and all(isinstance(item, str) for item in data[name])
+    ):
+        raise CheckError(f"{what} field {shown(name)} is not a list of text: {shown(data[name])}")
+
+
+def check_not_blank(what: str, data: dict, name: str) -> None:
+    """The field, if present, is text with something other than blanks in it."""
+    check_text(what, data, name)
+    if name in data and is_blank(data[name]):
+        raise CheckError(f"{what} field {shown(name)} is blank: {shown(data[name])}")
+
+
+def check_date(what: str, data: dict, name: str) -> None:
+    """The field, if present, is a date written as YYYY-MM-DD."""
+    if name in data and not (isinstance(data[name], str) and _DATE.fullmatch(data[name])):
+        raise CheckError(f"{what} field {shown(name)} is not a YYYY-MM-DD date: "
+                         f"{shown(data[name])}")
 
 
 def require_object(what: str, data: object) -> dict:
@@ -409,15 +560,16 @@ def check_text(what: str, data: dict, *names: str, optional: tuple[str, ...] = (
         if name not in data or (name in optional and data[name] is None):
             continue
         if not isinstance(data[name], str):
-            raise CheckError(f"{what} field {name!r} is not text: {shown(data[name])}")
-        check_unicode(f"{what} field {name!r}", data[name])
+            raise CheckError(f"{what} field {shown(name)} is not text: {shown(data[name])}")
+        check_unicode(f"{what} field {shown(name)}", data[name])
 
 
 def check_bool(what: str, data: dict, *names: str) -> None:
     """Each named field, if present, is true or false."""
     for name in names:
         if name in data and not isinstance(data[name], bool):
-            raise CheckError(f"{what} field {name!r} is not true or false: {shown(data[name])}")
+            raise CheckError(
+                f"{what} field {shown(name)} is not true or false: {shown(data[name])}")
 
 
 def check_number(
@@ -444,7 +596,7 @@ def check_number(
 
 
 def _number(what: str, name: str, value: object, low: float, high: float,
-            integer: bool) -> int | float:
+            integer: bool, key: str | None = None) -> int | float:
     """`value` checked as check_number describes, a whole float made an int.
 
     The error quotes the value as stored (4095.0), not as converted.
@@ -456,7 +608,8 @@ def _number(what: str, name: str, value: object, low: float, high: float,
     if isinstance(number, bool) or not isinstance(number, kinds) or not low <= number <= high:
         kind = "a whole number" if integer else "a number"
         raise CheckError(
-            f"{what} field {name!r} is not {kind} from {low} to {high}: {shown(value)}"
+            f"{what} field {shown(name)}{'' if key is None else f' at {shown(key)}'} "
+            f"is not {kind} from {low} to {high}: {shown(value)}"
         )
     return number
 
@@ -472,7 +625,7 @@ def check_color(what: str, data: dict, name: str = "color") -> None:
     if name in data and not (
         isinstance(data[name], str) and _HEX_COLOR.fullmatch(data[name])
     ):
-        raise CheckError(f"{what} field {name!r} is not a #rrggbb color: {shown(data[name])}")
+        raise CheckError(f"{what} field {shown(name)} is not a #rrggbb color: {shown(data[name])}")
 
 
 def check_number_list(
@@ -483,21 +636,26 @@ def check_number_list(
         return
     values = data[name]
     if not isinstance(values, list):
-        raise CheckError(f"{what} field {name!r} is not a list: {shown(values)}")
+        raise CheckError(f"{what} field {shown(name)} is not a list: {shown(values)}")
     data[name] = [_number(what, name, value, low, high, integer) for value in values]
 
 
-def check_number_map(what: str, data: dict, name: str, low: float, high: float) -> None:
-    """The field, if present, maps text keys to numbers from `low` to `high`."""
+def check_number_map(what: str, data: dict, name: str, low: float, high: float, *,
+                     integer: bool = False) -> None:
+    """The field, if present, maps text keys to numbers from `low` to `high`.
+
+    With `integer`, whole numbers written as floats are stored as ints,
+    as check_number does.
+    """
     if name not in data:
         return
     mapping = data[name]
     if not isinstance(mapping, dict) or not all(isinstance(k, str) for k in mapping):
         raise CheckError(
-            f"{what} field {name!r} is not a map of names to numbers: {shown(mapping)}"
+            f"{what} field {shown(name)} is not a map of names to numbers: {shown(mapping)}"
         )
-    for value in mapping.values():
-        _number(what, name, value, low, high, False)
+    for key, value in mapping.items():
+        mapping[key] = _number(what, name, value, low, high, integer, key)
 
 
 def require_list(what: str, data: dict, name: str) -> list:
@@ -508,7 +666,7 @@ def require_list(what: str, data: dict, name: str) -> list:
     """
     items = data.get(name, [])
     if not isinstance(items, list):
-        raise CheckError(f"{what} field {name!r} is not a list: {shown(items)}")
+        raise CheckError(f"{what} field {shown(name)} is not a list: {shown(items)}")
     return items
 
 
