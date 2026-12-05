@@ -838,7 +838,9 @@ plan*, *Open saved plan…*, *Open project…*, *Open Recent* and closing
 the window ask first:
 **Save** saves them and goes on, **Discard** goes on without them, and
 **Cancel** leaves everything as it was. Undoing back to the last save
-counts as saved.
+counts as saved. Pressing OK in a dialog without changing anything, or
+pressing and releasing a resize handle in place, is no change: it adds
+no undo step and doesn't count as unsaved.
 
 A `.netplan` file contains **everything**: devices, ports, cables,
 sites, text boxes, underlays and attached configs.
