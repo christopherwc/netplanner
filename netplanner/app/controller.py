@@ -69,7 +69,7 @@ from netplanner.export.pdf_exporter import export_pdf
 from netplanner.export.png_exporter import export_png
 from netplanner.persistence.checks import shown
 from netplanner.persistence.project_file import load_project, save_project
-from netplanner.persistence.repository import PlanRepository
+from netplanner.persistence.repository import PlanRepository, StoredPlan
 
 logger = logging.getLogger(__name__)
 
@@ -646,8 +646,8 @@ class AppController:
         started (#139). Every edit goes through the command stack."""
         return self.commands.is_dirty
 
-    def saved_plans(self) -> list[tuple[str, str]]:
-        """(id, name) of every plan stored in the database, in no order."""
+    def saved_plans(self) -> list[StoredPlan]:
+        """Id, name and last-saved time of every stored plan, in no order."""
         return self.repository.list_plans()
 
     def load(self, plan_id: str) -> None:

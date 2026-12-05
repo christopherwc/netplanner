@@ -11,7 +11,7 @@ import logging
 import os
 from pathlib import Path
 
-from sqlalchemy import JSON, ForeignKey, String, create_engine
+from sqlalchemy import JSON, ForeignKey, String, create_engine, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError, StatementError
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
@@ -91,6 +91,9 @@ class PlanRow(Base):
         back_populates="plan", cascade="all, delete-orphan"
     )
     meta: Mapped[dict] = mapped_column(JSON, default=dict)  # subnets, vlans, sites
+    # When the plan was last saved, as UTC ISO 8601 text (#213). Rows
+    # saved before the column existed hold NULL until they are saved again.
+    saved_at: Mapped[str | None] = mapped_column(String(32), nullable=True, default=None)
 
 
 class DeviceRow(Base):
@@ -131,6 +134,7 @@ def make_engine(db_path: Path | None = None) -> Engine:
     engine = create_engine(f"sqlite:///{path}", hide_parameters=True)
     try:
         Base.metadata.create_all(engine)
+        _add_missing_columns(engine)
     except (SQLAlchemyError, OSError) as exc:
         # The engine exists even though the schema step failed, and it
         # may already hold a connection. Dispose it before unwinding or
@@ -143,6 +147,25 @@ def make_engine(db_path: Path | None = None) -> Engine:
     # After create_all, so the file exists to be chmod'ed on first run.
     restrict_to_owner(path, PRIVATE_FILE_MODE)
     return engine
+
+
+# Columns added to a table after databases were already in use, each with
+# the statement that adds it. create_all() makes missing tables but never
+# alters one that exists, so each is added here, empty, to an older file.
+_ADDED_COLUMNS = (
+    ("plans", "saved_at", "ALTER TABLE plans ADD COLUMN saved_at VARCHAR(32)"),
+)
+
+
+def _add_missing_columns(engine: Engine) -> None:
+    """Bring an older database's tables up to the current columns."""
+    have = {table: {c["name"] for c in inspect(engine).get_columns(table)}
+            for table in {t for t, _, _ in _ADDED_COLUMNS}}
+    with engine.begin() as connection:
+        for table, column, statement in _ADDED_COLUMNS:
+            if column not in have[table]:
+                logger.info("Adding column %s.%s to the database", table, column)
+                connection.execute(text(statement))
 
 
 def make_session_factory(db_path: Path | None = None) -> sessionmaker:
