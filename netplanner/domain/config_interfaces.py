@@ -312,15 +312,24 @@ _CISCO_PREFIXES: tuple[tuple[str, str], ...] = tuple(
 
 # `interface`, or any abbreviation IOS accepts down to `int`, then the
 # name, and a second token when the name is a bare type and the number
-# follows after a space (`interface Vlan 10`).
+# follows after a space (`interface Vlan 10`). IOS-XR writes the config of
+# a port it doesn't see yet as `interface preconfigure <name>`, the keyword
+# abbreviated down to `pre` as the CLI takes it; that is the port's name
+# (#282).
 _CISCO_IFACE_RE = re.compile(
-    r"^int(?:e(?:r(?:f(?:a(?:c(?:e)?)?)?)?)?)?\s+(\S+)(?:\s+(\d\S*))?", re.IGNORECASE
+    r"^int(?:e(?:r(?:f(?:a(?:c(?:e)?)?)?)?)?)?\s+"
+    r"(?:pre(?:c(?:o(?:n(?:f(?:i(?:g(?:u(?:r(?:e)?)?)?)?)?)?)?)?)?\s+(?=\S))?"
+    r"(\S+)(?:\s+(\d\S*))?",
+    re.IGNORECASE,
 )
 # A name that is no one port: a list (`Ethernet1/1,`) or a dash range
 # (`Ethernet1/1-4`, `Gi1/0/1-4`) as NX-OS and hand-typed snippets write.
 _CISCO_MULTI_PORT_RE = re.compile(r",|\d-\d")
+# IOS-XR writes `ipv4 address`; IOS and IOS-XE `ip address`. The address
+# takes a netmask, or on IOS-XR a /prefix as typed by hand (#282).
 _CISCO_IP_RE = re.compile(
-    r"^\s*ip address\s+(\d{1,3}(?:\.\d{1,3}){3})\s+(\d{1,3}(?:\.\d{1,3}){3})"
+    r"^\s*ip(?:v4)? address\s+(\d{1,3}(?:\.\d{1,3}){3})"
+    r"(?:\s+(\d{1,3}(?:\.\d{1,3}){3})|/(\d{1,2}))"
     r"(?=\s|$)(.*)$",
     re.IGNORECASE,
 )
@@ -404,7 +413,10 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
             continue
         if name is None:
             continue
-        if line.strip() == "!":
+        # Only a `!` at column 0 closes the block: IOS-XR closes a sub-mode
+        # inside an interface (`ethernet cfm`, `lldp`) with an indented one,
+        # and the interface's own lines may follow it (#282).
+        if line.rstrip() == "!":
             flush()
             name = None
             continue
@@ -415,10 +427,13 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
             # rejects is a typo: in either case the address read so far
             # stands (#191, #253). A later
             # primary replaces it, as re-entering one does on the device.
-            if "secondary" not in ip_match.group(3).lower().split():
-                ip_address = (
-                    _cidr_from_netmask(ip_match.group(1), ip_match.group(2)) or ip_address
-                )
+            if "secondary" not in ip_match.group(4).lower().split():
+                if ip_match.group(2):
+                    cidr = _cidr_from_netmask(ip_match.group(1), ip_match.group(2))
+                else:
+                    cidr = f"{ip_match.group(1)}/{ip_match.group(3)}"
+                    cidr = cidr if _is_interface_address(cidr) else None
+                ip_address = cidr or ip_address
             continue
         if _CISCO_TRUNK_MODE_RE.match(line):
             vlan_mode = VlanMode.TRUNK
