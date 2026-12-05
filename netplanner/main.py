@@ -45,7 +45,7 @@ def main() -> int:
     from PyQt6.QtWidgets import QApplication
 
     from netplanner.app.controller import AppController
-    from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.main_window import MainWindow, files_not_private_text
     from netplanner.gui.qtutil import PlainMessageBox
     from netplanner.log import log_file_path, setup_logging
 
@@ -68,16 +68,25 @@ def main() -> int:
         window = MainWindow(controller)
     except Exception as exc:
         logger.exception("Startup failed")
+        # The window that would have shown the notice about files that
+        # couldn't be made private never opens, so this message says it.
+        not_private = files_not_private_text()
         PlainMessageBox.critical(
             None,
             "NetPlanner could not start",
             f"{type(exc).__name__}: {exc}\n\n"
-            f"The full details were written to:\n{log_file_path()}",
+            f"The full details were written to:\n{log_file_path()}"
+            + (f"\n\n{not_private}" if not_private else ""),
         )
         return 1
 
     window.show()
     try:
+        # After show(), so the window is up behind the notice. Every
+        # startup chmod has run by now: the log, the data folder, the
+        # database. Inside the try, so the controller is closed even if
+        # the notice fails.
+        window.warn_files_not_private()
         return app.exec()
     finally:
         # The repository pools SQLite connections and holds the database
