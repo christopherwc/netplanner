@@ -6,6 +6,7 @@ import logging
 import re
 from collections.abc import Sequence
 from dataclasses import replace
+from ipaddress import ip_interface
 from typing import ClassVar, NamedTuple, cast
 
 from PyQt6.QtCore import Qt, pyqtSignal
@@ -353,9 +354,36 @@ class DevicePropertiesDialog(QDialog):
         is refused here rather than dropped or guessed at, so OK never
         deletes a port (and strands its cable) or changes a VLAN unseen.
         """
+        if self._refuse_loopback_problem():
+            return
         if self._refuse_interface_problems("Device properties"):
             return
         super().accept()
+
+    def _refuse_loopback_problem(self) -> bool:
+        """Warn when the Loopback IP isn't an address, quoting it, and
+        return True if so.
+
+        Empty is fine (no loopback), as is an address without a prefix
+        length, which reads as a /32.
+        """
+        text = self._general.loopback_edit.text().strip()
+        if not text:
+            return False
+        try:
+            ip_interface(text)
+        except ValueError:
+            self._tabs.setCurrentWidget(self._general)
+            self._general.loopback_edit.setFocus()
+            self._general.loopback_edit.selectAll()
+            PlainMessageBox.warning(
+                self,
+                "Device properties",
+                f"Loopback IP {shown(text, _QUOTE_MAX)} is not an IP address. "
+                "Enter an address such as 10.255.0.1/32, or leave it empty.",
+            )
+            return True
+        return False
 
     def _refuse_interface_problems(self, title: str, *, rebuilding: bool = False) -> bool:
         """Warn about the Interfaces rows that can't be kept, naming each
