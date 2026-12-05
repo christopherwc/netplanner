@@ -83,6 +83,7 @@ from netplanner.persistence.checks import (
     check_number_map,
     check_text,
     check_text_list,
+    is_blank,
     label,
     located,
     parse_json,
@@ -132,7 +133,7 @@ class PortSpec:
     name: str
     # Mbps; None for a console or a radio. A fractional rate (T1, E1) is
     # a float, as a plan file's max_speed_mbps can be.
-    speed: int | None
+    speed: int | float | None
     role: str = "data"
     form: str | None = None  # the cage: "RJ45", "SFP+"; None when unstated
     optic: str | None = None  # IEEE type of built-in optics, e.g. "10GBASE-SR"
@@ -143,11 +144,36 @@ class PortSpec:
         spec = optics.generic(self.optic) if self.optic else None
         return Interface(
             name=self.name if name is None else name,
-            max_speed_mbps=None if console else self.speed,
+            # A fractional rate is stored as a plan file stores it; widening
+            # Interface's annotation to match is #275's.
+            max_speed_mbps=None if console else self.speed,  # type: ignore[arg-type]
             terminal=console,
             cage=None if console else self.form,
             transceiver=spec.build() if spec else None,
         )
+
+
+# The kinds of slot a network module goes in, and so of module. A slot
+# names its kind after a colon ("3/0:supervisor"); without one it is
+# "module".
+SLOT_KINDS = ("module", "supervisor", "linecard", "nim", "pim", "sm", "icm")
+
+
+def check_slots(what: str, data: dict) -> None:
+    """Each module slot has an id, which prefixes its module's port names,
+    and a kind, if one follows a colon, that a module can be."""
+    check_text_list(what, data, "module_slots")
+    for text in data.get("module_slots", []):
+        slot_id, colon, kind = text.partition(":")
+        if is_blank(slot_id):
+            raise CheckError(f"module slot {shown(text)} has no id")
+        if colon and kind not in SLOT_KINDS:
+            raise CheckError(
+                f"module slot {shown(text)} is of an unknown kind: not one of {list(SLOT_KINDS)}")
+    for kind in data.get("module_limits") or {}:
+        if kind not in SLOT_KINDS:
+            raise CheckError(f"{what} field 'module_limits' names an unknown kind "
+                             f"{shown(kind)}: not one of {list(SLOT_KINDS)}")
 
 
 @dataclass(frozen=True)
@@ -155,7 +181,7 @@ class Slot:
     """A place a module goes: its numbering prefix and what it takes."""
 
     id: str  # "1/1", "3/0", "2", "0/1", "ICM 1"
-    kind: str = "module"  # "module", "supervisor", "linecard", "nim", "pim", "sm", "icm"
+    kind: str = "module"  # one of SLOT_KINDS
 
     @classmethod
     def parse(cls, text: str) -> Slot:
@@ -255,8 +281,8 @@ def _expand(group: dict, keys: tuple[str, ...] = PORT_GROUP_KEYS,
 
 def _check_host(what: str, data: dict) -> None:
     """The fields a family and a model share: slots, limits, height, fits."""
-    check_text_list(what, data, "module_slots")
     check_number_map(what, data, "module_limits", 1, MAX_COUNT, integer=True)
+    check_slots(what, data)
     check_number(what, data, "rack_units", 1, MAX_COUNT, integer=True)
     check_text_list(what, data, "fits")
 
@@ -336,7 +362,8 @@ def _parse_vendor(doc: dict, pools: dict[str, list[dict]]) -> list[DeviceTemplat
 def _parse_module(m: dict, manufacturer: str) -> ModuleTemplate:
     with located(label("module", m, "model")):
         check_keys("a module", m, MODULE_KEYS, MODULE_REQUIRED)
-        check_text("module", m, "model", "summary", "kind")
+        check_text("module", m, "model", "summary")
+        check_member("module", m, "kind", SLOT_KINDS)
         check_text_list("module", m, "fits")
         _check_source("module", m)
         return ModuleTemplate(
@@ -407,9 +434,10 @@ def part_pools() -> dict[str, list[dict]]:
 def load_catalog() -> tuple[DeviceTemplate, ...]:
     """Every template shipped with NetPlanner, vendor by vendor."""
     # The files the vendor files name things in, loaded first so that an
-    # error in one is reported against it rather than a vendor file.
-    pools, docs = part_pools(), _vendor_docs()
+    # error in one is reported against it rather than a vendor file:
+    # optics.json before parts.json, whose NIC ports name its cages.
     optics.load_transceivers()
+    pools, docs = part_pools(), _vendor_docs()
     templates: list[DeviceTemplate] = []
     for name, doc in zip(VENDOR_FILES, docs, strict=True):
         with located(name):
@@ -420,8 +448,8 @@ def load_catalog() -> tuple[DeviceTemplate, ...]:
 @cache
 def load_modules() -> tuple[ModuleTemplate, ...]:
     """Every network module shipped with NetPlanner."""
-    docs = _vendor_docs()
     optics.load_transceivers()  # as in load_catalog
+    docs = _vendor_docs()
     modules: list[ModuleTemplate] = []
     for name, doc in zip(VENDOR_FILES, docs, strict=True):
         with located(name):

@@ -403,9 +403,32 @@ def check_keys(what: str, data: object, allowed: Collection[str],
         raise CheckError(f"no {shown(missing[0])} in {what}")
 
 
+# How deeply a catalog file's arrays and objects may nest: the shipped
+# files go about ten deep. Checked before parsing, so the limit doesn't
+# rest on where an interpreter's json module runs out of stack, or on
+# whether it does at all (3.14's no longer fails on unclosed brackets).
+MAX_JSON_DEPTH = 100
+# A JSON string, escapes included, or a bracket outside one.
+_JSON_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[\[\]{}]', re.S)
+
+
+def check_depth(text: str, limit: int = MAX_JSON_DEPTH) -> None:
+    """`text`'s arrays and objects nest at most `limit` deep."""
+    depth = 0
+    for match in _JSON_TOKEN.finditer(text):
+        token = match.group()
+        if token in ("[", "{"):
+            depth += 1
+            if depth > limit:
+                raise CheckError(f"not valid JSON: nested more than {limit} deep")
+        elif token in ("]", "}"):
+            depth -= 1
+
+
 def parse_json(raw: bytes) -> Any:
     """A catalog file's bytes as JSON, read as a .netplan file is: UTF-8,
     a byte order mark skipped, no repeated key or invalid Unicode text.
+    It nests at most MAX_JSON_DEPTH deep.
 
     Anything wrong is a CheckError, so located() can name the file.
     """
@@ -414,6 +437,7 @@ def parse_json(raw: bytes) -> Any:
     except UnicodeDecodeError as exc:
         error = CheckError(f"not UTF-8 text: byte 0x{raw[exc.start]:02x} at offset {exc.start}")
     else:
+        check_depth(text)
         try:
             return json.loads(text, object_pairs_hook=strict_object)
         except CheckError:
@@ -423,8 +447,6 @@ def parse_json(raw: bytes) -> Any:
                 f"not valid JSON: {exc.msg} at line {exc.lineno} column {exc.colno}")
         except ValueError as exc:  # an integer of more than 4300 digits
             error = CheckError(f"not valid JSON: {shown(str(exc))}")
-        except RecursionError:
-            error = CheckError("not valid JSON: nested too deeply")
     raise error
 
 

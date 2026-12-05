@@ -73,14 +73,35 @@
       ]
     },
     "moduleSlots": {
-      "description": "The slots a network module goes in, in the order they fill. Each is the slot's id, which prefixes the numbers of its module's ports (\"1/1\" gives TenGigabitEthernet1/1/1), or a name (\"ICM 1\", whose module's ports are named \"ICM 1 Q1\" and so on). A kind may follow a colon (\"3/0:supervisor\", \"0/2:pim\"): a module of that kind goes only in a slot of the same kind. Without one the kind is \"module\".",
+      "description": "The slots a network module goes in, in the order they fill. Each is the slot's id, which prefixes the numbers of its module's ports (\"1/1\" gives TenGigabitEthernet1/1/1), or a name (\"ICM 1\", whose module's ports are named \"ICM 1 Q1\" and so on). The id is not blank and holds no colon. A kind may follow a colon (\"3/0:supervisor\", \"0/2:pim\"): a module of that kind goes only in a slot of the same kind. Without one the kind is \"module\". The kinds are SLOT_KINDS in netplanner/domain/catalog/__init__.py.",
       "type": "array",
-      "items": {"type": "string"}
+      "items": {
+        "type": "string",
+        "anyOf": [
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*$"},
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*:module$"},
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*:supervisor$"},
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*:linecard$"},
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*:nim$"},
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*:pim$"},
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*:sm$"},
+          {"pattern": "^[^:]*[^:\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000][^:]*:icm$"}
+        ]
+      }
     },
     "moduleLimits": {
       "description": "At most this many slots of a kind in use at once, by kind ({\"sm\": 1}: one service module, whichever slot it takes).",
       "type": "object",
-      "additionalProperties": {"$ref": "#/$defs/count"}
+      "properties": {
+        "module": {"$ref": "#/$defs/count"},
+        "supervisor": {"$ref": "#/$defs/count"},
+        "linecard": {"$ref": "#/$defs/count"},
+        "nim": {"$ref": "#/$defs/count"},
+        "pim": {"$ref": "#/$defs/count"},
+        "sm": {"$ref": "#/$defs/count"},
+        "icm": {"$ref": "#/$defs/count"}
+      },
+      "additionalProperties": false
     },
     "rackUnits": {
       "description": "The model's height in rack units. Optional: a tower without a rack kit, or a blade node, has none.",
@@ -230,8 +251,8 @@
         "model": {"description": "The vendor's part number.", "type": "string"},
         "summary": {"description": "A one-line spec.", "type": "string"},
         "kind": {
-          "description": "The kind of slot it goes in (module, supervisor, linecard, nim, pim, sm, icm and so on). Default module.",
-          "type": "string"
+          "description": "The kind of slot it goes in: SLOT_KINDS in netplanner/domain/catalog/__init__.py. Default module.",
+          "enum": ["module", "supervisor", "linecard", "nim", "pim", "sm", "icm"]
         },
         "fits": {
           "description": "The model numbers of the hosts it fits, in the same file.",

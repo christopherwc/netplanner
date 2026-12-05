@@ -31,7 +31,7 @@ import re
 from collections.abc import Iterator
 from datetime import date
 from importlib.resources import files
-from typing import Any
+from typing import Any, get_type_hints
 
 import pytest
 
@@ -50,9 +50,11 @@ from netplanner.domain.catalog import (
     PORT_GROUP_KEYS,
     PORT_GROUP_REQUIRED,
     ROLES,
+    SLOT_KINDS,
     VENDOR_FILES,
     VENDOR_KEYS,
     VENDOR_REQUIRED,
+    PortSpec,
     hardware,
     optics,
 )
@@ -90,11 +92,13 @@ from netplanner.persistence.checks import (
     DATE_PATTERN,
     MAX_CAPACITY_GB,
     MAX_COUNT,
+    MAX_JSON_DEPTH,
     MAX_LENGTH_M,
     MAX_SPEED_MBPS,
     MAX_WAVELENGTH_NM,
     NOT_BLANK_PATTERN,
     CheckError,
+    check_depth,
     check_keys,
     parse_json,
 )
@@ -220,6 +224,11 @@ def test_the_schema_enums_are_the_code_enums():
     defs = VENDOR["$defs"]
     assert defs["deviceType"]["enum"] == [member.value for member in DeviceType]
     assert defs["portGroup"]["properties"]["role"]["enum"] == list(ROLES)
+    assert defs["module"]["properties"]["kind"]["enum"] == list(SLOT_KINDS)
+    assert list(defs["moduleLimits"]["properties"]) == list(SLOT_KINDS)
+    kinds = [branch["pattern"].rpartition(":")[2].rstrip("$")
+             for branch in defs["moduleSlots"]["items"]["anyOf"][1:]]
+    assert kinds == list(SLOT_KINDS)
     for schema in (VENDOR, PARTS):
         assert schema["$defs"]["part"]["properties"]["kind"]["enum"] == list(COMPONENT_KINDS)
     assert set(COMPONENT_KINDS) == set(hardware.CAPACITY_KINDS) | set(hardware.POSITIONAL_KINDS)
@@ -358,6 +367,7 @@ KEYS = [
     (VENDOR, "portGroup", PORT_GROUP_KEYS, PORT_GROUP_REQUIRED, CISCO, GROUP),
     (VENDOR, "nodeBays", NODE_BAY_KEYS, PORT_GROUP_REQUIRED, LENOVO, D3),
     (VENDOR, "module", MODULE_KEYS, MODULE_REQUIRED, CISCO, NM_8X),
+    (VENDOR, "moduleLimits", SLOT_KINDS, (), CISCO, (*C8300, "module_limits")),
     (VENDOR, "hardware", HARDWARE_KEYS, (), LENOVO, HARDWARE),
     (VENDOR, "bay", BAY_KEYS, BAY_REQUIRED, LENOVO, (*HARDWARE, "bays", 0)),
     (VENDOR, "hardwareSlot", HW_SLOT_KEYS, HW_SLOT_REQUIRED, LENOVO, (*HARDWARE, "slots", 0)),
@@ -502,7 +512,7 @@ def test_every_property_gets_a_generated_edit():
     for _root, definition, keys, _required, file, path in KEYS:
         for key in keys if path is not None else ():
             assert f"{file} {definition or 'file'}.{key} of the wrong type" in names
-    for expected in ("cisco.json family.module_limits just past its maximum",
+    for expected in ("cisco.json moduleLimits.sm just past its maximum",
                      "lenovo.json part.memory_channels just past its minimum",
                      "lenovo.json part.detail of the wrong type",
                      "lenovo.json hardwareSlot.kind of the wrong type",
@@ -532,6 +542,18 @@ EDITS = [
     ("a module limit of 2", CISCO, (*C8300, "module_limits", "sm"), 2, True),
     ("a module limit of 2.0", CISCO, (*C8300, "module_limits", "sm"), 2.0, True),
     ("a module limit of 0", CISCO, (*C8300, "module_limits", "sm"), 0, False),
+    ("a module limit on an unknown kind", CISCO, (*C8300, "module_limits", "smm"), 1, False),
+    ("a slot of a kind", CISCO, (*C9300, "module_slots"), ["1/1:supervisor"], True),
+    ("a slot that says it is a module", CISCO, (*C9300, "module_slots"), ["1/1:module"],
+     True),
+    ("a named slot", CISCO, (*C9300, "module_slots"), ["ICM 1:icm"], True),
+    ("a slot with no id", CISCO, (*C9300, "module_slots"), [""], False),
+    ("a slot with only a kind", CISCO, (*C9300, "module_slots"), [":supervisor"], False),
+    ("a slot with a blank id", CISCO, (*C9300, "module_slots"), [" \u3000:sm"], False),
+    ("a slot with a colon and no kind", CISCO, (*C9300, "module_slots"), ["1/1:"], False),
+    ("a slot of an unknown kind", CISCO, (*C9300, "module_slots"), ["1/1:supervisr"], False),
+    ("a slot with two colons", CISCO, (*C9300, "module_slots"), ["1:1:sm"], False),
+    ("a model's slot with no id", CISCO, (*C9300_24T, "module_slots"), [":sm"], False),
     ("an unknown key on a model", CISCO, (*C9300_24T, "colour"), "red", False),
     ("a model without a summary", CISCO, (*C9300_24T, "summary"), DELETE, True),
     ("a summary that isn't text", CISCO, (*C9300_24T, "summary"), 5, False),
@@ -568,6 +590,7 @@ EDITS = [
     ("a form that isn't text", CISCO, (*GROUP, "form"), 5, False),
     ("an unknown key on a module", CISCO, (*NM_8X, "price"), 1, False),
     ("a module of a kind", CISCO, (*NM_8X, "kind"), "module", True),
+    ("a module of an unknown kind", CISCO, (*NM_8X, "kind"), "supervisr", False),
     ("a module checked on a date in another form", CISCO, (*NM_8X, "checked"), "2026",
      False),
     ("an unknown key on hardware", LENOVO, (*HARDWARE, "gpus"), 2, False),
@@ -812,9 +835,19 @@ def test_repeated_keys_and_invalid_text_are_refused_naming_the_file(
         assert "valid Unicode text" in schema["description"]
 
 
+DEEPEST = MAX_JSON_DEPTH
+
+
 @pytest.mark.parametrize(("raw", "expected"), [
     (b"1" * 5000, "not valid JSON: 'Exceeds the limit"),
-    (b"[" * 100_000, "not valid JSON: nested too deeply"),
+    # Well-formed, one level too deep, and far too deep.
+    (b"[" * (DEEPEST + 1) + b"]" * (DEEPEST + 1), f"not valid JSON: nested more than {DEEPEST}"),
+    (b'{"a":' * (DEEPEST + 1) + b"1" + b"}" * (DEEPEST + 1),
+     f"not valid JSON: nested more than {DEEPEST}"),
+    (b"[" * 200_000 + b"]" * 200_000, f"not valid JSON: nested more than {DEEPEST}"),
+    # Unclosed: whatever the interpreter's parser would say, it never gets there.
+    (b"[" * 100_000, "not valid JSON: "),
+    (b"[" * 5, "not valid JSON: Expecting value"),
     (b'{"a": 1, "a": 1}', "a JSON object repeats the key 'a'"),
     (b"\xef\xbb\xbf{}", None),
 ])
@@ -825,6 +858,40 @@ def test_parse_json_turns_every_failure_into_a_check_error(raw, expected):
     with pytest.raises(CheckError) as caught:
         parse_json(raw)
     assert str(caught.value).startswith(expected), str(caught.value)
+
+
+@pytest.mark.parametrize("raw", [
+    b"[" * DEEPEST + b"]" * DEEPEST,
+    # Brackets in a string, an escaped quote among them, aren't nesting.
+    b'["' + b"[{" * 200 + b'\\"' + b"[" * 200 + b'"]',
+])
+def test_parse_json_counts_only_the_nesting_itself(raw):
+    assert json.dumps(parse_json(raw)).encode() == raw.replace(b": ", b":")
+
+
+def test_the_shipped_catalog_files_nest_well_within_the_limit():
+    for name in CATALOG_FILES:
+        check_depth(json.dumps(shipped(name)), DEEPEST // 4)
+
+
+@pytest.mark.parametrize("load", ["load_catalog", "load_modules"])
+def test_an_error_in_optics_json_is_blamed_on_it_alone(monkeypatch, base_docs, load):
+    """parts.json's NIC ports name optics.json's cages, so optics.json is
+    read first: its error isn't reported inside a parts.json location."""
+    parts = edited(base_docs[PARTS_FILE], (*DIMM, "ports"), [{"name": "LAN", "form": "RJ45"}])
+    optics_doc = edited(base_docs[OPTICS_FILE], (*SR, "rate_mbps"), "fast")
+    with pytest.raises(CheckError) as caught, \
+            catalog_with(monkeypatch, {PARTS_FILE: parts, OPTICS_FILE: optics_doc}):
+        getattr(catalog, load)()
+    assert str(caught.value).startswith("optics.json, transceiver '10GBASE-SR': ")
+    assert PARTS_FILE not in str(caught.value)
+
+
+def test_a_port_rate_is_typed_as_the_number_it_may_be():
+    """A fractional rate is stored as a float, and the types say so."""
+    assert get_type_hints(PortSpec)["speed"] == int | float | None
+    assert get_type_hints(Part)["ports"] == tuple[tuple[str, int, int | float | None,
+                                                        str | None], ...]
 
 
 def test_a_whole_number_written_as_a_float_loads_as_an_int(monkeypatch, base_docs):
@@ -861,6 +928,14 @@ WHERE = [
     (CISCO, (*C8300, "module_limits", "sm"), 0,
      "cisco.json, family 'Catalyst 8300 Edge': family field 'module_limits' at 'sm' is not a "
      "whole number from 1 to 100000: 0"),
+    (CISCO, (*C9300, "module_slots"), [":supervisor"],
+     "cisco.json, family 'Catalyst 9300': module slot ':supervisor' has no id"),
+    (CISCO, (*C9300_24T, "module_slots"), ["1/1:supervisr"],
+     "cisco.json, family 'Catalyst 9300', model 'C9300-24T': "
+     "module slot '1/1:supervisr' is of an unknown kind"),
+    (CISCO, (*C8300, "module_limits", "smm"), 1,
+     "cisco.json, family 'Catalyst 8300 Edge': family field 'module_limits' names an "
+     "unknown kind 'smm'"),
     (CISCO, (*CONSOLE, "optic"), "10GBASE-SR",
      "cisco.json, family 'Catalyst 9300', port group 'Console (RJ-45)': "
      "a console port has no optics"),
