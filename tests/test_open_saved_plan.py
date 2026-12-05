@@ -315,10 +315,12 @@ def test_rows_with_one_save_time_go_by_name():
 
 
 @pytest.mark.parametrize("saved_at", [
-    "yesterday", "2026-01-02T03:04:05", 12345, "", "\u202e2026"])
+    "yesterday", "2026-01-02T03:04:05", 12345, "", "\u202e2026",
+    "0001-01-01T00:00:00+00:00", "9999-12-31T23:59:59-12:00"])
 def test_an_unreadable_save_time_is_shown_as_not_recorded(saved_at):
     """A hand-edited database can hold anything in the column: text that
-    is no time, a time with no zone, or a number."""
+    is no time, a time with no zone, a number, or a time at the edge of
+    the calendar that local time can't hold."""
     from netplanner.gui.main_window import _saved_plan_entries
 
     [entry] = _saved_plan_entries([_row("p", "Plan", saved_at)])

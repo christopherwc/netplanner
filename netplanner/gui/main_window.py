@@ -819,7 +819,10 @@ def _saved_time(saved_at: object) -> datetime | None:
         return None
     if when.tzinfo is None:
         return None  # save() always writes UTC with its offset
-    return when.astimezone()
+    try:
+        return when.astimezone()
+    except (OverflowError, OSError):
+        return None  # a time at the very edge of the calendar
 
 
 def _saved_plan_entries(plans: list[StoredPlan]) -> list[SavedPlanEntry]:
