@@ -59,6 +59,19 @@ def test_a_write_that_fails_is_logged_and_worded(blocked, caplog):
     assert record.getMessage() == f"{problem} (QSettings status: AccessError)"
 
 
+def test_the_settings_path_is_named_on_one_line(tmp_path):
+    """A line break in a folder's name can't split the message (#202)."""
+    target = tmp_path / "odd\nname" / "prefs.ini"
+    target.mkdir(parents=True)  # a directory where the file should be
+    store = _store(target)
+    store.setValue("k", "v")
+    restrict_settings_file(store)
+    problem = write_problem()
+    assert problem is not None
+    assert "\n" not in problem
+    assert "odd\\nname" in problem
+
+
 def test_a_write_that_lands_after_one_that_failed_is_no_problem(tmp_path, blocked):
     """Each write gets its own outcome: QSettings keeps its first error, so
     a later good write must not be reported as failed (review, #202)."""

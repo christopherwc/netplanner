@@ -25,6 +25,7 @@ from pathlib import Path
 from PyQt6.QtCore import QSettings
 
 from netplanner.permissions import PRIVATE_DIR_MODE, PRIVATE_FILE_MODE, restrict_to_owner
+from netplanner.persistence.checks import path_text
 
 logger = logging.getLogger(__name__)
 
@@ -87,10 +88,11 @@ def restrict_settings_file(settings: QSettings) -> bool:
     _last_problem = None
     if status is QSettings.Status.FormatError:
         logger.warning("Settings file %s had lines that couldn't be read; they were "
-                       "dropped when it was saved", settings.fileName())
+                       "dropped when it was saved", path_text(settings.fileName()))
     elif status is not QSettings.Status.NoError:
         _last_problem = (
-            f"Preferences not saved to {settings.fileName()}: it couldn't be written. "
+            f"Preferences not saved to {path_text(settings.fileName())}: "
+            "it couldn't be written. "
             "The theme and recent files will be back to their last saved state "
             "next time NetPlanner starts."
         )
