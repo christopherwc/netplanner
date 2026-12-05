@@ -291,7 +291,8 @@ for each vendor's templates, plus
 [`catalog-parts-v1`](netplanner/schemas/catalog-parts-v1.schema.json) and
 [`catalog-optics-v1`](netplanner/schemas/catalog-optics-v1.schema.json)
 for the shared server parts and the optics, if you want another tool to
-read them.
+read them. A file can name its schema in a `$schema` key, so an editor
+checks it as you type.
 
 ### Placing a model from the catalog
 

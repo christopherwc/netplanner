@@ -65,10 +65,11 @@ config-sync name matching.
   [`netplanner/schemas/catalog-v1.schema.json`](netplanner/schemas/catalog-v1.schema.json)
   (with
   [`catalog-parts-v1`](netplanner/schemas/catalog-parts-v1.schema.json)
-  for the shared server parts). The loader checks every file against
-  the same rules, with a plan file's bounds, so a device placed from the
-  catalog always saves a plan that opens again; an error names the file
-  and the model.
+  for the shared server parts). A file can name its schema in a
+  `$schema` key, so an editor checks it as you type. The loader checks
+  every file against the same rules, with a plan file's bounds, so a
+  device placed from the catalog always saves a plan that opens again;
+  an error names the file and the model, a JSON syntax error included.
   Fixed-wireless radios are covered too: about 85 current Ubiquiti
   (airMAX, LTU, airFiber, Wave), Siklu (EtherHaul, MultiHaul TG), Aviat
   (WTM 4000/4800, CTR, Pasolink) and MikroTik (5 and 60 GHz) PtP links,
