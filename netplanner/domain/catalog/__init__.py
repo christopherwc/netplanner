@@ -342,12 +342,25 @@ def merge_template_interfaces(
     keeps its id and with it any cable plugged into it, plus its IP and
     VLAN settings, and the module fitted in it when the template's cage
     still takes that module. Every other existing port is dropped.
+
+    Each existing port is taken once, so no two ports end up with one id
+    (#185). Where existing ports share a match key, the last one listed
+    is offered first, then the one before it, so a template port takes
+    the same port it always did and a second template port with that key
+    takes the next one rather than starting fresh. The catalog has no
+    template with two ports on one key; tests/test_templates.py keeps it
+    that way.
     """
-    by_key = {interface_match_key(i.name): i for i in existing}
+    by_key: dict[str, list[Interface]] = {}
+    for port in reversed(existing):
+        by_key.setdefault(interface_match_key(port.name), []).append(port)
+    taken: set[str] = set()
     merged = []
     for fresh in template.build_interfaces():
-        old = by_key.get(interface_match_key(fresh.name))
+        old = next((o for o in by_key.get(interface_match_key(fresh.name), [])
+                    if o.id not in taken), None)
         if old is not None and old.terminal == fresh.terminal:
+            taken.add(old.id)
             fresh.id = old.id
             if not fresh.terminal:
                 fresh.ip_address = old.ip_address
