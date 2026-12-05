@@ -1251,3 +1251,41 @@ def test_ubiquiti_stray_unclosed_block_does_not_hide_the_interfaces():
     )
     parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
     assert [(p.name, p.ip_address) for p in parsed] == [("eth0", "10.0.0.1/24")]
+
+
+@pytest.mark.parametrize("value", [
+    # Not an address ipaddress reads.
+    "10.0.0/24", "10.0.0.1/33", "300.0.0.1/24", "10.0.0.1/", "1", "10..0.1/24", "10.0.0.1/24/8",
+    # Forms ipaddress reads but VyOS and EdgeOS never write.
+    "10.0.0.1/255.255.255.0", "10.0.0.1/0.0.0.255", "10.0.0.1/024", "10.0.0.1/0",
+    # Not a host address an interface can carry.
+    "10.0.0.0/24", "10.0.0.255/24", "127.0.0.1/8", "224.0.0.1/24",
+    "240.0.0.1/24", "255.255.255.255",
+    "0.0.0.0",  # noqa: S104 - an address string under test, nothing binds to it
+])
+def test_ubiquiti_values_that_are_no_interface_address_are_skipped(value):
+    """#180: a digits-dots-slashes value that isn't an IPv4 host address
+    in A.B.C.D or A.B.C.D/N form doesn't sync, in set or brace form, and
+    doesn't replace a good address already read for the interface."""
+    set_form = (
+        "set interfaces ethernet eth0 address '192.0.2.1/24'\n"
+        f"set interfaces ethernet eth0 address '{value}'\n"
+    )
+    brace_form = (
+        "interfaces {\n    ethernet eth0 {\n        address 192.0.2.1/24\n"
+        f"        address {value}\n    }}\n}}\n"
+    )
+    for config in (set_form, brace_form):
+        parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+        assert [(p.name, p.ip_address) for p in parsed] == [("eth0", "192.0.2.1/24")]
+
+
+@pytest.mark.parametrize("value", [
+    "192.0.2.1", "192.0.2.1/24", "10.0.0.0/31", "10.0.0.1/31", "10.255.255.1/32",
+])
+def test_ubiquiti_host_addresses_are_kept(value):
+    """A bare address, a /24 host, both ends of a /31 point-to-point link
+    and a /32 loopback are all kept as written."""
+    parsed = parse_interfaces(f"set interfaces ethernet eth0 address {value}\n",
+                              ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("eth0", value)]
