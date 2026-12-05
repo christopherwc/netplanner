@@ -761,7 +761,8 @@ white page.
 - **Duplicate device names**, ignoring case and surrounding spaces. Renaming
   or adding a device refuses a name another device has, but a plan saved
   before that, or imported, can still hold two.
-- **Duplicate IP addresses**
+- **Duplicate IP addresses**, on ports and loopbacks alike: two routers
+  given one loopback, or a loopback that is also a port's address, clash
 - **IP addresses that can't be read**, on a port or as a device's loopback,
   such as `10.0.0.256/24`. Device properties refuses an unreadable loopback
   on OK, but a port's IP cell takes any text, and a plan file or an older
