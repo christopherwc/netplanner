@@ -55,16 +55,41 @@ a node is placed into a free bay as its own device (Device.enclosure_id).
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from functools import cache
 from importlib.resources import files
 
 from netplanner.domain.catalog import optics
-from netplanner.domain.catalog.hardware import ServerHardware, ServerOptions
+from netplanner.domain.catalog.hardware import (
+    Part,
+    ServerHardware,
+    ServerOptions,
+    check_form,
+    check_port_names,
+    check_speed,
+)
 from netplanner.domain.config_interfaces import interface_match_key
 from netplanner.domain.entities import DeviceType, Interface
+from netplanner.persistence.checks import (
+    MAX_COUNT,
+    CheckError,
+    check_choice,
+    check_date,
+    check_keys,
+    check_member,
+    check_not_blank,
+    check_number,
+    check_number_map,
+    check_text,
+    check_text_list,
+    is_blank,
+    label,
+    located,
+    parse_json,
+    require_list,
+    shown,
+)
 
 VENDOR_FILES = (
     "cisco.json", "meraki.json", "mikrotik.json",
@@ -77,6 +102,28 @@ VENDOR_FILES = (
 )
 PARTS_FILE = "parts.json"
 ROLES = ("data", "management", "console")
+
+# The keys each object in the catalog files may hold, and those it must;
+# any other is refused, so a misspelt key can't silently drop what it
+# held. Values are checked as a plan file's are, with the same bounds, so
+# a device placed from the catalog saves a plan that opens again. The
+# published schemas (netplanner/schemas/catalog-*.schema.json) state the
+# same rules, apart from the names that refer into another file.
+VENDOR_KEYS = ("$schema", "manufacturer", "families", "modules")
+FAMILY_KEYS = ("family", "device_type", "source", "checked", "models", "common_ports",
+               "module_slots", "module_limits", "hardware", "options", "rack_units", "fits")
+MODEL_KEYS = ("model", "summary", "device_type", "ports", "module_slots", "module_limits",
+              "hardware", "rack_units", "node_bays", "fits")
+PORT_GROUP_KEYS = ("name", "count", "start", "speed", "role", "form", "optic")
+NODE_BAY_KEYS = ("name", "count", "start")
+MODULE_KEYS = ("model", "summary", "kind", "fits", "ports", "source", "checked")
+PARTS_FILE_KEYS = ("$schema", "note", "pools")
+VENDOR_REQUIRED = ("manufacturer", "families")
+FAMILY_REQUIRED = ("family", "device_type", "source", "checked", "models")
+MODEL_REQUIRED = ("model", "ports")
+PORT_GROUP_REQUIRED = ("name",)
+MODULE_REQUIRED = ("model", "summary", "fits", "ports", "source", "checked")
+PARTS_FILE_REQUIRED = ("pools",)
 
 
 @dataclass(frozen=True)
@@ -102,12 +149,35 @@ class PortSpec:
         )
 
 
+# The kinds of slot a network module goes in, and so of module. A slot
+# names its kind after a colon ("3/0:supervisor"); without one it is
+# "module".
+SLOT_KINDS = ("module", "supervisor", "linecard", "nim", "pim", "sm", "icm")
+
+
+def check_slots(what: str, data: dict) -> None:
+    """Each module slot has an id, which prefixes its module's port names,
+    and a kind, if one follows a colon, that a module can be."""
+    check_text_list(what, data, "module_slots")
+    for text in data.get("module_slots", []):
+        slot_id, colon, kind = text.partition(":")
+        if is_blank(slot_id):
+            raise CheckError(f"module slot {shown(text)} has no id")
+        if colon and kind not in SLOT_KINDS:
+            raise CheckError(
+                f"module slot {shown(text)} is of an unknown kind: not one of {list(SLOT_KINDS)}")
+    for kind in data.get("module_limits") or {}:
+        if kind not in SLOT_KINDS:
+            raise CheckError(f"{what} field 'module_limits' names an unknown kind "
+                             f"{shown(kind)}: not one of {list(SLOT_KINDS)}")
+
+
 @dataclass(frozen=True)
 class Slot:
     """A place a module goes: its numbering prefix and what it takes."""
 
-    id: str  # "1/1", "3/0", "2", "0/1"
-    kind: str = "module"  # "module", "supervisor", "linecard", "nim", "pim", "sm"
+    id: str  # "1/1", "3/0", "2", "0/1", "ICM 1"
+    kind: str = "module"  # one of SLOT_KINDS
 
     @classmethod
     def parse(cls, text: str) -> Slot:
@@ -175,18 +245,27 @@ class ModuleTemplate:
         return [port.build(port.name.replace("{slot}", slot)) for port in self.ports]
 
 
-def _expand(group: dict) -> list[PortSpec]:
+def _expand(group: dict, keys: tuple[str, ...] = PORT_GROUP_KEYS,
+            what: str = "port group") -> list[PortSpec]:
     """A port group to its ports: {n} in the name counts from `start`."""
-    count = group.get("count", 1)
-    start = group.get("start", 1)
-    name = group["name"]
-    if count != 1 and "{n}" not in name:
-        raise ValueError(f"port group {name!r} has count {count} but no {{n}} in its name")
-    form, optic = group.get("form"), group.get("optic")
-    if form is not None and form not in optics.cages():
-        raise ValueError(f"port group {name!r} has unknown form {form!r}")
-    if optic is not None and optics.generic(optic) is None:
-        raise ValueError(f"port group {name!r} names unknown optic {optic!r}")
+    with located(label(what, group, "name")):
+        check_keys("the node bays" if what == "node bays" else f"a {what}", group, keys,
+                   PORT_GROUP_REQUIRED)
+        check_text(what, group, "name", "form", "optic")
+        check_number(what, group, "count", 1, MAX_COUNT, integer=True)
+        check_number(what, group, "start", 0, MAX_COUNT, integer=True)
+        check_speed(what, group)
+        check_member(what, group, "role", ROLES)
+        check_port_names(group)
+        check_form(group)
+        count = group.get("count", 1)
+        start = group.get("start", 1)
+        name = group["name"]
+        form, optic = group.get("form"), group.get("optic")
+        if optic is not None and optics.generic(optic) is None:
+            raise CheckError(f"unknown optic {shown(optic)}: not a generic type in optics.json")
+        if optic is not None and group.get("role") == "console":
+            raise CheckError("a console port has no optics")
     return [
         PortSpec(
             name.replace("{n}", str(n)), group.get("speed"), group.get("role", "data"),
@@ -196,62 +275,125 @@ def _expand(group: dict) -> list[PortSpec]:
     ]
 
 
-def _parse_vendor(doc: dict, pools: dict[str, list[dict]]) -> list[DeviceTemplate]:
-    manufacturer = doc["manufacturer"]
-    templates = []
-    for family in doc["families"]:
-        common = [p for g in family.get("common_ports", []) for p in _expand(g)]
+def _check_host(what: str, data: dict) -> None:
+    """The fields a family and a model share: slots, limits, height, fits."""
+    check_number_map(what, data, "module_limits", 1, MAX_COUNT, integer=True)
+    check_slots(what, data)
+    check_number(what, data, "rack_units", 1, MAX_COUNT, integer=True)
+    check_text_list(what, data, "fits")
+
+
+def _check_source(what: str, data: dict) -> None:
+    """Where an entry was transcribed from, and when it was checked."""
+    check_not_blank(what, data, "source")
+    check_date(what, data, "checked")
+
+
+def _parse_family(family: dict, pools: dict[str, list[dict]],
+                  manufacturer: str) -> list[DeviceTemplate]:
+    with located(label("family", family, "family")):
+        check_keys("a family", family, FAMILY_KEYS, FAMILY_REQUIRED)
+        check_text("family", family, "family")
+        check_choice("family", family, "device_type", DeviceType)
+        _check_source("family", family)
+        _check_host("family", family)
+        common = [p for g in require_list("family", family, "common_ports") for p in _expand(g)]
         family_options = (
             ServerOptions.parse(family["options"], pools) if "options" in family else None
         )
-        for model in family["models"]:
-            own = [p for g in model["ports"] for p in _expand(g)]
-            slots = model.get("module_slots", family.get("module_slots", []))
-            hardware = model.get("hardware", family.get("hardware"))
-            templates.append(
-                DeviceTemplate(
-                    manufacturer=manufacturer,
-                    family=family["family"],
-                    model=model["model"],
-                    device_type=DeviceType(model.get("device_type", family["device_type"])),
-                    summary=model.get("summary", ""),
-                    ports=tuple(own + common),
-                    source=family["source"],
-                    checked=family["checked"],
-                    module_slots=tuple(Slot.parse(s) for s in slots),
-                    module_limits=tuple(
-                        model.get("module_limits", family.get("module_limits", {})).items()
-                    ),
-                    hardware=ServerHardware.parse(hardware) if hardware else None,
-                    options=family_options,
-                    rack_units=model.get("rack_units", family.get("rack_units")),
-                    node_bays=tuple(
-                        p.name for p in _expand(model["node_bays"])
-                    ) if "node_bays" in model else (),
-                    fits=tuple(model.get("fits", family.get("fits", []))),
-                )
-            )
-    return templates
+        family_hardware = _hardware(family) if "hardware" in family else None
+        return [_parse_model(model, family, manufacturer, common, family_options,
+                             family_hardware)
+                for model in require_list("family", family, "models")]
 
 
-def _parse_modules(doc: dict) -> list[ModuleTemplate]:
-    return [
-        ModuleTemplate(
-            manufacturer=doc["manufacturer"],
+def _parse_model(model: dict, family: dict, manufacturer: str, common: list[PortSpec],
+                 family_options: ServerOptions | None,
+                 family_hardware: ServerHardware | None) -> DeviceTemplate:
+    with located(label("model", model, "model")):
+        check_keys("a model", model, MODEL_KEYS, MODEL_REQUIRED)
+        check_text("model", model, "model", "summary")
+        if "device_type" in model:
+            check_choice("model", model, "device_type", DeviceType)
+        _check_host("model", model)
+        own = [p for g in require_list("model", model, "ports") for p in _expand(g)]
+        hardware = _hardware(model) if "hardware" in model else family_hardware
+        node_bays = tuple(
+            p.name for p in _expand(model["node_bays"], NODE_BAY_KEYS, "node bays")
+        ) if "node_bays" in model else ()
+        slots = model.get("module_slots", family.get("module_slots", []))
+        return DeviceTemplate(
+            manufacturer=manufacturer,
+            family=family["family"],
+            model=model["model"],
+            device_type=DeviceType(model.get("device_type", family["device_type"])),
+            summary=model.get("summary", ""),
+            ports=tuple(own + common),
+            source=family["source"],
+            checked=family["checked"],
+            module_slots=tuple(Slot.parse(s) for s in slots),
+            module_limits=tuple(
+                model.get("module_limits", family.get("module_limits", {})).items()
+            ),
+            hardware=hardware,
+            options=family_options,
+            rack_units=model.get("rack_units", family.get("rack_units")),
+            node_bays=node_bays,
+            fits=tuple(model.get("fits", family.get("fits", []))),
+        )
+
+
+def _hardware(data: dict) -> ServerHardware | None:
+    """The server hardware `data` states; None for an empty object."""
+    hardware = ServerHardware.parse(data["hardware"])
+    return hardware if data["hardware"] else None
+
+
+def _parse_vendor(doc: dict, pools: dict[str, list[dict]]) -> list[DeviceTemplate]:
+    """A vendor file's templates. _read_vendor has checked its top level."""
+    return [t for family in doc["families"]
+            for t in _parse_family(family, pools, doc["manufacturer"])]
+
+
+def _parse_module(m: dict, manufacturer: str) -> ModuleTemplate:
+    with located(label("module", m, "model")):
+        check_keys("a module", m, MODULE_KEYS, MODULE_REQUIRED)
+        check_text("module", m, "model", "summary")
+        check_member("module", m, "kind", SLOT_KINDS)
+        check_text_list("module", m, "fits")
+        _check_source("module", m)
+        return ModuleTemplate(
+            manufacturer=manufacturer,
             model=m["model"],
             summary=m["summary"],
             fits=tuple(m["fits"]),
-            ports=tuple(p for g in m["ports"] for p in _expand(g)),
+            ports=tuple(p for g in require_list("module", m, "ports") for p in _expand(g)),
             source=m["source"],
             checked=m["checked"],
             kind=m.get("kind", "module"),
         )
-        for m in doc.get("modules", [])
-    ]
+
+
+def _parse_modules(doc: dict) -> list[ModuleTemplate]:
+    return [_parse_module(m, doc["manufacturer"]) for m in doc.get("modules", [])]
 
 
 def _read(name: str) -> dict:
-    return json.loads(files(__name__).joinpath(name).read_text("utf-8"))
+    """A catalog file, parsed as a .netplan file is: a byte order mark is
+    skipped, and a repeated key or invalid Unicode text refused."""
+    with located(name):
+        doc = parse_json(files(__name__).joinpath(name).read_bytes())
+    return doc  # check_keys refuses anything but an object
+
+
+def _read_vendor(name: str) -> dict:
+    doc = _read(name)
+    with located(name):
+        check_keys("the vendor file", doc, VENDOR_KEYS, VENDOR_REQUIRED)
+        check_text("vendor file", doc, "$schema", "manufacturer")
+        require_list("vendor file", doc, "families")
+        require_list("vendor file", doc, "modules")
+    return doc
 
 
 @cache
@@ -261,25 +403,54 @@ def _vendor_docs() -> tuple[dict, ...]:
     Read through importlib.resources so it works from a wheel as well as
     from a source checkout. Cached: the files never change at runtime.
     """
-    return tuple(_read(name) for name in VENDOR_FILES)
+    return tuple(_read_vendor(name) for name in VENDOR_FILES)
 
 
 @cache
 def part_pools() -> dict[str, list[dict]]:
-    """Shared server part pools (CPUs, DIMMs, drives) by name."""
-    return _read(PARTS_FILE)["pools"]
+    """Shared server part pools (CPUs, DIMMs, drives) by name.
+
+    Every part is checked here, whether or not a family takes its pool.
+    """
+    doc = _read(PARTS_FILE)
+    with located(PARTS_FILE):
+        check_keys("the parts file", doc, PARTS_FILE_KEYS, PARTS_FILE_REQUIRED)
+        check_text("parts file", doc, "$schema", "note")
+        pools = doc["pools"]
+        if not isinstance(pools, dict):
+            raise CheckError(f"parts file field 'pools' is not an object: {shown(pools)}")
+        for name in pools:
+            with located(f"pool {shown(name)}"):
+                for part in require_list("pool", pools, name):
+                    Part.parse(part)
+    return pools
 
 
 @cache
 def load_catalog() -> tuple[DeviceTemplate, ...]:
     """Every template shipped with NetPlanner, vendor by vendor."""
-    return tuple(t for doc in _vendor_docs() for t in _parse_vendor(doc, part_pools()))
+    # The files the vendor files name things in, loaded first so that an
+    # error in one is reported against it rather than a vendor file:
+    # optics.json before parts.json, whose NIC ports name its cages.
+    optics.load_transceivers()
+    pools, docs = part_pools(), _vendor_docs()
+    templates: list[DeviceTemplate] = []
+    for name, doc in zip(VENDOR_FILES, docs, strict=True):
+        with located(name):
+            templates += _parse_vendor(doc, pools)
+    return tuple(templates)
 
 
 @cache
 def load_modules() -> tuple[ModuleTemplate, ...]:
     """Every network module shipped with NetPlanner."""
-    return tuple(m for doc in _vendor_docs() for m in _parse_modules(doc))
+    optics.load_transceivers()  # as in load_catalog
+    docs = _vendor_docs()
+    modules: list[ModuleTemplate] = []
+    for name, doc in zip(VENDOR_FILES, docs, strict=True):
+        with located(name):
+            modules += _parse_modules(doc)
+    return tuple(modules)
 
 
 def nodes_for(enclosure: DeviceTemplate) -> list[DeviceTemplate]:

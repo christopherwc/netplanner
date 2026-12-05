@@ -17,7 +17,7 @@ import warnings
 from PIL import Image
 
 from netplanner.domain.entities import UNDERLAY_MAX_SIDE_PX
-from netplanner.persistence.checks import CheckError
+from netplanner.persistence.checks import CheckError, shown
 
 from .renderer import UnderlayShape
 from .styles import DIAGRAM_BG
@@ -79,7 +79,13 @@ def faded_underlay(shape: UnderlayShape, size: tuple[int, int] | None = None) ->
     if problem:
         # Raised outside the handler: nothing of the picture's data
         # travels with the error.
-        raise UnderlayUnreadable(f"an underlay picture could not be drawn: {problem}")
+        # Which picture, and what to do: one damaged underlay stops the
+        # whole export, so the user needs to find it (#202).
+        which = f"the underlay {shown(shape.name, 60)}" if shape.name else "an underlay picture"
+        raise UnderlayUnreadable(
+            f"{which} could not be drawn: {problem}. Delete it from the canvas (and "
+            "import the picture again if you still need it), then export"
+        )
     page = Image.new("RGBA", picture.size, DIAGRAM_BG)
     flattened = Image.alpha_composite(page, picture)
     faded = Image.blend(page, flattened, max(0.0, min(1.0, shape.opacity))).convert("RGB")

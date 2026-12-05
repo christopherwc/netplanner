@@ -287,6 +287,14 @@ Generic devices get a sensible default port set. When you're documenting real
 hardware, start from the **template catalog** instead. It contains hundreds
 of models from Cisco, Meraki, MikroTik, Dell, HPE, Lenovo, Supermicro and
 others, each with its real port list, console and management ports.
+The catalog's files are described by JSON Schemas,
+[`netplanner/schemas/catalog-v1.schema.json`](netplanner/schemas/catalog-v1.schema.json)
+for each vendor's templates, plus
+[`catalog-parts-v1`](netplanner/schemas/catalog-parts-v1.schema.json) and
+[`catalog-optics-v1`](netplanner/schemas/catalog-optics-v1.schema.json)
+for the shared server parts and the optics, if you want another tool to
+read them. A file can name its schema in a `$schema` key, so an editor
+checks it as you type.
 
 ### Placing a model from the catalog
 
@@ -640,7 +648,9 @@ labels ("DMZ", "Rack 3"), caveats, or planned changes.
 **File → Import underlay (PDF or image)…** places a drawing behind the
 whole diagram, so you can lay equipment out over the real building. It
 accepts PDF (multi-page PDFs ask which page to use), PNG, JPEG, BMP, GIF,
-WebP and TIFF.
+WebP and TIFF. A picture that reads but can't be stored in the plan (as
+a PNG) is refused with its size; save it as a PNG or JPEG file and
+import that.
 
 ![A floor-plan underlay behind the diagram](docs/images/underlay.png)
 
@@ -828,7 +838,7 @@ file show up here too.
 | **Rename plan…** | Sets the plan's name, which is also the export title. |
 | **Save** (`Ctrl+S`) | Saves to your local plan database (`~/.local/share/netplanner/plans.db`). |
 | **Open saved plan…** (`Ctrl+O`) | Lists the plans saved in your local plan database, the most recently saved first, each with the date and time it was last saved in your local time, and opens the one you pick, replacing the current plan. A plan last saved by a version from before save times were recorded shows no time and is listed last, by name, until you save it again. An older version saving to the same database leaves the time it last showed in place. Plans that share a name also show their id; hover over a row for the full name and save time. With nothing saved yet, it says so. A saved plan that can't be read says why and leaves the current plan as it was. |
-| **Open project…** | Opens a `.netplan` file, replacing the current plan. If the file is a plan already saved in your plan database, NetPlanner asks first: **Yes** replaces the saved plan with the file, **No** imports it as a separate copy, **Cancel** leaves everything as it was. If some of the file's device or link ids are already used by a different saved plan, those are given new ids as the plan is stored, and NetPlanner says so. |
+| **Open project…** | Opens a `.netplan` file, replacing the current plan. If the file is a plan already saved in your plan database, NetPlanner asks first: **Yes** replaces the saved plan with the file, **No** imports it as a separate copy, **Cancel** leaves everything as it was. When the file is the plan you have open, the question says so: answering **Save** to the unsaved-changes question just before puts your edits in the saved plan, and **Yes** would then replace them with the file. If some of the file's device or link ids are already used by a different saved plan, those are given new ids as the plan is stored, and NetPlanner says so. |
 | **Open Recent** | The last five projects you opened, most recent first. Files that have since been moved or deleted drop off the list; click one that went while the menu was open and it drops off too, with a note in the status bar. A file that is still there but won't open (corrupt, unreadable, or not a plan) says why, and offers to remove it from the list. |
 | **Export project…** | Writes the plan to a portable `.netplan` (JSON) file, and names it in the status bar when done. |
 | **Quit** (`Ctrl+Q`) | Closes the window. |
@@ -897,6 +907,12 @@ Three tips:
   output pixels (roughly 2800 × 2800), the PNG is drawn at a smaller
   scale, text included, so it fits in memory. The log file says by how
   much.
+
+If an export fails (a full disk, say), any file already at that path is
+left as it was: the PDF or PNG is written to a temporary file beside it
+and only moved into place once complete. An underlay picture that can't
+be drawn stops the export and is named: delete it from the canvas (and
+import the picture again if you still need it), then export.
 
 ---
 

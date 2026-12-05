@@ -1,10 +1,11 @@
-"""A small JSON Schema validator for the published .netplan schema.
+"""A small JSON Schema validator for the published schemas.
 
-The schema in netplanner/schemas/ is checked against what the app
-writes without adding a dependency, so this supports only the draft
-2020-12 keywords that schema uses. Any other keyword raises
-SchemaError rather than being skipped: a schema that used `minLength`
-or `oneOf` would otherwise pass every test here while checking nothing.
+The schemas in netplanner/schemas/ (.netplan and the catalog files)
+are checked against the code without adding a dependency, so this
+supports only the draft 2020-12 keywords those schemas use. Any other
+keyword raises SchemaError rather than being skipped: a schema that
+used `minLength` or `oneOf` would otherwise pass every test here while
+checking nothing.
 
 check_schema() walks the whole schema first, so a keyword or a `$ref`
 in a branch no instance reaches is refused too. validate() returns a

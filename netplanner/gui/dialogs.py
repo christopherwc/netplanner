@@ -84,6 +84,7 @@ from netplanner.gui.config_viewer import ConfigViewerDialog
 from netplanner.gui.hardware_tab import HardwareTab
 from netplanner.gui.qtutil import PlainMessageBox, mute, plain, required, weak_call
 from netplanner.persistence.checks import (
+    MAX_SPEED_MBPS,
     TITLE_NAME_MAX,
     escaped,
     failure_frames,
@@ -92,7 +93,6 @@ from netplanner.persistence.checks import (
     path_text,
     shown,
 )
-from netplanner.persistence.repository import MAX_SPEED_MBPS
 
 logger = logging.getLogger(__name__)
 
