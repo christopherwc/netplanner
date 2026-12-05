@@ -1849,3 +1849,41 @@ def test_cisco_trunk_without_a_finite_list_leaves_the_ports_vlans(lines, expecte
     (port,) = mirror_interfaces(existing, parsed)
     assert port.vlan_mode is VlanMode.TRUNK
     assert port.trunk_vlans == expected
+
+
+def test_ports_sharing_a_match_key_sync_by_exact_name_or_not_at_all():
+    """#187: where several ports share a key, the one named as the config
+    writes it (ignoring case) is the match; with none so named, or two
+    with the same name, the entry is left out and reported, never
+    applied to just one of them."""
+    from netplanner.domain.config_interfaces import sync_outcome
+
+    existing = [Interface(name="Gi0/1"), Interface(name="Gig0/1"), Interface(name="Ten0/1"),
+                Interface(name="Te0/2"), Interface(name="te0/2")]
+    parsed = [
+        ParsedInterface(name="gig0/1", ip_address="192.0.2.1/24"),  # exact: Gig0/1
+        ParsedInterface(name="GigabitEthernet0/1", ip_address="192.0.2.2/24"),  # neither
+        ParsedInterface(name="TenGigabitEthernet0/1", ip_address="192.0.2.3/24"),  # one port
+        ParsedInterface(name="Te0/2", ip_address="192.0.2.4/24"),  # two exact: ambiguous
+        ParsedInterface(name="GigabitEthernet0/1", ip_address="192.0.2.5/24"),  # named once
+        ParsedInterface(name="Gi0/9", ip_address="192.0.2.6/24"),  # new
+        ParsedInterface(name="GigabitEthernet0/9", ip_address="192.0.2.7/24"),  # matches the new
+    ]
+    result = {i.name: i.ip_address for i in mirror_interfaces(existing, parsed)}
+    assert result == {
+        "Gi0/1": None, "Gig0/1": "192.0.2.1/24", "Ten0/1": "192.0.2.3/24",
+        "Te0/2": None, "te0/2": None, "Gi0/9": "192.0.2.7/24",
+    }
+    outcome = sync_outcome(existing, parsed)
+    assert outcome.applied == 4
+    assert outcome.terminals == ()
+    assert outcome.ambiguous == ("GigabitEthernet0/1", "Te0/2")
+
+
+def test_a_terminal_two_config_entries_match_is_named_once():
+    from netplanner.domain.config_interfaces import SyncOutcome, sync_outcome
+
+    existing = [Interface(name="Gi0/1", terminal=True)]
+    parsed = [ParsedInterface(name="Gi0/1", ip_address="192.0.2.1/24"),
+              ParsedInterface(name="GigabitEthernet0/1", ip_address="192.0.2.2/24")]
+    assert sync_outcome(existing, parsed) == SyncOutcome(0, ("Gi0/1",), ())
