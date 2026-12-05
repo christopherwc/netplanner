@@ -575,9 +575,11 @@ and MikroTik `vlan-ids`):
 - Within a block, the last matching line wins for each field:
   - `ip address A M`, where `A` and `M` are each four groups of 1 to 3
     digits: the result is `A/prefix`, from Python's
-    `ipaddress.IPv4Network("A/M", strict=False)`. A host mask such as
-    `0.0.0.255` reads as `/24`. If Python rejects the address (leading
-    zeros, as in `010.0.0.2`) or the mask, the result is `None`, which
+    `ipaddress.IPv4Network("A/M", strict=False)`. `M` must be a
+    netmask, leading 1 bits then 0 bits (`/1` to `/32`): a wildcard
+    (host) mask such as `0.0.0.255`, or `0.0.0.0`, gives `None`. If
+    Python rejects the address (leading zeros, as in `010.0.0.2`) or
+    the mask, the result is `None` too, which
     also discards an earlier valid address in the block. A trailing
     `secondary` is not checked, so a secondary address replaces the
     primary.

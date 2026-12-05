@@ -422,10 +422,22 @@ def _is_interface_address(value: str) -> bool:
 
 
 def _cidr_from_netmask(address: str, netmask: str) -> str | None:
+    """`address` with `netmask` as a /prefix, or None.
+
+    Only a netmask counts: one or more leading 1 bits, then 0 bits
+    (255.255.255.0, /1 to /32). ipaddress would also read a wildcard
+    (host) mask such as 0.0.0.255 as /24, and 0.0.0.0 as /0, but IOS
+    never writes either on `ip address`, so such a line is a typo, not a
+    plausible address (#242).
+    """
     try:
+        mask = int(ipaddress.IPv4Address(netmask))
         network = ipaddress.IPv4Network(f"{address}/{netmask}", strict=False)
     except ValueError:
         return None
+    inverted = ~mask & 0xFFFFFFFF
+    if mask == 0 or inverted & (inverted + 1):
+        return None  # not ones then zeros: a wildcard mask, or all zeros
     return f"{address}/{network.prefixlen}"
 
 

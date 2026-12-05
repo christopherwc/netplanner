@@ -1437,3 +1437,20 @@ def test_mikrotik_unspaced_find_filter_names_no_extra_interface():
     )
     parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
     assert [p.name for p in parsed] == ["ether1"]
+
+
+@pytest.mark.parametrize("mask, expected", [
+    ("255.255.255.0", "10.0.0.1/24"),
+    ("255.255.255.252", "10.0.0.1/30"),
+    ("255.255.255.255", "10.0.0.1/32"),
+    ("128.0.0.0", "10.0.0.1/1"),
+    ("0.0.0.255", None),  # wildcard mask
+    ("0.0.0.0", None),  # noqa: S104 - an all-zero mask under test, nothing binds to it
+    ("255.0.255.0", None),  # not contiguous
+])
+def test_cisco_ip_address_takes_only_a_netmask(mask, expected):
+    """#242: a wildcard mask on `ip address` is a typo IOS never writes,
+    not a /24, and an all-zero mask isn't a /0."""
+    config = f"interface GigabitEthernet0/1\n ip address 10.0.0.1 {mask}\n!\n"
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert [p.ip_address for p in parsed] == [expected]
