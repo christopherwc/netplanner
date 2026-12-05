@@ -132,8 +132,8 @@ interface Gi0/1
 
 def test_cisco_trunk_vlan_except_does_not_corrupt_the_base_list():
     """"except" means "allow everything but these", which has no finite
-    representation here -- it must not be treated as if it were an
-    "add", which would incorrectly mark the excluded VLAN as allowed."""
+    representation here: it replaces the list, as on the device, leaving
+    none stated rather than a wrong one (#189)."""
     config = """
 interface Gi0/1
  switchport mode trunk
@@ -142,10 +142,13 @@ interface Gi0/1
 !
 """
     parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
-    assert parsed[0].trunk_vlans == (10, 20, 30)
+    assert parsed[0].trunk_vlans == ()
+    assert parsed[0].trunk_vlans_stated is False
 
 
-def test_cisco_trunk_vlan_add_with_no_prior_base_line_still_works():
+def test_cisco_trunk_vlan_add_with_no_prior_base_line_states_no_list():
+    """With no list stated, a trunk allows every VLAN, and every VLAN plus
+    a few is still every VLAN: no finite list (#189)."""
     config = """
 interface Gi0/1
  switchport mode trunk
@@ -153,7 +156,8 @@ interface Gi0/1
 !
 """
     parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
-    assert parsed[0].trunk_vlans == (40, 50)
+    assert parsed[0].trunk_vlans == ()
+    assert parsed[0].trunk_vlans_stated is False
 
 
 def test_cisco_malformed_netmask_is_skipped_not_fatal():
@@ -556,6 +560,62 @@ def test_interface_match_key_unifies_cisco_name_variants():
 def test_interface_match_key_unifies_ten_gig_variants():
     variants = ["TenGigabitEthernet0/1", "Ten0/1", "Te0/1"]
     assert len({interface_match_key(v) for v in variants}) == 1
+
+
+@pytest.mark.parametrize("long, short", [
+    ("GigE0/1", "Gi0/1"),
+    ("TenGigE0/0/0/1", "Te0/0/0/1"),
+    ("FortyGigE1/0/1", "Fo1/0/1"),
+    ("FiveGigE1/0/1", "Fi1/0/1"),
+    ("TwoGigE1/0/1", "Tw1/0/1"),
+    ("HundredGigE0/0/0/0", "Hu0/0/0/0"),
+    ("TwentyFiveGigE1/0/1", "Twe1/0/1"),
+    ("FiftyGigE1/0/1", "Fif1/0/1"),
+    ("HundredGig1/0/1", "Hu1/0/1"),
+    ("FortyGig1/1", "Fo1/1"),
+    ("TwentyFiveGig1/0/1", "Twe1/0/1"),
+    ("Gi 0/1", "Gi0/1"),
+    ("Ten  1/1/1", "Te1/1/1"),
+])
+def test_interface_match_key_unifies_gige_spellings(long, short):
+    """IOS-XR's "...GigE" long forms match their short forms (#186)."""
+    assert interface_match_key(long) == interface_match_key(short)
+
+
+@pytest.mark.parametrize("long, short", [
+    ("TwentyFiveGigE0/0/0/1", "TF0/0/0/1"),
+    ("TwoHundredGigE0/0/0/1", "TH0/0/0/1"),
+    ("FourHundredGigE0/0/0/1", "FH0/0/0/1"),
+    ("Bundle-Ether10", "BE10"),
+    ("MgmtEth0/RP0/CPU0/0", "Mg0/RP0/CPU0/0"),
+])
+def test_interface_match_key_reads_ios_xr_short_names(long, short):
+    """IOS-XR's own short names, as its help text lists them (#280)."""
+    assert interface_match_key(long) == interface_match_key(short)
+
+
+@pytest.mark.parametrize("name, key", [
+    ("TF0/0/0/1", "twe0/0/0/1"),
+    ("TH0/0/0/1", "th0/0/0/1"),
+    ("TwoHundred0/0/0/1", "th0/0/0/1"),
+    ("FH0/0/0/1", "fou0/0/0/1"),
+    ("FourHundredGig1/0/1", "fou1/0/1"),
+    ("BE10", "be10"),
+    ("Mg0/RP0/CPU0/0", "mg0/rp0/cpu0/0"),
+    ("mgmt0", "mgmt0"),  # NX-OS: a letter follows "mg"
+    ("Fi0/0/0/1", "fi0/0/0/1"),  # IOS-XE's FiveGigabitEthernet, not XR's FiftyGigE
+    ("FiftyGigE0/0/0/1", "fif0/0/0/1"),
+])
+def test_interface_match_key_ios_xr_keys(name, key):
+    """The keys IOS-XR names give, pinned, Fi's limit included (#280)."""
+    assert interface_match_key(name) == key
+
+
+@pytest.mark.parametrize("name", ["tenant1", "gigport1", "lobby0", "vlanif10", "ether1"])
+def test_interface_match_key_needs_the_type_to_end(name):
+    """A variant followed by more letters isn't that type: the name is
+    only lowercased (#186)."""
+    assert interface_match_key(name.upper()) == name
 
 
 def test_interface_match_key_distinguishes_different_ports():
@@ -1067,11 +1127,12 @@ def test_vlan_lists_stop_expanding_once_a_config_has_spent_its_budget():
 
 
 @pytest.mark.parametrize("tail, expected", [
-    ("   ", ()),  # an empty bare list clears, as it always did
-    ("add  ", (10, 20)),  # an empty add, remove or except adds nothing
+    ("   ", (10, 20)),  # a bare list naming no VLAN is rejected: no change
+    ("add  ", (10, 20)),  # an empty add or remove adds nothing
     ("remove ", (10, 20)),
-    ("except", (10, 20)),
-    ("addfoo", ()),  # not a keyword: a list that holds no IDs
+    ("except", ()),  # except replaces the list with "all but": none stated
+    ("addfoo", (10, 20)),  # not a keyword: a list that holds no IDs
+    ("none", ()),  # an explicit empty list
 ])
 def test_an_empty_trunk_list_keeps_its_meaning(tail, expected):
     config = ("interface Gi0/1\n switchport trunk allowed vlan 10,20\n"
@@ -1797,8 +1858,8 @@ def test_cisco_spaced_and_abbreviated_interface_names(opener, name):
 def test_mirror_leaves_a_terminal_without_ip_or_vlan():
     """#193: a config line matching a terminal (field wiring, not a
     network port) leaves it exactly as it was, and it isn't added again;
-    matched_terminals() names it for the caller to report."""
-    from netplanner.domain.config_interfaces import matched_terminals
+    sync_outcome() names it for the caller to report."""
+    from netplanner.domain.config_interfaces import sync_outcome
 
     terminal = Interface(name="Gi0/1", terminal=True, vlan_mode=VlanMode.ACCESS,
                          access_vlan=5)
@@ -1812,4 +1873,190 @@ def test_mirror_leaves_a_terminal_without_ip_or_vlan():
     assert len(result) == 2
     assert result[0] == terminal
     assert result[1].ip_address == "192.0.2.2/24"
-    assert matched_terminals(existing, parsed) == ["Gi0/1"]
+    assert sync_outcome(existing, parsed).terminals == ("Gi0/1",)
+
+
+@pytest.mark.parametrize("lines, expected", [
+    # No finite list: the port's own trunk list is left as it is.
+    ([" switchport mode trunk"], [5, 6]),
+    ([" switchport mode trunk", " switchport trunk allowed vlan all"], [5, 6]),
+    ([" switchport trunk allowed vlan except 7"], [5, 6]),
+    ([" switchport trunk allowed vlan 10,20", " switchport trunk allowed vlan all"], [5, 6]),
+    ([" switchport trunk allowed vlan 10,20", " switchport trunk allowed vlan except 7"], [5, 6]),
+    ([" switchport trunk allowed vlan remove 5"], [5, 6]),
+    ([" switchport trunk allowed vlan all", " switchport trunk allowed vlan add 30"], [5, 6]),
+    ([" switchport trunk allowed vlan except 7", " switchport trunk allowed vlan remove 9"],
+     [5, 6]),
+    ([" switchport trunk allowed vlan foo"], [5, 6]),  # a typo changes nothing
+    ([" switchport trunk allowed vlan 10,20", " switchport trunk allowed vlan add 30"],
+     [10, 20, 30]),
+    ([" switchport trunk allowed vlan 10,20", " switchport trunk allowed vlan add 30",
+      " switchport trunk allowed vlan remove 10"], [20, 30]),
+    # A stated list, "none" included, replaces it.
+    ([" switchport trunk allowed vlan 10,20"], [10, 20]),
+    ([" switchport trunk allowed vlan none"], []),
+])
+def test_cisco_trunk_without_a_finite_list_leaves_the_ports_vlans(lines, expected):
+    """#189: a trunk that allows every VLAN (or all but some) gives no list,
+    so sync keeps the port's trunk VLANs rather than clearing them."""
+    config = "interface Gi0/1\n" + "\n".join(lines) + "\n!\n"
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    existing = [Interface(name="Gi0/1", vlan_mode=VlanMode.TRUNK, trunk_vlans=[5, 6])]
+    (port,) = mirror_interfaces(existing, parsed)
+    assert port.vlan_mode is VlanMode.TRUNK
+    assert port.trunk_vlans == expected
+
+
+def test_ports_sharing_a_match_key_sync_by_exact_name_or_not_at_all():
+    """#187: where several ports share a key, the one named as the config
+    writes it (ignoring case) is the match; with none so named, or two
+    with the same name, the entry is left out and reported, never
+    applied to just one of them."""
+    from netplanner.domain.config_interfaces import sync_outcome
+
+    existing = [Interface(name="Gi0/1"), Interface(name="Gig0/1"), Interface(name="Ten0/1"),
+                Interface(name="Te0/2"), Interface(name="te0/2")]
+    parsed = [
+        ParsedInterface(name="gig0/1", ip_address="192.0.2.1/24"),  # exact: Gig0/1
+        ParsedInterface(name="GigabitEthernet0/1", ip_address="192.0.2.2/24"),  # neither
+        ParsedInterface(name="TenGigabitEthernet0/1", ip_address="192.0.2.3/24"),  # one port
+        ParsedInterface(name="Te0/2", ip_address="192.0.2.4/24"),  # two exact: ambiguous
+        ParsedInterface(name="GigabitEthernet0/1", ip_address="192.0.2.5/24"),  # named once
+        ParsedInterface(name="Gi0/9", ip_address="192.0.2.6/24"),  # new
+        ParsedInterface(name="GigabitEthernet0/9", ip_address="192.0.2.7/24"),  # matches the new
+    ]
+    result = {i.name: i.ip_address for i in mirror_interfaces(existing, parsed)}
+    assert result == {
+        "Gi0/1": None, "Gig0/1": "192.0.2.1/24", "Ten0/1": "192.0.2.3/24",
+        "Te0/2": None, "te0/2": None, "Gi0/9": "192.0.2.7/24",
+    }
+    outcome = sync_outcome(existing, parsed)
+    assert outcome.applied == 4
+    assert outcome.terminals == ()
+    assert outcome.ambiguous == (
+        ("GigabitEthernet0/1", ("Gi0/1", "Gig0/1")), ("Te0/2", ("Te0/2", "te0/2")),
+    )
+
+
+def test_a_terminal_two_config_entries_match_is_named_once():
+    from netplanner.domain.config_interfaces import SyncOutcome, sync_outcome
+
+    existing = [Interface(name="Gi0/1", terminal=True)]
+    parsed = [ParsedInterface(name="Gi0/1", ip_address="192.0.2.1/24"),
+              ParsedInterface(name="GigabitEthernet0/1", ip_address="192.0.2.2/24")]
+    assert sync_outcome(existing, parsed) == SyncOutcome(0, ("Gi0/1",), ())
+
+
+def test_terminals_sharing_a_key_with_a_port_dont_make_it_ambiguous():
+    """A terminal takes no values, so beside one real port it isn't a
+    candidate; with only terminals, the entry is a terminal match."""
+    from netplanner.domain.config_interfaces import SyncOutcome, sync_outcome
+
+    existing = [Interface(name="Gi0/1", terminal=True), Interface(name="Gig0/1"),
+                Interface(name="Gi0/2", terminal=True), Interface(name="Gig0/2", terminal=True),
+                Interface(name="Gi0/3"), Interface(name="Gig0/3"),
+                Interface(name="Gi0/3", terminal=True)]
+    parsed = [ParsedInterface(name="GigabitEthernet0/1", ip_address="192.0.2.1/24"),
+              ParsedInterface(name="GigabitEthernet0/2", ip_address="192.0.2.2/24"),
+              ParsedInterface(name="GigabitEthernet0/3", ip_address="192.0.2.3/24")]
+    result = mirror_interfaces(existing, parsed)
+    assert [i.ip_address for i in result] == ["192.0.2.1/24" if i == 1 else None for i in range(7)]
+    assert sync_outcome(existing, parsed) == SyncOutcome(
+        1, ("Gi0/2",), (("GigabitEthernet0/3", ("Gi0/3", "Gig0/3")),))
+
+
+IOS_XR_CONFIG = """!! Building configuration...
+!! IOS XR Configuration 7.5.2
+!! Last configuration change at Sat Dec  5 10:00:00 2026 by admin
+!
+hostname xr-example
+interface Bundle-Ether10
+ description uplink
+ ipv4 address 192.0.2.1 255.255.255.0
+!
+interface MgmtEth0/RP0/CPU0/0
+ ipv4 address 198.51.100.10 255.255.255.0
+!
+interface preconfigure TenGigE0/0/0/5
+ ipv4 address 203.0.113.1 255.255.255.252
+!
+interface HundredGigE0/0/0/1
+ shutdown
+!
+end
+"""
+
+
+def test_an_ios_xr_running_config_is_detected_and_read():
+    """#282: the IOS XR banner marks a Cisco config; `ipv4 address` gives
+    the IP; `interface preconfigure X` is port X; and the ports match the
+    XR short names (#280)."""
+    from netplanner.domain.entities import detect_config_format
+
+    assert detect_config_format(IOS_XR_CONFIG, "xr.cfg") is ConfigFormat.CISCO_IOS
+    parsed = parse_interfaces(IOS_XR_CONFIG, ConfigFormat.CISCO_IOS)
+    assert [(p.name, p.ip_address) for p in parsed] == [
+        ("Bundle-Ether10", "192.0.2.1/24"),
+        ("MgmtEth0/RP0/CPU0/0", "198.51.100.10/24"),
+        ("TenGigE0/0/0/5", "203.0.113.1/30"),
+        ("HundredGigE0/0/0/1", None),
+    ]
+    existing = [Interface(name="BE10"), Interface(name="Mg0/RP0/CPU0/0"),
+                Interface(name="Te0/0/0/5"), Interface(name="Hu0/0/0/1")]
+    result = mirror_interfaces(existing, parsed)
+    assert [i.ip_address for i in result] == [
+        "192.0.2.1/24", "198.51.100.10/24", "203.0.113.1/30", None]
+
+
+def test_ipv4_address_takes_the_cisco_address_rules():
+    """`ipv4 address` follows `ip address`'s rules: a secondary is skipped
+    and a wildcard mask is refused."""
+    config = (
+        "interface Gi0/0/0/0\n ipv4 address 192.0.2.1 255.255.255.0\n"
+        " ipv4 address 192.0.2.9 255.255.255.0 secondary\n!\n"
+        "interface Gi0/0/0/1\n ipv4 address 192.0.2.17 0.0.0.255\n!\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert [p.ip_address for p in parsed] == ["192.0.2.1/24", None]
+
+
+def test_a_port_named_preconfigure_still_reads():
+    """Only `preconfigure` followed by a name is IOS-XR's keyword."""
+    parsed = parse_interfaces("interface preconfigure\n!\n", ConfigFormat.CISCO_IOS)
+    assert [p.name for p in parsed] == ["preconfigure"]
+
+
+def test_ios_xr_sub_modes_prefix_form_and_abbreviated_preconfigure():
+    """An indented `!` closing an IOS-XR sub-mode doesn't end the
+    interface; `ipv4 address A/N` gives A/N under the host-address rule;
+    `int pre X` is port X (#282)."""
+    config = (
+        "interface GigabitEthernet0/0/0/1\n ethernet cfm\n  mep domain d1 service s1\n !\n"
+        " ipv4 address 192.0.2.1 255.255.255.0\n!\n"
+        "interface GigabitEthernet0/0/0/2\n ipv4 address 192.0.2.17/28\n!\n"
+        "interface GigabitEthernet0/0/0/3\n ipv4 address 192.0.2.32/28\n!\n"
+        "int pre TenGigE0/0/0/6\n ipv4 address 192.0.2.65/30\n!\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert [(p.name, p.ip_address) for p in parsed] == [
+        ("GigabitEthernet0/0/0/1", "192.0.2.1/24"),
+        ("GigabitEthernet0/0/0/2", "192.0.2.17/28"),
+        ("GigabitEthernet0/0/0/3", None),  # the network address, refused
+        ("TenGigE0/0/0/6", "192.0.2.65/30"),
+    ]
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("!! IOS XR Admin Configuration 7.5.2\n!\nhostname a\n", "cisco_ios"),
+    ("# 2026-12-05 by RouterOS 7.16\n# copied from !! IOS XR Configuration 7.5.2\n", "mikrotik"),
+    ("set interfaces ethernet eth0 description '!! IOS XR Configuration'\n"
+     "set interfaces ethernet eth0 address 192.0.2.1/24\n", "ubiquiti"),
+    ("!! IOS XR Configuration 7.5.2\ninterface Bundle-Ether1\n"
+     " description link-to-routeros-box\n!\n", "cisco_ios"),
+])
+def test_ios_xr_banner_counts_only_at_a_line_start(text, expected):
+    """The banner is read before the loose vendor rules, and only where a
+    line starts with it (#282)."""
+    from netplanner.domain.entities import detect_config_format
+
+    assert detect_config_format(text, "x.cfg").value == expected

@@ -240,7 +240,7 @@ class NetworkPlan:
             return None
         return next((i for i in device.interfaces if i.id == interface_id), None)
 
-    def derived_link_speed(self, link: Link) -> int | None:
+    def derived_link_speed(self, link: Link) -> float | None:
         """Speed a link would run at, given its interfaces' line rates."""
         return negotiated_speed_mbps(
             self.interface_for(link.a_device_id, link.a_interface_id),
@@ -267,7 +267,7 @@ class NetworkPlan:
                 changed.append(link.id)
         return changed
 
-    def peer_speeds_for(self, device: Device) -> dict[str, int | None]:
+    def peer_speeds_for(self, device: Device) -> dict[str, float | None]:
         """For each of a device's ports, the rate of the port it faces.
 
         The interfaces table shows what a port will negotiate while it
@@ -278,7 +278,7 @@ class NetworkPlan:
         some other device never counts (#184).
         """
         ports = {iface.id for iface in device.interfaces}
-        peers: dict[str, int | None] = {iface.id: None for iface in device.interfaces}
+        peers: dict[str, float | None] = {iface.id: None for iface in device.interfaces}
         for link in self.links:
             for near_device, near, far_device, far in (
                 (link.a_device_id, link.a_interface_id, link.b_device_id, link.b_interface_id),

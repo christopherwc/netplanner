@@ -227,7 +227,7 @@ compact glyph-and-name nodes:
 |---|---|
 | Select | Click a device, cable, site or text box. Drag on empty canvas to rubber-band select several items. |
 | Move | Drag a device. Cables follow, and site membership updates automatically. |
-| Rename | Double-click the device, or right-click → **Rename…**. A name another device already has (in any case) is refused. |
+| Rename | Double-click the device, or right-click → **Rename…**. A name another device already has (in any case) is refused, and so is a blank one; either way you're asked again, with the name to edit. |
 | Edit everything else | Right-click → **Edit properties…** |
 | Delete | Select and press **Delete** (or **Backspace**), use **Edit → Delete selected**, or right-click → **Delete device**. |
 
@@ -248,7 +248,7 @@ Right-click a device → **Edit properties…** opens a tabbed dialog. The
 |---|---|
 | **Manufacturer / Device model** | Free text, such as `Cisco` / `C9300-48P`. Shown on the card's model line. |
 | **Apply template…** | Replaces the ports with a catalog model's real ones. See [section 5](#5-vendor-templates-modules-and-server-hardware). |
-| **Loopback IP** | A device-level address in CIDR form (`10.255.0.1/32`), not tied to any port. Highlighted on the card. |
+| **Loopback IP** | A device-level address in CIDR form (`10.255.0.1/32`), not tied to any port. Highlighted on the card. An address without a prefix reads as a `/32`; text that isn't an address is refused on OK, even when another field was the one edited, until it is fixed or cleared. |
 | **Native VLAN** | Device-wide native or management VLAN, 1–4094. Defaults to **1**. |
 | **Status** | **Active**, **Planned** or **Broken**. See below. |
 | **Notes** | Free text shown at the bottom of the card. |
@@ -275,7 +275,9 @@ Every change can be undone: placing, moving, renaming, cabling,
 property edits, deletions, sites, text boxes, underlays and
 **Plan → Auto layout**. Use **Edit → Undo**
 (`Ctrl+Z`) and **Edit → Redo** (`Ctrl+Shift+Z`). An *Edit properties…*
-session counts as a single step, however many fields you changed.
+session counts as a single step, however many fields you changed. Each
+is greyed out when there is nothing to undo or redo, as in a plan just
+opened.
 
 ---
 
@@ -416,8 +418,10 @@ partway through typing is lost.
 
 A port's **maximum** is what the hardware is rated for. You type it
 exactly, so a 2.5 GbE port or a radio measured at 450 Mbps are just
-numbers, with no preset list. Switching the **Unit** re-expresses the
-same speed: `2.5` Gbps becomes `2500` Mbps.
+numbers, with no preset list. Fractions are kept to the kilobit, so a
+T1 is `1.544` Mbps, an E1 `2.048` Mbps and a 64 kbps channel `0.064`
+Mbps. Switching the **Unit** re-expresses the same speed: `2.5` Gbps
+becomes `2500` Mbps.
 
 **Negotiated** is the slower of this port's maximum and the maximum of the
 port at the other end of its cable. In the screenshot above, `Gig0/4` is
@@ -468,8 +472,8 @@ Double-click a cable, or right-click it → **Edit link…**:
 - **Label**: text drawn along the cable, such as a circuit ID, carrier
   reference or capacity note (*"ISP circuit CID-44812"*).
 - **Media**: change the cable type after the fact.
-- **Bandwidth**: entered in **Gbps** or **Mbps**. Switching units converts
-  the value.
+- **Bandwidth**: entered in **Gbps** or **Mbps**, fractions included (a
+  T1 circuit is `1.544` Mbps). Switching units converts the value.
 - **Track interface speeds**: when ticked, the link's bandwidth follows its
   two ports and is always the slower of the two. If you later upgrade a port
   in *Edit properties…*, every attached link recomputes, and a single
@@ -568,6 +572,12 @@ access and trunk membership, then applies them to the Interfaces tab:
 
 - Interfaces are matched by name, and full names match NetPlanner's short
   forms: `GigabitEthernet0/1` in the config matches `Gig0/1` on the card.
+  If two ports on the card would both match (say `Gi0/1` and `Gig0/1`
+  for the config's `GigabitEthernet0/1`), the one named exactly as the
+  config writes it, ignoring case, is synced. If neither is, the
+  interface is skipped and the message names it and both ports: rename
+  one of them as the config does, or remove the extra one, and sync
+  again. A terminal never takes the values, so it doesn't count here.
 - An interface the config doesn't mention is left alone. One the config
   mentions that the device lacks is added.
 - **MAC addresses and speeds are never touched.**
@@ -580,7 +590,7 @@ Support by vendor:
 
 | Format | IPs | VLANs |
 |---|---|---|
-| Cisco IOS | `ip address` | `switchport access vlan`, `switchport mode trunk` and `switchport trunk allowed vlan` (including ranges like `10-12,20` and `add`/`remove` lines; `except` is recognised but not applied). An `interface range`, list or dash-range block (`Gi0/1 - 4`, `Ethernet1/1-4`) is skipped: it names no single port |
+| Cisco IOS (and IOS-XR's addresses) | `ip address`, or IOS-XR's `ipv4 address` (an IOS-XR running-config is recognised by its `!! IOS XR Configuration` banner, so a copy without it needs **Format…**; an `interface preconfigure` block is read as that port, and a sub-interface such as `Bundle-Ether10.100` is added as a port of its own) | `switchport access vlan`, `switchport mode trunk` and `switchport trunk allowed vlan` (including ranges like `10-12,20` and `add`/`remove` lines; `except` is recognised but not applied). An `interface range`, list or dash-range block (`Gi0/1 - 4`, `Ethernet1/1-4`) is skipped: it names no single port |
 | MikroTik RouterOS | `/ip address` | Bridge VLAN filtering (`/interface bridge vlan` tagged/untagged lists, or `pvid`), and `/interface vlan` sub-interfaces |
 | Ubiquiti / VyOS | `set interfaces … address` commands (quoted, as VyOS exports them, or bare) and `address` lines in brace blocks, on ethernet, bonding, bridge, switch, wireless, WireGuard, tunnel, VTI, VXLAN and VyOS's other interface types with a static address (not PPPoE or WWAN; for OpenVPN, its `local-address`, with the prefix its `subnet-mask` gives; a server- or client-mode OpenVPN interface syncs nothing), directly inside an interface or its `vif` block (an `address` in any other nested block, such as `dhcpv6-options` or `vif-s`, is ignored, and so is an interface block outside `interfaces {`, such as an IPsec peer's `tunnel`; a fragment with no `interfaces {` wrapper still counts its top-level interface blocks); an interface with several addresses syncs the first one in the file | Not synced |
 | Plain text | — | — |
@@ -620,9 +630,10 @@ label. Set its text, font size, bold, colour and wrap width:
 ![The Text box dialog](docs/images/textbox-dialog.png)
 
 Drag to move it, double-click (or right-click → **Edit text…**) to change
-it, and press **Delete** to remove it. Text boxes paint their own white
-panel, so they stay readable on any theme. Use them for region labels
-("DMZ", "Rack 3"), caveats, or planned changes.
+it, and press **Delete** to remove it. A text box with no text (only
+spaces, say) isn't placed, and NetPlanner says so. Text boxes paint their
+own white panel, so they stay readable on any theme. Use them for region
+labels ("DMZ", "Rack 3"), caveats, or planned changes.
 
 ### Underlays: floor plans and site maps
 
@@ -751,6 +762,10 @@ white page.
   or adding a device refuses a name another device has, but a plan saved
   before that, or imported, can still hold two.
 - **Duplicate IP addresses**
+- **IP addresses that can't be read**, on a port or as a device's loopback,
+  such as `10.0.0.256/24`. Device properties refuses an unreadable loopback
+  on OK, but a port's IP cell takes any text, and a plan file or an older
+  save can hold either.
 - **Duplicate MAC addresses**, usually a copy-paste error
 - **Overlapping subnets**, from the plan's address list (see below)
 - **Devices with no links**
@@ -758,6 +773,17 @@ white page.
 - **Links plugged into a port that no longer exists**, for example after
   applying a template that dropped a cabled port. Delete the link and
   draw it again to a port.
+- **Modules that don't fit their cage**, such as a QSFP module in an SFP
+  port (a warning: some platforms take a module their cage wasn't built
+  for)
+- **Cables and modules that can't work together on a link**: two ends
+  that drive different media or use different optical standards, or a
+  cable that doesn't suit the module in a port it is plugged into
+- **Links drawn in the wrong line style**, an Ethernet line run in fiber
+  or the reverse (for information only)
+- **Compute nodes that don't sit properly in an enclosure**: a bay the
+  enclosure doesn't have, a node that doesn't fit it, or two nodes in one
+  bay
 - **Server hardware advice**, on servers placed from a catalog template:
   mixed CPU, DIMM or PSU models, memory population and speed, CPU power
   beyond the cooling limit, and a drive that fits no bay of the chassis
@@ -801,7 +827,7 @@ file show up here too.
 | **New plan** (`Ctrl+N`) | Starts an empty, untitled plan. |
 | **Rename plan…** | Sets the plan's name, which is also the export title. |
 | **Save** (`Ctrl+S`) | Saves to your local plan database (`~/.local/share/netplanner/plans.db`). |
-| **Open saved plan…** (`Ctrl+O`) | Lists the plans saved in your local plan database, by name, and opens the one you pick, replacing the current plan. Plans that share a name also show their id; hover over a row for the full name. With nothing saved yet, it says so. A saved plan that can't be read says why and leaves the current plan as it was. |
+| **Open saved plan…** (`Ctrl+O`) | Lists the plans saved in your local plan database, the most recently saved first, each with the date and time it was last saved in your local time, and opens the one you pick, replacing the current plan. A plan last saved by a version from before save times were recorded shows no time and is listed last, by name, until you save it again. An older version saving to the same database leaves the time it last showed in place. Plans that share a name also show their id; hover over a row for the full name and save time. With nothing saved yet, it says so. A saved plan that can't be read says why and leaves the current plan as it was. |
 | **Open project…** | Opens a `.netplan` file, replacing the current plan. If the file is a plan already saved in your plan database, NetPlanner asks first: **Yes** replaces the saved plan with the file, **No** imports it as a separate copy, **Cancel** leaves everything as it was. |
 | **Open Recent** | The last five projects you opened, most recent first. Files that have since been moved or deleted drop off the list; click one that went while the menu was open and it drops off too, with a note in the status bar. A file that is still there but won't open (corrupt, unreadable, or not a plan) says why, and offers to remove it from the list. |
 | **Export project…** | Writes the plan to a portable `.netplan` (JSON) file. |
@@ -956,10 +982,31 @@ usually only logged. That file lives in your config folder
 (`~/.config/NetPlanner` on Linux), which `XDG_DATA_HOME` doesn't move;
 `XDG_CONFIG_HOME` does.
 
+**"Preferences not saved".**
+NetPlanner couldn't write its settings file, so a theme or recent-files
+change will be gone the next time it starts. It says so once per run,
+naming the file; later failures are only logged. Check that the folder
+holding the file exists and that you can write to it, and that the disk
+isn't full. A settings file with lines NetPlanner can't read isn't a
+failure: those lines are dropped when it saves, and the log says so.
+
 **Something went wrong and an error dialog appeared.**
-NetPlanner keeps running after a failed menu action. The dialog says what
-failed, quoting the first line of the error, and names the log file,
-which holds the full details. Include that file when reporting an issue.
+NetPlanner keeps running after a failed menu action, and after an
+unexpected error anywhere else in the window. The dialog names what
+failed (*Export PDF failed:*), then gives the reason. A message
+NetPlanner wrote for you is shown as written. An error it didn't foresee
+is named by its type, followed by a note that what you were doing may
+not have finished: check the plan before you save it. If such an error
+happens while NetPlanner is starting or closing, the note says it has to
+close instead.
+
+The dialog then names the log file, which holds the full details.
+Include that file when reporting an issue. If the log file couldn't be
+opened, the dialog says so instead, and the details went only to the
+terminal NetPlanner was started from, if there was one.
+
+Closing the window when the plan can't be saved keeps it open and says
+why, so you can fix the cause (free some space, say) and close again.
 
 For a failed database operation, the message names the operation, the
 plan, the database file and a one-line reason, and the log records the
