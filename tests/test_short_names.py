@@ -1173,3 +1173,38 @@ def test_pillows_other_decode_errors_are_reported_as_the_picture(tmp_path, error
         f"an underlay picture could not be drawn: it could not be decoded "
         f"({type(error).__name__})")
     assert excinfo.value.__context__ is None
+
+
+# ------------------------------------------------------------ database
+_DB_DIR = "/".join(["db\r\n\x1b[31mINFO netplanner fake line", *["d" * 100] * 3])
+
+
+def test_a_database_that_cant_be_opened_is_named_short(tmp_path):
+    from netplanner.errors import PersistenceError
+    from netplanner.persistence.db import make_engine
+
+    path = tmp_path / _DB_DIR / "plans.db"  # the folder doesn't exist
+    with _netplanner_log() as records, pytest.raises(PersistenceError) as excinfo:
+        make_engine(path)
+    message = str(excinfo.value)
+    assert message.startswith("Could not open the database ")
+    assert "\r" not in message and "\x1b" not in message
+    assert "/".join(["d" * 100] * 3) not in message
+    _assert_paths_escaped(records)
+
+
+def test_a_database_that_cant_be_updated_is_named_short(tmp_path):
+    from netplanner.errors import PersistenceError
+    from netplanner.persistence.db import make_engine
+
+    folder = tmp_path / _DB_DIR
+    folder.mkdir(parents=True)
+    with (
+        _netplanner_log() as records,
+        patch("netplanner.persistence.db._add_missing_columns",
+              side_effect=PersistenceError("needs a new column")),
+        pytest.raises(PersistenceError),
+    ):
+        make_engine(folder / "plans.db")
+    assert any("Could not update the database at" in r.getMessage() for r in records)
+    _assert_paths_escaped(records)

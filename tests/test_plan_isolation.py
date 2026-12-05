@@ -100,7 +100,7 @@ def test_an_import_with_a_stored_plans_id_asks_before_replacing_it(tmp_path):
         controller.import_project(path, mode="copy")
         assert controller.plan.id != a.id
         assert _summary(repo.load(a.id)) == _summary(a)
-        assert {name for _id, name in repo.list_plans()} == {"A", "other"}
+        assert {p.name for p in repo.list_plans()} == {"A", "other"}
 
         controller.import_project(path, mode="replace")
         assert controller.plan.id == a.id
@@ -327,7 +327,7 @@ def test_the_window_asks_and_honours_each_answer(app, tmp_path):
                 if answer == QMessageBox.StandardButton.Cancel:
                     assert controller.plan is before
             assert controller.plan.id != a.id  # No: a separate copy
-            assert sorted(name for _id, name in repo.list_plans()) == ["A", "A"]
+            assert sorted(p.name for p in repo.list_plans()) == ["A", "A"]
         finally:
             window.close()
             window.deleteLater()

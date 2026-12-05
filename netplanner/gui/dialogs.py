@@ -88,6 +88,7 @@ from netplanner.persistence.checks import (
     path_text,
     shown,
 )
+from netplanner.persistence.repository import MAX_SPEED_MBPS
 
 logger = logging.getLogger(__name__)
 
@@ -1780,7 +1781,7 @@ class LinkPropertiesDialog(QDialog):
         # forcing one unit makes the other awkward.
         self.bandwidth_spin = QDoubleSpinBox()
         self.bandwidth_spin.setDecimals(0)
-        self.bandwidth_spin.setRange(0, 400_000)
+        self.bandwidth_spin.setRange(0, MAX_SPEED_MBPS)
         # 0 doubles as "unset": a spinbox has no empty state, and a link
         # with no recorded bandwidth is normal rather than an error.
         self.bandwidth_spin.setSpecialValueText("not set")
@@ -1838,6 +1839,13 @@ class LinkPropertiesDialog(QDialog):
         form.addRow("", self.auto_check)
 
         self._on_auto_toggled(self.auto_check.isChecked())
+        # OK keeps the stored figure exactly, whatever the field can show
+        # of it, until the user edits the field or ticks the box (#182).
+        # Changes the dialog makes itself (a unit switch, a re-tick) run
+        # with _setting_field up, and don't count as edits.
+        self._stored = link.bandwidth_mbps
+        self._keeps_stored = not self.auto_check.isChecked()
+        self.bandwidth_spin.valueChanged.connect(self._on_field_edited)
 
         layout.addLayout(form)
 
@@ -1886,11 +1894,19 @@ class LinkPropertiesDialog(QDialog):
         # currentData() would use the new factor against the old number
         # and silently divide the value by 1000.
         self._display_factor = factor
+        self._setting_field = True
         self.bandwidth_spin.setSuffix(f" {BANDWIDTH_UNITS[index][0]}")
-        self.bandwidth_spin.setRange(0, 400_000 / factor)
-        # Gbps needs decimals to express sub-gigabit links (500 Mbps).
-        self.bandwidth_spin.setDecimals(0 if factor == 1 else 2)
+        self.bandwidth_spin.setRange(0, MAX_SPEED_MBPS / factor)
+        # Gbps needs decimals for sub-gigabit links (500 Mbps), and three
+        # of them to hold any whole Mbps figure (1234 is 1.234 Gbps).
+        self.bandwidth_spin.setDecimals(0 if factor == 1 else 3)
         self.bandwidth_spin.setValue((mbps or 0) / factor)
+        self._setting_field = False
+
+    def _on_field_edited(self, _value: float) -> None:
+        """A figure the user sets is the one OK stores (#182)."""
+        if not self._setting_field:
+            self._keeps_stored = False
 
     def _on_unit_changed(self, index: int) -> None:
         """Switch units, preserving the value rather than the number."""
@@ -1906,6 +1922,7 @@ class LinkPropertiesDialog(QDialog):
         index = 1 if mbps >= 1000 else 0
         self.unit_combo.setCurrentIndex(index)
         self._apply_unit(index, mbps)
+        self._keeps_stored = False  # a figure set on purpose is the one OK stores
 
     def _on_auto_toggled(self, checked: bool) -> None:
         """Lock the field to the derived rate while tracking is on."""
@@ -1913,6 +1930,7 @@ class LinkPropertiesDialog(QDialog):
         self.bandwidth_spin.setEnabled(not checked)
         self.unit_combo.setEnabled(not checked)
         if checked:
+            self._keeps_stored = False  # the field no longer shows the stored figure
             self._set_mbps(self._derived or 0)  # 0 shows "not set"
 
     def result_bandwidth_auto(self) -> bool:
@@ -1921,6 +1939,8 @@ class LinkPropertiesDialog(QDialog):
     def result_bandwidth(self) -> int | None:
         if self.auto_check.isChecked():
             return self._derived  # as the model's recompute would store it
+        if self._keeps_stored:
+            return self._stored  # untouched: kept exactly (#182)
         return self._current_mbps()  # 0 means "not set"
 
 

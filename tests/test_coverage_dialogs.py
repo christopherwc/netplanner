@@ -892,6 +892,90 @@ def test_link_dialog_saves_a_derived_zero_as_the_model_does(app):
     dialog.deleteLater()
 
 
+@pytest.mark.parametrize("mbps", [1234, 1_234_567, 800_000, 999_999_999, 1_000_000_000])
+def test_link_dialog_ok_keeps_a_hand_entered_figure(app, mbps):
+    """#182: OK with the field as it opened leaves the figure as stored;
+    three Gbps decimals and the loader's range show any whole figure."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False,
+                bandwidth_mbps=mbps,
+                a_interface_id="pa", b_interface_id="pb")
+    dialog = LinkPropertiesDialog(link, derived_speed_mbps=1000)
+    assert not dialog.auto_check.isChecked()
+    assert round(dialog.bandwidth_spin.value() * 1000) == mbps  # shown exactly
+    dialog.label_edit.setText("uplink")
+    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (False, mbps)
+    dialog.deleteLater()
+
+
+def test_link_dialog_ok_keeps_a_figure_the_field_cannot_show(app):
+    """A plan can hold a fractional figure; untouched, it is kept as is."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False,
+                bandwidth_mbps=1500.25)  # type: ignore[arg-type]
+    dialog = LinkPropertiesDialog(link)
+    assert dialog.result_bandwidth() == 1500.25
+    # Switching units and back shows the same figure: still untouched.
+    dialog.unit_combo.setCurrentIndex(0)
+    dialog.unit_combo.setCurrentIndex(1)
+    assert dialog.result_bandwidth() == 1500.25
+    # An edit makes the field's own figure the link's.
+    dialog.bandwidth_spin.setValue(2)
+    assert dialog.result_bandwidth() == 2000
+    dialog.deleteLater()
+
+
+def test_link_dialog_ticking_tracking_drops_the_kept_figure(app):
+    """Ticked and unticked again, the field shows the derived rate, and
+    that is what OK stores: the field no longer shows the stored figure."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False,
+                bandwidth_mbps=1234,
+                a_interface_id="pa", b_interface_id="pb")
+    dialog = LinkPropertiesDialog(link, derived_speed_mbps=10_000)
+    dialog.auto_check.setChecked(True)
+    dialog.auto_check.setChecked(False)
+    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (False, 10_000)
+    dialog.deleteLater()
+
+
+def test_link_dialog_takes_any_figure_a_plan_may_hold(app):
+    from netplanner.persistence.repository import MAX_SPEED_MBPS
+
+    dialog = LinkPropertiesDialog(Link(a_device_id="a", b_device_id="b", bandwidth_auto=False))
+    dialog.unit_combo.setCurrentIndex(1)
+    dialog.bandwidth_spin.setValue(MAX_SPEED_MBPS / 1000)
+    assert dialog.result_bandwidth() == MAX_SPEED_MBPS
+    dialog.deleteLater()
+
+
+def test_link_dialog_typing_the_shown_figure_stores_it(app):
+    """The field shows 1500.25 as 1.500 Gbps; typing 1.5 means 1500,
+    and a cleared field means "not set", though each looks unchanged."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False,
+                bandwidth_mbps=1500.25)  # type: ignore[arg-type]
+    dialog = LinkPropertiesDialog(link)
+    dialog.bandwidth_spin.setValue(1.6)
+    dialog.bandwidth_spin.setValue(1.5)
+    assert dialog.result_bandwidth() == 1500
+    dialog.deleteLater()
+
+    small = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False,
+                 bandwidth_mbps=0.4)  # type: ignore[arg-type]
+    dialog = LinkPropertiesDialog(small)
+    assert dialog.bandwidth_spin.value() == 0  # "not set"
+    assert dialog.result_bandwidth() == 0.4  # untouched, kept
+    dialog.bandwidth_spin.setValue(5)
+    dialog.bandwidth_spin.setValue(0)
+    assert dialog.result_bandwidth() is None
+    dialog.deleteLater()
+
+
+def test_link_dialog_ok_keeps_a_stored_zero(app):
+    """A stored 0 is the link's own figure: OK with nothing changed keeps it."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False, bandwidth_mbps=0)
+    dialog = LinkPropertiesDialog(link)
+    assert dialog.result_bandwidth() == 0
+    dialog.deleteLater()
+
+
 def test_link_dialog_fiber_preselected(app):
     link = Link(a_device_id="a", b_device_id="b", link_type=LinkType.FIBER)
     dialog = LinkPropertiesDialog(link)

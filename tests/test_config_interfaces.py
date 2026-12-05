@@ -132,8 +132,8 @@ interface Gi0/1
 
 def test_cisco_trunk_vlan_except_does_not_corrupt_the_base_list():
     """"except" means "allow everything but these", which has no finite
-    representation here -- it must not be treated as if it were an
-    "add", which would incorrectly mark the excluded VLAN as allowed."""
+    representation here: it replaces the list, as on the device, leaving
+    none stated rather than a wrong one (#189)."""
     config = """
 interface Gi0/1
  switchport mode trunk
@@ -142,10 +142,13 @@ interface Gi0/1
 !
 """
     parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
-    assert parsed[0].trunk_vlans == (10, 20, 30)
+    assert parsed[0].trunk_vlans == ()
+    assert parsed[0].trunk_vlans_stated is False
 
 
-def test_cisco_trunk_vlan_add_with_no_prior_base_line_still_works():
+def test_cisco_trunk_vlan_add_with_no_prior_base_line_states_no_list():
+    """With no list stated, a trunk allows every VLAN, and every VLAN plus
+    a few is still every VLAN: no finite list (#189)."""
     config = """
 interface Gi0/1
  switchport mode trunk
@@ -153,7 +156,8 @@ interface Gi0/1
 !
 """
     parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
-    assert parsed[0].trunk_vlans == (40, 50)
+    assert parsed[0].trunk_vlans == ()
+    assert parsed[0].trunk_vlans_stated is False
 
 
 def test_cisco_malformed_netmask_is_skipped_not_fatal():
@@ -1067,11 +1071,12 @@ def test_vlan_lists_stop_expanding_once_a_config_has_spent_its_budget():
 
 
 @pytest.mark.parametrize("tail, expected", [
-    ("   ", ()),  # an empty bare list clears, as it always did
-    ("add  ", (10, 20)),  # an empty add, remove or except adds nothing
+    ("   ", (10, 20)),  # a bare list naming no VLAN is rejected: no change
+    ("add  ", (10, 20)),  # an empty add or remove adds nothing
     ("remove ", (10, 20)),
-    ("except", (10, 20)),
-    ("addfoo", ()),  # not a keyword: a list that holds no IDs
+    ("except", ()),  # except replaces the list with "all but": none stated
+    ("addfoo", (10, 20)),  # not a keyword: a list that holds no IDs
+    ("none", ()),  # an explicit empty list
 ])
 def test_an_empty_trunk_list_keeps_its_meaning(tail, expected):
     config = ("interface Gi0/1\n switchport trunk allowed vlan 10,20\n"
@@ -1813,3 +1818,34 @@ def test_mirror_leaves_a_terminal_without_ip_or_vlan():
     assert result[0] == terminal
     assert result[1].ip_address == "192.0.2.2/24"
     assert matched_terminals(existing, parsed) == ["Gi0/1"]
+
+
+@pytest.mark.parametrize("lines, expected", [
+    # No finite list: the port's own trunk list is left as it is.
+    ([" switchport mode trunk"], [5, 6]),
+    ([" switchport mode trunk", " switchport trunk allowed vlan all"], [5, 6]),
+    ([" switchport trunk allowed vlan except 7"], [5, 6]),
+    ([" switchport trunk allowed vlan 10,20", " switchport trunk allowed vlan all"], [5, 6]),
+    ([" switchport trunk allowed vlan 10,20", " switchport trunk allowed vlan except 7"], [5, 6]),
+    ([" switchport trunk allowed vlan remove 5"], [5, 6]),
+    ([" switchport trunk allowed vlan all", " switchport trunk allowed vlan add 30"], [5, 6]),
+    ([" switchport trunk allowed vlan except 7", " switchport trunk allowed vlan remove 9"],
+     [5, 6]),
+    ([" switchport trunk allowed vlan foo"], [5, 6]),  # a typo changes nothing
+    ([" switchport trunk allowed vlan 10,20", " switchport trunk allowed vlan add 30"],
+     [10, 20, 30]),
+    ([" switchport trunk allowed vlan 10,20", " switchport trunk allowed vlan add 30",
+      " switchport trunk allowed vlan remove 10"], [20, 30]),
+    # A stated list, "none" included, replaces it.
+    ([" switchport trunk allowed vlan 10,20"], [10, 20]),
+    ([" switchport trunk allowed vlan none"], []),
+])
+def test_cisco_trunk_without_a_finite_list_leaves_the_ports_vlans(lines, expected):
+    """#189: a trunk that allows every VLAN (or all but some) gives no list,
+    so sync keeps the port's trunk VLANs rather than clearing them."""
+    config = "interface Gi0/1\n" + "\n".join(lines) + "\n!\n"
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    existing = [Interface(name="Gi0/1", vlan_mode=VlanMode.TRUNK, trunk_vlans=[5, 6])]
+    (port,) = mirror_interfaces(existing, parsed)
+    assert port.vlan_mode is VlanMode.TRUNK
+    assert port.trunk_vlans == expected
