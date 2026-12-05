@@ -291,8 +291,10 @@ def test_config_import_logs_detected_format(tmp_path, caplog):
 
 # --------------------------------------------------------------- exceptions
 def test_error_types_chain_their_cause(tmp_path):
-    """Every wrapped error must keep the original exception chained, so
-    the log's traceback reaches the true origin."""
+    """A wrapped I/O error keeps the original exception chained, so the
+    log's traceback reaches the true origin. (A plan that can't be
+    rebuilt is the exception: its error is logged short and not
+    chained; see netplanner/errors.py.)"""
     from netplanner.errors import PersistenceError
     from netplanner.persistence.project_file import load_project
 
@@ -336,3 +338,21 @@ def test_controller_constructs_with_default_repository(tmp_path, monkeypatch):
 
     ctrl = AppController()  # must not raise
     assert ctrl.repository.db_path == tmp_path / "netplanner" / "plans.db"
+
+
+def test_a_failure_summary_needs_no_path_stat(monkeypatch):
+    """Naming where a load failed must not touch the file system through
+    Path: on Python 3.12 Path.resolve calls Path.stat, and a report that
+    can itself raise would hide the failure it describes."""
+    from pathlib import Path
+
+    from netplanner.persistence.checks import failure_frames, failure_summary
+
+    try:
+        raise ValueError("unreadable")
+    except ValueError as err:
+        exc = err
+    monkeypatch.setattr(Path, "stat", lambda self, **kw: (_ for _ in ()).throw(
+        AssertionError("Path.stat must not be called")))
+    assert "in test_a_failure_summary_needs_no_path_stat" in failure_summary(exc)
+    assert "test_logging.py" in failure_frames(exc)

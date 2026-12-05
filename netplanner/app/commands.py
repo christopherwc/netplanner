@@ -25,6 +25,7 @@ from netplanner.domain.entities import (
     Underlay,
 )
 from netplanner.domain.model import NetworkPlan, insert_at
+from netplanner.persistence.checks import shown
 
 logger = logging.getLogger(__name__)
 
@@ -747,7 +748,8 @@ class RenamePlanCommand(Command):
         self.plan = plan
         self.new_name = new_name
         self.old_name = plan.name
-        self.description = f"Rename plan to '{new_name}'"
+        # Logged by the stack: a plan name has no length limit.
+        self.description = f"Rename plan to {shown(new_name)}"
 
     def execute(self) -> None:
         self.plan.name = self.new_name

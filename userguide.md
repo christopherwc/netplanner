@@ -950,10 +950,13 @@ failed and names the log file, which holds the full details. Include that
 file when reporting an issue.
 
 For a failed database operation, the message names the operation, the
-plan, the database file and the reason, and the log adds the full error
-with the database statement but without its values. For a plan that
-can't be read back, the message names the field at fault and quotes at
-most a short piece of the stored value.
+plan, the database file and a one-line reason, and the log records the
+same reason, where the operation failed and the code it ran through. For
+a plan that can't be read back, the message names the field at fault
+and quotes at most a short piece of the stored value. The log records
+the same short reason and where reading the plan failed. In both cases
+the log may quote a short, escaped fragment of the stored text, never
+the stored value in full.
 
 ---
 

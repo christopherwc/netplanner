@@ -18,6 +18,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ExportError
+from netplanner.persistence.checks import shown
 
 from .geometry import label_anchor, lift_above_line
 from .labels import one_line, site_title
@@ -78,21 +79,21 @@ def export_png(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = Non
     """
     scene = build_scene(plan, vlan_filter)
     logger.info(
-        "Exporting plan '%s' (%d devices, %d links) to PNG %s (%.0fx%.0f px)",
-        plan.name, len(plan.devices), len(plan.links), path, scene.width, scene.height,
+        "Exporting plan %s (%d devices, %d links) to PNG %s (%.0fx%.0f px)",
+        shown(plan.name), len(plan.devices), len(plan.links), path, scene.width, scene.height,
     )
     try:
         _export_png_impl(scene, path)
     except OSError as exc:
         logger.exception("PNG export failed writing %s", path)
         raise ExportError(
-            f"Could not write PNG for plan '{plan.name}' to {path}: "
+            f"Could not write PNG for plan {shown(plan.name)} to {path}: "
             f"{type(exc).__name__}: {exc}"
         ) from exc
     except Exception as exc:  # rendering bug: keep the report verbose
-        logger.exception("PNG rendering failed for plan '%s'", plan.name)
+        logger.exception("PNG rendering failed for plan %s", shown(plan.name))
         raise ExportError(
-            f"PNG rendering failed for plan '{plan.name}' "
+            f"PNG rendering failed for plan {shown(plan.name)} "
             f"({len(plan.devices)} devices, scene {scene.width:.0f}x{scene.height:.0f}): "
             f"{type(exc).__name__}: {exc}"
         ) from exc
