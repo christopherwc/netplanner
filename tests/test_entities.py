@@ -1,5 +1,7 @@
 """Smoke tests for the core model and validation."""
 
+import pytest
+
 from netplanner.app.validation import Severity, validate
 from netplanner.domain.entities import Device, DeviceType, Interface, Link
 from netplanner.domain.model import NetworkPlan
@@ -1091,6 +1093,86 @@ def test_ubiquiti_detection_reads_every_interface_type():
     # A Junos brace config opens each interface by name alone.
     junos_brace = "interfaces {\n    ae0 {\n        unit 0;\n    }\n}\n"
     assert detect_config_format(junos_brace) is ConfigFormat.PLAIN_TEXT
+
+
+def test_junos_exports_stay_plain_text():
+    """Neither a Junos "display set" export, which opens with
+    "set version", nor a Junos brace config saved as .cfg is Ubiquiti
+    (#232): NetPlanner has no Junos parser."""
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    set_export = (
+        "set version 21.4R3\n"
+        "set system host-name r1\n"
+        "set interfaces ge-0/0/0 unit 0 family inet address 192.0.2.1/24\n"
+        "set interfaces lo0 unit 0 family inet address 10.0.0.1/32\n"
+    )
+    assert detect_config_format(set_export) is ConfigFormat.PLAIN_TEXT
+    assert detect_config_format(set_export, "r1.cfg") is ConfigFormat.PLAIN_TEXT
+    commented = "## Last commit: 2026-01-02 10:00:00 UTC by admin\n" + set_export
+    assert detect_config_format(commented) is ConfigFormat.PLAIN_TEXT
+    brace = (
+        "version 21.4R3;\n"
+        "system {\n    host-name r1;\n}\n"
+        "interfaces {\n"
+        "    ge-0/0/0 {\n"
+        "        unit 0 {\n"
+        "            family inet {\n"
+        "                address 192.0.2.1/24;\n"
+        "            }\n"
+        "        }\n"
+        "    }\n"
+        "}\n"
+    )
+    assert detect_config_format(brace, "r1.cfg") is ConfigFormat.PLAIN_TEXT
+    commented_brace = "## Last commit: 2026-01-02 10:00:00 UTC by admin\n" + brace
+    assert detect_config_format(commented_brace, "r1.cfg") is ConfigFormat.PLAIN_TEXT
+    # A Junos device whose description or name mentions ubnt is still Junos.
+    named = set_export + 'set interfaces ge-0/0/1 description "to ubnt gw"\n'
+    assert detect_config_format(named) is ConfigFormat.PLAIN_TEXT
+
+
+@pytest.mark.parametrize("text, name", [
+    # Header alone, no version line.
+    ("## Last commit: 2026-01-02 10:00:00 UTC by admin\nsystem {\n}\n", "r.cfg"),
+    ("## Last changed: 2026-01-02 10:00:00 UTC\nsystem {\n}\n", "r.cfg"),
+    # Partial snippets: no version line, no header.
+    ("set interfaces ge-0/0/0 unit 0 family inet address 192.0.2.1/24\n", ""),
+    ("set interfaces ae0 unit 0 family inet address 192.0.2.1/24\n", ""),
+    ("interfaces {\n    xe-1/0/2 {\n        unit 0;\n    }\n}\n", "r.cfg"),
+    # An indented version line.
+    ("  version 21.4R3;\nsystem {\n}\n", "r1.cfg"),
+    # Lines the Cisco or MikroTik checks would otherwise catch first.
+    ("set version 21.4R3\n"
+     "set security ike gateway g1 local-identity hostname r1.example.net\n", ""),
+    ('version 21.4R3;\ninterfaces {\n    ge-0/0/1 {\n'
+     '        description "spanning-tree mode uplink";\n    }\n}\n', ""),
+    ('set version 21.4R3\nset interfaces ge-0/0/2 description "/interface routeros"\n', ""),
+])
+def test_junos_markers_are_recognised_before_any_other_vendor(text, name):
+    """Each Junos marker on its own makes a file plain text (#232), and
+    it is checked before the Cisco, MikroTik and Ubiquiti rules."""
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    assert detect_config_format(text, name) is ConfigFormat.PLAIN_TEXT
+
+
+def test_vyos_fragments_without_an_interface_line_are_still_ubiquiti():
+    """With Junos caught first, a VyOS/EdgeOS set or brace fragment that
+    has no typed interface line (firewall only, openvpn, pppoe) is still
+    Ubiquiti, and a version footer followed by blank lines still counts."""
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    for line in ["set firewall name WAN_IN default-action drop",
+                 "set interfaces openvpn vtun0 mode 'site-to-site'",
+                 "set interfaces pppoe pppoe0 source-interface 'eth0'",
+                 "set system host-name 'router1'"]:
+        assert detect_config_format(line + "\n") is ConfigFormat.UBIQUITI, line
+    brace = "interfaces {\n    openvpn vtun0 {\n    }\n}\n"
+    assert detect_config_format(brace, "x.cfg") is ConfigFormat.UBIQUITI
+    footer = "system {\n}\n/* Warning: Do not remove the following line. */\n"
+    footer += '/* === vyatta-config-version: "system@4" === */\n' + "\n" * 5
+    assert detect_config_format(footer) is ConfigFormat.UBIQUITI
 
 
 def test_ubiquiti_detection_reads_the_whole_file_but_only_the_interfaces_block():
