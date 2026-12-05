@@ -1274,7 +1274,9 @@ class _InterfacesTab(QWidget):
         from its rows), it is refused too, since the reload would drop it
         while it is still being filled in. A VLAN cell must hold a VLAN,
         or for a trunk a comma-separated list of them; a terminal has
-        none.
+        none. An IP cell must be empty or hold an address, with or
+        without a prefix length (#286): it was stored as typed and only
+        surfaced later as an unreadable address in Validate.
         """
         found = []
         for row in range(self.table.rowCount()):
@@ -1298,6 +1300,18 @@ class _InterfacesTab(QWidget):
                 continue
             if self._is_terminal(row):
                 continue
+            ip_item = self.table.item(row, COL_IP)
+            ip_text = (ip_item.text() if ip_item else "").strip()
+            if ip_text:
+                try:
+                    ip_interface(ip_text)
+                except ValueError:
+                    found.append(_RowProblem(
+                        row, COL_IP,
+                        f"Row {number} ({shown(name, _QUOTE_MAX)}): the IP address "
+                        f"{shown(ip_text, _QUOTE_MAX)} isn't an address; enter one such as "
+                        "10.0.0.1/24, or leave it empty",
+                    ))
             vlans_item = self.table.item(row, COL_VLANS)
             mode_combo = self.table.cellWidget(row, COL_VLAN_MODE)
             vlan_mode = (
