@@ -1045,12 +1045,14 @@ line and paragraph separators, invisible format characters (the bidi
 controls, zero-width spaces, the byte order mark, the soft hyphen),
 and private-use or unassigned code points. So do characters that draw
 as blank though they are letters (a Hangul filler, blank Braille),
-variation selectors, and an accent that starts a name or would pile
-onto a third, which would draw over the text beside it. Everything
+variation selectors other than an emoji's, and an accent that would
+draw over the text beside it: one that starts a name, follows a slash,
+a quote or an escape, or is the fifth piled on one letter. Everything
 else, accents after a letter, emoji, the zero-width joiners in emoji
 and Persian names and every kind of space, shows as it is. The Open
 Recent and Open saved plan menus show names and paths the same way,
-with the whole of a shortened one in its tooltip. Where a name is quoted with these
+with the whole of a shortened one in its tooltip; entries that would
+still read alike are told apart by their id or a number. Where a name is quoted with these
 escapes, a quote in it shows as `\'` and a backslash as `\\`, so the
 name can't seem to end early. A name that came from an imported file
 can't fill the screen or break up a log line.
