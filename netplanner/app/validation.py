@@ -98,9 +98,27 @@ def _check_duplicate_ips(plan: NetworkPlan) -> list[Issue]:
     intact. Parsing it raised ValueError out of the whole validation
     run, which meant the one tool built to report bad data instead
     failed on it. A malformed address is now simply an issue.
+
+    A device's loopback counts too (#285): two routers given the same
+    loopback, usually their router ID, or a loopback that is also a
+    port's address elsewhere, is as much a clash as two ports. One that
+    can't be read is left to _check_loopback_ips.
     """
-    seen: dict[str, str] = {}  # ip -> device name
+    seen: dict[str, str] = {}  # ip -> where it was first seen, quoted
     issues = []
+
+    def note(ip: str, where: str, device_id: str) -> None:
+        if ip in seen:
+            issues.append(
+                Issue(
+                    Severity.ERROR,
+                    f"Duplicate IP {ip} on {where} (also on {seen[ip]})",
+                    device_id=device_id,
+                )
+            )
+        else:
+            seen[ip] = where
+
     for device in plan.devices:
         for iface in device.interfaces:
             if not iface.ip_address:
@@ -117,16 +135,14 @@ def _check_duplicate_ips(plan: NetworkPlan) -> list[Issue]:
                     )
                 )
                 continue
-            if ip in seen:
-                issues.append(
-                    Issue(
-                        Severity.ERROR,
-                        f"Duplicate IP {ip} on {shown(device.name)} (also on {shown(seen[ip])})",
-                        device_id=device.id,
-                    )
-                )
-            else:
-                seen[ip] = device.name
+            note(ip, shown(device.name), device.id)
+        loopback = (device.loopback_ip or "").strip()
+        if loopback:
+            try:
+                ip = str(ip_interface(loopback).ip)
+            except ValueError:
+                continue  # reported by _check_loopback_ips
+            note(ip, f"the loopback of {shown(device.name)}", device.id)
     return issues
 
 
