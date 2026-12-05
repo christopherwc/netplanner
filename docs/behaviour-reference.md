@@ -524,8 +524,16 @@ Applying a parsed interface (`_apply_parsed`):
 | `vlan_mode` TRUNK | mode TRUNK; trunk list **replaced** by the parsed list, even when it is empty; access VLAN kept |
 
 Name, MAC, rate, cage, module, `subnet_id` and the `terminal` flag are
-never changed on a matched port. `subnet_id` stays as it was even when
-the IP is replaced by one in another subnet.
+never changed on a matched port by the merge itself. The properties
+dialog doesn't carry `subnet_id` either; instead, when a device's ports
+are committed (`AppController.edit_device_properties` or
+`edit_interfaces`), each port's assignment (the one it comes with, or
+else the one it had, matched by interface id) is kept while it has no
+IP or its address lies inside the subnet, and dropped when the address
+lies elsewhere or fails to parse, the subnet is gone, or the port is a
+terminal (#188). Only the address is compared, not the prefix length; a
+subnet whose CIDR doesn't parse can't be checked, so its ports keep it.
+A port that had no subnet isn't given one.
 
 Every unmatched parsed name becomes a port, including Cisco
 `Loopback0`, `Vlan10` and `Tunnel0`, and Ubiquiti `eth1.10`.
@@ -828,7 +836,7 @@ unless a decision is made to change them in both.
 | 7 | Fixed (#185): template re-apply used to give two template ports with the same match key the same old port's id; the second now takes the next old port with that key, or a fresh id. No catalog template has such a pair. | [2.2](#22-what-the-flag-changes) |
 | 8 | The match key has no word boundary, so `TenGigE`, `GigE`, `FortyGigE` and `FiveGigE` names don't match their short forms. | [4.1](#41-the-match-key) |
 | 9 | Two existing ports with the same match key: only the later one is synced. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
-| 10 | Sync replaces a port's IP but leaves its `subnet_id`, which may then name a subnet the new IP isn't in. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
+| 10 | Fixed (#188): a device edit used to drop every port's `subnet_id` (the dialog doesn't carry it), and sync could leave one naming a subnet its new IP isn't in; a port now keeps its subnet exactly while its IP fits. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 11 | A Cisco TRUNK result with an empty list clears the port's trunk VLANs on sync. `switchport mode trunk` alone, `allowed vlan all`, `allowed vlan except` with no earlier list, and an `allowed vlan` list past the expansion budget with no earlier list all produce one. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
 | 12 | Fixed (#190): `interface range ...` used to yield a port named `range`; its block is skipped. | [4.3](#43-names-the-parsers-produce) |
 | 13 | Fixed (#191, #242): a Cisco `secondary` address, or an address or mask rejected later in a block, used to replace the primary; such lines are now skipped. | [4.3](#43-names-the-parsers-produce) |
