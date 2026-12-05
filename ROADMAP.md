@@ -252,7 +252,7 @@ precise target.
       stable IDs, so other tools (the Go app, the Phase 6 agent) can
       read and write plans: `netplanner/schemas/netplan-v1.schema.json`, checked
       against the loader by the tests
-      ([PR #NNN](https://github.com/christopherwc/netplanner/pull/NNN))
+      ([#245](https://github.com/christopherwc/netplanner/pull/245))
 - [ ] **Published catalog schema** for the equipment template files
       (families, models, port groups, roles, modules, slots, source and
       checked date).
