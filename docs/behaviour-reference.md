@@ -436,8 +436,10 @@ match key decides which ports survive a template re-apply.
 
 1. `lowered = name.strip().lower()`.
 2. Try every variant in the prefix table below, **longest variant
-   first**. The first variant that `lowered` starts with is replaced
-   by its canonical code, and the rest of the string is kept as is.
+   first**. The first variant that `lowered` starts with, and that is
+   not followed by a letter, is replaced by its canonical code; spaces
+   right after it are dropped and the rest of the string is kept as is
+   (#186).
 3. If no variant matches, the key is `lowered`.
 
 The order among variants of equal length doesn't matter: two
@@ -446,14 +448,14 @@ name.
 
 | Canonical | Variants |
 |---|---|
-| `gi` | `gigabitethernet`, `gig`, `gi` |
-| `tw` | `twogigabitethernet`, `tw` |
-| `fi` | `fivegigabitethernet`, `fi` |
-| `fif` | `fiftygigabitethernet`, `fiftygige`, `fif` |
-| `twe` | `twentyfivegige`, `twentyfivegigabitethernet`, `twe` |
-| `te` | `tengigabitethernet`, `tengig`, `ten`, `te` |
-| `fo` | `fortygigabitethernet`, `forty`, `fo` |
-| `hu` | `hundredgigabitethernet`, `hundredgige`, `hundred`, `hu` |
+| `gi` | `gigabitethernet`, `gige`, `gig`, `gi` |
+| `tw` | `twogigabitethernet`, `twogige`, `twogig`, `tw` |
+| `fi` | `fivegigabitethernet`, `fivegige`, `fivegig`, `fi` |
+| `fif` | `fiftygigabitethernet`, `fiftygige`, `fiftygig`, `fif` |
+| `twe` | `twentyfivegige`, `twentyfivegigabitethernet`, `twentyfivegig`, `twe` |
+| `te` | `tengigabitethernet`, `tengige`, `tengig`, `ten`, `te` |
+| `fo` | `fortygigabitethernet`, `fortygige`, `fortygig`, `forty`, `fo` |
+| `hu` | `hundredgigabitethernet`, `hundredgige`, `hundredgig`, `hundred`, `hu` |
 | `fou` | `fourhundredgigabitethernet`, `fourhundredgige`, `fou` |
 | `fa` | `fastethernet`, `fast`, `fa` |
 | `eth` | `ethernet`, `eth` |
@@ -463,8 +465,10 @@ name.
 | `tu` | `tunnel`, `tu` |
 | `vl` | `vlan`, `vl` |
 
-There is no word boundary. A prefix matches whatever follows it, and
-a short variant equal to its canonical code leaves the name unchanged.
+A variant must end where the name's type ends: the character after
+it is a digit, a punctuation mark, a space or nothing, never a letter
+(#186). A short variant equal to its canonical code leaves the name
+unchanged.
 Verified outputs:
 
 | Name | Key |
@@ -477,21 +481,22 @@ Verified outputs:
 | `Port-channel1` | `po1` |
 | `Vlan10` | `vl10` |
 | `Loopback0` | `lo0` |
-| `ether1` (MikroTik) | `ether1` (`eth` + `er1`) |
-| `TenGigE0/0/0/1` | `tee0/0/0/1` (does **not** match `Te0/0/0/1`) |
-| `GigE0/1` | `gie0/1` (does not match `Gi0/1`) |
-| `FortyGigE1/1` | `fogige1/1` (does not match `Fo1/1`) |
-| `FiveGigE1/0/1` | `fivegige1/0/1` (does not match `Fi1/0/1`) |
-| `Gigabit0/1` | `giabit0/1` |
+| `TenGigE0/0/0/1`, `Te0/0/0/1` | `te0/0/0/1` |
+| `GigE0/1`, `Gi 0/1` | `gi0/1` |
+| `FortyGigE1/1`, `FortyGig1/1`, `Fo1/1` | `fo1/1` |
+| `FiveGigE1/0/1`, `Fi1/0/1` | `fi1/0/1` |
+| `HundredGig1/0/1`, `Hu1/0/1` | `hu1/0/1` |
+| `ether1` (MikroTik), `tenant1`, `Gigabit0/1` | unchanged but lowercased: a letter follows `eth`, `ten` and `gig` |
 
 Pinned by `test_config_interfaces.py::test_interface_match_key_unifies_cisco_name_variants`,
 `test_config_interfaces.py::test_interface_match_key_unifies_ten_gig_variants`,
 `test_config_interfaces.py::test_interface_match_key_distinguishes_different_ports`,
 `test_config_interfaces.py::test_interface_match_key_is_case_insensitive_for_non_cisco_names`,
 `test_config_interfaces.py::test_interface_match_key_strips_surrounding_whitespace`,
-`test_config_interfaces.py::test_interface_match_key_falls_through_unchanged_for_unrecognized_prefixes`
+`test_config_interfaces.py::test_interface_match_key_falls_through_unchanged_for_unrecognized_prefixes`,
+`test_config_interfaces.py::test_interface_match_key_unifies_gige_spellings`,
+`test_config_interfaces.py::test_interface_match_key_needs_the_type_to_end`
 and `test_templates.py::test_template_port_names_match_how_a_running_config_names_them`.
-The `GigE`-style mismatches have no test.
 
 ### 4.2 Merging parsed interfaces onto existing ports
 
@@ -852,8 +857,8 @@ unless a decision is made to change them in both.
 | 5 | Fixed (#183): `AppController.add_link`'s docstring said the speed is derived "when both are known" (one known end is enough) and that nothing recomputes it behind the user's back, but `recompute_auto_link_speeds` does for auto links. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 6 | Fixed (#184): `peer_speeds_for` used to resolve the far port plan-wide, `derived_link_speed` only on the link's device. Both now use `interface_for`. | [1.5](#15-peer-speeds-in-the-interfaces-editor) |
 | 7 | Fixed (#185): template re-apply used to give two template ports with the same match key the same old port's id; the second now takes the next old port with that key, or a fresh id. No catalog template has such a pair. | [2.2](#22-what-the-flag-changes) |
-| 8 | The match key has no word boundary, so `TenGigE`, `GigE`, `FortyGigE` and `FiveGigE` names don't match their short forms. | [4.1](#41-the-match-key) |
-| 9 | Fixed (#187): of two existing ports with the same match key, only the later one used to be synced. Now the one named exactly as the config writes it (ignoring case) is synced; with none or several so named, the entry is skipped and the Sync message names it. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
+| 8 | Fixed (#186): the match key had no word boundary, so `TenGigE`, `GigE`, `FortyGigE` and `FiveGigE` names didn't match their short forms; those spellings and the `-Gig` abbreviations are now variants, a variant must end where the name's type ends, and a space after the type is dropped. | [4.1](#41-the-match-key) |
+| 9 | Fixed (#187): of two existing ports with the same match key, only the later one used to be synced. Now the one named exactly as the config writes it (ignoring case), or else the only one that isn't a terminal, is synced; otherwise the entry is skipped and the Sync message names it with its ports. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 10 | Fixed (#188): a device edit used to drop every port's `subnet_id` (the dialog doesn't carry it), and sync could leave one naming a subnet its new IP isn't in; a port now keeps its subnet exactly while its IP fits. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 11 | Fixed (#189): a Cisco TRUNK result with no finite list (`switchport mode trunk` alone, `allowed vlan all` or `except`, `add`/`remove` with no list stated, or a list past the expansion budget) used to clear the port's trunk VLANs on sync; it now leaves them. `allowed vlan none` still clears them, and a list naming no VLAN changes nothing. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
 | 12 | Fixed (#190): `interface range ...` used to yield a port named `range`; its block is skipped. | [4.3](#43-names-the-parsers-produce) |
