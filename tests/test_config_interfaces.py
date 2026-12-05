@@ -582,6 +582,20 @@ def test_interface_match_key_unifies_gige_spellings(long, short):
     assert interface_match_key(long) == interface_match_key(short)
 
 
+@pytest.mark.parametrize("long, short", [
+    ("TwentyFiveGigE0/0/0/1", "TF0/0/0/1"),
+    ("TwoHundredGigE0/0/0/1", "TH0/0/0/1"),
+    ("FourHundredGigE0/0/0/1", "FH0/0/0/1"),
+    ("Bundle-Ether10", "BE10"),
+    ("MgmtEth0/RP0/CPU0/0", "Mg0/RP0/CPU0/0"),
+])
+def test_interface_match_key_reads_ios_xr_short_names(long, short):
+    """IOS-XR's own short names, as its help text lists them (#280)."""
+    assert interface_match_key(long) == interface_match_key(short)
+
+
+
+
 @pytest.mark.parametrize("name", ["tenant1", "gigport1", "lobby0", "vlanif10", "ether1"])
 def test_interface_match_key_needs_the_type_to_end(name):
     """A variant followed by more letters isn't that type: the name is

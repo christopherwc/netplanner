@@ -452,11 +452,12 @@ name.
 | `tw` | `twogigabitethernet`, `twogige`, `twogig`, `tw` |
 | `fi` | `fivegigabitethernet`, `fivegige`, `fivegig`, `fi` |
 | `fif` | `fiftygigabitethernet`, `fiftygige`, `fiftygig`, `fif` |
-| `twe` | `twentyfivegige`, `twentyfivegigabitethernet`, `twentyfivegig`, `twe` |
+| `twe` | `twentyfivegige`, `twentyfivegigabitethernet`, `twentyfivegig`, `twe`, `tf` |
 | `te` | `tengigabitethernet`, `tengige`, `tengig`, `ten`, `te` |
 | `fo` | `fortygigabitethernet`, `fortygige`, `fortygig`, `forty`, `fo` |
 | `hu` | `hundredgigabitethernet`, `hundredgige`, `hundredgig`, `hundred`, `hu` |
-| `fou` | `fourhundredgigabitethernet`, `fourhundredgige`, `fou` |
+| `th` | `twohundredgigabitethernet`, `twohundredgige`, `twohundredgig`, `th` |
+| `fou` | `fourhundredgigabitethernet`, `fourhundredgige`, `fou`, `fh` |
 | `fa` | `fastethernet`, `fast`, `fa` |
 | `eth` | `ethernet`, `eth` |
 | `se` | `serial`, `se` |
@@ -464,11 +465,19 @@ name.
 | `po` | `port-channel`, `po` |
 | `tu` | `tunnel`, `tu` |
 | `vl` | `vlan`, `vl` |
+| `be` | `bundle-ether`, `be` |
+| `mg` | `mgmteth`, `mg` |
 
 A variant must end where the name's type ends: the character after
 it is a digit, a punctuation mark, a space or nothing, never a letter
 (#186). A short variant equal to its canonical code leaves the name
 unchanged.
+
+IOS-XR's own short names `TF`, `TH`, `FH`, `BE` and `Mg`, as its help
+text lists them, are variants (#280). Its `Fi` (FiftyGigE) is not: on
+IOS-XE `Fi` is FiveGigabitEthernet, and the key can't tell the two
+apart, so an IOS-XR port named `Fi0/0/0/1` doesn't match a config's
+`FiftyGigE0/0/0/1` (`fif0/0/0/1`).
 Verified outputs:
 
 | Name | Key |
