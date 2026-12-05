@@ -832,9 +832,12 @@ def test_no_template_repeats_a_bay_form():
 
 
 def test_nvme_only_must_be_literally_true():
-    hw = ServerHardware.parse({"bays": [{"form": "2.5in", "count": 4, "nvme_only": "false"},
+    hw = ServerHardware.parse({"bays": [{"form": "2.5in", "count": 4, "nvme_only": False},
                                         {"form": "E1.S", "count": 2, "nvme_only": True}]})
     assert hw.nvme_only == frozenset({"E1.S"})
+    # Text that reads as false is refused rather than guessed at (#103).
+    with pytest.raises(ValueError, match=r"bay '2\.5in': bay field 'nvme_only' is not true"):
+        ServerHardware.parse({"bays": [{"form": "2.5in", "count": 4, "nvme_only": "false"}]})
 
 
 def test_a_drive_with_no_form_is_flagged():
