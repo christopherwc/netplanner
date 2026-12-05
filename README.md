@@ -688,13 +688,13 @@ a schedule, and is called by the release workflow:
 | CI passed | aggregate gate — fails if any job above failed or was canceled; this is the one branch protection requires |
 
 The source distribution carries the whole test suite, with the helpers,
-fixtures and commit-message check it reads (`MANIFEST.in`), so the tests
-run from an unpacked sdist too:
+fixtures and commit-message check it reads, and `uv.lock` (`MANIFEST.in`),
+so the tests run from an unpacked sdist too, against the locked versions:
 
 ```bash
-uv build --sdist && tar xzf dist/netplanner-*.tar.gz -C /tmp
-cd /tmp/netplanner-*/ && uv venv && uv pip install '.[dev]'
-QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q
+d=$(mktemp -d) && uv build --sdist -o "$d" && tar xzf "$d"/netplanner-*.tar.gz -C "$d"
+cd "$d"/netplanner-*/ && uv sync --locked --extra dev
+QT_QPA_PLATFORM=offscreen uv run --locked pytest -q
 ```
 
 Every job that runs the project installs with `uv sync --locked`, so a

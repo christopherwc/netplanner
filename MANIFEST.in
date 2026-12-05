@@ -2,6 +2,14 @@
 # it reads, so `pytest` runs from an unpacked sdist (#238): the helpers
 # and fixtures in tests/, and the commit-message check that
 # tests/test_commit_messages.py exercises.
-graft tests
+#
+# By pattern rather than `graft tests`: the build reads the disk, not
+# git, so a whole-directory graft would also ship any stray file left in
+# tests/, such as a real plan. Only Python files and the synthetic
+# fixtures go in.
+recursive-include tests *.py
+recursive-include tests/fixtures/netplan *.netplan
 include .github/scripts/check_commits.py
-global-exclude __pycache__ *.py[cod]
+# The lock, so the suite runs against the same versions CI tests.
+include uv.lock
+global-exclude __pycache__ *.py[cod] *.db
