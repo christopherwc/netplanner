@@ -560,10 +560,10 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
             keep(f"{base}.{vif}" if vif else base, address)
 
     # Each open block carries the interface name an `address` line
-    # directly inside it belongs to, or None, and whether it is a vif,
+    # directly inside it belongs to, or None, and what kind of block it is,
     # worked out when it opens, so an `address` line costs the same at
     # any depth.
-    stack: list[tuple[str | None, bool]] = []
+    stack: list[tuple[str | None, str]] = []
     deeper = 0  # blocks open past _UBIQUITI_MAX_DEPTH, counted, not stored
     for raw_line in _lines(content):
         line = raw_line.strip()
@@ -580,7 +580,7 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
             parts = line[:-1].split()
             keyword = parts[0].lower() if parts else ""
             ident = parts[1] if len(parts) >= 2 else None
-            stack.append(_ubiquiti_block_name(stack[-1] if stack else (None, False),
+            stack.append(_ubiquiti_block_name(stack[-1] if stack else _UBIQUITI_TOP,
                                               keyword, ident))
             continue
         addr_match = _UBIQUITI_ADDRESS_RE.match(line)
@@ -590,25 +590,34 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
     return list(by_name.values())
 
 
-def _ubiquiti_block_name(outer: tuple[str | None, bool], keyword: str,
-                         ident: str | None) -> tuple[str | None, bool]:
-    """The interface an `address` line directly inside a block opening
-    with `keyword ident` belongs to, or None, and whether the block is a
-    vif.
+# What the top level gives the blocks opened there, as a block's entry.
+_UBIQUITI_TOP: tuple[str | None, str] = (None, "top")
 
-    Only the interface block itself and its `vif N` blocks name one:
-    inside ("interfaces", -), ("ethernet", "eth1"), ("vif", "10") an
-    `address` line belongs to "eth1.10", VyOS/EdgeOS's own naming for a
-    tagged VLAN sub-interface. Any other block (dhcpv6-options, pd,
-    vif-s, firewall, ...) names none, so an `address` nested in it is
-    never credited to the interface around it. `outer` is what the
-    enclosing block gives; a vif counts only directly inside an
-    interface block, not inside another vif. The vif flag, not a dot in
-    the name, tells them apart: an interface may be named eth0.5.
+
+def _ubiquiti_block_name(outer: tuple[str | None, str], keyword: str,
+                         ident: str | None) -> tuple[str | None, str]:
+    """The interface an `address` line directly inside a block opening
+    with `keyword ident` belongs to, or None, and the block's kind:
+    "interfaces", "iface", "vif" or "" (anything else).
+
+    Only an interface block and its `vif N` blocks name one: inside
+    ("interfaces", -), ("ethernet", "eth1"), ("vif", "10") an `address`
+    line belongs to "eth1.10", VyOS/EdgeOS's own naming for a tagged
+    VLAN sub-interface. An interface block counts only directly inside
+    the top-level `interfaces {` block, or at the top level of a
+    fragment, so a `tunnel 1 {` under an IPsec peer or an `ethernet` block
+    under `service` names nothing (#220). Any other block
+    (dhcpv6-options, pd, vif-s, firewall, ...) names none, so an `address`
+    nested in it is never credited to the interface around it. `outer` is
+    what the enclosing block gives; a vif counts only directly inside an
+    interface block, not inside another vif. The kind, not a dot in the
+    name, tells them apart: an interface may be named eth0.5.
     """
-    outer_name, outer_is_vif = outer
-    if keyword in _UBIQUITI_IFACE_KEYWORDS and ident:
-        return ident, False
-    if keyword == "vif" and ident and outer_name is not None and not outer_is_vif:
-        return f"{outer_name}.{ident}", True
-    return None, False
+    outer_name, outer_kind = outer
+    if keyword == "interfaces" and ident is None and outer_kind == "top":
+        return None, "interfaces"
+    if keyword in _UBIQUITI_IFACE_KEYWORDS and ident and outer_kind in ("top", "interfaces"):
+        return ident, "iface"
+    if keyword == "vif" and ident and outer_kind == "iface":
+        return f"{outer_name}.{ident}", "vif"
+    return None, ""
