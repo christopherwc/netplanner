@@ -125,21 +125,32 @@ def plan_vlan_usage(plan: NetworkPlan) -> list[VlanUsage]:
     Scans interface membership and device native VLANs, so a VLAN shows
     up here whether or not it was ever added to the plan's VLAN catalog.
     Names come from the catalog when present.
+
+    Each VLAN's device names are listed once each, in plan order; a set
+    beside the list answers "already listed?" without scanning it, which
+    on a VLAN that many devices carry would cost a pass over the list
+    for every device.
     """
     names = {v.vlan_id: v.name for v in plan.vlans.values()}
     usage: dict[int, VlanUsage] = {}
+    listed: dict[int, set[str]] = {}
 
     def entry(vlan_id: int) -> VlanUsage:
         if vlan_id not in usage:
             usage[vlan_id] = VlanUsage(vlan_id=vlan_id, name=names.get(vlan_id, ""))
+            listed[vlan_id] = set()
         return usage[vlan_id]
+
+    def list_device(record: VlanUsage, name: str) -> None:
+        if name not in listed[record.vlan_id]:
+            listed[record.vlan_id].add(name)
+            record.device_names.append(name)
 
     for device in plan.devices:
         if device.on_network:
             native = entry(device.native_vlan)
             native.native_on.append(device.name)
-            if device.name not in native.device_names:
-                native.device_names.append(device.name)
+            list_device(native, device.name)
 
         for interface in device.interfaces:
             if interface.terminal:
@@ -148,13 +159,11 @@ def plan_vlan_usage(plan: NetworkPlan) -> list[VlanUsage]:
                 for vlan_id in interface.trunk_vlans:
                     record = entry(vlan_id)
                     record.trunk_interfaces += 1
-                    if device.name not in record.device_names:
-                        record.device_names.append(device.name)
+                    list_device(record, device.name)
             else:
                 record = entry(interface.access_vlan)
                 record.access_interfaces += 1
-                if device.name not in record.device_names:
-                    record.device_names.append(device.name)
+                list_device(record, device.name)
 
     # Catalog VLANs with no members still deserve a legend row, so a user
     # can see a VLAN they defined but never assigned.
