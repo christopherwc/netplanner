@@ -860,7 +860,9 @@ So:
   or server component) with a field of the wrong type or out of range
   (a coordinate written as text, a color that isn't `#rrggbb`, a VLAN
   ID of 5000, a 400-digit quantity) is reported the same way, instead
-  of loading and then crashing the canvas, a card or an export.
+  of loading and then crashing the canvas, a card or an export. So is a
+  key repeated within one JSON object, which other parsers could read
+  as a different plan.
 - **Exports don't carry your filesystem.** A config remembers where it
   was imported from; that path is kept locally and stripped from
   `.netplan` exports, because `/home/you/clients/acme-bank/core-sw.cfg`
@@ -892,6 +894,11 @@ it.
   (File → Save / Open saved plan…)
 - JSON projects: any path you choose, `.netplan` extension by convention
   (File → Export project… / Open project…)
+  - The format is published as a JSON Schema,
+    [`netplanner/schemas/netplan-v1.schema.json`](netplanner/schemas/netplan-v1.schema.json)
+    (draft 2020-12), for other tools that read or write plans. It ships
+    in the package, and the tests check it against what the app writes
+    and opens.
 - Preferences: `~/.config/NetPlanner/NetPlanner.conf` — theme choice and
   the Open Recent list (see above to override the path). Restricted to
   the owner (`0700`/`0600`) after every write, like the database and log

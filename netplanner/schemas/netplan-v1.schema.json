@@ -1,0 +1,442 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/christopherwc/netplanner/main/netplanner/schemas/netplan-v1.schema.json",
+  "title": "NetPlanner project file (.netplan), format version 1",
+  "description": "A NetPlanner network plan as File > Export project writes it and File > Open project reads it: one JSON object in UTF-8, optionally after a byte order mark, at most 64 MiB (67108864 bytes). Derived from netplanner/persistence/project_file.py, repository.py and checks.py, and checked against them by tests/test_netplan_schema.py. The contract: every file this schema accepts opens in NetPlanner, apart from the rules below that a schema cannot express. A writer should emit every property, as NetPlanner does; properties not listed as required may be left out, and the loader then uses the default named in their description. Rules enforced on load that this schema cannot express: no JSON object repeats a key; every string and object key, anywhere in the file, is valid Unicode text, so none holds a lone surrogate code point (U+D800 to U+DFFF, which a \\u escape can spell); no integer literal anywhere in the file, the properties this schema leaves open included, is longer than 4300 digits, Python's limit for reading one; within each list (devices, links, sites, vlans, subnets, textboxes, underlays) no two entries share an id; every link's a_device_id and b_device_id name a device in the file; and nesting must stay shallow enough for a recursive JSON parser. NetPlanner opens a little more than this schema accepts, and the descriptions of those properties say so: a config_format that isn't a string, and a version other than 1, since the loader doesn't read it yet. A whole number may be written as 10 or 10.0, as JSON Schema allows; NetPlanner reads either and writes 10. Ids are opaque strings (NetPlanner writes 32 lowercase hex digits). NetPlanner keeps them from one save of a plan to the next, so other tools can refer to objects by them; importing a file as a copy, or one whose device or link ids another stored plan already uses, gives the devices and links (and, for a copy, the plan) fresh ids.",
+  "type": "object",
+  "required": ["format", "name"],
+  "properties": {
+    "format": {
+      "description": "Marks the file as a NetPlanner plan.",
+      "const": "netplan"
+    },
+    "version": {
+      "description": "The format version, FORMAT_VERSION in project_file.py. Always written; this version of the loader does not read it, so it is optional here.",
+      "const": 1
+    },
+    "id": {
+      "description": "The plan's stable id. Optional: when absent or null the plan gets a fresh id on import. When present it must contain a character other than those Python's str.strip() removes, which the pattern lists as the characters themselves (written as JSON escapes): the ASCII whitespace, U+001C to U+001F, U+0085 and the Unicode spaces.",
+      "type": ["string", "null"],
+      "pattern": "[^\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]"
+    },
+    "name": {
+      "description": "The plan's name.",
+      "type": "string"
+    },
+    "devices": {
+      "description": "Devices, in drawing order: later ones stack on top. Optional; absent means none.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/device"}
+    },
+    "links": {
+      "description": "Cables between devices, in drawing order. Optional; absent means none.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/link"}
+    },
+    "subnets": {
+      "description": "The plan's subnet catalog. Optional; absent means none.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/subnet"}
+    },
+    "vlans": {
+      "description": "The plan's VLAN catalog. Optional; absent means none.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/vlan"}
+    },
+    "sites": {
+      "description": "Site boxes drawn behind devices. Optional; absent means none.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/site"}
+    },
+    "textboxes": {
+      "description": "Text annotations. Optional: files written before annotations existed have none.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/textbox"}
+    },
+    "underlays": {
+      "description": "Background pictures, such as floor plans. Optional: files written before underlays existed have none.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/underlay"}
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "id": {
+      "description": "An object's stable id. Optional on load: an object without one is given a fresh id, so anything referring to it is lost. Writers should always emit it.",
+      "type": "string"
+    },
+    "coordinate": {
+      "description": "A canvas coordinate, in scene units.",
+      "type": "number",
+      "minimum": -10000000,
+      "maximum": 10000000
+    },
+    "color": {
+      "description": "A #rrggbb color, the only form the canvas and the exporters read.",
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}",
+      "minLength": 7,
+      "maxLength": 7
+    },
+    "vlanId": {
+      "description": "An 802.1Q VLAN number.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4094
+    },
+    "deviceType": {
+      "description": "DeviceType in netplanner/domain/entities.py.",
+      "enum": [
+        "router",
+        "switch",
+        "firewall",
+        "server",
+        "enclosure",
+        "access_point",
+        "dish_radio",
+        "ap_radio",
+        "workstation",
+        "other",
+        "access_control_panel",
+        "security_camera",
+        "card_reader",
+        "keypad",
+        "rex_sensor",
+        "door_contact",
+        "fire_alarm_panel",
+        "intrusion_alarm_panel"
+      ]
+    },
+    "deviceStatus": {
+      "description": "DeviceStatus in netplanner/domain/entities.py.",
+      "enum": ["active", "planned", "broken"]
+    },
+    "vlanMode": {
+      "description": "VlanMode in netplanner/domain/entities.py.",
+      "enum": ["access", "trunk"]
+    },
+    "linkType": {
+      "description": "LinkType in netplanner/domain/entities.py.",
+      "enum": ["ethernet", "fiber", "wireless", "serial", "wan"]
+    },
+    "configFormat": {
+      "description": "ConfigFormat in netplanner/domain/entities.py.",
+      "enum": ["text", "cisco_ios", "ubiquiti", "mikrotik"]
+    },
+    "device": {
+      "description": "A piece of equipment on the canvas. Unknown properties are refused.",
+      "type": "object",
+      "required": ["name", "device_type"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string"},
+        "device_type": {"$ref": "#/$defs/deviceType"},
+        "site_id": {
+          "description": "The id of the site the device belongs to, or null. Default null.",
+          "type": ["string", "null"]
+        },
+        "interfaces": {
+          "description": "The device's ports, in order. Default none.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/interface"}
+        },
+        "x": {"$ref": "#/$defs/coordinate"},
+        "y": {"$ref": "#/$defs/coordinate"},
+        "notes": {"type": "string"},
+        "device_model": {"type": "string"},
+        "manufacturer": {"type": "string"},
+        "loopback_ip": {
+          "description": "A CIDR address not tied to a port, or null. Not checked as an address on load.",
+          "type": ["string", "null"]
+        },
+        "native_vlan": {
+          "description": "The device-wide native or management VLAN. Default 1.",
+          "$ref": "#/$defs/vlanId"
+        },
+        "status": {
+          "description": "Deployment tag. Optional: files written before status tags existed have none, and load as active.",
+          "$ref": "#/$defs/deviceStatus"
+        },
+        "configs": {
+          "description": "Attached configuration files. Optional: files written before config attachments existed have none.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/config"}
+        },
+        "components": {
+          "description": "Hardware parts (CPUs, memory, drives...). Optional: files written before servers had them have none.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/component"}
+        },
+        "enclosure_id": {
+          "description": "The id of the enclosure device this device sits in, or null. Default null.",
+          "type": ["string", "null"]
+        },
+        "enclosure_bay": {
+          "description": "The bay it occupies in that enclosure. Default empty.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "interface": {
+      "description": "A port on a device. Unknown properties are refused, apart from the three legacy properties listed, which the loader reads and drops.",
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string"},
+        "ip_address": {
+          "description": "A CIDR address, or null. Not checked as an address on load.",
+          "type": ["string", "null"]
+        },
+        "mac_address": {
+          "description": "The port's MAC address. Not checked as an address on load. Optional: files written before MACs existed have none; absent, null or empty loads as 00:00:00:00:00:00.",
+          "type": ["string", "null"]
+        },
+        "subnet_id": {
+          "description": "The id of the subnet the port is in, or null. Default null.",
+          "type": ["string", "null"]
+        },
+        "vlan_mode": {
+          "description": "Optional: files written before VLAN support have none, and load as access.",
+          "$ref": "#/$defs/vlanMode"
+        },
+        "access_vlan": {
+          "description": "The VLAN carried untagged in access mode. Default 1.",
+          "$ref": "#/$defs/vlanId"
+        },
+        "trunk_vlans": {
+          "description": "The VLANs carried tagged in trunk mode. Default none. A repeated VLAN is dropped on load, keeping the first.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/vlanId"}
+        },
+        "max_speed_mbps": {
+          "description": "The fastest the port can run, in Mbit/s, or null when unknown. Optional: when absent, the rate is taken from the legacy speed_mbps_override or interface_type instead, and 1000 if neither is given.",
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "terminal": {
+          "description": "True for a terminal rather than a network port: field wiring (a reader bus, a dry-contact input, an alarm zone) or a serial console. Default false.",
+          "type": "boolean"
+        },
+        "cage": {
+          "description": "The physical socket: RJ45 for fixed copper, or the cage a module plugs into (SFP+, QSFP28). Null when nothing has said, which accepts any module. Default null.",
+          "type": ["string", "null"]
+        },
+        "transceiver": {
+          "description": "The module fitted in the cage, or null. Default null.",
+          "anyOf": [{"$ref": "#/$defs/transceiver"}, {"type": "null"}]
+        },
+        "interface_type": {
+          "description": "Legacy, written by builds before the rate became its own field: the port's media class (1g, 10g, 25g, 100g, wireless). Checked to be text whenever present; used only when max_speed_mbps is absent, then dropped. Not written any more.",
+          "type": "string"
+        },
+        "speed_mbps_override": {
+          "description": "Legacy: an explicit rate in Mbit/s, or null. Checked whenever present; used as max_speed_mbps when that is absent, then dropped. Not written any more.",
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "type_label_override": {
+          "description": "Legacy: a media name. Ignored and dropped on load. Not written any more."
+        }
+      },
+      "additionalProperties": false
+    },
+    "transceiver": {
+      "description": "A pluggable module fitted in a port's cage. Unknown properties are refused.",
+      "type": "object",
+      "required": ["model", "standard", "form", "rate_mbps", "media"],
+      "properties": {
+        "model": {"type": "string"},
+        "standard": {"description": "The standard it implements, such as 10GBASE-SR.", "type": "string"},
+        "form": {"description": "The cage it plugs into, such as SFP+.", "type": "string"},
+        "rate_mbps": {"type": "integer", "minimum": 0, "maximum": 1000000000},
+        "media": {"description": "The cable medium: mmf, smf, copper, dac, aoc.", "type": "string"},
+        "manufacturer": {"type": "string"},
+        "connector": {"type": "string"},
+        "wavelength_nm": {"type": ["integer", "null"], "minimum": 0, "maximum": 100000},
+        "reach_m": {
+          "description": "Reach in metres by cable type.",
+          "type": "object",
+          "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1000000}
+        }
+      },
+      "additionalProperties": false
+    },
+    "config": {
+      "description": "A configuration file attached to a device, carried verbatim. Unknown properties are refused.",
+      "type": "object",
+      "required": ["filename"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "filename": {"type": "string"},
+        "content": {"type": "string"},
+        "config_format": {
+          "description": "The config's dialect. Default text. A format this build doesn't know opens as plain text rather than failing the plan, so any string is accepted. NetPlanner also opens a value that isn't a string, as plain text, but writers must use a string.",
+          "anyOf": [{"$ref": "#/$defs/configFormat"}, {"type": "string"}]
+        },
+        "source_path": {
+          "description": "Where the config was imported from. Exported files always write null, so a plan doesn't carry the sender's folder layout; null loads as empty.",
+          "type": ["string", "null"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "component": {
+      "description": "A hardware part in a device (CPU, memory, drive...). Unknown properties are refused.",
+      "type": "object",
+      "required": ["kind", "model"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {
+          "description": "The app writes one of cpu, memory, drive, controller, boot, nic, gpu, psu; the loader accepts any text.",
+          "type": "string"
+        },
+        "model": {"type": "string"},
+        "quantity": {"type": "integer", "minimum": 1, "maximum": 100000},
+        "slot": {"type": "string"},
+        "detail": {"type": "string"},
+        "capacity_gb": {
+          "description": "Per unit: a DIMM's or a drive's size. Null for parts without one.",
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "cores": {
+          "description": "Per CPU. Null for other parts.",
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "form": {"description": "For drives, the bay form factor they occupy.", "type": "string"},
+        "interface_ids": {
+          "description": "Ids of the device's ports this part provides, such as a NIC's.",
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      },
+      "additionalProperties": false
+    },
+    "link": {
+      "description": "A cable between two devices. Unknown properties are refused.",
+      "type": "object",
+      "required": ["a_device_id", "b_device_id"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "a_device_id": {"description": "Must name a device in the file.", "type": "string"},
+        "b_device_id": {"description": "Must name a device in the file.", "type": "string"},
+        "a_interface_id": {"type": ["string", "null"]},
+        "b_interface_id": {"type": ["string", "null"]},
+        "link_type": {
+          "description": "Optional; absent loads as ethernet.",
+          "$ref": "#/$defs/linkType"
+        },
+        "bandwidth_mbps": {
+          "description": "The cable's speed in Mbit/s, or null for none.",
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "bandwidth_auto": {
+          "description": "True when the speed follows the ports at each end. Optional: files written before speeds were derived have none, and load as true only when bandwidth_mbps is absent or null.",
+          "type": "boolean"
+        },
+        "label": {"type": "string"},
+        "cable": {
+          "description": "The cable medium, a key from the optics catalog, or null.",
+          "type": ["string", "null"]
+        },
+        "length_m": {
+          "description": "Cable length in metres, or null.",
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "additionalProperties": false
+    },
+    "site": {
+      "description": "A labelled box grouping devices on the canvas. Unknown properties are refused.",
+      "type": "object",
+      "required": [],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string"},
+        "x": {"$ref": "#/$defs/coordinate"},
+        "y": {"$ref": "#/$defs/coordinate"},
+        "width": {"type": "number", "minimum": 0, "maximum": 10000000},
+        "height": {"type": "number", "minimum": 0, "maximum": 10000000},
+        "color": {"$ref": "#/$defs/color"},
+        "notes": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "vlan": {
+      "description": "An entry in the plan's VLAN catalog. Unknown properties are refused.",
+      "type": "object",
+      "required": ["vlan_id", "name"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "vlan_id": {"$ref": "#/$defs/vlanId"},
+        "name": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "subnet": {
+      "description": "An entry in the plan's subnet catalog. Unknown properties are refused.",
+      "type": "object",
+      "required": ["cidr"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "cidr": {
+          "description": "The network in CIDR notation. Not checked as an address on load; validation reports a malformed one.",
+          "type": "string"
+        },
+        "name": {"type": "string"},
+        "vlan_id": {
+          "description": "The id (not the number) of a VLAN in the catalog, or null.",
+          "type": ["string", "null"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "textbox": {
+      "description": "A text annotation on the canvas. Unknown properties are refused.",
+      "type": "object",
+      "required": [],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "text": {"type": "string"},
+        "x": {"$ref": "#/$defs/coordinate"},
+        "y": {"$ref": "#/$defs/coordinate"},
+        "width": {"description": "Wrap width in scene units.", "type": "number", "minimum": 0, "maximum": 10000000},
+        "font_size": {"type": "number", "minimum": 1, "maximum": 1000},
+        "bold": {"type": "boolean"},
+        "color": {"$ref": "#/$defs/color"}
+      },
+      "additionalProperties": false
+    },
+    "underlay": {
+      "description": "A background picture, such as a floor plan. Unknown properties are refused.",
+      "type": "object",
+      "required": ["image_png_b64"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "image_png_b64": {
+          "description": "The picture as base64-encoded PNG. Only checked to be text on load: one that doesn't decode is drawn as a placeholder.",
+          "type": "string"
+        },
+        "name": {"description": "The source file's name, never its path.", "type": "string"},
+        "x": {"$ref": "#/$defs/coordinate"},
+        "y": {"$ref": "#/$defs/coordinate"},
+        "width": {"type": "number", "minimum": 1, "maximum": 10000000},
+        "height": {"type": "number", "minimum": 1, "maximum": 10000000},
+        "opacity": {"type": "number", "minimum": 0, "maximum": 1},
+        "locked": {"type": "boolean"}
+      },
+      "additionalProperties": false
+    }
+  }
+}
