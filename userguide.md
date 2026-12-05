@@ -349,7 +349,8 @@ Servers placed from a catalog template get a fourth **Hardware** tab:
 - **Network cards bring their ports with them.** Fitting the OCP NIC
   above added `OCP Port 1` and `OCP Port 2` to the server's interfaces,
   ready to cable. Removing the card asks whether to remove its ports too,
-  and names any of them that has a cable plugged in. **Cancel** keeps the
+  and names any of them that has a cable plugged in (the first five, then
+  how many more). **Cancel** keeps the
   card and its ports.
 - The hardware summary also appears on the server's card.
 
@@ -969,6 +970,11 @@ config files) are quoted the same way wherever they appear in the log,
 an undo step, a validation message or a question: on one line, with any
 control characters escaped, and cut short when long, so a name that came
 from an imported file can't fill the screen or break up a log line.
+Ids, which an imported plan can set to anything, are quoted the same way.
+A file you pick (a config, a project, an underlay, an export) is named
+in full, with any control characters in its name escaped, and a file
+that can't be read or written is explained by the system's reason, such
+as "Permission denied".
 
 ---
 
