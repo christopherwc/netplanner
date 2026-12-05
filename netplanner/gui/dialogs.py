@@ -401,9 +401,11 @@ class DevicePropertiesDialog(QDialog):
     def accept(self) -> None:
         """Close only when every interface row can be kept as typed.
 
-        A port whose name was cleared, or a VLAN cell that isn't a VLAN,
-        is refused here rather than dropped or guessed at, so OK never
-        deletes a port (and strands its cable) or changes a VLAN unseen.
+        A port whose name was cleared, a VLAN cell that isn't a VLAN, an
+        IP cell or a loopback that isn't an address, is refused here
+        rather than dropped, guessed at or stored as typed, so OK never
+        deletes a port (and strands its cable), changes a VLAN unseen, or
+        saves an address Validate can't read.
         """
         if self._refuse_loopback_problem():
             return
@@ -1274,9 +1276,12 @@ class _InterfacesTab(QWidget):
         from its rows), it is refused too, since the reload would drop it
         while it is still being filled in. A VLAN cell must hold a VLAN,
         or for a trunk a comma-separated list of them; a terminal has
-        none. An IP cell must be empty or hold an address, with or
+        none. On OK, an IP cell must be empty or hold an address, with or
         without a prefix length (#286): it was stored as typed and only
-        surfaced later as an unreadable address in Validate.
+        surfaced later as an unreadable address in Validate. Only the
+        form is checked, as Validate checks it. Not when `rebuilding`: a
+        sync or template keeps the cell's text, and a sync may be the
+        very thing that replaces it with a good address.
         """
         found = []
         for row in range(self.table.rowCount()):
@@ -1302,7 +1307,7 @@ class _InterfacesTab(QWidget):
                 continue
             ip_item = self.table.item(row, COL_IP)
             ip_text = (ip_item.text() if ip_item else "").strip()
-            if ip_text:
+            if ip_text and not rebuilding:
                 try:
                     ip_interface(ip_text)
                 except ValueError:

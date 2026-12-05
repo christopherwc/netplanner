@@ -71,3 +71,14 @@ def test_a_long_bad_ip_is_quoted_short(app, device):
     assert len(problem.text) < 200
     assert "…" in problem.text
     dialog.deleteLater()
+
+
+def test_a_rebuild_doesnt_refuse_a_bad_ip_cell(app, device):
+    """Sync interfaces and Apply template keep the cell's text, and a
+    sync may replace it with a good address, so only OK refuses it
+    (review, #286)."""
+    dialog = DevicePropertiesDialog(device)
+    dialog._interfaces.table.item(1, COL_IP).setText("10.0.0.256/24")
+    assert dialog._interfaces.problems(rebuilding=True) == []
+    assert len(dialog._interfaces.problems()) == 1
+    dialog.deleteLater()

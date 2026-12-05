@@ -399,7 +399,7 @@ The **Interfaces** tab lists every port on the device, one per row:
 | **Maximum Interface Speed** | The port's rated speed as a plain number, such as `1`, `2.5`, `10` or `850`. **Leave it blank if unknown.** |
 | **Unit** | **Gbps** or **Mbps**, saying what the number means. |
 | **Negotiated** | *Read-only.* What the port will actually run at, as explained below. |
-| **IP address (CIDR)** | For example `10.10.10.1/24`; a bare address is a host route. Leave it empty for none. OK refuses text that isn't an address, naming the row. |
+| **IP address (CIDR)** | For example `10.10.10.1/24`; a bare address reads as a `/32` host address (`/128` for IPv6). Leave it empty for none. OK refuses text that isn't an address, naming the row; *Sync interfaces* can still replace such a cell. |
 | **MAC address** | Starts as `00:00:00:00:00:00`. Paste in real MACs when documenting hardware. |
 | **VLAN mode** | **Access** (one untagged VLAN) or **Trunk** (several tagged VLANs). |
 | **VLAN(s)** | Access: a single ID such as `10`. Trunk: a comma-separated list such as `10,20,30`. |
