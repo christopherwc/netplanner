@@ -44,7 +44,13 @@ from netplanner.domain.catalog import (
     optics,
 )
 from netplanner.domain.catalog.hardware import Part
-from netplanner.domain.config_interfaces import ParsedInterface, mirror_interfaces, parse_interfaces
+from netplanner.domain.config_interfaces import (
+    ParsedInterface,
+    interface_match_key,
+    matched_terminals,
+    mirror_interfaces,
+    parse_interfaces,
+)
 from netplanner.domain.entities import (
     DEFAULT_MAX_SPEED_MBPS,
     GBPS,
@@ -589,13 +595,17 @@ class DevicePropertiesDialog(QDialog):
                 f"No interface configuration was recognized in '{config.filename}'.",
             )
             return
-        touched = self._interfaces.apply_parsed_interfaces(parsed)
+        touched, terminals = self._interfaces.apply_parsed_interfaces(parsed)
         plural = "s" if touched != 1 else ""
-        PlainMessageBox.information(
-            self,
-            "Sync interfaces",
-            f"Synced {touched} interface{plural} from '{config.filename}'.",
-        )
+        message = f"Synced {touched} interface{plural} from '{config.filename}'."
+        if terminals:
+            # A terminal carries no IP or VLAN, so the config's values for
+            # it are left out; say so rather than drop them silently.
+            message += (
+                f"\n\nLeft {len(terminals)} terminal{'s' if len(terminals) != 1 else ''} "
+                f"unchanged: {', '.join(terminals)}."
+            )
+        PlainMessageBox.information(self, "Sync interfaces", message)
 
 
 class _GeneralTab(QWidget):
@@ -1168,18 +1178,27 @@ class _InterfacesTab(QWidget):
                 ))
         return found
 
-    def apply_parsed_interfaces(self, parsed: list[ParsedInterface]) -> int:
+    def apply_parsed_interfaces(self, parsed: list[ParsedInterface]) -> tuple[int, list[str]]:
         """Merge parsed config values into the table (Sync from the
         Configs tab): a matching row's IP/VLAN cells are overwritten,
-        an unmatched parsed interface becomes a new row. Rebuilds the
-        table from result_interfaces() + mirror_interfaces() rather
-        than patching cells in place, so this stays in lockstep with
-        the exact same matching and merge rules a headless caller gets
-        from config_interfaces directly. Returns how many parsed
-        interfaces were applied (matched or added).
+        an unmatched parsed interface becomes a new row, and a matching
+        terminal row is left as it is (#193). Rebuilds the table from
+        result_interfaces() + mirror_interfaces() rather than patching
+        cells in place, so this stays in lockstep with the exact same
+        matching and merge rules a headless caller gets from
+        config_interfaces directly. Returns how many parsed interfaces
+        were applied (matched or added), and the names of the terminals
+        left unchanged.
         """
-        self.load_interfaces(mirror_interfaces(self.result_interfaces(), parsed))
-        return len(parsed)
+        current = self.result_interfaces()
+        skipped = matched_terminals(current, parsed)
+        by_key = {interface_match_key(i.name): i for i in current}
+        applied = sum(
+            1 for p in parsed
+            if not (by_key.get(interface_match_key(p.name)) or Interface(name="")).terminal
+        )
+        self.load_interfaces(mirror_interfaces(current, parsed))
+        return applied, skipped
 
     def remove_interfaces(self, ids: set[str]) -> None:
         """Drop the rows of these interface ids (a removed NIC card's ports)."""
