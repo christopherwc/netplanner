@@ -1439,6 +1439,34 @@ def test_mikrotik_unspaced_find_filter_names_no_extra_interface():
     assert [p.name for p in parsed] == ["ether1"]
 
 
+def test_mikrotik_slash_paths_read_like_space_paths():
+    """#250: RouterOS v7's /ip/address and /interface/bridge/port paths
+    are the same menus as their spaced forms."""
+    config = (
+        "/interface/bridge/port\nadd bridge=br0 interface=ether2 pvid=20\n"
+        "/ip/address\nadd address=192.0.2.1/24 interface=ether1\n"
+        "/interface/vlan\nadd interface=ether3 name=v30 vlan-id=30\n"
+    )
+    parsed = {p.name: p for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+    assert parsed["ether1"].ip_address == "192.0.2.1/24"
+    assert parsed["ether2"].access_vlan == 20
+    assert parsed["ether3"].trunk_vlans == (30,)
+
+
+def test_mikrotik_slash_paths_mix_with_spaced_ones_in_any_case():
+    """A file may mix spaced and slashed paths, in any case and with a
+    trailing slash; bridge VLAN lists read on the slashed path too."""
+    config = (
+        "/interface bridge port\nadd bridge=br0 interface=ether2 pvid=20\n"
+        "/IP/Address/\nadd address=192.0.2.1/24 interface=ether1\n"
+        "/interface/bridge/vlan\nadd bridge=br0 tagged=ether3 vlan-ids=30,40\n"
+    )
+    parsed = {p.name: p for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+    assert parsed["ether1"].ip_address == "192.0.2.1/24"
+    assert parsed["ether2"].access_vlan == 20
+    assert parsed["ether3"].trunk_vlans == (30, 40)
+
+
 @pytest.mark.parametrize("mask, expected", [
     ("255.255.255.0", "10.0.0.1/24"),
     ("255.255.255.252", "10.0.0.1/30"),

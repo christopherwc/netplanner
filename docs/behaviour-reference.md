@@ -614,7 +614,9 @@ and MikroTik `vlan-ids`):
 - Each line is stripped. Blank lines and lines starting `#` are
   skipped.
 - A line matching `^/(\S.*)$` sets the current path to the rest of the
-  line, stripped and lowercased. So the one-line form
+  line, lowercased, with each `/` read as a space and runs of spaces
+  collapsed, so RouterOS v7's `/ip/address` is the same path as
+  `/ip address`. So the one-line form
   `/ip address add interface=ether1 address=...` sets the path to
   `ip address add interface=ether1 address=...`: that entry is lost,
   and so are the `add` lines after it, until the next path line.

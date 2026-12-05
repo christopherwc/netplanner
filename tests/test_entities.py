@@ -2626,3 +2626,32 @@ def test_auto_names_skip_a_name_taken_in_another_case(tmp_path, monkeypatch):
         assert not ctl.device_name_taken("RTR1", except_id=ctl.plan.devices[0].id)
     finally:
         ctl.close()
+
+
+def test_mikrotik_slash_path_export_is_detected():
+    """#250: a v7 export written with /ip/address or /interface/... paths
+    is MikroTik, with or without the RouterOS header."""
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    for text in ("/ip/address\nadd address=192.0.2.1/24 interface=ether1\n",
+                 "/interface/bridge/port\nadd bridge=br0 interface=ether2\n",
+                 "/ip address\nadd address=192.0.2.1/24 interface=ether1\n",
+                 "/IP/Address\r\nadd address=192.0.2.1/24 interface=ether1\r\n"):
+        assert detect_config_format(text) is ConfigFormat.MIKROTIK
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("version 15.2\nhostname r1\ninterface GigabitEthernet0/1\n"
+     " description see https://wiki.example/interface/gi0-1\n!\n", "cisco_ios"),
+    ("set interfaces ethernet eth0 description 'see http://x.example/interface/eth0'\n",
+     "ubiquiti"),
+    ("notes\ncurl https://router.example/rest/interface/ethernet\n", "text"),
+    ("notes\nhttps://api.example/v1/ip/addresses\n", "text"),
+    ("! docs: http://x.example/ip/address-list\nversion 15.2\nhostname r1\n", "cisco_ios"),
+])
+def test_paths_inside_urls_are_not_mikrotik(text, expected):
+    """#250: only a line that starts with a MikroTik path counts, so a
+    URL holding /interface/ or /ip/address keeps the file's own format."""
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    assert detect_config_format(text) is ConfigFormat(expected)
