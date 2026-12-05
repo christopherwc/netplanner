@@ -11,7 +11,7 @@
       "const": "netplan"
     },
     "version": {
-      "description": "The format version, FORMAT_VERSION in project_file.py. Always written; this version of the loader does not read it, so it is optional here.",
+      "description": "The format version, FORMAT_VERSION in project_file.py. Always written, but optional here: files from early builds have none and are read as version 1. A file with a later version is refused, naming both versions, rather than read field by field.",
       "const": 1
     },
     "id": {

@@ -23,7 +23,13 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
-from netplanner.errors import PlanExistsError, ProjectFileError, failure_text
+from netplanner.errors import (
+    NewerFormatError,
+    PlanExistsError,
+    ProjectFileError,
+    error_text,
+    failure_text,
+)
 from netplanner.log import details_text
 from netplanner.permissions import paths_not_private
 from netplanner.persistence.checks import TITLE_NAME_MAX, escaped, path_text
@@ -591,6 +597,11 @@ class MainWindow(QMainWindow):
             try:
                 self._open_project_path(path)
                 return
+            except NewerFormatError as exc:
+                # Not the file's fault: it opens once NetPlanner is updated,
+                # so it keeps its place in the list (review, #237).
+                PlainMessageBox.warning(self, "Newer project file", error_text(exc))
+                return
             except ProjectFileError as exc:
                 # Only the file's own faults: a plan that couldn't be stored
                 # is another PersistenceError, reported as it is.
@@ -632,7 +643,7 @@ class MainWindow(QMainWindow):
         way.
         """
         try:
-            self.controller.import_project(path)
+            renumbered = self.controller.import_project(path)
         except PlanExistsError as exists:
             # Importing would replace a stored plan: never silently, as a
             # file can carry any plan's id.
@@ -650,13 +661,24 @@ class MainWindow(QMainWindow):
                 return
             mode = "replace" if answer == QMessageBox.StandardButton.Yes else "copy"
             # The plan the question was about, not the file read again.
-            self.controller.adopt_plan(exists.plan, mode)
+            renumbered = self.controller.adopt_plan(exists.plan, mode)
         add_recent_file(path, self._settings)
         self._warn_settings_not_saved()
         # Same refresh as _new_plan: the plan object was replaced, so
         # the canvas, panels and title are all describing something that
         # no longer exists.
         self._refresh_all()
+        if renumbered:
+            # Until #202 this was only logged: the plan opened looking
+            # like the file, though its ids no longer matched it.
+            # Not "a copy": with Yes (replace) the plan keeps its own id;
+            # only the clashing device and link ids are new (review).
+            PlainMessageBox.information(
+                self, "Imported with new ids",
+                "Some of this file's devices or links have the same ids as "
+                "ones in another saved plan, so they were given new ids as "
+                "the plan was stored. The other saved plan is unchanged.",
+            )
 
     def _export_project(self) -> None:
         """Write a .netplan file, after warning about attached configs."""
@@ -668,6 +690,9 @@ class MainWindow(QMainWindow):
         )
         if path:
             self.controller.export_project(Path(path))
+            # As the PDF and PNG exports confirm theirs (#202).
+            required(self.statusBar(), "status bar").showMessage(
+                f"Exported {path_text(Path(path))}", 3000)
 
     def _confirm_config_disclosure(self, carriers: list[str]) -> bool:
         """Ask before writing attached configs into a shareable file.
