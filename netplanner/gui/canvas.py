@@ -1546,7 +1546,12 @@ class PlanScene(QGraphicsScene):
             return
         text = dialog.result_text()
         if not text.strip():
-            return  # an empty annotation would be invisible and unclickable
+            # An empty annotation would be invisible and unclickable, so it
+            # isn't placed, and the user is told rather than left to guess
+            # (#202).
+            PlainMessageBox.information(
+                None, "Text box", "The text box had no text, so nothing was placed.")
+            return
         self.controller.add_textbox(
             text,
             pos.x(),
@@ -1778,12 +1783,20 @@ def _ask_free_name(
 ) -> str:
     """Ask for a device name until it is one no other device has (#171),
     or the prompt is cancelled. A refused name comes back in the prompt to
-    edit, not lost. Returns the name stripped, or "" when cancelled."""
+    edit, not lost. An empty one is refused too, saying so: OK on a blank
+    name used to do nothing without a word (#202). Returns the name
+    stripped, or "" when cancelled."""
     while True:
         typed, ok = QInputDialog.getText(None, title, "Device name:", text=text)
         name = typed.strip()
-        if not ok or not name:
+        if not ok:
             return ""
+        if not name:
+            PlainMessageBox.warning(
+                None, "Name needed",
+                "A device needs a name. Type one, or press Cancel.",
+            )
+            continue  # asked again with the name it had, not a blank
         if not controller.device_name_taken(name, except_id=except_id):
             return name
         PlainMessageBox.warning(
