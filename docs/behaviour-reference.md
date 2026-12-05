@@ -696,7 +696,13 @@ and MikroTik `vlan-ids`):
     no `address` inside them is credited, and each `}` closes a counted
     block before a stored one.
 - `A` is digits, dots and slashes only, so IPv6 addresses and
-  `address dhcp` are ignored.
+  `address dhcp` are ignored. It is kept only when it is `A.B.C.D` or
+  `A.B.C.D/N` with `N` from 1 to 32 written plainly (no netmask,
+  hostmask or zero-padded prefix), `ipaddress` reads it, and it is a
+  host address: not the network or broadcast address of a prefix
+  shorter than /31, and not unspecified, loopback, multicast, reserved
+  or 255.255.255.255. A skipped value doesn't replace an address
+  already kept.
 - Results are kept by name: a later entry for a name replaces the
   earlier one and keeps its position. Once 1024 names are kept, new
   names are ignored.
