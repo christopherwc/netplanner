@@ -1178,7 +1178,7 @@ def test_config_import_failure_reaches_the_user(app, tmp_path):
             return_value=([missing], ""),
         ),
         patch(
-            "netplanner.app.controller.AppController.read_config_file",
+            "netplanner.app.controller.AppController.read_config",
             side_effect=ConfigImportError(f"Could not read config file {missing}"),
         ),
         patch.object(PlainMessageBox, "warning") as warning,
