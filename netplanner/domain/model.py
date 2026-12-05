@@ -14,6 +14,7 @@ import networkx as nx
 
 from .entities import (
     Device,
+    Interface,
     Link,
     Site,
     Subnet,
@@ -216,7 +217,7 @@ class NetworkPlan:
         self.graph.add_edge(link.a_device_id, link.b_device_id, key=link.id, link=link)
         return link
 
-    def interface_for(self, device_id: str, interface_id: str | None):
+    def interface_for(self, device_id: str, interface_id: str | None) -> Interface | None:
         """Resolve a (device, interface) id pair to the Interface object."""
         if not interface_id:
             return None
@@ -258,8 +259,9 @@ class NetworkPlan:
         The interfaces table shows what a port will negotiate while it
         is being edited, and that needs the far end's rate. None means
         nothing is patched into that port, or the far end has no rate of
-        its own. Each end is resolved as derived_link_speed resolves it,
-        on the link's own device (interface_for), so the two agree (#184).
+        its own. The far port is resolved as derived_link_speed resolves
+        it, on the link's own far device (interface_for), so a port on
+        some other device never counts (#184).
         """
         ports = {iface.id for iface in device.interfaces}
         peers: dict[str, int | None] = {iface.id: None for iface in device.interfaces}

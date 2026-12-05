@@ -296,7 +296,11 @@ class AppController:
         return [i for i in device.interfaces if i.id not in used]
 
     def edit_interfaces(self, device_id: str, new_interfaces: list[Interface]) -> None:
-        """Replace a device's interface list wholesale (undoable)."""
+        """Replace a device's interface list wholesale (undoable).
+
+        Every auto-tracking link in the plan then follows its ports'
+        rates, as after a properties edit; undo restores the figures.
+        """
         self.commands.push(EditInterfacesCommand(self.plan, device_id, new_interfaces))
 
     def edit_device_properties(

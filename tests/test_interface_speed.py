@@ -508,3 +508,33 @@ def test_edit_interfaces_on_a_device_that_is_gone_moves_no_speed():
     command.undo()
     assert command.speeds_before == {}
     assert controller.plan.get_link(link.id).bandwidth_mbps == 1_000
+
+
+def test_removing_a_cabled_port_lets_its_auto_link_follow_the_far_end():
+    """As after a properties edit: the link's port is gone, so its speed
+    is the far end's rate alone, and undo gives back the old figure."""
+    controller, sw, _, link = _linked_pair(a_mbps=1_000, b_mbps=10_000)
+    assert link.bandwidth_mbps == 1_000
+    controller.edit_interfaces(sw.id, sw.interfaces[1:])
+    assert controller.plan.get_link(link.id).bandwidth_mbps == 10_000
+    controller.undo()
+    assert controller.plan.get_link(link.id).bandwidth_mbps == 1_000
+
+
+def test_undoing_edit_interfaces_restores_speeds_after_the_device_is_gone():
+    """The recompute reaches every auto link in the plan, so undo puts
+    the others back even when the edited device has gone since."""
+    from netplanner.app.commands import EditInterfacesCommand
+
+    controller, sw, rtr, _ = _linked_pair()
+    other = controller.add_device("sw2", DeviceType.SWITCH, 0, 400)
+    far = controller.add_link(sw.id, other.id, LinkType.ETHERNET,
+                              a_interface_id=sw.interfaces[1].id,
+                              b_interface_id=other.interfaces[0].id)
+    far.bandwidth_mbps = 42  # stale: its ports give 1000
+    command = EditInterfacesCommand(controller.plan, rtr.id, list(rtr.interfaces))
+    command.execute()
+    assert far.bandwidth_mbps == 1_000
+    controller.plan.remove_device_recorded(rtr.id)  # outside the undo stack
+    command.undo()
+    assert far.bandwidth_mbps == 42

@@ -147,7 +147,7 @@ shows; the derived speed is only computed at the moments below.
 | Device properties dialog accepted | every link with `bandwidth_auto` true, anywhere in the plan, is set to its derived speed if that differs | unchanged | `EditDevicePropertiesCommand.execute` calls `NetworkPlan.recompute_auto_link_speeds` |
 | That properties edit undone | each link the edit changed gets back the exact figure it had before, not a re-derived one | unchanged | `EditDevicePropertiesCommand.undo` |
 | Properties edit on a device that no longer exists | nothing changes | unchanged | `EditDevicePropertiesCommand.execute` |
-| Interface list replaced with `edit_interfaces` | as for a properties edit: every auto link is set to its derived speed if that differs, and undo restores the exact figures (since #183) | unchanged | `EditInterfacesCommand` |
+| Interface list replaced with `edit_interfaces` | as for a properties edit: every auto link in the plan is set to its derived speed if that differs, and undo restores the exact figures (since #183). An auto link whose port was removed takes the far end's rate alone, as with a properties edit. | unchanged | `EditInterfacesCommand` |
 | Link dialog accepted | see below | see below | `LinkPropertiesDialog`, `EditLinkCommand` |
 | Plan loaded | kept as stored | if the key is absent: `True` when `bandwidth_mbps` is `None`, else `False` | `_link_from_dict` |
 
@@ -219,7 +219,9 @@ The properties dialog reads it once, when it opens.
 3. The far end is resolved with `NetworkPlan.interface_for(far device
    id, far interface id)`, as a link's derived speed resolves it in
    [1.3](#13-a-links-derived-speed): only a port on the link's own far
-   device counts, so the editor and the link agree (since #184).
+   device counts (since #184). The entry can still differ from a
+   link's derived speed: a port on several links takes the last one,
+   and the near end's own rate isn't part of it.
 
 When a port appears on several links, the last one in link order wins.
 A link from a port to another port on the same device updates both
@@ -238,7 +240,7 @@ then shows, per row:
 Pinned by `test_interface_speed.py::test_peer_speeds_for_maps_each_port_to_its_far_end`,
 `test_interface_speed.py::test_peer_lookup_ignores_links_to_ports_that_are_gone`,
 `test_interface_speed.py::test_the_negotiated_column_is_capped_by_the_far_end`,
-`test_interface_speed.py::test_an_unpatched_port_negotiates_to_its_own_rate`
+`test_interface_speed.py::test_an_unpatched_port_negotiates_to_its_own_rate`,
 `test_interface_speed.py::test_a_port_with_no_rate_at_either_end_shows_nothing`,
 `test_interface_speed.py::test_peer_speeds_and_derived_speed_find_the_far_port_the_same_way`
 and `test_interface_speed.py::test_a_port_linked_to_its_own_device_sees_the_other_port`.

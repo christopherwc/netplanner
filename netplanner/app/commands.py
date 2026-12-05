@@ -226,9 +226,11 @@ class EditInterfacesCommand(Command):
     """Swap a device's whole interface list; undo restores the old list.
 
     Links referencing removed interfaces keep their (now dangling) ids;
-    they simply lose their port label rather than breaking. Auto-tracking
-    links follow the new ports' rates, as they do after a properties edit,
-    and undo gives them back the exact figures they had (#183).
+    they simply lose their port label rather than breaking. Every
+    auto-tracking link in the plan follows the ports' rates, as after a
+    properties edit, and undo gives back the exact figures (#183). So an
+    auto link whose port was removed takes the far end's rate alone, as
+    a derived speed does when one end is unknown.
     """
 
     def __init__(self, plan: NetworkPlan, device_id: str, new_interfaces: list[Interface]):
@@ -250,7 +252,7 @@ class EditInterfacesCommand(Command):
         d = self.plan.get_device(self.device_id)
         if d:
             d.interfaces = list(self.old_interfaces)
-            _restore_link_speeds(self.plan, self.speeds_before)
+        _restore_link_speeds(self.plan, self.speeds_before)
 
 
 class EditDevicePropertiesCommand(Command):
