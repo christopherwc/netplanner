@@ -594,6 +594,21 @@ def test_interface_match_key_reads_ios_xr_short_names(long, short):
     assert interface_match_key(long) == interface_match_key(short)
 
 
+@pytest.mark.parametrize("name, key", [
+    ("TF0/0/0/1", "twe0/0/0/1"),
+    ("TH0/0/0/1", "th0/0/0/1"),
+    ("TwoHundred0/0/0/1", "th0/0/0/1"),
+    ("FH0/0/0/1", "fou0/0/0/1"),
+    ("FourHundredGig1/0/1", "fou1/0/1"),
+    ("BE10", "be10"),
+    ("Mg0/RP0/CPU0/0", "mg0/rp0/cpu0/0"),
+    ("mgmt0", "mgmt0"),  # NX-OS: a letter follows "mg"
+    ("Fi0/0/0/1", "fi0/0/0/1"),  # IOS-XE's FiveGigabitEthernet, not XR's FiftyGigE
+    ("FiftyGigE0/0/0/1", "fif0/0/0/1"),
+])
+def test_interface_match_key_ios_xr_keys(name, key):
+    """The keys IOS-XR names give, pinned, Fi's limit included (#280)."""
+    assert interface_match_key(name) == key
 
 
 @pytest.mark.parametrize("name", ["tenant1", "gigport1", "lobby0", "vlanif10", "ether1"])

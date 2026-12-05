@@ -456,17 +456,17 @@ name.
 | `te` | `tengigabitethernet`, `tengige`, `tengig`, `ten`, `te` |
 | `fo` | `fortygigabitethernet`, `fortygige`, `fortygig`, `forty`, `fo` |
 | `hu` | `hundredgigabitethernet`, `hundredgige`, `hundredgig`, `hundred`, `hu` |
-| `th` | `twohundredgigabitethernet`, `twohundredgige`, `twohundredgig`, `th` |
-| `fou` | `fourhundredgigabitethernet`, `fourhundredgige`, `fou`, `fh` |
+| `th` | `twohundredgigabitethernet`, `twohundredgige`, `twohundredgig`, `twohundred`, `th` |
+| `fou` | `fourhundredgigabitethernet`, `fourhundredgige`, `fourhundredgig`, `fou`, `fh` |
 | `fa` | `fastethernet`, `fast`, `fa` |
 | `eth` | `ethernet`, `eth` |
 | `se` | `serial`, `se` |
 | `lo` | `loopback`, `lo` |
 | `po` | `port-channel`, `po` |
-| `tu` | `tunnel`, `tu` |
-| `vl` | `vlan`, `vl` |
 | `be` | `bundle-ether`, `be` |
 | `mg` | `mgmteth`, `mg` |
+| `tu` | `tunnel`, `tu` |
+| `vl` | `vlan`, `vl` |
 
 A variant must end where the name's type ends: the character after
 it is a digit, a punctuation mark, a space or nothing, never a letter
@@ -478,6 +478,7 @@ text lists them, are variants (#280). Its `Fi` (FiftyGigE) is not: on
 IOS-XE `Fi` is FiveGigabitEthernet, and the key can't tell the two
 apart, so an IOS-XR port named `Fi0/0/0/1` doesn't match a config's
 `FiftyGigE0/0/0/1` (`fif0/0/0/1`).
+
 Verified outputs:
 
 | Name | Key |
@@ -495,6 +496,13 @@ Verified outputs:
 | `FortyGigE1/1`, `FortyGig1/1`, `Fo1/1` | `fo1/1` |
 | `FiveGigE1/0/1`, `Fi1/0/1` | `fi1/0/1` |
 | `HundredGig1/0/1`, `Hu1/0/1` | `hu1/0/1` |
+| `TwentyFiveGigE0/0/0/1`, `TF0/0/0/1` | `twe0/0/0/1` |
+| `TwoHundredGigE0/0/0/1`, `TH0/0/0/1` | `th0/0/0/1` |
+| `FourHundredGigE0/0/0/1`, `FourHundredGig0/0/0/1`, `FH0/0/0/1` | `fou0/0/0/1` |
+| `Bundle-Ether10`, `BE10` | `be10` |
+| `MgmtEth0/RP0/CPU0/0`, `Mg0/RP0/CPU0/0` | `mg0/rp0/cpu0/0` |
+| `Fi0/0/0/1`; `FiftyGigE0/0/0/1` | `fi0/0/0/1`; `fif0/0/0/1` (IOS-XR's `Fi` doesn't match) |
+| `mgmt0` (NX-OS) | `mgmt0` |
 | `ether1` (MikroTik), `tenant1`, `Gigabit0/1` | unchanged but lowercased: a letter follows `eth`, `ten` and `gig` |
 
 Pinned by `test_config_interfaces.py::test_interface_match_key_unifies_cisco_name_variants`,
@@ -504,7 +512,9 @@ Pinned by `test_config_interfaces.py::test_interface_match_key_unifies_cisco_nam
 `test_config_interfaces.py::test_interface_match_key_strips_surrounding_whitespace`,
 `test_config_interfaces.py::test_interface_match_key_falls_through_unchanged_for_unrecognized_prefixes`,
 `test_config_interfaces.py::test_interface_match_key_unifies_gige_spellings`,
-`test_config_interfaces.py::test_interface_match_key_needs_the_type_to_end`
+`test_config_interfaces.py::test_interface_match_key_needs_the_type_to_end`,
+`test_config_interfaces.py::test_interface_match_key_reads_ios_xr_short_names`,
+`test_config_interfaces.py::test_interface_match_key_ios_xr_keys`
 and `test_templates.py::test_template_port_names_match_how_a_running_config_names_them`.
 
 ### 4.2 Merging parsed interfaces onto existing ports
