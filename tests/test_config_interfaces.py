@@ -979,12 +979,12 @@ def test_trunk_memberships_stop_at_the_budget():
 
 def test_only_addresses_directly_in_an_interface_or_vif_block_count():
     """The name is carried by each open block: an unrelated block closed
-    before an address changes nothing, a vif adds its number, an address
+    before a vif changes nothing, a vif adds its number, an address
     inside any other block is ignored, and closing a block restores the
     name outside it."""
     config = "\n".join([
         "interfaces {", "    ethernet eth1 {", "        description {", "        }",
-        "        address 10.0.1.1/24", "        vif 20 {", "            firewall {",
+        "        vif 20 {", "            firewall {",
         "                address 10.0.21.1/24", "            }",
         "            address 10.0.20.1/24", "        }",
         "        address 10.0.1.2/24", "    }", "}", "address 10.9.9.9/24",
@@ -1289,3 +1289,56 @@ def test_ubiquiti_host_addresses_are_kept(value):
     parsed = parse_interfaces(f"set interfaces ethernet eth0 address {value}\n",
                               ConfigFormat.UBIQUITI)
     assert [(p.name, p.ip_address) for p in parsed] == [("eth0", value)]
+
+
+def test_ubiquiti_interface_with_several_addresses_keeps_the_first():
+    """#181: a later address on the same interface doesn't replace the
+    first one in the file, in set or brace form (here in the sorted order
+    a VyOS export lists them)."""
+    set_form = (
+        "set interfaces ethernet eth1 address '10.0.0.1/24'\n"
+        "set interfaces ethernet eth1 address '192.0.2.1/24'\n"
+    )
+    brace_form = (
+        "interfaces {\n    ethernet eth1 {\n        address 10.0.0.1/24\n"
+        "        address 192.0.2.1/24\n    }\n}\n"
+    )
+    for config in (set_form, brace_form):
+        parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+        assert [(p.name, p.ip_address) for p in parsed] == [("eth1", "10.0.0.1/24")]
+
+
+def test_ubiquiti_first_is_first_in_the_file_across_both_forms():
+    """With set lines and brace blocks mixed, the address earlier in the
+    file wins, whichever form it is in."""
+    brace_then_set = (
+        "interfaces {\n    ethernet eth1 {\n        address 192.0.2.1/24\n    }\n}\n"
+        "set interfaces ethernet eth1 address '10.0.0.1/24'\n"
+    )
+    set_then_brace = (
+        "set interfaces ethernet eth1 address '10.0.0.1/24'\n"
+        "interfaces {\n    ethernet eth1 {\n        address 192.0.2.1/24\n    }\n}\n"
+    )
+    for config, first in ((brace_then_set, "192.0.2.1/24"), (set_then_brace, "10.0.0.1/24")):
+        parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+        assert [(p.name, p.ip_address) for p in parsed] == [("eth1", first)]
+
+
+@pytest.mark.parametrize("bad", ["10.0.0/24", "10.0.0.0/24", "10.0.0.1/255.255.255.0"])
+def test_ubiquiti_skipped_value_neither_syncs_nor_blocks_a_later_one(bad):
+    """#180 with #181: a value that is no interface address is skipped
+    even when it comes first, so the valid address after it is kept, and
+    on its own it syncs nothing."""
+    set_line = "set interfaces ethernet eth1 address '{}'\n"
+    brace = "interfaces {{\n    ethernet eth1 {{\n{}    }}\n}}\n"
+    brace_line = "        address {}\n"
+    cases = [
+        (set_line.format(bad) + set_line.format("10.0.0.5/24"), [("eth1", "10.0.0.5/24")]),
+        (brace.format(brace_line.format(bad) + brace_line.format("10.0.0.5/24")),
+         [("eth1", "10.0.0.5/24")]),
+        (set_line.format(bad), []),
+        (brace.format(brace_line.format(bad)), []),
+    ]
+    for config, expected in cases:
+        parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+        assert [(p.name, p.ip_address) for p in parsed] == expected
