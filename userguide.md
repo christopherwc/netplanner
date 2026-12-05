@@ -349,7 +349,8 @@ Servers placed from a catalog template get a fourth **Hardware** tab:
 - **Network cards bring their ports with them.** Fitting the OCP NIC
   above added `OCP Port 1` and `OCP Port 2` to the server's interfaces,
   ready to cable. Removing the card asks whether to remove its ports too,
-  and names any of them that has a cable plugged in. **Cancel** keeps the
+  and names any of them that has a cable plugged in (the first five, then
+  how many more). **Cancel** keeps the
   card and its ports.
 - The hardware summary also appears on the server's card.
 
@@ -963,8 +964,8 @@ usually only logged. That file lives in your config folder
 
 **Something went wrong and an error dialog appeared.**
 NetPlanner keeps running after a failed menu action. The dialog says what
-failed and names the log file, which holds the full details. Include that
-file when reporting an issue.
+failed, quoting the first line of the error, and names the log file,
+which holds the full details. Include that file when reporting an issue.
 
 For a failed database operation, the message names the operation, the
 plan, the database file and a one-line reason, and the log records the
@@ -974,6 +975,37 @@ and quotes at most a short piece of the stored value. The log records
 the same short reason and where reading the plan failed. In both cases
 the log may quote a short, escaped fragment of the stored text, never
 the stored value in full.
+
+The same goes for a PNG or PDF export that fails while drawing, and for
+a config whose interfaces can't be synced: the log records a short
+reason and where it failed, not the full error text, which could quote
+a label or a line of the config. The export's message gives the same
+short reason; the sync's message says only that nothing was changed.
+An export stopped by an underlay picture that can't be decoded, or one
+larger than an import could have made, says so rather than blaming the
+file being written.
+
+Names you give things (devices, sites, links, underlays, text boxes,
+config files) are quoted the same way wherever they appear in the log,
+an undo step, a validation message, a question or a window title: on
+one line, and cut in the middle when long, so the start and the end
+both show and two long names that differ only at the end still read
+differently. Characters that would break up a line, or move, hide or
+join text without showing, are shown as escapes such as `\n` for a
+line break or `\x1b` for the escape character: control characters,
+line and paragraph separators, invisible format characters (the bidi
+controls, zero-width spaces, the byte order mark, the soft hyphen),
+and private-use or unassigned code points. Everything else, accents,
+emoji, the zero-width joiners in emoji and Persian names and every
+kind of space, shows as it is. Where a name is quoted with these
+escapes, a quote in it shows as `\'` and a backslash as `\\`, so the
+name can't seem to end early. A name that came from an imported file
+can't fill the screen or break up a log line.
+Ids, which an imported plan can set to anything, are quoted the same way.
+A file you pick (a config, a project, an underlay, an export) is named
+the same way: a path up to 200 characters shows whole, a longer one is
+cut in the middle. A file that can't be read or written is explained by
+the system's reason, such as "Permission denied".
 
 ---
 

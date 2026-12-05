@@ -25,6 +25,7 @@ from PyQt6.QtGui import QImage, QImageReader, QPainter
 
 from netplanner.domain.entities import UNDERLAY_MAX_SIDE_PX
 from netplanner.errors import UnderlayImportError
+from netplanner.persistence.checks import os_reason, path_text
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +77,7 @@ def is_pdf(path: Path) -> bool:
             return fh.read(5) == b"%PDF-"
     except OSError as exc:
         raise UnderlayImportError(
-            f"Could not read {path}: {type(exc).__name__}: {exc}"
+            f"Could not read {path_text(path)}: {os_reason(exc)}"
         ) from exc
 
 
@@ -97,11 +98,11 @@ def load_underlay(
         size = path.stat().st_size
     except OSError as exc:
         raise UnderlayImportError(
-            f"Could not read {path}: {type(exc).__name__}: {exc}"
+            f"Could not read {path_text(path)}: {os_reason(exc)}"
         ) from exc
     if size > MAX_UNDERLAY_FILE_BYTES:
         raise UnderlayImportError(
-            f"{path.name} is {size} bytes, over the {MAX_UNDERLAY_FILE_BYTES}-byte "
+            f"{path_text(path.name)} is {size} bytes, over the {MAX_UNDERLAY_FILE_BYTES}-byte "
             f"limit for an underlay"
         )
 
@@ -117,7 +118,7 @@ def load_underlay(
     scale = DEFAULT_LONGEST_SIDE / longest
     logger.info(
         "Underlay %s decoded to %dx%d px, %d bytes of PNG",
-        path.name, image.width(), image.height(), len(png),
+        path_text(path.name), image.width(), image.height(), len(png),
     )
     return UnderlayPicture(
         name=path.name, png=png,
@@ -153,7 +154,8 @@ def _render_pdf_page(path: Path, choose_page: Callable[[int], int | None]) -> QI
                 if status == QPdfDocument.Error.IncorrectPassword
                 else f"the PDF could not be opened ({status.name})"
             )
-            raise UnderlayImportError(f"Could not use {path.name} as an underlay: {reason}")
+            raise UnderlayImportError(
+                f"Could not use {path_text(path.name)} as an underlay: {reason}")
         count = document.pageCount()
         page = 0
         if count > 1:
@@ -171,7 +173,8 @@ def _render_pdf_page(path: Path, choose_page: Callable[[int], int | None]) -> QI
     finally:
         document.close()
     if image.isNull():
-        raise UnderlayImportError(f"Page {page + 1} of {path.name} could not be rendered")
+        raise UnderlayImportError(
+            f"Page {page + 1} of {path_text(path.name)} could not be rendered")
     # Pages render onto transparency; give them the white sheet they
     # were drawn on, so the canvas and the exports agree on what shows.
     sheet = QImage(image.size(), QImage.Format.Format_RGB32)
@@ -189,14 +192,15 @@ def _read_image(path: Path) -> QImage:
     native = reader.size()  # header only; nothing decoded yet
     if not native.isValid():
         raise UnderlayImportError(
-            f"{path.name} is not a PDF or an image format NetPlanner can read "
+            f"{path_text(path.name)} is not a PDF or an image format NetPlanner can read "
             f"({reader.errorString()})"
         )
     if max(native.width(), native.height()) > UNDERLAY_MAX_SIDE_PX:
         reader.setScaledSize(_fit(native.width(), native.height(), UNDERLAY_MAX_SIDE_PX))
     image = reader.read()
     if image.isNull():
-        raise UnderlayImportError(f"Could not decode {path.name}: {reader.errorString()}")
+        raise UnderlayImportError(
+            f"Could not decode {path_text(path.name)}: {reader.errorString()}")
     return image
 
 
