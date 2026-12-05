@@ -1792,3 +1792,24 @@ def test_cisco_spaced_and_abbreviated_interface_names(opener, name):
     config = f"{opener}\n ip address 192.0.2.1 255.255.255.0\n!\n"
     parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
     assert [(p.name, p.ip_address) for p in parsed] == [(name, "192.0.2.1/24")]
+
+
+def test_mirror_leaves_a_terminal_without_ip_or_vlan():
+    """#193: a config line matching a terminal (field wiring, not a
+    network port) leaves it exactly as it was, and it isn't added again;
+    matched_terminals() names it for the caller to report."""
+    from netplanner.domain.config_interfaces import matched_terminals
+
+    terminal = Interface(name="Gi0/1", terminal=True, vlan_mode=VlanMode.ACCESS,
+                         access_vlan=5)
+    existing = [terminal, Interface(name="Gi0/2")]
+    parsed = [
+        ParsedInterface(name="GigabitEthernet0/1", ip_address="192.0.2.1/24",
+                        vlan_mode=VlanMode.TRUNK, trunk_vlans=(10, 20)),
+        ParsedInterface(name="GigabitEthernet0/2", ip_address="192.0.2.2/24"),
+    ]
+    result = mirror_interfaces(existing, parsed)
+    assert len(result) == 2
+    assert result[0] == terminal
+    assert result[1].ip_address == "192.0.2.2/24"
+    assert matched_terminals(existing, parsed) == ["Gi0/1"]
