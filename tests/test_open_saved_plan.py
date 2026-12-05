@@ -228,7 +228,7 @@ def test_rows_are_sorted_plain_one_line_and_shortened():
         _row("id-c", long_name),
     ])
     assert [e.plan_id for e in entries] == ["id-a", "id-b", "id-c"]
-    assert entries[0].label == "Alpha <b>&amp;</b>↵second line"  # no markup, no mnemonic
+    assert entries[0].label == "Alpha <b>&amp;</b>\\nsecond line"  # no markup, no mnemonic
     assert "\n" not in entries[0].label
     assert len(entries[2].label) <= _PLAN_LABEL_MAX
     assert "…" in entries[2].label
@@ -273,7 +273,7 @@ def test_an_id_shown_beside_a_name_cannot_split_or_reorder_the_row():
     entries = _saved_plan_entries([_row("evil\n\u202eid", "Same"), _row("plain", "Same")])
     label = entries[0].label
     assert "\n" not in label and "\u202e" not in label
-    assert label == "Same  (id evil↵⟨U+202E⟩id)"
+    assert label == "Same  (id evil\\n\\u202eid)"
 
 
 def test_long_names_that_shorten_alike_are_told_apart():

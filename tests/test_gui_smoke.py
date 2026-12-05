@@ -695,8 +695,11 @@ def test_a_recent_path_shows_every_character_on_one_line(
     try:
         window._recent_menu.aboutToShow.emit()
         (action,) = window._recent_menu.actions()
-        shown = ("lab→A↵B⟨U+000D⟩C⟨U+2028⟩D⟨U+200B⟩E⟨U+202E⟩F⟨U+3000⟩G"
-                 "⟨U+3164⟩H⟨U+2192⟩I<b>J" + "x" * 120 + "/core.netplan")
+        # Escaped as every name and path is (#271); a wide space is
+        # kept, as a typed one, and a Hangul filler, which draws blank,
+        # shows its code point.
+        shown = ("lab\\tA\\nB\\rC\\u2028D\\u200bE\\u202eF\u3000G"
+                 "\\u3164H→I<b>J" + "x" * 120 + "/core.netplan")
         assert "…" in action.text()  # long enough to be shortened
         assert action.text().endswith("x/core.netplan")
         tooltip = QTextDocument()
@@ -713,18 +716,21 @@ def test_a_recent_path_shows_every_character_on_one_line(
 def test_combining_marks_show_unless_they_accent_a_letter():
     """An accent stored after its letter (as macOS stores names) shows as
     written; one that starts a name, or a long run that would draw over
-    its neighbours, shows as code points, as do variation selectors."""
-    from netplanner.gui.main_window import _shown_path
+    its neighbours, shows escaped, as do variation selectors and
+    characters that draw blank (#271: the shared rule)."""
+    from netplanner.persistence.checks import escaped
 
-    assert _shown_path("/plans/cafe\u0301") == "/plans/cafe\u0301"
-    assert _shown_path("/\u0301x") == "/⟨U+0301⟩x"
-    assert _shown_path("x\u0301\u0302\u0303") == "x\u0301\u0302⟨U+0303⟩"
-    assert _shown_path("x\ufe00") == "x⟨U+FE00⟩"
-    assert _shown_path("x\u180b") == "x⟨U+180B⟩"  # a Mongolian one
-    # After a mark, a combining mark would draw over it: it shows too.
-    assert _shown_path("a\t\u0301") == "a→⟨U+0301⟩"
-    assert _shown_path("a\u200b\u0301") == "a⟨U+200B⟩⟨U+0301⟩"
-    assert _shown_path("/\u0301\u0302x") == "/⟨U+0301⟩⟨U+0302⟩x"
+    assert escaped("/plans/cafe\u0301") == "/plans/cafe\u0301"
+    assert escaped("/\u0301x") == "/\\u0301x"
+    assert escaped("\\\u0301x") == "\\\\u0301x"
+    assert escaped("x\u0301\u0302\u0303") == "x\u0301\u0302\\u0303"
+    assert escaped("x\ufe00") == "x\\ufe00"
+    assert escaped("x\u180b") == "x\\u180b"  # a Mongolian one
+    assert escaped("x\U000e0100") == "x\\U000e0100"
+    # After an escape, a combining mark would draw over it: it shows too.
+    assert escaped("a\t\u0301") == "a\\t\\u0301"
+    assert escaped("a\u200b\u0301") == "a\\u200b\\u0301"
+    assert escaped("/\u0301\u0302x") == "/\\u0301\\u0302x"
 
 
 def test_a_long_recent_path_is_shortened_between_marks():
@@ -735,7 +741,7 @@ def test_a_long_recent_path_is_shortened_between_marks():
     assert label.count("…") == 1 and label.endswith("/R&&D.netplan")
     assert len(label.replace("&&", "&")) <= _MENU_LABEL_MAX
     head = label.split("…")[0]
-    assert head.count("⟨") == head.count("⟩")  # no mark cut in half
+    assert head.endswith(("x", "\\u202e"))  # no escape cut in half
 
 
 def test_clicking_a_recent_entry_reopens_that_project(app, controller, recent_settings, tmp_path):

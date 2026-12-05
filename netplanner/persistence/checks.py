@@ -149,8 +149,29 @@ def check_all_text(what: str, value: object) -> None:
 # are the zero-width joiner and non-joiner, which emoji sequences and
 # Persian names need to read correctly. Everything else shows as it is,
 # spaces of every kind among them.
+# What is escaped, so no part of a name or path can hide, split,
+# reorder, pad out or overprint the text around it (#129, #136, #271):
+# - controls, formatting (zero-width and bidi controls among them; ZWJ
+#   and ZWNJ are kept, as emoji and some scripts need them), line and
+#   paragraph separators, private-use, surrogate and unassigned code
+#   points. Other spaces (a no-break space, the narrow one macOS puts in
+#   a screenshot's name) are kept, as text a user typed;
+# - characters that draw as blank though they are letters or symbols
+#   (Hangul fillers, blank Braille, the Mongolian vowel separator, two
+#   Khmer vowels), variation selectors (Mongolian ones too) and the
+#   combining grapheme joiner;
+# - a combining mark that starts the text, follows a slash, a backslash
+#   or an escape, or is the third and later in a run, which would draw
+#   over its neighbours. One or two after a letter are kept: that is how
+#   macOS stores an accented name, so "café" written either way reads
+#   the same.
 _ESCAPED_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Cs", "Co", "Cn"})
 _JOINERS = frozenset({0x200C, 0x200D})  # ZWNJ, ZWJ
+_COMBINING = frozenset({"Mn", "Me"})
+_COMBINING_RUN_MAX = 2
+_BLANK_LOOKING = frozenset(
+    [0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x2800, 0x3164, 0xFFA0,
+     *range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)])
 _CUT = "…"
 
 # One piece of a repr(): a whole backslash escape, or one character.
@@ -159,13 +180,38 @@ _REPR_PIECE = re.compile(
 
 
 def _is_escaped(ch: str) -> bool:
-    return unicodedata.category(ch) in _ESCAPED_CATEGORIES and ord(ch) not in _JOINERS
+    return (
+        (unicodedata.category(ch) in _ESCAPED_CATEGORIES and ord(ch) not in _JOINERS)
+        or ord(ch) in _BLANK_LOOKING
+    )
+
+
+def _escape(ch: str) -> str:
+    """`ch` as its Python escape; a printable one such as a Hangul filler
+    has none from repr(), so it gets its code point."""
+    shown = repr(ch)[1:-1]
+    if shown != ch:
+        return shown
+    code = ord(ch)
+    return f"\\u{code:04x}" if code <= 0xFFFF else f"\\U{code:08x}"
 
 
 def _pieces(text: str) -> list[str]:
     """How each character of `text` shows, one piece per character: as
-    itself, or as its Python escape (\\n, \\x1b, \\u202e)."""
-    return [repr(ch)[1:-1] if _is_escaped(ch) else ch for ch in text]
+    itself, or as its Python escape (\\n, \\x1b, \\u202e), by the rules
+    above."""
+    pieces: list[str] = []
+    run = 0  # combining marks in a row so far
+    for i, ch in enumerate(text):
+        combining = unicodedata.category(ch) in _COMBINING
+        run = run + 1 if combining else 0
+        if _is_escaped(ch) or (combining and (
+                i == 0 or text[i - 1] in "/\\" or pieces[-1] != text[i - 1]
+                or run > _COMBINING_RUN_MAX)):
+            pieces.append(_escape(ch))
+        else:
+            pieces.append(ch)
+    return pieces
 
 
 def _quoted_pieces(text: str) -> list[str]:
