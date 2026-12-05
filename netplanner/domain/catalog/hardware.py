@@ -33,9 +33,21 @@ import re
 from dataclasses import dataclass, field
 
 from netplanner.domain.entities import Component, Interface, sized_model
+from netplanner.persistence.checks import check_keys
 
 CAPACITY_KINDS = {"cpu": "cpu", "memory": "dimm", "psu": "psu", "drive": "bay"}
 POSITIONAL_KINDS = ("controller", "boot", "nic", "gpu")
+
+# The keys each object in the catalog files may hold; any other is refused
+# (see the catalog schemas in netplanner/schemas).
+HARDWARE_KEYS = ("cpu", "dimm", "psu", "bays", "slots",
+                 "max_cpu_tdp_w", "dimm_mts_1dpc", "dimm_mts_2dpc")
+BAY_KEYS = ("form", "count", "nvme_only")
+HW_SLOT_KEYS = ("id", "kind")
+PART_KEYS = ("kind", "model", "detail", "capacity_gb", "cores", "tdp_w", "memory_channels",
+             "single_socket", "mrdimm", "form", "slot_kinds", "ports")
+PART_PORT_KEYS = ("name", "count", "speed", "form")
+OPTIONS_KEYS = ("pools", "parts")
 
 
 @dataclass(frozen=True)
@@ -64,6 +76,11 @@ class ServerHardware:
 
     @classmethod
     def parse(cls, data: dict) -> ServerHardware:
+        check_keys("hardware", data, HARDWARE_KEYS)
+        for bay in data.get("bays", []):
+            check_keys("bay", bay, BAY_KEYS)
+        for slot in data.get("slots", []):
+            check_keys("hardware slot", slot, HW_SLOT_KEYS)
         return cls(
             cpu=data.get("cpu", 0),
             dimm=data.get("dimm", 0),
@@ -118,6 +135,9 @@ class Part:
 
     @classmethod
     def parse(cls, data: dict) -> Part:
+        check_keys("part", data, PART_KEYS)
+        for group in data.get("ports", []):
+            check_keys("part port group", group, PART_PORT_KEYS)
         return cls(
             kind=data["kind"],
             model=data["model"],
@@ -178,6 +198,7 @@ class ServerOptions:
 
     @classmethod
     def parse(cls, data: dict, pools: dict[str, list[dict]]) -> ServerOptions:
+        check_keys("options", data, OPTIONS_KEYS)
         resolved: list[Part] = []
         for pool in data.get("pools", []):
             resolved += [Part.parse(p) for p in pools[pool]]

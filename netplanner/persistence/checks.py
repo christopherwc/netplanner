@@ -20,6 +20,7 @@ import itertools
 import os
 import re
 import traceback
+from collections.abc import Collection
 from enum import Enum
 from pathlib import Path
 
@@ -225,6 +226,19 @@ def check_choice[E: Enum](what: str, data: dict, name: str, choices: type[E],
         raise CheckError(
             f"{what} field {name!r} is not a known {choices.__name__}: {shown(value)}"
         ) from None
+
+
+def check_keys(what: str, data: object, allowed: Collection[str]) -> None:
+    """`data` is a JSON object with no key outside `allowed`.
+
+    For the equipment catalog's files: a misspelt key ("modul_slots")
+    would otherwise be skipped, and what it held silently lost.
+    """
+    if not isinstance(data, dict):
+        raise CheckError(f"a {what} is a {type(data).__name__}, not an object")
+    unknown = [key for key in data if key not in allowed]
+    if unknown:
+        raise CheckError(f"a {what} has an unknown key {shown(unknown[0])}")
 
 
 def require_object(what: str, data: object) -> dict:

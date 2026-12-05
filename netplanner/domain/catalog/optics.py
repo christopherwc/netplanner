@@ -29,8 +29,15 @@ from functools import cache
 from importlib.resources import files
 
 from netplanner.domain.entities import Interface, Link, LinkType, Transceiver
+from netplanner.persistence.checks import check_keys
 
 OPTICS_FILE = "optics.json"
+# The keys each object in optics.json may hold; any other is refused (see
+# netplanner/schemas/catalog-optics-v1.schema.json).
+OPTICS_FILE_KEYS = ("note", "cages", "media", "transceivers")
+MEDIA_KEYS = ("key", "label", "class", "link_type")
+TRANSCEIVER_KEYS = ("model", "manufacturer", "standard", "form", "rate_mbps", "media",
+                    "connector", "wavelength_nm", "reach_m", "source", "checked", "builtin")
 
 
 @dataclass(frozen=True)
@@ -67,9 +74,15 @@ class TransceiverSpec:
         return Transceiver(**{**self.part.__dict__, "reach_m": dict(self.part.reach_m)})
 
 
+def _read() -> dict:
+    return json.loads(files(__package__).joinpath(OPTICS_FILE).read_text("utf-8"))
+
+
 @cache
 def _doc() -> dict:
-    return json.loads(files(__package__).joinpath(OPTICS_FILE).read_text("utf-8"))
+    doc = _read()
+    check_keys("optics file", doc, OPTICS_FILE_KEYS)
+    return doc
 
 
 @cache
@@ -80,6 +93,8 @@ def cages() -> dict[str, tuple[str, ...]]:
 
 @cache
 def load_media() -> tuple[Media, ...]:
+    for m in _doc()["media"]:
+        check_keys("cable medium", m, MEDIA_KEYS)
     return tuple(
         Media(m["key"], m["label"], m["class"], LinkType(m["link_type"]))
         for m in _doc()["media"]
@@ -91,6 +106,7 @@ def find_media(key: str | None) -> Media | None:
 
 
 def _spec(data: dict) -> TransceiverSpec:
+    check_keys("transceiver", data, TRANSCEIVER_KEYS)
     return TransceiverSpec(
         part=Transceiver(
             model=data["model"],

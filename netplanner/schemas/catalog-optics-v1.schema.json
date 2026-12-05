@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/christopherwc/netplanner/main/netplanner/schemas/catalog-optics-v1.schema.json",
+  "title": "NetPlanner optics tables (optics.json), version 1",
+  "description": "Transceivers, the cages they plug into and the cables run between them. NetPlanner ships them in netplanner/domain/catalog/optics.json, as JSON in UTF-8 with no byte order mark; a vendor file (catalog-v1.schema.json) names its ports' cages and built-in optics from these tables. Derived from the loader in netplanner/domain/catalog/optics.py, and checked against it by tests/test_catalog_schema.py. The contract: every file this schema accepts loads in NetPlanner. Unknown properties are refused, by this schema and by the loader. The loader is looser than this schema: beyond the keys and link_type it doesn't check types or ranges, so it also reads some files this schema refuses (a media class other than those listed, a rate written as text, a vendor part with no checked date). NetPlanner's own file always validates. It also keeps rules that its tests check, not the loader: every cage but RJ45 takes its own form; a transceiver's form is a cage; it states a reach, keyed by media keys of its own class; no two transceivers that aren't builtin share a manufacturer and model; a vendor part's checked is a real calendar date and its source an https URL; and the media of a class are listed from the lowest grade up (OM1 before OM4), since a part rated on a lower grade reaches at least as far on a better one. The vendor files rely on these tables too: a port group's form must be a cage here, and its optic the standard of a generic transceiver here.",
+  "type": "object",
+  "required": ["cages", "media", "transceivers"],
+  "properties": {
+    "note": {
+      "description": "Where the figures came from.",
+      "type": "string"
+    },
+    "cages": {
+      "description": "Each cage form factor (a port's socket), and the module forms it takes: {\"SFP+\": [\"SFP+\", \"SFP\"]}. RJ45 takes none: it is fixed copper.",
+      "type": "object",
+      "additionalProperties": {"type": "array", "items": {"type": "string"}}
+    },
+    "media": {
+      "description": "Cable types, the lower grades of a class first.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/medium"}
+    },
+    "transceivers": {
+      "description": "Modules: the generic IEEE 802.3 (or MSA) types with the reach the standard gives them, vendor parts transcribed from their data sheets, and the builtin PHYs of fixed RJ45 ports.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/transceiver"}
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "mediaClass": {
+      "description": "The keys of _CLASS_NAMES in netplanner/domain/catalog/optics.py: twisted-pair copper, multimode fiber, singlemode fiber, and dac or aoc for an assembly whose modules and cable are one part.",
+      "enum": ["copper", "mmf", "smf", "dac", "aoc"]
+    },
+    "medium": {
+      "description": "A kind of cable a link can be run in.",
+      "type": "object",
+      "required": ["key", "label", "class", "link_type"],
+      "properties": {
+        "key": {"description": "Its key, as a link's cable and a transceiver's reach_m name it: om4, os2, cat6a.", "type": "string"},
+        "label": {"description": "Its name as the app shows it.", "type": "string"},
+        "class": {"$ref": "#/$defs/mediaClass"},
+        "link_type": {
+          "description": "How a link run in it is drawn: LinkType in netplanner/domain/entities.py.",
+          "enum": ["ethernet", "fiber", "wireless", "serial", "wan"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "transceiver": {
+      "description": "A module, with where its figures came from. A generic type has an empty manufacturer and an empty checked; a vendor part names both.",
+      "type": "object",
+      "required": ["model", "manufacturer", "standard", "form", "rate_mbps", "media", "connector", "wavelength_nm", "reach_m", "source", "checked"],
+      "properties": {
+        "model": {"description": "The part number, or for a generic type its standard.", "type": "string"},
+        "manufacturer": {"description": "The vendor, or empty for a generic type.", "type": "string"},
+        "standard": {"description": "The IEEE type it implements, such as 10GBASE-SR. A vendor file's built-in optic names a generic type by this.", "type": "string"},
+        "form": {"description": "The module's form factor: a cage it fits, as the cages table lists.", "type": "string"},
+        "rate_mbps": {
+          "description": "Its rate in Mbit/s. At most 1000000000, as in a plan file.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "media": {"description": "The class of cable it drives.", "$ref": "#/$defs/mediaClass"},
+        "connector": {"description": "Its connector (LC duplex, MPO-12, RJ45), or empty for an assembly.", "type": "string"},
+        "wavelength_nm": {
+          "description": "Its wavelength in nm, or null for copper and assemblies. At most 100000, as in a plan file.",
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "reach_m": {
+          "description": "Its reach in metres, by media key. At most 1000000, as in a plan file.",
+          "type": "object",
+          "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1000000}
+        },
+        "source": {
+          "description": "Where the figures came from: an IEEE clause, an MSA, or a data sheet URL. Not blank: it holds a character other than those Python's str.strip() removes, which the pattern lists as the characters themselves (written as JSON escapes).",
+          "type": "string",
+          "pattern": "[^\t-\r\u001c- \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]"
+        },
+        "checked": {
+          "description": "For a vendor part, the date its data sheet was checked, as YYYY-MM-DD; empty for a generic type.",
+          "type": "string"
+        },
+        "builtin": {
+          "description": "True for the PHY of a fixed RJ45 port, chosen by the port's rate and never offered as a module. Default false.",
+          "type": "boolean"
+        }
+      },
+      "anyOf": [
+        {"properties": {"manufacturer": {"const": ""}, "checked": {"const": ""}}},
+        {"properties": {"manufacturer": {"minLength": 1}, "checked": {"pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}}}
+      ],
+      "additionalProperties": false
+    }
+  }
+}

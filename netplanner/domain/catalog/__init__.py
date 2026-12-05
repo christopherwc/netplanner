@@ -65,6 +65,7 @@ from netplanner.domain.catalog import optics
 from netplanner.domain.catalog.hardware import ServerHardware, ServerOptions
 from netplanner.domain.config_interfaces import interface_match_key
 from netplanner.domain.entities import DeviceType, Interface
+from netplanner.persistence.checks import check_keys
 
 VENDOR_FILES = (
     "cisco.json", "meraki.json", "mikrotik.json",
@@ -77,6 +78,19 @@ VENDOR_FILES = (
 )
 PARTS_FILE = "parts.json"
 ROLES = ("data", "management", "console")
+
+# The keys each object in the catalog files may hold; any other is
+# refused, so a misspelt key can't silently drop what it held. The
+# published schemas (netplanner/schemas/catalog-*.schema.json) list the same.
+VENDOR_KEYS = ("manufacturer", "families", "modules")
+FAMILY_KEYS = ("family", "device_type", "source", "checked", "models", "common_ports",
+               "module_slots", "module_limits", "hardware", "options", "rack_units", "fits")
+MODEL_KEYS = ("model", "summary", "device_type", "ports", "module_slots", "module_limits",
+              "hardware", "rack_units", "node_bays", "fits")
+PORT_GROUP_KEYS = ("name", "count", "start", "speed", "role", "form", "optic")
+NODE_BAY_KEYS = ("name", "count", "start")
+MODULE_KEYS = ("model", "summary", "kind", "fits", "ports", "source", "checked")
+PARTS_FILE_KEYS = ("note", "pools")
 
 
 @dataclass(frozen=True)
@@ -175,8 +189,10 @@ class ModuleTemplate:
         return [port.build(port.name.replace("{slot}", slot)) for port in self.ports]
 
 
-def _expand(group: dict) -> list[PortSpec]:
+def _expand(group: dict, keys: tuple[str, ...] = PORT_GROUP_KEYS,
+            what: str = "port group") -> list[PortSpec]:
     """A port group to its ports: {n} in the name counts from `start`."""
+    check_keys(what, group, keys)
     count = group.get("count", 1)
     start = group.get("start", 1)
     name = group["name"]
@@ -200,11 +216,13 @@ def _parse_vendor(doc: dict, pools: dict[str, list[dict]]) -> list[DeviceTemplat
     manufacturer = doc["manufacturer"]
     templates = []
     for family in doc["families"]:
+        check_keys("family", family, FAMILY_KEYS)
         common = [p for g in family.get("common_ports", []) for p in _expand(g)]
         family_options = (
             ServerOptions.parse(family["options"], pools) if "options" in family else None
         )
         for model in family["models"]:
+            check_keys("model", model, MODEL_KEYS)
             own = [p for g in model["ports"] for p in _expand(g)]
             slots = model.get("module_slots", family.get("module_slots", []))
             hardware = model.get("hardware", family.get("hardware"))
@@ -226,7 +244,7 @@ def _parse_vendor(doc: dict, pools: dict[str, list[dict]]) -> list[DeviceTemplat
                     options=family_options,
                     rack_units=model.get("rack_units", family.get("rack_units")),
                     node_bays=tuple(
-                        p.name for p in _expand(model["node_bays"])
+                        p.name for p in _expand(model["node_bays"], NODE_BAY_KEYS, "node bays")
                     ) if "node_bays" in model else (),
                     fits=tuple(model.get("fits", family.get("fits", []))),
                 )
@@ -235,6 +253,8 @@ def _parse_vendor(doc: dict, pools: dict[str, list[dict]]) -> list[DeviceTemplat
 
 
 def _parse_modules(doc: dict) -> list[ModuleTemplate]:
+    for m in doc.get("modules", []):
+        check_keys("module", m, MODULE_KEYS)
     return [
         ModuleTemplate(
             manufacturer=doc["manufacturer"],
@@ -261,13 +281,18 @@ def _vendor_docs() -> tuple[dict, ...]:
     Read through importlib.resources so it works from a wheel as well as
     from a source checkout. Cached: the files never change at runtime.
     """
-    return tuple(_read(name) for name in VENDOR_FILES)
+    docs = tuple(_read(name) for name in VENDOR_FILES)
+    for doc in docs:
+        check_keys("vendor file", doc, VENDOR_KEYS)
+    return docs
 
 
 @cache
 def part_pools() -> dict[str, list[dict]]:
     """Shared server part pools (CPUs, DIMMs, drives) by name."""
-    return _read(PARTS_FILE)["pools"]
+    doc = _read(PARTS_FILE)
+    check_keys("parts file", doc, PARTS_FILE_KEYS)
+    return doc["pools"]
 
 
 @cache
