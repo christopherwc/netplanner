@@ -62,7 +62,7 @@ from netplanner.domain.model import NetworkPlan
 from netplanner.errors import PersistenceError, ProjectFileError
 from netplanner.persistence import checks, repository
 from netplanner.persistence.checks import MAX_COORD, NOT_BLANK_PATTERN
-from netplanner.persistence.db import DeviceRow
+from netplanner.persistence.db import DeviceRow, LinkRow, PlanRow
 from netplanner.persistence.project_file import FORMAT_VERSION, load_project, save_project
 from netplanner.persistence.repository import (
     _MAX_CAPACITY_GB,
@@ -917,7 +917,10 @@ MESSAGES = [
      "device field 'interfaces' is not a list: {}"),
     ("a whole float out of range",
      lambda doc: _raw(doc, (*SWITCH, "native_vlan"), 4095.0),
-     "device field 'native_vlan' is not a whole number from 1 to 4094: 4095"),
+     "device field 'native_vlan' is not a whole number from 1 to 4094: 4095.0"),
+    ("a number with too many digits",
+     lambda doc: _with_number(doc, ("generator",), LONG),
+     "a number in the file has more than 4300 digits"),
     ("a fractional VLAN",
      lambda doc: _raw(doc, (*PORT, "trunk_vlans"), [10, 1.5]),
      "port field 'trunk_vlans' is not a whole number from 1 to 4094: 1.5"),
@@ -946,7 +949,7 @@ def test_each_new_check_is_quoted_whole_to_the_user(base_doc, tmp_path, what, te
     ("name", "a\ud800", "device field 'name' is not valid Unicode text: 'a\\ud800'"),
     ("interfaces", {}, "device field 'interfaces' is not a list: {}"),
     ("native_vlan", 4095.0, "device field 'native_vlan' is not a whole number from 1 to 4094: "
-                            "4095"),
+                            "4095.0"),
 ])
 def test_a_stored_plan_with_a_bad_field_is_quoted_whole(tmp_path, field, value, expected):
     """The same checks, and the same whole reason, for a plan read back
@@ -961,4 +964,101 @@ def test_a_stored_plan_with_a_bad_field_is_quoted_whole(tmp_path, field, value, 
         with pytest.raises(PersistenceError) as caught:
             repo.load(plan.id)
     assert str(caught.value).endswith(f"(malformed or unknown field: {expected})")
-    assert caught.value.__cause__ is None
+    assert caught.value.__cause__ is None and caught.value.__context__ is None
+
+
+@pytest.mark.parametrize("digits", ["1" * 4300, "-" + "1" * 4300])
+def test_a_number_of_4300_digits_still_opens(base_doc, tmp_path, digits):
+    path = tmp_path / "plan.netplan"
+    path.write_text(_with_number(base_doc, ("generator",), digits), encoding="utf-8")
+    load_project(path)
+
+
+def test_a_long_number_is_not_quoted(base_doc, tmp_path):
+    path = tmp_path / "plan.netplan"
+    path.write_text(_with_number(base_doc, ("generator",), "9" * 5000), encoding="utf-8")
+    with pytest.raises(ProjectFileError) as caught:
+        load_project(path)
+    assert "9" * 20 not in str(caught.value)
+
+
+def test_a_bad_byte_after_a_byte_order_mark_is_placed_as_a_hex_editor_shows_it(tmp_path):
+    raw = b"\xef\xbb\xbf" + b'{"format": "netplan", "name": "\xff"}'
+    path = tmp_path / "plan.netplan"
+    path.write_bytes(raw)
+    with pytest.raises(ProjectFileError, match=f"byte 0xff at offset {raw.index(b'\xff')}"):
+        load_project(path)
+
+
+def _stored(tmp_path: Path) -> tuple[repository.PlanRepository, NetworkPlan]:
+    plan = full_plan()
+    repo = repository.PlanRepository(db_path=tmp_path / "plans.db")
+    repo.save(plan)
+    return repo, plan
+
+
+def _tamper_device(device: dict) -> None:
+    device["interfaces"][0]["transceiver"]["reach_m"]["om\ud800"] = 100
+
+
+def _tamper_component(device: dict) -> None:
+    device["components"] = [{"kind": "nic", "model": "x", "interface_ids": ["\udc00"]}]
+
+
+# (what, which row, how to change its stored JSON). Each holds a lone
+# surrogate somewhere a field check doesn't look.
+STORED_TEXT = [
+    ("a module reach key", "device 0", _tamper_device),
+    ("a component port id", "device 2", _tamper_component),
+    ("the device order", "meta", lambda meta: meta.update(device_order=["\ud800"])),
+    ("the link order", "meta", lambda meta: meta.update(link_order=["\ud800"])),
+    ("a VLAN name", "meta", lambda meta: meta["vlans"][0].update(name="\ud800")),
+    ("a link label", "link", lambda link: link.update(label="\ud800")),
+]
+
+
+@pytest.mark.parametrize(("what", "which", "change"), STORED_TEXT,
+                         ids=[case[0] for case in STORED_TEXT])
+def test_the_database_refuses_text_a_file_would_refuse(tmp_path, what, which, change):
+    """What the database loads must export to a file that opens again, so
+    it refuses invalid Unicode text wherever a file would."""
+    repo, plan = _stored(tmp_path)
+    with repo, repo._session_factory() as session:
+        if which == "meta":
+            row = session.get(PlanRow, plan.id)
+            data = copy.deepcopy(row.meta)
+            change(data)
+            row.meta = data
+        else:
+            entity = (plan.links[0] if which == "link"
+                      else plan.devices[int(which.split()[1])])
+            row = session.get(LinkRow if which == "link" else DeviceRow, entity.id)
+            data = copy.deepcopy(row.payload)
+            change(data)
+            row.payload = data
+        session.commit()
+        with pytest.raises(PersistenceError, match="is not valid Unicode text") as caught:
+            repo.load(plan.id)
+    assert caught.value.__cause__ is None and caught.value.__context__ is None
+
+
+def test_what_the_database_loads_exports_to_a_file_that_opens(tmp_path):
+    repo, plan = _stored(tmp_path)
+    with repo:
+        loaded = repo.load(plan.id)
+    path = tmp_path / "plan.netplan"
+    save_project(loaded, path)
+    assert load_project(path).id == plan.id
+
+
+@pytest.mark.parametrize(("meta", "kind"), [([1], "list"), ("x", "str"), (5, "int")])
+def test_stored_meta_that_isnt_an_object_is_reported(tmp_path, meta, kind):
+    repo, plan = _stored(tmp_path)
+    with repo, repo._session_factory() as session:
+        session.get(PlanRow, plan.id).meta = meta
+        session.commit()
+        with pytest.raises(PersistenceError) as caught:
+            repo.load(plan.id)
+    assert str(caught.value).endswith(
+        f"(malformed or unknown field: a stored plan's meta is a {kind}, not an object)")
+    assert caught.value.__cause__ is None and caught.value.__context__ is None

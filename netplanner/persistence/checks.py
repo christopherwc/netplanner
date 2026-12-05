@@ -108,6 +108,26 @@ def _check_strings(key: str, value: object) -> None:
             pending.extend(item)
 
 
+def check_all_text(what: str, value: object) -> None:
+    """Every key and string in `value`, at any depth, is valid Unicode text.
+
+    The database's counterpart of strict_object, which checks a .netplan
+    file as it is parsed: a plan read back from either must be one that
+    can be written out again.
+    """
+    pending = [value]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, str):
+            check_unicode(f"a string in {what}", item)
+        elif isinstance(item, list):
+            pending.extend(item)
+        elif isinstance(item, dict):
+            for key, sub in item.items():
+                check_unicode(f"a key in {what}", key)
+                pending.append(sub)
+
+
 def shown(value: object, limit: int = 80) -> str:
     """A rejected value as an error message quotes it: its repr, cut short.
 
@@ -256,16 +276,20 @@ def check_number(
 
 def _number(what: str, name: str, value: object, low: float, high: float,
             integer: bool) -> int | float:
-    """`value` checked as check_number describes, a whole float made an int."""
+    """`value` checked as check_number describes, a whole float made an int.
+
+    The error quotes the value as stored (4095.0), not as converted.
+    """
+    number = value
     if integer and isinstance(value, float) and value.is_integer():
-        value = int(value)  # NaN and infinity aren't whole, so never get here
+        number = int(value)  # NaN and infinity aren't whole, so never get here
     kinds = (int,) if integer else (int, float)
-    if isinstance(value, bool) or not isinstance(value, kinds) or not low <= value <= high:
+    if isinstance(number, bool) or not isinstance(number, kinds) or not low <= number <= high:
         kind = "a whole number" if integer else "a number"
         raise CheckError(
             f"{what} field {name!r} is not {kind} from {low} to {high}: {shown(value)}"
         )
-    return value
+    return number
 
 
 def check_position(what: str, data: dict, *names: str) -> None:

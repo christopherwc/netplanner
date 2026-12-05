@@ -37,6 +37,7 @@ from .checks import (
     MAX_COORD,
     STORED_KINDS,
     CheckError,
+    check_all_text,
     check_bool,
     check_choice,
     check_color,
@@ -224,7 +225,8 @@ class PlanRepository:
                 )
             plan = NetworkPlan(name=row.name, plan_id=row.id)
             # Rows written before the meta column existed store NULL.
-            meta = row.meta or {}
+            meta = require_object("stored plan's meta",
+                                  {} if row.meta is None else row.meta)
             # Devices and links are rebuilt from the id in each row's
             # payload, not the row's key, so those are checked as well as
             # the lists kept in meta.
@@ -248,6 +250,13 @@ class PlanRepository:
                 plan.add_device(_device_from_dict(d_row.payload))
             for l_row in _in_order(row.links, meta.get("link_order")):
                 plan.add_link(_link_from_dict(l_row.payload))
+            # Every key and string must be valid Unicode text, as in a
+            # .netplan file (see strict_object), so a plan that loads can
+            # be exported and opened again. Checked last, so a field the
+            # checks above cover is named by them.
+            check_all_text("the stored plan", [row.name, meta,
+                                               *(d_row.payload for d_row in row.devices),
+                                               *(l_row.payload for l_row in row.links)])
             return plan
 
     def list_plans(self) -> list[tuple[str, str]]:
