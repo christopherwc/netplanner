@@ -265,6 +265,8 @@ def make_window(*, underlay=False, plan=True, size=WINDOW_SIZE):
     w = MainWindow(c, settings=SETTINGS)
     # A throwaway plan: closing it never asks to save (#139), as nobody
     # is here to answer a headless question.
+    if not hasattr(MainWindow, "_confirm_discard"):
+        raise SystemExit("MainWindow._confirm_discard is gone: closing would hang")
     w._confirm_discard = lambda: True  # type: ignore[method-assign]
     w.resize(*size)
     w.show()
@@ -432,7 +434,7 @@ if want("compact-view"):
     flush()
 
 if want("props-general"):
-    props_dialog(c, o["fw"], 0, "props-general", size=(700, 500))
+    props_dialog(c, o["fw"], 0, "props-general", size=(753, 500))  # its least width
 
 if want("props-interfaces"):
     props_dialog(c, o["sw"], 1, "props-interfaces", size=(1150, 560))
