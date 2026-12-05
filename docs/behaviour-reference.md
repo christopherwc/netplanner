@@ -577,7 +577,11 @@ and MikroTik `vlan-ids`):
     digits, each ending at whitespace or the line's end: the result is
     `A/prefix`, from Python's
     `ipaddress.IPv4Network("A/M", strict=False)`. `M` must be a
-    netmask, leading 1 bits then 0 bits (`/1` to `/32`). A line whose
+    netmask, leading 1 bits then 0 bits (`/1` to `/32`), and `A/prefix`
+    a host address an interface can carry, by the same rule as for
+    Ubiquiti (not a network or broadcast address of a prefix shorter
+    than /31, and not unspecified, loopback, multicast, reserved or
+    255.255.255.255). A line whose
     mask is a wildcard (host) mask such as `0.0.0.255`, or `0.0.0.0`,
     or whose address or mask Python rejects (leading zeros, as in
     `010.0.0.2`), is skipped and leaves the address read so far, and so

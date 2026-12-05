@@ -1510,3 +1510,31 @@ def test_cisco_later_primary_replaces_the_address():
     )
     parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
     assert [p.ip_address for p in parsed] == ["10.0.1.1/30"]
+
+
+@pytest.mark.parametrize("line", [
+    "ip address 10.0.0.0 255.255.255.0",  # network address
+    "ip address 10.0.0.255 255.255.255.0",  # broadcast address
+    "ip address 127.0.0.1 255.0.0.0",  # loopback
+    "ip address 224.0.0.1 255.255.255.0",  # multicast
+])
+def test_cisco_address_that_is_no_host_address_is_skipped(line):
+    """#253: Cisco keeps only a host address an interface can carry, as
+    Ubiquiti and MikroTik do, and a skipped line leaves the primary."""
+    alone = f"interface GigabitEthernet0/1\n {line}\n!\n"
+    assert [p.ip_address for p in parse_interfaces(alone, ConfigFormat.CISCO_IOS)] == [None]
+    after = (
+        "interface GigabitEthernet0/1\n ip address 10.0.0.1 255.255.255.0\n"
+        f" {line}\n!\n"
+    )
+    assert [p.ip_address for p in parse_interfaces(after, ConfigFormat.CISCO_IOS)] == [
+        "10.0.0.1/24"]
+
+
+@pytest.mark.parametrize("line, expected", [
+    ("ip address 10.0.0.0 255.255.255.254", "10.0.0.0/31"),  # /31 point-to-point
+    ("ip address 10.255.255.1 255.255.255.255", "10.255.255.1/32"),  # loopback /32
+])
+def test_cisco_point_to_point_and_host_routes_are_kept(line, expected):
+    config = f"interface Loopback0\n {line}\n!\n"
+    assert [p.ip_address for p in parse_interfaces(config, ConfigFormat.CISCO_IOS)] == [expected]

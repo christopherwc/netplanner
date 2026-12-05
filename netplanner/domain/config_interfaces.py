@@ -446,7 +446,11 @@ def _cidr_from_netmask(address: str, netmask: str) -> str | None:
     inverted = ~mask & 0xFFFFFFFF
     if mask == 0 or inverted & (inverted + 1):
         return None  # not ones then zeros: a wildcard mask, or all zeros
-    return f"{address}/{network.prefixlen}"
+    cidr = f"{address}/{network.prefixlen}"
+    # A host address an interface can carry, by the rule the Ubiquiti and
+    # MikroTik parsers use (#253): not a network or broadcast address,
+    # loopback, multicast and so on.
+    return cidr if _is_interface_address(cidr) else None
 
 
 # -------------------------------------------------------------------- MikroTik
