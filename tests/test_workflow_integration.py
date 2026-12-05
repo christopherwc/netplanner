@@ -73,7 +73,7 @@ def test_plan_survives_save_export_and_reimport_through_a_real_database(app, tmp
 
     window._save()
     reader = PlanRepository(db_path=db_path)
-    assert controller.plan.id in {pid for pid, _ in reader.list_plans()}
+    assert controller.plan.id in {p.plan_id for p in reader.list_plans()}
     reader.close()
 
     project_path = tmp_path / "lab.netplan"
@@ -115,7 +115,7 @@ def test_plan_survives_save_export_and_reimport_through_a_real_database(app, tmp
     # too (see AppController.import_project) -- confirm that landed for
     # real, through a repository handle this test didn't touch itself.
     reader = PlanRepository(db_path=db_path)
-    assert controller.plan.id in {pid for pid, _ in reader.list_plans()}
+    assert controller.plan.id in {p.plan_id for p in reader.list_plans()}
     reader.close()
 
     window.close()

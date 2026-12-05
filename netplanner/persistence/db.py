@@ -11,9 +11,9 @@ import logging
 import os
 from pathlib import Path
 
-from sqlalchemy import JSON, ForeignKey, String, create_engine
+from sqlalchemy import JSON, ForeignKey, String, create_engine, inspect, text
 from sqlalchemy.engine import Engine
-from sqlalchemy.exc import SQLAlchemyError, StatementError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError, StatementError
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 from netplanner.errors import PersistenceError
@@ -91,6 +91,9 @@ class PlanRow(Base):
         back_populates="plan", cascade="all, delete-orphan"
     )
     meta: Mapped[dict] = mapped_column(JSON, default=dict)  # subnets, vlans, sites
+    # When the plan was last saved, as UTC ISO 8601 text (#213). Rows
+    # saved before the column existed hold NULL until they are saved again.
+    saved_at: Mapped[str | None] = mapped_column(String(32), nullable=True, default=None)
 
 
 class DeviceRow(Base):
@@ -131,6 +134,11 @@ def make_engine(db_path: Path | None = None) -> Engine:
     engine = create_engine(f"sqlite:///{path}", hide_parameters=True)
     try:
         Base.metadata.create_all(engine)
+        _add_missing_columns(engine)
+    except PersistenceError:
+        engine.dispose()  # as below; the message already says what failed
+        logger.exception("Could not update the database at %s", path)
+        raise
     except (SQLAlchemyError, OSError) as exc:
         # The engine exists even though the schema step failed, and it
         # may already hold a connection. Dispose it before unwinding or
@@ -143,6 +151,48 @@ def make_engine(db_path: Path | None = None) -> Engine:
     # After create_all, so the file exists to be chmod'ed on first run.
     restrict_to_owner(path, PRIVATE_FILE_MODE)
     return engine
+
+
+# Columns added to a table after databases were already in use, each with
+# the statement that adds it. create_all() makes missing tables but never
+# alters one that exists, so each is added here, empty, to an older file.
+_ADDED_COLUMNS = (
+    ("plans", "saved_at", "ALTER TABLE plans ADD COLUMN saved_at VARCHAR(32)"),
+)
+
+
+def _missing_columns(engine: Engine) -> list[tuple[str, str, str]]:
+    """The entries of _ADDED_COLUMNS the database doesn't have yet."""
+    have = {table: {c["name"] for c in inspect(engine).get_columns(table)}
+            for table in {t for t, _, _ in _ADDED_COLUMNS}}
+    return [entry for entry in _ADDED_COLUMNS if entry[1] not in have[entry[0]]]
+
+
+def _add_missing_columns(engine: Engine) -> None:
+    """Bring an older database's tables up to the current columns.
+
+    Two instances opening the same older file can both find a column
+    missing; the second ALTER then fails, so a failure is checked again
+    and passes if the column is there now. A file that can't be written
+    (read-only, say) can't gain it, and every query names it, so that is
+    reported as the database needing an update this build can't make.
+    """
+    missing = _missing_columns(engine)
+    if not missing:
+        return
+    try:
+        with engine.begin() as connection:
+            for table, column, statement in missing:
+                logger.info("Adding column %s.%s to the database", table, column)
+                connection.execute(text(statement))
+    except OperationalError:
+        still = _missing_columns(engine)
+        if still:
+            names = ", ".join(f"{table}.{column}" for table, column, _ in still)
+            raise PersistenceError(
+                f"The database was made by an older version and needs a new column "
+                f"({names}), but it could not be updated; check that it can be written"
+            ) from None
 
 
 def make_session_factory(db_path: Path | None = None) -> sessionmaker:

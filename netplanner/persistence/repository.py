@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import logging
 from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import NamedTuple
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
@@ -64,6 +66,16 @@ from .db import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+class StoredPlan(NamedTuple):
+    """One plan in the database, as list_plans gives it."""
+
+    plan_id: str
+    name: str
+    # UTC ISO 8601 text as save() wrote it, or None for a plan last saved
+    # before times were recorded. A hand-edited database can hold anything.
+    saved_at: str | None
 
 
 class PlanRepository:
@@ -135,6 +147,7 @@ class PlanRepository:
                 )
             row = session.get(PlanRow, plan.id) or PlanRow(id=plan.id)
             row.name = plan.name
+            row.saved_at = datetime.now(UTC).isoformat(timespec="seconds")
             row.meta = {
                 "subnets": [asdict(s) for s in plan.subnets.values()],
                 "vlans": [asdict(v) for v in plan.vlans.values()],
@@ -259,8 +272,8 @@ class PlanRepository:
                                                *(l_row.payload for l_row in row.links)])
             return plan
 
-    def list_plans(self) -> list[tuple[str, str]]:
-        """Return (id, name) for every stored plan.
+    def list_plans(self) -> list[StoredPlan]:
+        """Return the id, name and last-saved time of every stored plan.
 
         Guarded like save/load: this feeds the open-plan dialog, and a
         locked or missing database should reach the user as a message
@@ -270,8 +283,8 @@ class PlanRepository:
         """
         try:
             with self._session_factory() as session:
-                return [(plan_id, name) for plan_id, name
-                        in session.query(PlanRow.id, PlanRow.name).all()]
+                return [StoredPlan(plan_id, name, saved_at) for plan_id, name, saved_at
+                        in session.query(PlanRow.id, PlanRow.name, PlanRow.saved_at).all()]
         except (SQLAlchemyError, OSError) as exc:
             _log_failure(exc, "Could not list plans in %s", self.db_path)
             message = (f"Could not list stored plans in {self.db_path}: "
