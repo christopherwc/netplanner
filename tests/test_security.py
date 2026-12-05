@@ -344,7 +344,7 @@ def _plan_with_imported_config() -> NetworkPlan:
             filename="core.cfg",
             content="hostname core\n",
             config_format=ConfigFormat.CISCO_IOS,
-            source_path="/home/chris/clients/acme-bank/core-sw.cfg",
+            source_path="/home/you/clients/acme-bank/core-sw.cfg",
         )
     )
     plan = NetworkPlan("shared")
@@ -382,7 +382,7 @@ def test_the_local_database_keeps_the_path(tmp_path):
     repo.save(plan)
 
     restored = repo.load(plan.id).devices[0].configs[0]
-    assert restored.source_path == "/home/chris/clients/acme-bank/core-sw.cfg"
+    assert restored.source_path == "/home/you/clients/acme-bank/core-sw.cfg"
 
 
 # --------------------------------------------------- narrowing Qt's Optionals

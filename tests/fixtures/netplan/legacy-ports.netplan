@@ -1,0 +1,76 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "0b7c4a1e9d2f4e6a8c3b5d7f9a1c2e4f",
+  "name": "Older build",
+  "devices": [
+    {
+      "name": "edge-rtr",
+      "device_type": "router",
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "site_id": null,
+      "id": "5e1d2c3b4a5f4e6d8c7b9a0f1e2d3c4b",
+      "interfaces": [
+        {
+          "name": "wan0",
+          "ip_address": "192.0.2.1/24",
+          "subnet_id": null,
+          "interface_type": "10g",
+          "speed_mbps_override": null,
+          "type_label_override": "SFP+",
+          "id": "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+        },
+        {
+          "name": "radio0",
+          "ip_address": null,
+          "subnet_id": null,
+          "interface_type": "wireless",
+          "speed_mbps_override": 200,
+          "id": "b2c3d4e5f60718293a4b5c6d7e8f90a1"
+        }
+      ]
+    },
+    {
+      "name": "branch-sw",
+      "device_type": "switch",
+      "x": 300.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "site_id": null,
+      "id": "6f2e3d4c5b6a4f7e9d8c0b1a2f3e4d5c",
+      "interfaces": [
+        {
+          "name": "ge-0/0/0",
+          "ip_address": "198.51.100.2/24",
+          "subnet_id": null,
+          "interface_type": "1g",
+          "id": "c3d4e5f60718293a4b5c6d7e8f90a1b2"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "a_device_id": "5e1d2c3b4a5f4e6d8c7b9a0f1e2d3c4b",
+      "b_device_id": "6f2e3d4c5b6a4f7e9d8c0b1a2f3e4d5c",
+      "a_interface_id": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "b_interface_id": "c3d4e5f60718293a4b5c6d7e8f90a1b2",
+      "bandwidth_mbps": 1000,
+      "label": "uplink",
+      "id": "d4e5f60718293a4b5c6d7e8f90a1b2c3"
+    }
+  ],
+  "subnets": [],
+  "vlans": [],
+  "sites": []
+}
