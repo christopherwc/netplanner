@@ -1,5 +1,7 @@
 """Smoke tests for the core model and validation."""
 
+import pytest
+
 from netplanner.app.validation import Severity, validate
 from netplanner.domain.entities import Device, DeviceType, Interface, Link
 from netplanner.domain.model import NetworkPlan
@@ -1128,6 +1130,31 @@ def test_junos_exports_stay_plain_text():
     # A Junos device whose description or name mentions ubnt is still Junos.
     named = set_export + 'set interfaces ge-0/0/1 description "to ubnt gw"\n'
     assert detect_config_format(named) is ConfigFormat.PLAIN_TEXT
+
+
+@pytest.mark.parametrize("text, name", [
+    # Header alone, no version line.
+    ("## Last commit: 2026-01-02 10:00:00 UTC by admin\nsystem {\n}\n", "r.cfg"),
+    ("## Last changed: 2026-01-02 10:00:00 UTC\nsystem {\n}\n", "r.cfg"),
+    # Partial snippets: no version line, no header.
+    ("set interfaces ge-0/0/0 unit 0 family inet address 192.0.2.1/24\n", ""),
+    ("set interfaces ae0 unit 0 family inet address 192.0.2.1/24\n", ""),
+    ("interfaces {\n    xe-1/0/2 {\n        unit 0;\n    }\n}\n", "r.cfg"),
+    # An indented version line.
+    ("  version 21.4R3;\nsystem {\n}\n", "r1.cfg"),
+    # Lines the Cisco or MikroTik checks would otherwise catch first.
+    ("set version 21.4R3\n"
+     "set security ike gateway g1 local-identity hostname r1.example.net\n", ""),
+    ('version 21.4R3;\ninterfaces {\n    ge-0/0/1 {\n'
+     '        description "spanning-tree mode uplink";\n    }\n}\n', ""),
+    ('set version 21.4R3\nset interfaces ge-0/0/2 description "/interface routeros"\n', ""),
+])
+def test_junos_markers_are_recognised_before_any_other_vendor(text, name):
+    """Each Junos marker on its own makes a file plain text (#232), and
+    it is checked before the Cisco, MikroTik and Ubiquiti rules."""
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    assert detect_config_format(text, name) is ConfigFormat.PLAIN_TEXT
 
 
 def test_vyos_fragments_without_an_interface_line_are_still_ubiquiti():

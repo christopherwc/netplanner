@@ -170,6 +170,8 @@ def test_detect_config_format_cfg_extension_with_braces():
     Ubiquiti; a Junos one is caught first (#232)."""
     text = "firewall {\n  all-ping enable\n}\n"
     assert detect_config_format(text, "edge.cfg") is ConfigFormat.UBIQUITI
+    junos = "interfaces {\n    ge-0/0/0 {\n        unit 0;\n    }\n}\n"
+    assert detect_config_format(junos, "r.cfg") is ConfigFormat.PLAIN_TEXT
 
 
 def test_interface_by_name():
