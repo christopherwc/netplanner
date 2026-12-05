@@ -440,8 +440,10 @@ class AppController:
     def rename_plan(self, new_name: str) -> None:
         """Rename the plan (undoable). Empty names fall back to the default."""
         name = new_name.strip() or "Untitled plan"
-        logger.info("Renaming plan %s -> %s", shown(self.plan.name), shown(name))
-        self.commands.push(RenamePlanCommand(self.plan, name))
+        command = RenamePlanCommand(self.plan, name)
+        if not command.changes_nothing():  # the stack drops it otherwise (#161)
+            logger.info("Renaming plan %s -> %s", shown(self.plan.name), shown(name))
+        self.commands.push(command)
 
     # ----------------------------------------------------------------- sites
     def add_site(self, name: str, x: float, y: float, **kwargs) -> Site:
@@ -648,17 +650,17 @@ class AppController:
         tracking, so a later port change can't overwrite a real measured
         rate.
         """
-        logger.info(
-            "Editing link id=%s (label=%s, type=%s, auto_speed=%s, cable=%s, length=%s)",
-            shown(link_id), shown(label), link_type.value, bandwidth_auto,
-            shown(cable, 40), length_m,
+        command = EditLinkCommand(
+            self.plan, link_id, label, link_type, bandwidth_mbps, bandwidth_auto,
+            cable=cable, length_m=length_m,
         )
-        self.commands.push(
-            EditLinkCommand(
-                self.plan, link_id, label, link_type, bandwidth_mbps, bandwidth_auto,
-                cable=cable, length_m=length_m,
+        if not command.changes_nothing():  # the stack drops it otherwise (#161)
+            logger.info(
+                "Editing link id=%s (label=%s, type=%s, auto_speed=%s, cable=%s, length=%s)",
+                shown(link_id), shown(label), link_type.value, bandwidth_auto,
+                shown(cable, 40), length_m,
             )
-        )
+        self.commands.push(command)
 
     def delete_link(self, link: Link) -> None:
         """Delete a single link, leaving both devices in place (undoable)."""

@@ -644,6 +644,20 @@ def test_resize_keeps_the_aspect_ratio(underlaid, scene):
     assert (item.underlay.width, item.underlay.height) == (800, 400)
 
 
+def test_a_resize_back_to_the_start_commits_nothing(underlaid, scene):
+    """#161: dragging the grip away and back keeps the exact size, though
+    the height is a ratio that can come back a float step off."""
+    item = unlock(underlaid, scene)
+    item.underlay.width, item.underlay.height = 800, 400.1  # an awkward ratio
+    depth = len(underlaid.commands._undo)
+    item.mousePressEvent(FakeSceneEvent(QPointF(795, 395.1), QPointF(795, 395.1)))
+    item.mouseMoveEvent(FakeSceneEvent(QPointF(1000.3, 0)))
+    item.mouseMoveEvent(FakeSceneEvent(QPointF(795, 0)))
+    assert (item.underlay.width, item.underlay.height) == (800, 400.1)
+    item.mouseReleaseEvent(FakeSceneEvent())
+    assert len(underlaid.commands._undo) == depth
+
+
 def test_dragging_the_body_commits_one_move(underlaid, canvas, scene):
     item = unlock(underlaid, scene)
     point = vp(canvas, 100, 100)
