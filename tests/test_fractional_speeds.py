@@ -252,3 +252,75 @@ def test_an_untouched_t1_link_is_kept_exactly(app):
 def test_an_interface_rate_is_a_float_field():
     """The model states fractions outright, not as a tolerated accident."""
     assert Interface(name="Serial0/0/0", max_speed_mbps=T1).speed_mbps == T1
+
+
+# ------------------------------------------------------------------ locales
+@pytest.fixture
+def german(app):
+    """A comma-decimal locale, where "1.544" means fifteen hundred."""
+    from PyQt6.QtCore import QLocale
+
+    previous = QLocale()
+    QLocale.setDefault(QLocale(QLocale.Language.German, QLocale.Country.Germany))
+    yield
+    QLocale.setDefault(previous)
+
+
+def test_a_t1_link_reads_back_exactly_in_a_comma_locale(german):
+    """The field's text is read back by its locale: a "." written there
+    would be a thousands separator, and 1.544 would come back as 1544."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False, bandwidth_mbps=T1)
+    dialog = _link_dialog(link)
+    assert dialog.bandwidth_spin.text() == "1,544 Mbps"
+    dialog.bandwidth_spin.interpretText()
+    assert dialog.bandwidth_spin.value() == T1
+    dialog.unit_combo.setCurrentIndex(1)  # Gbps
+    assert dialog.bandwidth_spin.text() == "0,001544 Gbps"
+    dialog.bandwidth_spin.interpretText()
+    dialog.unit_combo.setCurrentIndex(0)
+    assert dialog.result_bandwidth() == T1
+    dialog.deleteLater()
+
+
+def test_a_t1_port_is_typed_and_shown_with_a_comma(german):
+    controller, a, _, _ = _t1_pair()
+    dialog = _properties(controller, a)
+    edit, _ = _rate_cells(dialog)
+    assert edit.text() == "1,544"
+    edit.setText("2,048")
+    assert dialog._interfaces.result_interfaces()[0].max_speed_mbps == E1
+    dialog.deleteLater()
+
+
+def test_a_rate_field_with_no_decimals_keeps_its_zeros(app):
+    """Only zeros after the decimal point are trimmed: 100 stays 100."""
+    from netplanner.gui.dialogs import _RateSpinBox
+
+    spin = _RateSpinBox()
+    spin.setRange(0, 1000)
+    spin.setDecimals(0)
+    spin.setValue(100)
+    assert spin.text() == "100"
+    spin.deleteLater()
+
+
+def test_the_rate_field_takes_only_the_digits_it_keeps(app):
+    """Three decimals in Mbps and six in Gbps: the kilobit either way."""
+    controller, a, _, _ = _t1_pair()
+    dialog = _properties(controller, a)
+    edit, unit = _rate_cells(dialog)
+    assert edit.validator().decimals() == 3
+    unit.set_unit(GBPS)
+    assert edit.validator().decimals() == 6
+    dialog.deleteLater()
+
+
+def test_an_unreadable_rate_is_unknown(app):
+    """Text the field's locale can't read as a number carries no rate."""
+    from netplanner.gui.dialogs import _SpeedEdit
+
+    edit = _SpeedEdit(None, MBPS)
+    edit.setValidator(None)
+    edit.setText("fast")
+    assert edit.mbps(MBPS) is None
+    edit.deleteLater()

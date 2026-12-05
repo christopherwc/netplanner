@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 from typing import ClassVar, NamedTuple, cast
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QLocale, Qt, pyqtSignal
 from PyQt6.QtGui import QDoubleValidator
 from PyQt6.QtWidgets import (
     QAbstractItemView,
@@ -223,17 +223,29 @@ class _UnitCombo(QComboBox):
         self.remember_unit()
 
 
+def _in_locale(figure: str, locale: QLocale) -> str:
+    """A plain "1.544" figure written as `locale` writes numbers.
+
+    Qt reads a field's text back by its locale, where "." can be the
+    thousands separator: in German, "1.544" is 1544 and a T1 is "1,544".
+    """
+    return figure.replace(".", locale.decimalPoint())
+
+
 class _RateSpinBox(QDoubleSpinBox):
     """A rate field that shows a figure as it reads, not padded out.
 
     The decimals set how finely a rate is kept (a T1's 1.544), but a
-    1000 Mbps link should still read "1000", not "1000.000". The link
-    dialog always gives it decimals (_apply_unit), so the text always
-    has a point to trim back to.
+    1000 Mbps link should still read "1000", not "1000.000". Qt writes
+    the figure in the field's locale, and only the zeros after the
+    locale's decimal point are trimmed, so the text reads back exactly.
     """
 
     def textFromValue(self, value: float) -> str:
-        return f"{value:.{self.decimals()}f}".rstrip("0").rstrip(".")
+        text = super().textFromValue(value)
+        whole, point, fraction = text.partition(self.locale().decimalPoint())
+        fraction = fraction.rstrip("0")
+        return f"{whole}{point}{fraction}" if fraction else whole
 
 
 class _SpeedEdit(QLineEdit):
@@ -251,11 +263,12 @@ class _SpeedEdit(QLineEdit):
 
     def __init__(self, mbps: float | None, unit: int, parent=None):
         super().__init__(parent)
-        # Six decimals is far past anything real; it exists so that
-        # re-expressing a rate in Mbps never truncates what Gbps held.
-        validator = QDoubleValidator(0.0, 1_000_000.0, 6, self)
-        validator.setNotation(QDoubleValidator.Notation.StandardNotation)
-        self.setValidator(validator)
+        # Rates are kept to the kilobit (normalize_mbps): three decimals
+        # in Mbps, six in Gbps. set_mbps sets the count for the unit, so
+        # the field never takes a digit it would then round away.
+        self._validator = QDoubleValidator(0.0, 1_000_000.0, SPEED_DECIMALS + 3, self)
+        self._validator.setNotation(QDoubleValidator.Notation.StandardNotation)
+        self.setValidator(self._validator)
         self.setPlaceholderText("unknown")
         self.set_mbps(mbps, unit)
 
@@ -266,20 +279,23 @@ class _SpeedEdit(QLineEdit):
         a 64 kbps channel as 0.064; a whole figure comes back as an int
         (normalize_mbps). Anything rounding to zero reads as unknown. The
         validator keeps out non-numbers, so the remaining cases are a
-        blank field and a figure rounding to zero.
+        blank field and a figure rounding to zero. The text is read in
+        the field's locale, as the validator read it: "1,544" in German.
         """
         text = self.text().strip()
         if not text:
             return None
-        try:
-            value = float(text)
-        except ValueError:
+        value, ok = self.locale().toDouble(text)
+        if not ok:
             return None
         return normalize_mbps(value * unit)
 
     def set_mbps(self, mbps: float | None, unit: int) -> None:
         """Show a stored rate in `unit`, or clear the field for None."""
-        self.setText("" if mbps is None else format_speed_value(mbps, unit))
+        self._validator.setDecimals(SPEED_DECIMALS if unit == MBPS else SPEED_DECIMALS + 3)
+        self.setText(
+            "" if mbps is None else _in_locale(format_speed_value(mbps, unit), self.locale())
+        )
 
 
 class DevicePropertiesDialog(QDialog):
@@ -1108,7 +1124,7 @@ class _InterfacesTab(QWidget):
         # Choosing the unit here would move the selector under the
         # person editing the maximum beside it.
         unit = unit_combo.unit() if isinstance(unit_combo, _UnitCombo) else GBPS
-        item.setText(format_speed_value(negotiated, unit))
+        item.setText(_in_locale(format_speed_value(negotiated, unit), self.table.locale()))
 
     def result_interfaces(self) -> list[Interface]:
         """Collect the edited rows back into Interface objects.
@@ -1810,7 +1826,6 @@ class LinkPropertiesDialog(QDialog):
         # the number: 500 Mbps and 100 Gbps are both natural to type, and
         # forcing one unit makes the other awkward.
         self.bandwidth_spin = _RateSpinBox()
-        self.bandwidth_spin.setDecimals(0)
         self.bandwidth_spin.setRange(0, MAX_SPEED_MBPS)
         # 0 doubles as "unset": a spinbox has no empty state, and a link
         # with no recorded bandwidth is normal rather than an error.
