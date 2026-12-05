@@ -971,7 +971,11 @@ class UnderlayItem(QGraphicsItem):
             # drawing keeps its proportions.
             self.prepareGeometryChange()
             self.underlay.width = max(self.MIN_W, width0 + delta.x())
-            self.underlay.height = self.underlay.width * height0 / width0
+            # Back at its starting width, the starting height exactly: the
+            # ratio can come back a float step off, and an unchanged size
+            # must not count as a resize (#161).
+            self.underlay.height = (height0 if self.underlay.width == width0
+                                    else self.underlay.width * height0 / width0)
             self.update()
             event.accept()
             return

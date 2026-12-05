@@ -287,6 +287,14 @@ Generic devices get a sensible default port set. When you're documenting real
 hardware, start from the **template catalog** instead. It contains hundreds
 of models from Cisco, Meraki, MikroTik, Dell, HPE, Lenovo, Supermicro and
 others, each with its real port list, console and management ports.
+The catalog's files are described by JSON Schemas,
+[`netplanner/schemas/catalog-v1.schema.json`](netplanner/schemas/catalog-v1.schema.json)
+for each vendor's templates, plus
+[`catalog-parts-v1`](netplanner/schemas/catalog-parts-v1.schema.json) and
+[`catalog-optics-v1`](netplanner/schemas/catalog-optics-v1.schema.json)
+for the shared server parts and the optics, if you want another tool to
+read them. A file can name its schema in a `$schema` key, so an editor
+checks it as you type.
 
 ### Placing a model from the catalog
 
@@ -840,7 +848,9 @@ plan*, *Open saved plan…*, *Open project…*, *Open Recent* and closing
 the window ask first:
 **Save** saves them and goes on, **Discard** goes on without them, and
 **Cancel** leaves everything as it was. Undoing back to the last save
-counts as saved.
+counts as saved. Pressing OK in a dialog without changing anything, or
+pressing and releasing a resize handle in place, is no change: it adds
+no undo step and doesn't count as unsaved.
 
 A `.netplan` file contains **everything**: devices, ports, cables,
 sites, text boxes, underlays and attached configs.

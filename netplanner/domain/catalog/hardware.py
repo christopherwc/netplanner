@@ -32,10 +32,67 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from netplanner.domain.entities import Component, Interface, sized_model
+from netplanner.domain.catalog import optics
+from netplanner.domain.entities import COMPONENT_KINDS, Component, Interface, sized_model
+from netplanner.persistence.checks import (
+    MAX_CAPACITY_GB,
+    MAX_COUNT,
+    MAX_SPEED_MBPS,
+    CheckError,
+    check_bool,
+    check_keys,
+    check_member,
+    check_number,
+    check_text,
+    check_text_list,
+    label,
+    located,
+    require_list,
+    shown,
+)
 
 CAPACITY_KINDS = {"cpu": "cpu", "memory": "dimm", "psu": "psu", "drive": "bay"}
 POSITIONAL_KINDS = ("controller", "boot", "nic", "gpu")
+
+# The keys each object in the catalog files may hold, and those it must;
+# any other is refused (see the catalog schemas in netplanner/schemas).
+# The values are checked as a plan file's are, with its bounds, so a
+# part fitted from the catalog saves a plan that opens again.
+HARDWARE_KEYS = ("cpu", "dimm", "psu", "bays", "slots",
+                 "max_cpu_tdp_w", "dimm_mts_1dpc", "dimm_mts_2dpc")
+BAY_KEYS = ("form", "count", "nvme_only")
+HW_SLOT_KEYS = ("id", "kind")
+PART_KEYS = ("kind", "model", "detail", "capacity_gb", "cores", "tdp_w", "memory_channels",
+             "single_socket", "mrdimm", "form", "slot_kinds", "ports")
+PART_PORT_KEYS = ("name", "count", "speed", "form")
+OPTIONS_KEYS = ("pools", "parts")
+BAY_REQUIRED = ("form", "count")
+HW_SLOT_REQUIRED = ("id", "kind")
+PART_REQUIRED = ("kind", "model")
+PART_PORT_REQUIRED = ("name",)
+
+
+def check_speed(what: str, group: dict) -> None:
+    """A port's rate, if stated: any a plan file holds, fractional ones
+    included (a T1 is 1.544 Mbit/s), and a whole one read as an int."""
+    check_number(what, group, "speed", 0, MAX_SPEED_MBPS, optional=True)
+    speed = group.get("speed")
+    if isinstance(speed, float) and speed.is_integer():
+        group["speed"] = int(speed)
+
+
+def check_port_names(group: dict) -> None:
+    """A port group counting more than one port numbers them with {n}."""
+    count = group.get("count", 1)
+    if count != 1 and "{n}" not in group["name"]:
+        raise CheckError(f"a count of {count} needs {{n}} in the name")
+
+
+def check_form(group: dict) -> None:
+    """A port group's form, if stated, is a cage optics.json lists."""
+    form = group.get("form")
+    if form is not None and form not in optics.cages():
+        raise CheckError(f"unknown form {shown(form)}: not a cage in optics.json")
 
 
 @dataclass(frozen=True)
@@ -43,7 +100,7 @@ class HwSlot:
     """One named place a positional part goes: "Slot 3" (pcie), "OCP" (ocp)."""
 
     id: str
-    kind: str  # pcie, ocp, controller, boot
+    kind: str  # pcie, ocp, mezz, minimezz, controller, boot
 
 
 @dataclass(frozen=True)
@@ -64,6 +121,27 @@ class ServerHardware:
 
     @classmethod
     def parse(cls, data: dict) -> ServerHardware:
+        with located("hardware"):
+            check_keys("the hardware", data, HARDWARE_KEYS)
+            for name in ("cpu", "dimm", "psu"):
+                check_number("hardware", data, name, 0, MAX_COUNT, integer=True)
+            for name in ("max_cpu_tdp_w", "dimm_mts_1dpc", "dimm_mts_2dpc"):
+                check_number("hardware", data, name, 1, MAX_COUNT, integer=True)
+            forms: set[str] = set()
+            for bay in require_list("hardware", data, "bays"):
+                with located(label("bay", bay, "form")):
+                    check_keys("a bay", bay, BAY_KEYS, BAY_REQUIRED)
+                    check_text("bay", bay, "form")
+                    check_number("bay", bay, "count", 1, MAX_COUNT, integer=True)
+                    check_bool("bay", bay, "nvme_only")
+                    # Bays are counted, and marked NVMe-only, by form (#103).
+                    if bay["form"] in forms:
+                        raise CheckError("another bay entry has the same form")
+                    forms.add(bay["form"])
+            for slot in require_list("hardware", data, "slots"):
+                with located(label("hardware slot", slot, "id")):
+                    check_keys("a hardware slot", slot, HW_SLOT_KEYS, HW_SLOT_REQUIRED)
+                    check_text("hardware slot", slot, "id", "kind")
         return cls(
             cpu=data.get("cpu", 0),
             dimm=data.get("dimm", 0),
@@ -118,6 +196,24 @@ class Part:
 
     @classmethod
     def parse(cls, data: dict) -> Part:
+        with located(label("part", data, "model")):
+            check_keys("a part", data, PART_KEYS, PART_REQUIRED)
+            check_member("part", data, "kind", COMPONENT_KINDS)
+            check_text("part", data, "model", "detail", "form")
+            check_number("part", data, "capacity_gb", 0, MAX_CAPACITY_GB)
+            check_number("part", data, "cores", 0, MAX_COUNT, integer=True)
+            for name in ("tdp_w", "memory_channels"):
+                check_number("part", data, name, 1, MAX_COUNT, integer=True)
+            check_bool("part", data, "single_socket", "mrdimm")
+            check_text_list("part", data, "slot_kinds")
+            for group in require_list("part", data, "ports"):
+                with located(label("port group", group, "name")):
+                    check_keys("a port group", group, PART_PORT_KEYS, PART_PORT_REQUIRED)
+                    check_text("port group", group, "name", "form")
+                    check_number("port group", group, "count", 1, MAX_COUNT, integer=True)
+                    check_speed("port group", group)
+                    check_port_names(group)
+                    check_form(group)
         return cls(
             kind=data["kind"],
             model=data["model"],
@@ -178,10 +274,15 @@ class ServerOptions:
 
     @classmethod
     def parse(cls, data: dict, pools: dict[str, list[dict]]) -> ServerOptions:
-        resolved: list[Part] = []
-        for pool in data.get("pools", []):
-            resolved += [Part.parse(p) for p in pools[pool]]
-        resolved += [Part.parse(p) for p in data.get("parts", [])]
+        with located("options"):
+            check_keys("the options", data, OPTIONS_KEYS)
+            check_text_list("options", data, "pools")
+            resolved: list[Part] = []
+            for pool in data.get("pools", []):
+                if pool not in pools:
+                    raise CheckError(f"options name a pool parts.json doesn't have: {shown(pool)}")
+                resolved += [Part.parse(p) for p in pools[pool]]
+            resolved += [Part.parse(p) for p in require_list("options", data, "parts")]
         return cls(tuple(resolved))
 
 

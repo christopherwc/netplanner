@@ -61,17 +61,18 @@ from netplanner.domain.entities import (
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import PersistenceError, ProjectFileError
 from netplanner.persistence import checks, repository
-from netplanner.persistence.checks import MAX_COORD, NOT_BLANK_PATTERN
+from netplanner.persistence.checks import (
+    MAX_CAPACITY_GB,
+    MAX_COORD,
+    MAX_COUNT,
+    MAX_LENGTH_M,
+    MAX_SPEED_MBPS,
+    MAX_WAVELENGTH_NM,
+    NOT_BLANK_PATTERN,
+)
 from netplanner.persistence.db import DeviceRow, LinkRow, PlanRow
 from netplanner.persistence.project_file import FORMAT_VERSION, load_project, save_project
-from netplanner.persistence.repository import (
-    _MAX_CAPACITY_GB,
-    _MAX_COUNT,
-    _MAX_FONT_SIZE,
-    _MAX_LENGTH_M,
-    _MAX_WAVELENGTH_NM,
-    MAX_SPEED_MBPS,
-)
+from netplanner.persistence.repository import _MAX_FONT_SIZE
 from tests.schema_check import SUPPORTED, SchemaError, check_schema, validate
 from tests.test_coverage_export import maximal_plan
 from tests.test_round_trip import _tiny_png, plans
@@ -289,12 +290,12 @@ def prop(definition: str, name: str) -> dict:
     ("interface", "max_speed_mbps", 0, MAX_SPEED_MBPS),
     ("interface", "speed_mbps_override", 0, MAX_SPEED_MBPS),
     ("transceiver", "rate_mbps", 0, MAX_SPEED_MBPS),
-    ("transceiver", "wavelength_nm", 0, _MAX_WAVELENGTH_NM),
-    ("component", "quantity", 1, _MAX_COUNT),
-    ("component", "cores", 0, _MAX_COUNT),
-    ("component", "capacity_gb", 0, _MAX_CAPACITY_GB),
+    ("transceiver", "wavelength_nm", 0, MAX_WAVELENGTH_NM),
+    ("component", "quantity", 1, MAX_COUNT),
+    ("component", "cores", 0, MAX_COUNT),
+    ("component", "capacity_gb", 0, MAX_CAPACITY_GB),
     ("link", "bandwidth_mbps", 0, MAX_SPEED_MBPS),
-    ("link", "length_m", 0, _MAX_LENGTH_M),
+    ("link", "length_m", 0, MAX_LENGTH_M),
     ("site", "width", 0, MAX_COORD),
     ("textbox", "font_size", 1, _MAX_FONT_SIZE),
     ("underlay", "width", 1, MAX_COORD),
@@ -505,9 +506,9 @@ EDITS = [
     ("a module without a model", (*MODULE, "model"), DELETE, False),
     ("a module rate of 1.0", (*MODULE, "rate_mbps"), 1.0, True),
     ("a module rate just too fast", (*MODULE, "rate_mbps"), MAX_SPEED_MBPS + 1, False),
-    ("a wavelength just too long", (*MODULE, "wavelength_nm"), _MAX_WAVELENGTH_NM + 1, False),
+    ("a wavelength just too long", (*MODULE, "wavelength_nm"), MAX_WAVELENGTH_NM + 1, False),
     ("a module reach as text", (*MODULE, "reach_m"), {"om4": "400"}, False),
-    ("a module reach just too far", (*MODULE, "reach_m"), {"om4": _MAX_LENGTH_M + 1}, False),
+    ("a module reach just too far", (*MODULE, "reach_m"), {"om4": MAX_LENGTH_M + 1}, False),
     ("a module with an id", (*MODULE, "id"), "x", False),
     ("a config format from a newer build",
      (*SWITCH, "configs", 0, "config_format"), "junos", True),
@@ -516,12 +517,12 @@ EDITS = [
     ("a config path", (*SWITCH, "configs", 0, "source_path"), "core.cfg", True),
     ("a component quantity of 0", (*BLADE, "components", 0, "quantity"), 0, False),
     ("a component quantity just too big",
-     (*BLADE, "components", 0, "quantity"), _MAX_COUNT + 1, False),
+     (*BLADE, "components", 0, "quantity"), MAX_COUNT + 1, False),
     ("component cores as text", (*BLADE, "components", 0, "cores"), "32", False),
     ("component cores just too many",
-     (*BLADE, "components", 0, "cores"), _MAX_COUNT + 1, False),
+     (*BLADE, "components", 0, "cores"), MAX_COUNT + 1, False),
     ("a drive just too big",
-     (*BLADE, "components", 1, "capacity_gb"), _MAX_CAPACITY_GB + 1, False),
+     (*BLADE, "components", 1, "capacity_gb"), MAX_CAPACITY_GB + 1, False),
     ("an unknown component kind", (*BLADE, "components", 0, "kind"), "fan", True),
     ("component port ids as text",
      (*BLADE, "components", 2, "interface_ids"), "eth0", False),
@@ -529,7 +530,7 @@ EDITS = [
     ("an unknown link type", ("links", 0, "link_type"), "carrier pigeon", False),
     ("a link without an A end", ("links", 0, "a_device_id"), DELETE, False),
     ("a negative cable length", ("links", 0, "length_m"), -1, False),
-    ("a cable just too long", ("links", 0, "length_m"), _MAX_LENGTH_M + 1, False),
+    ("a cable just too long", ("links", 0, "length_m"), MAX_LENGTH_M + 1, False),
     ("a link just too fast", ("links", 0, "bandwidth_mbps"), MAX_SPEED_MBPS + 1, False),
     ("a link without auto speed", ("links", 0, "bandwidth_auto"), DELETE, True),
     ("a site color by name", ("sites", 0, "color"), "red", False),
