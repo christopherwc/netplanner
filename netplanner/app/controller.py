@@ -612,8 +612,9 @@ class AppController:
         so that no two cards overlap and each site keeps its devices (undoable,
         as one step: devices and sites together)."""
         sizes = {}
+        seated = self.plan.seated_counts()
         for device in self.plan.devices:
-            card = build_card(device, plan=self.plan)
+            card = build_card(device, plan=self.plan, seated=seated)
             sizes[device.id] = (card.width, card.height)
         self.commands.push(
             AutoLayoutCommand(self.plan, lambda: auto_layout(self.plan, algorithm, sizes))

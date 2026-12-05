@@ -202,6 +202,16 @@ class NetworkPlan:
         """Compute nodes seated in an enclosure's bays."""
         return [d for d in self.devices if d.enclosure_id == enclosure_id]
 
+    def seated_counts(self) -> dict[str, int]:
+        """How many nodes each enclosure holds, by enclosure id, in one
+        pass over the plan: len(nodes_in(id)) for every id at once, for
+        callers that need it for many enclosures (#228)."""
+        counts: dict[str, int] = {}
+        for device in self.devices:
+            if device.enclosure_id is not None:
+                counts[device.enclosure_id] = counts.get(device.enclosure_id, 0) + 1
+        return counts
+
     # -------------------------------------------------------------------- links
     def add_link(self, link: Link) -> Link:
         """Connect two existing devices.
