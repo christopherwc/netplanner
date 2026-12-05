@@ -73,7 +73,14 @@ from netplanner.export.styles import link_style_for
 from netplanner.gui.config_viewer import ConfigViewerDialog
 from netplanner.gui.hardware_tab import HardwareTab
 from netplanner.gui.qtutil import PlainMessageBox, mute, plain, required, weak_call
-from netplanner.persistence.checks import escaped, failure_frames, failure_summary, shown
+from netplanner.persistence.checks import (
+    escaped,
+    failure_frames,
+    failure_summary,
+    os_reason,
+    path_text,
+    shown,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -119,8 +126,8 @@ VLAN_MIN, VLAN_MAX = 1, 4094  # valid 802.1Q VLAN ID range
 # of a list's bad entries it names before "and N more".
 _QUOTE_MAX = 40
 _PART_QUOTE_MAX = 16
-# A path in a message: long enough for a real one.
-_PATH_QUOTE_MAX = 200
+# How many cabled ports a question about removing them names.
+_PORTS_LISTED = 5
 _PARTS_LISTED = 3
 _VLAN_RANGE = re.compile(r"\d+\s*-\s*\d+")
 
@@ -143,8 +150,12 @@ def _cabled_ports_warning(names: list[str]) -> str:
     question about removing ports that are cabled."""
     plural = len(names) != 1
     # Bare, as port names read in a sentence, but each on one line and
-    # cut short: a name loaded from a file can be anything.
-    listed = ", ".join(escaped(name, _QUOTE_MAX) for name in names)
+    # cut short: a name loaded from a file can be anything. The first
+    # few only, as the delete question lists devices: a card can carry
+    # dozens of ports.
+    listed = ", ".join(escaped(name, _QUOTE_MAX) for name in names[:_PORTS_LISTED])
+    if len(names) > _PORTS_LISTED:
+        listed += f", and {len(names) - _PORTS_LISTED} more"
     return (
         f"{listed} {'have cables' if plural else 'has a cable'} plugged in. "
         f"Removing {'them' if plural else 'it'} leaves the "
@@ -1477,9 +1488,13 @@ class _ConfigsTab(QWidget):
                 # ConfigImportError and logs the traceback; OSError stays
                 # in the tuple so this keeps working if a future caller
                 # path reads the file directly.
-                logger.warning("Config import skipped for %s: %s", path_str, exc)
+                # The picked path escaped, so a line break in a file's
+                # name can't split the log line; an OSError's own text,
+                # which repeats the path, given as its strerror.
+                why = os_reason(exc) if isinstance(exc, OSError) else str(exc)
+                logger.warning("Config import skipped for %s: %s", path_text(path_str), why)
                 PlainMessageBox.warning(
-                    self, "Import failed", f"Could not read {path_str}:\n\n{exc}"
+                    self, "Import failed", f"Could not read {path_text(path_str)}:\n\n{why}"
                 )
         # Select the last file imported, or keep the current row if none was.
         self._refresh_table(
@@ -1535,8 +1550,8 @@ class _ConfigsTab(QWidget):
                 # The save dialog offers the stored filename, so the path
                 # can carry it: shown escaped and cut short, and the
                 # error's own text, which repeats the path, left out.
-                shown_path = escaped(path, _PATH_QUOTE_MAX)
-                why = f"{type(exc).__name__}: {exc.strerror or 'no reason given'}"
+                shown_path = path_text(path)
+                why = os_reason(exc)
                 logger.error("Config export failed writing %s: %s\n%s",
                              shown_path, failure_summary(exc, why), failure_frames(exc))
                 PlainMessageBox.warning(

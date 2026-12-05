@@ -33,6 +33,9 @@ _PACKAGE_DIR = _SOURCE_ROOT / "netplanner"
 # How much of an error's own text a load or database failure quotes,
 # when the text isn't one of the checks' own (see reason).
 REASON_LIMIT = 60
+# How much of a file path a log line or message shows (see path_text):
+# a real path fits whole.
+PATH_LIMIT = 200
 
 
 class CheckError(ValueError):
@@ -86,6 +89,21 @@ def escaped(text: str, limit: int = 80) -> str:
     # pieces that end within limit - 1, leaving room for the ellipsis.
     kept = bisect.bisect_right(list(itertools.accumulate(map(len, pieces))), limit - 1)
     return "".join(pieces[:kept]) + "…"
+
+
+def path_text(path: object) -> str:
+    """A file path as a log line or message names it: escaped and cut
+    only past PATH_LIMIT, so a real path reads in full but a line break
+    or terminal escape in a file's name can't split or restyle a line."""
+    return escaped(str(path), PATH_LIMIT)
+
+
+def os_reason(exc: OSError) -> str:
+    """Why a file operation failed: the error's class and its strerror
+    ("PermissionError: Permission denied"). The error's own text repeats
+    the path, so it is quoted only when there is no strerror, and then
+    short (see brief)."""
+    return f"{type(exc).__name__}: {exc.strerror or brief(str(exc), REASON_LIMIT)}"
 
 
 def reason(exc: BaseException) -> str:

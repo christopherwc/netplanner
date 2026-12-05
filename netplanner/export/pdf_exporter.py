@@ -22,7 +22,14 @@ from reportlab.pdfgen import canvas as pdf_canvas
 
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ExportError
-from netplanner.persistence.checks import failure_frames, failure_summary, reason, shown
+from netplanner.persistence.checks import (
+    failure_frames,
+    failure_summary,
+    os_reason,
+    path_text,
+    reason,
+    shown,
+)
 
 from .geometry import label_anchor, lift_above_line
 from .labels import one_line, site_title
@@ -90,15 +97,16 @@ def export_pdf(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = Non
     scene = build_scene(plan, vlan_filter)
     logger.info(
         "Exporting plan %s (%d devices, %d links) to PDF %s (%.0fx%.0f pts)",
-        shown(plan.name), len(plan.devices), len(plan.links), path, scene.width, scene.height,
+        shown(plan.name), len(plan.devices), len(plan.links), path_text(path),
+        scene.width, scene.height,
     )
     try:
         _export_pdf_impl(scene, path)
     except OSError as exc:
-        logger.exception("PDF export failed writing %s", path)
+        logger.exception("PDF export failed writing %s", path_text(path))
         raise ExportError(
-            f"Could not write PDF for plan {shown(plan.name)} to {path}: "
-            f"{type(exc).__name__}: {exc}"
+            f"Could not write PDF for plan {shown(plan.name)} to {path_text(path)}: "
+            f"{os_reason(exc)}"
         ) from exc
     except Exception as exc:  # a rendering bug
         # Logged short, with where it failed and the frames: the error's
@@ -111,7 +119,7 @@ def export_pdf(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = Non
             f"{reason(exc)}"
         )
     else:
-        logger.debug("PDF export complete: %s", path)
+        logger.debug("PDF export complete: %s", path_text(path))
         return
     # Raised outside the handler, so the error has no original attached
     # for whatever logs it later to print in full.

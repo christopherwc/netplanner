@@ -31,7 +31,11 @@ Logging and error handling here follow three rules:
    Names the user gives things (plans, devices, sites, links,
    underlays, text boxes, config files) have no length limit and can
    hold any character, so a log line or message quotes them through
-   checks.shown(): on one line, escaped and cut short.
+   checks.shown(): on one line, escaped and cut short. So are ids,
+   which an imported plan can set to any text. A path the user picked
+   goes through checks.path_text(), escaped and cut only past a real
+   path's length, and a failed file operation is named by its
+   strerror (checks.os_reason), not its text, which repeats the path.
 
 3. **The log file is always verbose; the console is quiet.** The
    rotating file at ~/.local/share/netplanner/logs/netplanner.log

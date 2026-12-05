@@ -24,6 +24,7 @@ from PyQt6.QtWidgets import (
 from netplanner.app.controller import AppController
 from netplanner.errors import PlanExistsError, ProjectFileError
 from netplanner.permissions import paths_not_private
+from netplanner.persistence.checks import path_text
 
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
@@ -553,7 +554,7 @@ class MainWindow(QMainWindow):
 
     def _offer_to_forget(self, path: Path, exc: ProjectFileError) -> None:
         """Say why a recent project won't open, and offer to drop it."""
-        logger.warning("Recent project %s won't open: %s", path, exc)
+        logger.warning("Recent project %s won't open: %s", path_text(path), exc)
         # The message names the path; both are shown as _shown_path shows
         # a path, so neither can hide or add a line.
         answer = PlainMessageBox.question(
@@ -666,8 +667,8 @@ class MainWindow(QMainWindow):
         )
         self._refresh_all()
         required(self.statusBar(), "status bar").showMessage(
-            f"Underlay '{picture.name}' placed and locked — right-click it to "
-            "unlock, move, resize or fade it",
+            f"Underlay '{_shortened(picture.name, _PLAN_LABEL_MAX)}' placed and locked — "
+            "right-click it to unlock, move, resize or fade it",
             6000,
         )
 
@@ -688,13 +689,15 @@ class MainWindow(QMainWindow):
         path, _ = QFileDialog.getSaveFileName(self, "Export PDF", "", "PDF files (*.pdf)")
         if path:
             self.controller.export_to_pdf(Path(path))
-            required(self.statusBar(), "status bar").showMessage(f"Exported {path}", 3000)
+            required(self.statusBar(), "status bar").showMessage(
+                f"Exported {_shortened(path)}", 3000)
 
     def _export_png(self) -> None:
         path, _ = QFileDialog.getSaveFileName(self, "Export PNG", "", "PNG files (*.png)")
         if path:
             self.controller.export_to_png(Path(path))
-            required(self.statusBar(), "status bar").showMessage(f"Exported {path}", 3000)
+            required(self.statusBar(), "status bar").showMessage(
+                f"Exported {_shortened(path)}", 3000)
 
 
 # How a path is shown (#129, #136). Every character that would hide,

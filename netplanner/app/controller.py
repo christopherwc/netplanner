@@ -67,7 +67,7 @@ from netplanner.errors import ConfigImportError, IdConflictError, PlanExistsErro
 from netplanner.export.nodecard import build_card
 from netplanner.export.pdf_exporter import export_pdf
 from netplanner.export.png_exporter import export_png
-from netplanner.persistence.checks import shown
+from netplanner.persistence.checks import os_reason, path_text, shown
 from netplanner.persistence.project_file import load_project, save_project
 from netplanner.persistence.repository import PlanRepository
 
@@ -193,7 +193,7 @@ class AppController:
         """
         enclosure = self.plan.get_device(enclosure_id)
         if enclosure is None:
-            raise ValueError(f"no enclosure with id {enclosure_id}")
+            raise ValueError(f"no enclosure with id {shown(enclosure_id)}")
         device = Device(
             name=self.next_device_name(template.device_type),
             device_type=template.device_type,
@@ -383,7 +383,7 @@ class AppController:
 
     def delete_site(self, site_id: str) -> None:
         """Remove a site box, leaving the devices inside it in place."""
-        logger.info("Deleting site id=%s", site_id)
+        logger.info("Deleting site id=%s", shown(site_id))
         self.commands.push(DeleteSiteCommand(self.plan, site_id))
 
     def devices_in_site(self, site_id: str) -> list[Device]:
@@ -430,7 +430,7 @@ class AppController:
 
     def delete_underlay(self, underlay_id: str) -> None:
         """Remove an underlay; nothing drawn over it moves."""
-        logger.info("Deleting underlay id=%s", underlay_id)
+        logger.info("Deleting underlay id=%s", shown(underlay_id))
         self.commands.push(DeleteUnderlayCommand(self.plan, underlay_id))
 
     # ------------------------------------------------------------- textboxes
@@ -461,7 +461,7 @@ class AppController:
 
     def delete_textbox(self, textbox_id: str) -> None:
         """Remove a text annotation (undoable)."""
-        logger.info("Deleting text box id=%s", textbox_id)
+        logger.info("Deleting text box id=%s", shown(textbox_id))
         self.commands.push(DeleteTextBoxCommand(self.plan, textbox_id))
 
     # ----------------------------------------------------------- config files
@@ -488,28 +488,28 @@ class AppController:
             size = path.stat().st_size
             if size > MAX_CONFIG_BYTES:
                 raise ConfigImportError(
-                    f"Config file {path} is {size} bytes, over the "
+                    f"Config file {path_text(path)} is {size} bytes, over the "
                     f"{MAX_CONFIG_BYTES}-byte limit for an attached config"
                 )
             raw = path.read_bytes()
         except OSError as exc:
-            logger.exception("Config import failed reading %s", path)
+            logger.exception("Config import failed reading %s", path_text(path))
             raise ConfigImportError(
-                f"Could not read config file {path}: {type(exc).__name__}: {exc}"
+                f"Could not read config file {path_text(path)}: {os_reason(exc)}"
             ) from exc
         text = _decode_config(raw)
         if _looks_binary(raw, text):
             # The dialog logs the refusal at warning level; this records why.
-            logger.info("Config import refused %s: not a text file", path)
+            logger.info("Config import refused %s: not a text file", path_text(path))
             raise ConfigImportError(
-                f"{path.name} doesn't look like a text file, so it can't be a "
+                f"{path_text(path.name)} doesn't look like a text file, so it can't be a "
                 "device config. If it is one, save it as UTF-8 text and import "
                 "it again."
             )
         detected = detect_config_format(text, path.name.lower())
         logger.info(
             "Imported config %s (%d bytes, detected format: %s)",
-            path, len(raw), detected.value,
+            path_text(path), len(raw), detected.value,
         )
         return ConfigFile(
             filename=path.name,
@@ -523,7 +523,7 @@ class AppController:
         device = self.plan.get_device(device_id)
         logger.info(
             "Deleting device %s (id=%s) with %d attached link(s)",
-            shown(device.name) if device else "?", device_id,
+            shown(device.name) if device else "?", shown(device_id),
             len(self.links_for_device(device_id)),
         )
         self.commands.push(DeleteDeviceCommand(self.plan, device_id))
@@ -577,7 +577,7 @@ class AppController:
         """
         logger.info(
             "Editing link id=%s (label=%s, type=%s, auto_speed=%s, cable=%s, length=%s)",
-            link_id, shown(label), link_type.value, bandwidth_auto,
+            shown(link_id), shown(label), link_type.value, bandwidth_auto,
             shown(cable, 40), length_m,
         )
         self.commands.push(
@@ -590,7 +590,8 @@ class AppController:
     def delete_link(self, link: Link) -> None:
         """Delete a single link, leaving both devices in place (undoable)."""
         logger.info(
-            "Deleting link id=%s (%s <-> %s)", link.id, link.a_device_id, link.b_device_id
+            "Deleting link id=%s (%s <-> %s)",
+            shown(link.id), shown(link.a_device_id), shown(link.b_device_id),
         )
         self.commands.push(DeleteLinkCommand(self.plan, link))
 
@@ -667,7 +668,7 @@ class AppController:
         Configs travel with it. See NetworkPlan.devices_carrying_configs
         for what that means and where the user is warned about it.
         """
-        logger.info("Exporting project to %s", path)
+        logger.info("Exporting project to %s", path_text(path))
         save_project(self.plan, path)
 
     def import_project(self, path: Path, mode: str = "new") -> None:
@@ -683,7 +684,7 @@ class AppController:
         so the caller can ask; "replace" saves over it; "copy" imports it
         as a new plan, with new plan, device and link ids.
         """
-        logger.info("Importing project from %s", path)
+        logger.info("Importing project from %s", path_text(path))
         self.adopt_plan(load_project(path), mode)
 
     def adopt_plan(self, plan: NetworkPlan, mode: str = "new") -> None:

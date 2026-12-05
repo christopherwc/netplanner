@@ -446,6 +446,18 @@ def test_cabled_port_names_are_listed_bare_and_short():
     assert _cabled_ports_warning(["Gi0/1"]).startswith("Gi0/1 has a cable plugged in.")
 
 
+def test_cabled_port_names_name_five_then_count():
+    """A card can carry dozens of ports: the first five are named, the
+    rest counted, as the delete question does for devices."""
+    from netplanner.gui.dialogs import _cabled_ports_warning
+
+    ports = [f"Gi0/{n}" for n in range(8)]
+    text = _cabled_ports_warning(ports)
+    assert text.startswith("Gi0/0, Gi0/1, Gi0/2, Gi0/3, Gi0/4, and 3 more have cables")
+    assert "Gi0/5" not in text
+    _assert_short(_cabled_ports_warning([NAME] * 40), 400)
+
+
 def test_a_module_refusal_quotes_the_model_short(dialog):
     dialog._general.model_edit.setText(NAME)
     with patch("netplanner.gui.dialogs.PlainMessageBox.information") as told:
@@ -561,5 +573,208 @@ def test_the_main_window_questions_name_things_short(app, controller):
                       return_value=QMessageBox.StandardButton.Cancel) as warned:
         window._confirm_config_disclosure([NAME, NAME])
     _assert_short(warned.call_args.args[2].split("\n")[0], 200)
+    controller.commands.mark_clean()
+    window.deleteLater()
+
+
+# -------------------------------------------------------------------- ids
+def test_ids_from_a_file_are_logged_short(controller):
+    """An imported id can be any text: each one logged is quoted short."""
+    a = controller.add_device("sw1", DeviceType.SWITCH, 0, 0)
+    b = controller.add_device("rtr1", DeviceType.ROUTER, 200, 0)
+    link = controller.add_link(a.id, b.id, LinkType.ETHERNET)
+    with _netplanner_log() as records:
+        controller.edit_link(NAME, "", LinkType.ETHERNET, None)
+        controller.delete_site(NAME)
+        controller.delete_underlay(NAME)
+        controller.delete_textbox(NAME)
+        controller.delete_device(NAME)
+        link.id = link.a_device_id = link.b_device_id = NAME
+        controller.delete_link(link)
+    _assert_log_short(records)
+    with pytest.raises(ValueError) as excinfo:
+        controller.add_node(NAME, nodes_for(find_template(SUPERBLADE))[0], "Bay 1")
+    _assert_short(str(excinfo.value), 200)
+
+
+def test_a_generated_id_still_reads_naturally(controller):
+    site = controller.add_site("HQ", 0, 0)
+    with _netplanner_log() as records:
+        controller.delete_site(site.id)
+    assert records[0].getMessage() == f"Deleting site id='{site.id}'"
+
+
+def test_plan_ids_are_quoted_short_by_the_repository(tmp_path):
+    from netplanner.errors import PersistenceError
+    from netplanner.persistence.repository import PlanRepository
+
+    repo = PlanRepository(db_path=tmp_path / "plans.db")
+    plan = NetworkPlan("ids", plan_id=NAME)
+    try:
+        with _netplanner_log() as records:
+            repo.save(plan)
+            repo.load(NAME)
+            repo.delete(NAME)
+            with pytest.raises(PersistenceError) as excinfo:
+                repo.load(NAME)
+        _assert_log_short(records)
+        _assert_short(str(excinfo.value).replace(str(tmp_path), ""), 300)
+        assert "No plan with id '" in str(excinfo.value)
+    finally:
+        repo.close()
+
+
+def test_a_plan_id_is_logged_short_when_written_to_a_file(tmp_path):
+    from netplanner.persistence.project_file import save_project
+
+    with _netplanner_log() as records:
+        save_project(NetworkPlan("ids", plan_id=NAME), tmp_path / "ids.netplan")
+    _assert_log_short(records)
+
+
+# ------------------------------------------------------------------ paths
+# A file name a real file can have: a line break, a terminal escape and
+# what would read as a log line of its own.
+FILE_NAME = "cfg\r\n\x1b[31mINFO netplanner fake line.txt"
+
+
+def _assert_paths_escaped(records, limit: int = 400) -> None:
+    """No record's message is split or restyled by a path, and each stays
+    bounded. A wrapped OSError's own line in a traceback repr-quotes its
+    path, so it is escaped too."""
+    assert records
+    for record in records:
+        message = record.getMessage().split("\n")[0]
+        assert "\r" not in message and "\x1b" not in message
+        assert len(message) <= limit, len(message)
+        for line in _FORMATTER.format(record).split("\n"):
+            assert "\r" not in line and "\x1b" not in line
+            assert not line.startswith(("INFO netplanner fake", "\x1b[31mINFO"))
+
+
+def test_a_picked_config_path_is_escaped(tmp_path):
+    from netplanner.errors import ConfigImportError
+
+    text = tmp_path / FILE_NAME
+    text.write_text("hostname sw1\n")
+    binary = tmp_path / (FILE_NAME + ".bin")
+    binary.write_bytes(b"\x00\x01\x02" * 100)
+    with _netplanner_log() as records:
+        AppController.read_config_file(text)
+        with pytest.raises(ConfigImportError) as refused:
+            AppController.read_config_file(binary)
+        with pytest.raises(ConfigImportError) as unreadable:
+            AppController.read_config_file(tmp_path / NAME)
+    _assert_paths_escaped(records)
+    for error in (refused.value, unreadable.value):
+        _assert_short(str(error).replace(str(tmp_path), ""), 400)
+    assert "OSError: File name too long" in str(unreadable.value)
+
+
+@pytest.mark.parametrize("failure", ["os", "import"])
+def test_the_import_failed_dialog_escapes_the_path(dialog, tmp_path, failure):
+    from netplanner.errors import ConfigImportError
+
+    error = (OSError(36, "File name too long", NAME) if failure == "os"
+             else ConfigImportError(f"Could not read config file {escaped(NAME, 200)}"))
+    with (
+        _netplanner_log() as records,
+        patch("netplanner.gui.dialogs.QFileDialog.getOpenFileNames",
+              return_value=([str(tmp_path / FILE_NAME)], "")),
+        patch("netplanner.app.controller.AppController.read_config_file",
+              side_effect=error),
+        patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warning,
+    ):
+        dialog._configs._import_configs()
+    for line in warning.call_args.args[2].split("\n"):
+        _assert_short(line, 300)
+    if failure == "os":
+        assert warning.call_args.args[2].endswith("OSError: File name too long")
+    _assert_paths_escaped(records)
+
+
+def test_a_project_file_path_is_escaped(tmp_path):
+    from netplanner.errors import PersistenceError
+    from netplanner.persistence.project_file import load_project, save_project
+
+    broken = tmp_path / FILE_NAME
+    broken.write_text("{not json")
+    with _netplanner_log() as records:
+        for path in (broken, tmp_path / NAME):
+            with pytest.raises(PersistenceError) as excinfo:
+                load_project(path)
+            _assert_short(str(excinfo.value).replace(str(tmp_path), ""), 400)
+        with pytest.raises(PersistenceError) as excinfo:
+            save_project(NetworkPlan("p"), tmp_path / "missing" / FILE_NAME)
+        _assert_short(str(excinfo.value).replace(str(tmp_path), ""), 400)
+        assert "FileNotFoundError: No such file or directory" in str(excinfo.value)
+    _assert_paths_escaped(records)
+
+
+@pytest.mark.parametrize("suffix", ["pdf", "png"])
+def test_an_export_path_is_escaped(tmp_path, suffix):
+    import importlib
+
+    export = getattr(importlib.import_module(f"netplanner.export.{suffix}_exporter"),
+                     f"export_{suffix}")
+    plan = NetworkPlan("p")
+    with _netplanner_log() as records:
+        export(plan, tmp_path / f"{FILE_NAME}.{suffix}")
+        with pytest.raises(ExportError) as excinfo:
+            export(plan, tmp_path / "missing" / f"{FILE_NAME}.{suffix}")
+    _assert_short(str(excinfo.value).replace(str(tmp_path), ""), 400)
+    assert "FileNotFoundError: No such file or directory" in str(excinfo.value)
+    _assert_paths_escaped(records)
+
+
+def test_an_underlay_path_is_escaped(app, tmp_path):
+    from netplanner.errors import UnderlayImportError
+    from netplanner.gui.underlay_import import load_underlay
+
+    picture = tmp_path / (FILE_NAME + ".png")
+    picture.write_bytes(_png())
+    junk = tmp_path / (FILE_NAME + ".dat")
+    junk.write_bytes(b"not a picture")
+    with _netplanner_log() as records:
+        assert load_underlay(picture, lambda count: 0) is not None
+        for path in (junk, tmp_path / NAME):
+            with pytest.raises(UnderlayImportError) as excinfo:
+                load_underlay(path, lambda count: 0)
+            _assert_short(str(excinfo.value).replace(str(tmp_path), ""), 400)
+    _assert_paths_escaped(records)
+
+
+def test_the_main_window_escapes_paths_it_names(app, controller, tmp_path):
+    from netplanner.errors import ProjectFileError
+    from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.underlay_import import UnderlayPicture
+
+    window = MainWindow(controller)
+    path = str(tmp_path / FILE_NAME)
+    status = window.statusBar()
+    with (
+        patch("netplanner.gui.main_window.QFileDialog.getSaveFileName",
+              return_value=(path, "")),
+        patch.object(controller, "export_to_pdf"),
+        patch.object(controller, "export_to_png"),
+    ):
+        for export in (window._export_pdf, window._export_png):
+            export()
+            _assert_short(status.currentMessage(), 200)
+    with (
+        patch("netplanner.gui.main_window.QFileDialog.getOpenFileName",
+              return_value=(path, "")),
+        patch("netplanner.gui.main_window.load_underlay",
+              return_value=UnderlayPicture(name=NAME, png=_png(), width=40, height=20)),
+    ):
+        window._import_underlay()
+    _assert_short(status.currentMessage(), 300)
+    with (
+        _netplanner_log() as records,
+        patch.object(PlainMessageBox, "question",
+                     return_value=QMessageBox.StandardButton.No),
+    ):
+        window._offer_to_forget(tmp_path / FILE_NAME, ProjectFileError("unreadable"))
+    _assert_paths_escaped(records)
     controller.commands.mark_clean()
     window.deleteLater()

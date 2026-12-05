@@ -226,8 +226,8 @@ def test_a_failed_read_names_the_reason_without_the_statement(tmp_path):
 
     for call, what in ((lambda: repo.list_plans(), "Could not list stored plans"),
                        (lambda: repo.stored_name("some-id"), "Could not read"),
-                       (lambda: repo.load("some-id"), "Could not load plan id=some-id"),
-                       (lambda: repo.delete("some-id"), "Could not delete plan id=some-id")):
+                       (lambda: repo.load("some-id"), "Could not load plan id='some-id'"),
+                       (lambda: repo.delete("some-id"), "Could not delete plan id='some-id'")):
         with pytest.raises(PersistenceError) as excinfo:
             call()
         message = str(excinfo.value)
@@ -1015,7 +1015,7 @@ def test_a_failed_stored_name_lookup_is_logged_short(tmp_path):
     _assert_unattached(excinfo.value)
     logged = [r for r in records if r.funcName == "_log_failure"]
     assert len(logged) == 1 and logged[0].exc_info is None
-    assert f"Could not read plan id={plan.id}" in logged[0].getMessage()
+    assert f"Could not read plan id='{plan.id}'" in logged[0].getMessage()
     _assert_db_short(_as_written(records))
     _assert_db_short(str(excinfo.value))
 

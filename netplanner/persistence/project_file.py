@@ -19,6 +19,8 @@ from .checks import (
     check_unique_ids,
     failure_frames,
     failure_summary,
+    os_reason,
+    path_text,
     reason,
     shown,
 )
@@ -51,14 +53,15 @@ MAX_PROJECT_BYTES = 64 * 1024 * 1024
 
 def save_project(plan: NetworkPlan, path: Path) -> None:
     """Write a plan to a .netplan JSON file with verbose failure context."""
-    logger.info("Exporting plan %s (id=%s) to project file %s", shown(plan.name), plan.id, path)
+    logger.info("Exporting plan %s (id=%s) to project file %s",
+                shown(plan.name), shown(plan.id), path_text(path))
     try:
         _save_project_impl(plan, path)
     except OSError as exc:
-        logger.exception("Project file write failed for %s", path)
+        logger.exception("Project file write failed for %s", path_text(path))
         raise PersistenceError(
-            f"Could not write project file {path} for plan {shown(plan.name)}: "
-            f"{type(exc).__name__}: {exc}"
+            f"Could not write project file {path_text(path)} for plan {shown(plan.name)}: "
+            f"{os_reason(exc)}"
         ) from exc
 
 
@@ -122,27 +125,27 @@ def load_project(path: Path) -> NetworkPlan:
     invalid JSON, and valid JSON that isn't a plan — because the fix
     for each is different and the message should say which one it is.
     """
-    logger.info("Loading project file %s", path)
+    logger.info("Loading project file %s", path_text(path))
     try:
         return _load_project_impl(path)
     except OSError as exc:
-        logger.exception("Project file unreadable: %s", path)
+        logger.exception("Project file unreadable: %s", path_text(path))
         raise ProjectFileError(
-            f"Could not read project file {path}: {type(exc).__name__}: {exc}"
+            f"Could not read project file {path_text(path)}: {os_reason(exc)}"
         ) from exc
     except UnicodeDecodeError as exc:
         # A JSONDecodeError would be misleading here: the bytes never
         # got as far as the JSON parser. Usually a binary file picked by
         # mistake, or a plan written by a build that did not pin UTF-8.
-        logger.exception("Project file is not UTF-8 text: %s", path)
+        logger.exception("Project file is not UTF-8 text: %s", path_text(path))
         raise ProjectFileError(
-            f"Project file {path} is not UTF-8 text (byte {exc.object[exc.start]:#04x} "
+            f"Project file {path_text(path)} is not UTF-8 text (byte {exc.object[exc.start]:#04x} "
             f"at offset {exc.start}); it may not be a NetPlanner plan"
         ) from exc
     except json.JSONDecodeError as exc:
-        logger.exception("Project file is not valid JSON: %s", path)
+        logger.exception("Project file is not valid JSON: %s", path_text(path))
         raise ProjectFileError(
-            f"Project file {path} is not valid JSON "
+            f"Project file {path_text(path)} is not valid JSON "
             f"(line {exc.lineno}, column {exc.colno}): {exc.msg}"
         ) from exc
     except RecursionError as exc:
@@ -151,9 +154,9 @@ def load_project(path: Path) -> NetworkPlan:
         # is a RuntimeError rather than a ValueError, so it would
         # otherwise travel straight past every handler here and out
         # through the UI as an unhandled crash.
-        logger.error("Project file nesting is too deep to parse: %s", path)
+        logger.error("Project file nesting is too deep to parse: %s", path_text(path))
         raise ProjectFileError(
-            f"Project file {path} is nested too deeply to parse; it may be "
+            f"Project file {path_text(path)} is nested too deeply to parse; it may be "
             f"corrupt or deliberately malformed"
         ) from exc
     except (KeyError, TypeError, ValueError, AttributeError) as exc:
@@ -161,8 +164,8 @@ def load_project(path: Path) -> NetworkPlan:
         # content in full (see failure_summary). The same errors as the
         # repository's load() treats as a malformed plan.
         logger.error("Project file has unexpected structure: %s: %s\n%s",
-                     path, failure_summary(exc), failure_frames(exc))
-        message = (f"Project file {path} does not look like a NetPlanner plan "
+                     path_text(path), failure_summary(exc), failure_frames(exc))
+        message = (f"Project file {path_text(path)} does not look like a NetPlanner plan "
                    f"(missing or malformed field: {reason(exc)})")
     # Raised outside the handler, so the error has no __context__ holding
     # the original and the file's content in its frames.
