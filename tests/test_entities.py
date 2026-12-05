@@ -1063,6 +1063,58 @@ def test_edgeos_config_boot_is_detected_past_the_first_80_lines():
     assert detect_config_format(commented) is ConfigFormat.UBIQUITI
 
 
+def test_ubiquiti_detection_reads_every_interface_type():
+    """A fragment holding only non-ethernet interfaces is still Ubiquiti
+    (#226), in set form and in brace form, while Junos, which names the
+    interface right after "set interfaces", stays plain text."""
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    wireguard = "# wireguard\nset interfaces wireguard wg0 address '10.0.0.1/24'\n"
+    assert detect_config_format(wireguard) is ConfigFormat.UBIQUITI
+    for kind, name in [("bonding", "bond0"), ("pseudo-ethernet", "peth0"),
+                       ("ipv6-tunnel", "tun1"), ("vti", "vti0")]:
+        text = f"# fragment\nset interfaces {kind} {name} address 192.0.2.1/24\n"
+        assert detect_config_format(text) is ConfigFormat.UBIQUITI, kind
+    brace = (
+        "interfaces {\n    wireguard wg0 {\n"
+        "        address 10.0.0.1/24\n    }\n}\n"
+    )
+    assert detect_config_format(brace) is ConfigFormat.UBIQUITI
+    # Junos set commands name the interface, never a VyOS type keyword.
+    for name in ["ge-0/0/0 unit 0", "xe-0/0/1 unit 0", "ae0 unit 0",
+                 "lo0 unit 0", "irb unit 10", "vlan unit 10"]:
+        junos = (
+            "# junos\n"
+            f"set interfaces {name} family inet address 192.0.2.1/24\n"
+        )
+        assert detect_config_format(junos) is ConfigFormat.PLAIN_TEXT, name
+    # A Junos brace config opens each interface by name alone.
+    junos_brace = "interfaces {\n    ae0 {\n        unit 0;\n    }\n}\n"
+    assert detect_config_format(junos_brace) is ConfigFormat.PLAIN_TEXT
+
+
+def test_ubiquiti_detection_reads_the_whole_file_but_only_the_interfaces_block():
+    """A set-command line past the first 80 lines still counts, and a
+    "<type> NAME {" line counts only inside the top-level interfaces
+    block, not after it closes."""
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    late = "# c\n" + "set firewall name WAN rule 1 action drop\n" * 90
+    late += "set interfaces wireguard wg0 address '10.0.0.1/24'\n"
+    assert detect_config_format(late) is ConfigFormat.UBIQUITI
+    after = "notes\ninterfaces {\n}\n    tunnel to-office {\n"
+    assert detect_config_format(after) is ConfigFormat.PLAIN_TEXT
+    inside = "notes\ninterfaces {\n    tunnel tun0 {\n    }\n}\n"
+    assert detect_config_format(inside) is ConfigFormat.UBIQUITI
+
+
+def test_detection_and_parser_share_one_interface_type_list():
+    from netplanner.domain import config_interfaces
+    from netplanner.domain.entities import UBIQUITI_INTERFACE_TYPES
+
+    assert config_interfaces._UBIQUITI_IFACE_TYPES is UBIQUITI_INTERFACE_TYPES
+
+
 def test_edgeos_detection_stays_fast_on_long_blank_runs():
     """The review found \\s in these patterns backtracked across blank
     lines, quadratic in the run's length on a file of up to 16 MiB."""
