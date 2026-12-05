@@ -596,14 +596,14 @@ class AppController:
         a_interface_id: str | None,
         b_device_id: str,
         b_interface_id: str | None,
-    ) -> int | None:
+    ) -> float | None:
         """Speed a link would run at, from its two interfaces' line rates."""
         return negotiated_speed_mbps(
             self.plan.interface_for(a_device_id, a_interface_id),
             self.plan.interface_for(b_device_id, b_interface_id),
         )
 
-    def link_derived_speed(self, link: Link) -> int | None:
+    def link_derived_speed(self, link: Link) -> float | None:
         """Speed an existing link would run at, given its current ports."""
         return self.derived_link_speed(
             link.a_device_id, link.a_interface_id,
@@ -615,7 +615,7 @@ class AppController:
         link_id: str,
         label: str,
         link_type: LinkType,
-        bandwidth_mbps: int | None,
+        bandwidth_mbps: float | None,
         bandwidth_auto: bool = False,
         *,
         cable: str | None = None,

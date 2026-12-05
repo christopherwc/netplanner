@@ -1963,3 +1963,100 @@ def test_terminals_sharing_a_key_with_a_port_dont_make_it_ambiguous():
     assert [i.ip_address for i in result] == ["192.0.2.1/24" if i == 1 else None for i in range(7)]
     assert sync_outcome(existing, parsed) == SyncOutcome(
         1, ("Gi0/2",), (("GigabitEthernet0/3", ("Gi0/3", "Gig0/3")),))
+
+
+IOS_XR_CONFIG = """!! Building configuration...
+!! IOS XR Configuration 7.5.2
+!! Last configuration change at Sat Dec  5 10:00:00 2026 by admin
+!
+hostname xr-example
+interface Bundle-Ether10
+ description uplink
+ ipv4 address 192.0.2.1 255.255.255.0
+!
+interface MgmtEth0/RP0/CPU0/0
+ ipv4 address 198.51.100.10 255.255.255.0
+!
+interface preconfigure TenGigE0/0/0/5
+ ipv4 address 203.0.113.1 255.255.255.252
+!
+interface HundredGigE0/0/0/1
+ shutdown
+!
+end
+"""
+
+
+def test_an_ios_xr_running_config_is_detected_and_read():
+    """#282: the IOS XR banner marks a Cisco config; `ipv4 address` gives
+    the IP; `interface preconfigure X` is port X; and the ports match the
+    XR short names (#280)."""
+    from netplanner.domain.entities import detect_config_format
+
+    assert detect_config_format(IOS_XR_CONFIG, "xr.cfg") is ConfigFormat.CISCO_IOS
+    parsed = parse_interfaces(IOS_XR_CONFIG, ConfigFormat.CISCO_IOS)
+    assert [(p.name, p.ip_address) for p in parsed] == [
+        ("Bundle-Ether10", "192.0.2.1/24"),
+        ("MgmtEth0/RP0/CPU0/0", "198.51.100.10/24"),
+        ("TenGigE0/0/0/5", "203.0.113.1/30"),
+        ("HundredGigE0/0/0/1", None),
+    ]
+    existing = [Interface(name="BE10"), Interface(name="Mg0/RP0/CPU0/0"),
+                Interface(name="Te0/0/0/5"), Interface(name="Hu0/0/0/1")]
+    result = mirror_interfaces(existing, parsed)
+    assert [i.ip_address for i in result] == [
+        "192.0.2.1/24", "198.51.100.10/24", "203.0.113.1/30", None]
+
+
+def test_ipv4_address_takes_the_cisco_address_rules():
+    """`ipv4 address` follows `ip address`'s rules: a secondary is skipped
+    and a wildcard mask is refused."""
+    config = (
+        "interface Gi0/0/0/0\n ipv4 address 192.0.2.1 255.255.255.0\n"
+        " ipv4 address 192.0.2.9 255.255.255.0 secondary\n!\n"
+        "interface Gi0/0/0/1\n ipv4 address 192.0.2.17 0.0.0.255\n!\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert [p.ip_address for p in parsed] == ["192.0.2.1/24", None]
+
+
+def test_a_port_named_preconfigure_still_reads():
+    """Only `preconfigure` followed by a name is IOS-XR's keyword."""
+    parsed = parse_interfaces("interface preconfigure\n!\n", ConfigFormat.CISCO_IOS)
+    assert [p.name for p in parsed] == ["preconfigure"]
+
+
+def test_ios_xr_sub_modes_prefix_form_and_abbreviated_preconfigure():
+    """An indented `!` closing an IOS-XR sub-mode doesn't end the
+    interface; `ipv4 address A/N` gives A/N under the host-address rule;
+    `int pre X` is port X (#282)."""
+    config = (
+        "interface GigabitEthernet0/0/0/1\n ethernet cfm\n  mep domain d1 service s1\n !\n"
+        " ipv4 address 192.0.2.1 255.255.255.0\n!\n"
+        "interface GigabitEthernet0/0/0/2\n ipv4 address 192.0.2.17/28\n!\n"
+        "interface GigabitEthernet0/0/0/3\n ipv4 address 192.0.2.32/28\n!\n"
+        "int pre TenGigE0/0/0/6\n ipv4 address 192.0.2.65/30\n!\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert [(p.name, p.ip_address) for p in parsed] == [
+        ("GigabitEthernet0/0/0/1", "192.0.2.1/24"),
+        ("GigabitEthernet0/0/0/2", "192.0.2.17/28"),
+        ("GigabitEthernet0/0/0/3", None),  # the network address, refused
+        ("TenGigE0/0/0/6", "192.0.2.65/30"),
+    ]
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("!! IOS XR Admin Configuration 7.5.2\n!\nhostname a\n", "cisco_ios"),
+    ("# 2026-12-05 by RouterOS 7.16\n# copied from !! IOS XR Configuration 7.5.2\n", "mikrotik"),
+    ("set interfaces ethernet eth0 description '!! IOS XR Configuration'\n"
+     "set interfaces ethernet eth0 address 192.0.2.1/24\n", "ubiquiti"),
+    ("!! IOS XR Configuration 7.5.2\ninterface Bundle-Ether1\n"
+     " description link-to-routeros-box\n!\n", "cisco_ios"),
+])
+def test_ios_xr_banner_counts_only_at_a_line_start(text, expected):
+    """The banner is read before the loose vendor rules, and only where a
+    line starts with it (#282)."""
+    from netplanner.domain.entities import detect_config_format
+
+    assert detect_config_format(text, "x.cfg").value == expected

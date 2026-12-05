@@ -98,8 +98,9 @@ config-sync name matching.
   `850` is 850 Mbps.
 
   Any rate is expressible, so a 2.5 GbE access port, a licensed radio
-  measured at 450 Mbps, and a handoff rate-limited below its port speed
-  are all just figures — there is no preset list to fall outside of.
+  measured at 450 Mbps, a T1 at 1.544 Mbps, and a handoff rate-limited
+  below its port speed are all just figures — there is no preset list
+  to fall outside of. Fractions are kept to the kilobit.
   Switching the unit **re-expresses** the figure rather than rescaling
   it: a 2.5 Gbps port shown in Mbps reads `2500`, and the port still
   runs at the same speed. A rate opens in whichever unit reads better,
@@ -259,7 +260,8 @@ config-sync name matching.
   **Bandwidth entry accepts Mbps or Gbps**, switchable in the dialog;
   the stored value is always Mbps, so switching units converts the
   value rather than reinterpreting the number. Sub-gigabit links are
-  fine — 500 Mbps shows as 0.5 Gbps.
+  fine — 500 Mbps shows as 0.5 Gbps — and so are fractional circuits:
+  a T1 is 1.544 Mbps.
 
   **Links derive their speed from the ports they connect**, taking the
   *slower* of the two interfaces: patch a 10 Gbps port into a 1 Gbps
@@ -330,7 +332,7 @@ config-sync name matching.
   doesn't have is added. MAC address and port speed are never
   touched — only what the config actually states.
 
-  **Cisco IOS**: IP addressing (`ip address`) and VLANs
+  **Cisco IOS**: IP addressing (`ip address`; IOS-XR's `ipv4 address` too) and IOS VLANs
   (`switchport access vlan` / `switchport mode trunk` +
   `switchport trunk allowed vlan`, including `10-12,20` range syntax and
   `add`/`remove` continuation lines). `switchport trunk allowed vlan
