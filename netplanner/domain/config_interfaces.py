@@ -130,13 +130,14 @@ def interface_match_key(name: str) -> str:
 
     A variant counts only where the name's type ends: the next
     character isn't a letter. So "TenGigE0/1" isn't read as "Ten" plus
-    "GigE0/1", and "tenant1" isn't shortened at all (#186).
+    "GigE0/1", and "tenant1" isn't shortened at all. Spaces between the
+    type and its number are dropped, so "Gi 0/1" is "gi0/1" (#186).
     """
     lowered = name.strip().lower()
     for variant, canonical in _CISCO_PREFIXES:
         rest = lowered[len(variant) :]
         if lowered.startswith(variant) and not rest[:1].isalpha():
-            return canonical + rest
+            return canonical + rest.lstrip()
     return lowered
 
 
@@ -212,13 +213,13 @@ _CISCO_FAMILIES: dict[str, tuple[str, ...]] = {
     # IOS-XE multigigabit and high-speed names, as Catalyst switches state
     # them: TwoGigabitEthernet1/0/1, TwentyFiveGigE1/1/1, FiftyGigabitEthernet1/0/1,
     # HundredGigE1/1/1.
-    "tw": ("twogigabitethernet", "twogige", "tw"),
-    "fi": ("fivegigabitethernet", "fivegige", "fi"),
-    "fif": ("fiftygigabitethernet", "fiftygige", "fif"),
-    "twe": ("twentyfivegige", "twentyfivegigabitethernet", "twe"),
+    "tw": ("twogigabitethernet", "twogige", "twogig", "tw"),
+    "fi": ("fivegigabitethernet", "fivegige", "fivegig", "fi"),
+    "fif": ("fiftygigabitethernet", "fiftygige", "fiftygig", "fif"),
+    "twe": ("twentyfivegige", "twentyfivegigabitethernet", "twentyfivegig", "twe"),
     "te": ("tengigabitethernet", "tengige", "tengig", "ten", "te"),
-    "fo": ("fortygigabitethernet", "fortygige", "forty", "fo"),
-    "hu": ("hundredgigabitethernet", "hundredgige", "hundred", "hu"),
+    "fo": ("fortygigabitethernet", "fortygige", "fortygig", "forty", "fo"),
+    "hu": ("hundredgigabitethernet", "hundredgige", "hundredgig", "hundred", "hu"),
     "fou": ("fourhundredgigabitethernet", "fourhundredgige", "fou"),
     "fa": ("fastethernet", "fast", "fa"),
     "eth": ("ethernet", "eth"),

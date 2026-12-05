@@ -567,6 +567,11 @@ def test_interface_match_key_unifies_ten_gig_variants():
     ("HundredGigE0/0/0/0", "Hu0/0/0/0"),
     ("TwentyFiveGigE1/0/1", "Twe1/0/1"),
     ("FiftyGigE1/0/1", "Fif1/0/1"),
+    ("HundredGig1/0/1", "Hu1/0/1"),
+    ("FortyGig1/1", "Fo1/1"),
+    ("TwentyFiveGig1/0/1", "Twe1/0/1"),
+    ("Gi 0/1", "Gi0/1"),
+    ("Ten  1/1/1", "Te1/1/1"),
 ])
 def test_interface_match_key_unifies_gige_spellings(long, short):
     """IOS-XR's "...GigE" long forms match their short forms (#186)."""
