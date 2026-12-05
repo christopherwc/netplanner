@@ -37,6 +37,7 @@ from .checks import (
     MAX_COORD,
     STORED_KINDS,
     CheckError,
+    add_checked_link,
     check_all_text,
     check_bool,
     check_choice,
@@ -249,7 +250,7 @@ class PlanRepository:
             for d_row in _in_order(row.devices, meta.get("device_order")):
                 plan.add_device(_device_from_dict(d_row.payload))
             for l_row in _in_order(row.links, meta.get("link_order")):
-                plan.add_link(_link_from_dict(l_row.payload))
+                add_checked_link(plan, _link_from_dict(l_row.payload))
             # Every key and string must be valid Unicode text, as in a
             # .netplan file (see strict_object), so a plan that loads can
             # be exported and opened again. Checked last, so a field the

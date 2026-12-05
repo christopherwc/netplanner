@@ -669,7 +669,7 @@ class AppController:
         logger.info("Exporting project to %s", path_text(path))
         save_project(self.plan, path)
 
-    def import_project(self, path: Path, mode: str = "new") -> None:
+    def import_project(self, path: Path, mode: str = "new") -> bool:
         """Replace the current plan with one read from a .netplan file.
 
         Destructive, like load(): the plan and its undo history are
@@ -681,15 +681,22 @@ class AppController:
         already stored: "new" (the default) refuses with PlanExistsError
         so the caller can ask; "replace" saves over it; "copy" imports it
         as a new plan, with new plan, device and link ids.
+
+        Returns True when the plan was stored as a copy with new device
+        and link ids because another stored plan already uses some of
+        them (see adopt_plan), so the caller can say so.
         """
         logger.info("Importing project from %s", path_text(path))
-        self.adopt_plan(load_project(path), mode)
+        return self.adopt_plan(load_project(path), mode)
 
-    def adopt_plan(self, plan: NetworkPlan, mode: str = "new") -> None:
+    def adopt_plan(self, plan: NetworkPlan, mode: str = "new") -> bool:
         """Store an imported `plan` and make it the current one; `mode` as
         for import_project. After a PlanExistsError the caller passes the
         plan the error carries back here, rather than reading the file
         again: the file could have changed while the user was asked (#142).
+
+        Returns True when its devices and links were given new ids, as
+        import_project says.
         """
         if mode not in IMPORT_MODES:
             raise ValueError(f"unknown import mode {mode!r}; one of {IMPORT_MODES}")
@@ -700,6 +707,7 @@ class AppController:
             # A real repository answers str or None; a test double may not.
             if isinstance(stored, str):
                 raise PlanExistsError(plan, stored)
+        renumbered = False
         try:
             self.repository.save(plan)
         except IdConflictError:
@@ -709,11 +717,13 @@ class AppController:
             logger.warning("Imported plan reuses ids of another stored plan; renumbering")
             plan = plan.with_fresh_ids()
             self.repository.save(plan)
+            renumbered = True
         # Only once it is stored: a plan whose save failed would otherwise
         # sit in memory, unsaveable, in place of the one the user had.
         self.plan = plan
         self.commands = CommandStack()
         self.vlan_filter = set()  # the imported plan starts unfiltered
+        return renumbered
 
     # ---------------------------------------------------------------- export
     def export_to_pdf(self, path: Path) -> None:

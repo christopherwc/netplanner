@@ -580,7 +580,7 @@ class MainWindow(QMainWindow):
         way.
         """
         try:
-            self.controller.import_project(path)
+            renumbered = self.controller.import_project(path)
         except PlanExistsError as exists:
             # Importing would replace a stored plan: never silently, as a
             # file can carry any plan's id.
@@ -598,12 +598,22 @@ class MainWindow(QMainWindow):
                 return
             mode = "replace" if answer == QMessageBox.StandardButton.Yes else "copy"
             # The plan the question was about, not the file read again.
-            self.controller.adopt_plan(exists.plan, mode)
+            renumbered = self.controller.adopt_plan(exists.plan, mode)
         add_recent_file(path, self._settings)
         # Same refresh as _new_plan: the plan object was replaced, so
         # the canvas, panels and title are all describing something that
         # no longer exists.
         self._refresh_all()
+        if renumbered:
+            # Until #202 this was only logged: the plan opened looking
+            # like the file, though its ids no longer matched it.
+            PlainMessageBox.information(
+                self, "Imported as a copy",
+                "Some of this file's devices or links have the same ids as "
+                "ones in another saved plan, so it was imported as a copy "
+                "with new device and link ids. The other saved plan is "
+                "unchanged.",
+            )
 
     def _export_project(self) -> None:
         """Write a .netplan file, after warning about attached configs."""
@@ -615,6 +625,9 @@ class MainWindow(QMainWindow):
         )
         if path:
             self.controller.export_project(Path(path))
+            # As the PDF and PNG exports confirm theirs (#202).
+            required(self.statusBar(), "status bar").showMessage(
+                f"Exported {path_text(Path(path))}", 3000)
 
     def _confirm_config_disclosure(self, carriers: list[str]) -> bool:
         """Ask before writing attached configs into a shareable file.
