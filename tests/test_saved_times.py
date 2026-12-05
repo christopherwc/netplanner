@@ -104,6 +104,23 @@ def test_a_column_another_instance_added_first_is_not_an_error(tmp_path):
         assert [p.name for p in repo.list_plans()] == ["Shared"]
 
 
+def test_a_column_that_cannot_be_added_is_reported(tmp_path):
+    """Whatever stops the ALTER (a read-only file, a full disk), a column
+    still missing afterwards is reported, naming it, and the engine is
+    closed. Runs as root too, unlike the read-only test below."""
+    from netplanner.persistence import db as db_module
+
+    db = tmp_path / "plans.db"
+    _old_database(db, "p1", "Old site")
+    failing = (("plans", "saved_at", "ALTER TABLE plans ADD COLUMN saved_at NOT A TYPE ("),)
+    with patch.object(db_module, "_ADDED_COLUMNS", failing), \
+         patch.object(db_module.Engine, "dispose", autospec=True,
+                      side_effect=db_module.Engine.dispose) as dispose, \
+         pytest.raises(PersistenceError, match=r"older version.*plans\.saved_at"):
+        PlanRepository(db)
+    dispose.assert_called_once()
+
+
 @pytest.mark.skipif(hasattr(os, "geteuid") and os.geteuid() == 0,
                     reason="root can write a read-only file")
 def test_an_older_database_that_cannot_be_written_says_so(tmp_path):
