@@ -316,7 +316,9 @@ def test_rows_with_one_save_time_go_by_name():
 
 @pytest.mark.parametrize("saved_at", [
     "yesterday", "2026-01-02T03:04:05", 12345, "", "\u202e2026",
-    "0001-01-01T00:00:00+00:00", "9999-12-31T23:59:59-12:00"])
+    # Before year 1 and after year 9999 once in UTC, so they overflow
+    # in every local zone, the test runner's included.
+    "0001-01-01T00:00:00+01:00", "9999-12-31T23:59:59-12:00"])
 def test_an_unreadable_save_time_is_shown_as_not_recorded(saved_at):
     """A hand-edited database can hold anything in the column: text that
     is no time, a time with no zone, a number, or a time at the edge of
