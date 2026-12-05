@@ -25,7 +25,7 @@ from netplanner.app.controller import AppController
 from netplanner.errors import PlanExistsError, ProjectFileError
 from netplanner.permissions import paths_not_private
 
-from .app_settings import default_settings, settings_problem
+from .app_settings import write_problem
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
 from .panels import PropertiesPanel
@@ -76,9 +76,7 @@ class MainWindow(QMainWindow):
         self._settings_notice_shown = False
         # `settings` lets tests inject a QSettings backed by a temp file
         # instead of writing the theme choice into the real user config.
-        # One store for the window, so its status() says how the last of
-        # this window's writes went.
-        self._settings = settings if settings is not None else default_settings()
+        self._settings = settings
         app = running_application()
         self._system_defaults = capture_system_defaults(app)
         self._theme = load_saved_theme(self._settings)
@@ -426,7 +424,7 @@ class MainWindow(QMainWindow):
         """
         if self._settings_notice_shown:
             return
-        problem = settings_problem(self._settings)
+        problem = write_problem()
         if problem is None:
             return
         self._settings_notice_shown = True

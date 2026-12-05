@@ -38,26 +38,23 @@ def default_settings() -> QSettings:
     return QSettings("NetPlanner", "NetPlanner")
 
 
-def settings_problem(settings: QSettings) -> str | None:
-    """What went wrong with the last write to `settings`, as a status-bar
-    line, or None if it reached the disk.
+# What went wrong with the latest preferences write in this process, as
+# the window words it, or None if it reached the disk. See write_problem.
+_last_problem: str | None = None
+
+
+def write_problem() -> str | None:
+    """Why the latest preferences write didn't reach the disk, worded for
+    the window, or None if it did (or none was made).
 
     QSettings never raises: a settings file it can't write (a read-only
-    folder, a full disk, a directory where the file should be) only
-    shows in status(), and a changed theme or recent-files list would
-    otherwise be lost at exit without a word (#202).
+    folder, a full disk, a directory where the file should be) only shows
+    in status(), and a changed theme or recent-files list would otherwise
+    be lost at exit without a word (#202). status() keeps the first error
+    a QSettings object meets, so it can't tell one write from the next;
+    this records each write's own outcome instead.
     """
-    status = settings.status()
-    if status is QSettings.Status.NoError:
-        return None
-    reason = "it couldn't be read" if status is QSettings.Status.FormatError else (
-        "it couldn't be written"
-    )
-    return (
-        f"Preferences not saved to {settings.fileName()}: {reason}. "
-        "The theme and recent files will be back to their last saved state "
-        "next time NetPlanner starts."
-    )
+    return _last_problem
 
 
 def restrict_settings_file(settings: QSettings) -> bool:
@@ -76,13 +73,29 @@ def restrict_settings_file(settings: QSettings) -> bool:
     umask default.
 
     Returns whether the write reached the disk; a failed one is logged,
-    and settings_problem() words it for the window.
+    and write_problem() words it for the window.
+
+    status() keeps the first error the object ever met, so the app makes
+    a fresh QSettings for each write (default_settings) and this reads
+    its outcome from that. A FormatError is a settings file with lines
+    Qt couldn't read; Qt still writes the file, dropping them, so it is
+    logged, not reported.
     """
+    global _last_problem
     settings.sync()  # flush to disk first — chmod needs the file to exist
-    problem = settings_problem(settings)
-    if problem is not None:
-        logger.warning("%s (QSettings status: %s)", problem, settings.status().name)
+    status = settings.status()
+    _last_problem = None
+    if status is QSettings.Status.FormatError:
+        logger.warning("Settings file %s had lines that couldn't be read; they were "
+                       "dropped when it was saved", settings.fileName())
+    elif status is not QSettings.Status.NoError:
+        _last_problem = (
+            f"Preferences not saved to {settings.fileName()}: it couldn't be written. "
+            "The theme and recent files will be back to their last saved state "
+            "next time NetPlanner starts."
+        )
+        logger.warning("%s (QSettings status: %s)", _last_problem, status.name)
     path = Path(settings.fileName())
     restrict_to_owner(path, PRIVATE_FILE_MODE)
     restrict_to_owner(path.parent, PRIVATE_DIR_MODE)
-    return problem is None
+    return _last_problem is None

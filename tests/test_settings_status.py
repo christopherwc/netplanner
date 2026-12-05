@@ -6,7 +6,6 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
 
@@ -16,7 +15,7 @@ pytest.importorskip("PyQt6", reason="PyQt6 not installed")
 
 from PyQt6.QtCore import QSettings
 
-from netplanner.gui.app_settings import restrict_settings_file, settings_problem
+from netplanner.gui.app_settings import restrict_settings_file, write_problem
 from netplanner.gui.recent_files import add_recent_file
 from netplanner.gui.theme import Theme, save_theme
 
@@ -28,11 +27,11 @@ def _store(path: Path) -> QSettings:
 
 
 @pytest.fixture()
-def unwritable(tmp_path) -> QSettings:
-    """A settings file QSettings can't write: a directory sits at its path."""
+def blocked(tmp_path) -> Path:
+    """A settings path QSettings can't write: a directory sits there."""
     target = tmp_path / "prefs.ini"
     target.mkdir()
-    return _store(target)
+    return target
 
 
 def test_a_write_that_lands_is_no_problem(tmp_path, caplog):
@@ -40,18 +39,19 @@ def test_a_write_that_lands_is_no_problem(tmp_path, caplog):
     store.setValue("k", "v")
     with caplog.at_level(logging.WARNING, logger=LOGGER):
         assert restrict_settings_file(store) is True
-    assert settings_problem(store) is None
+    assert write_problem() is None
     assert not caplog.records
 
 
-def test_a_write_that_fails_is_logged_and_worded(unwritable, caplog):
-    unwritable.setValue("k", "v")
+def test_a_write_that_fails_is_logged_and_worded(blocked, caplog):
+    store = _store(blocked)
+    store.setValue("k", "v")
     with caplog.at_level(logging.WARNING, logger=LOGGER):
-        assert restrict_settings_file(unwritable) is False
+        assert restrict_settings_file(store) is False
 
-    problem = settings_problem(unwritable)
+    problem = write_problem()
     assert problem is not None
-    assert problem.startswith(f"Preferences not saved to {unwritable.fileName()}: ")
+    assert problem.startswith(f"Preferences not saved to {store.fileName()}: ")
     assert "it couldn't be written" in problem
     assert "next time NetPlanner starts" in problem
     (record,) = [r for r in caplog.records if r.name == LOGGER]
@@ -59,23 +59,44 @@ def test_a_write_that_fails_is_logged_and_worded(unwritable, caplog):
     assert record.getMessage() == f"{problem} (QSettings status: AccessError)"
 
 
-def test_a_settings_file_that_cant_be_read_says_so():
-    store = MagicMock()
-    store.status.return_value = QSettings.Status.FormatError
-    store.fileName.return_value = "prefs.ini"
-    problem = settings_problem(store)
-    assert problem is not None
-    assert problem.startswith("Preferences not saved to prefs.ini: it couldn't be read.")
+def test_a_write_that_lands_after_one_that_failed_is_no_problem(tmp_path, blocked):
+    """Each write gets its own outcome: QSettings keeps its first error, so
+    a later good write must not be reported as failed (review, #202)."""
+    failing = _store(blocked)
+    failing.setValue("k", "v")
+    restrict_settings_file(failing)
+    assert write_problem() is not None
+
+    good = _store(tmp_path / "other.ini")
+    good.setValue("k", "v")
+    assert restrict_settings_file(good) is True
+    assert write_problem() is None
 
 
-def test_saving_a_theme_or_a_recent_file_reports_a_failed_write(unwritable, tmp_path, caplog):
+def test_a_settings_file_with_unreadable_lines_is_still_saved(tmp_path, caplog):
+    """Qt reports FormatError for a line it can't read, but still writes
+    the file, dropping the line: logged, not reported as unsaved."""
+    path = tmp_path / "prefs.ini"
+    path.write_bytes(b"[a\n\x00\x01garbage=\n[[[\nfoo\n")
+    store = _store(path)
+    with caplog.at_level(logging.WARNING, logger=LOGGER):
+        save_theme(Theme.DARK, store)
+    assert write_problem() is None
+    if store.status() is QSettings.Status.FormatError:
+        assert any("had lines that couldn't be read" in r.getMessage()
+                   for r in caplog.records)
+    assert _store(path).value("ui/theme") == "dark"
+
+
+def test_saving_a_theme_or_a_recent_file_reports_a_failed_write(blocked, tmp_path, caplog):
     project = tmp_path / "a.netplan"
     project.write_text("{}")
     with caplog.at_level(logging.WARNING, logger=LOGGER):
-        save_theme(Theme.DARK, unwritable)
-        add_recent_file(project, unwritable)
+        save_theme(Theme.DARK, _store(blocked))
+        assert write_problem() is not None
+        add_recent_file(project, _store(blocked))
+        assert write_problem() is not None
     assert [r.name for r in caplog.records].count(LOGGER) == 2
-    assert settings_problem(unwritable) is not None
 
 
 def test_a_read_only_folder_is_reported(tmp_path, caplog):
@@ -84,11 +105,11 @@ def test_a_read_only_folder_is_reported(tmp_path, caplog):
     store = _store(folder / "prefs.ini")
     folder.chmod(0o500)
     try:
-        if os.access(folder, os.W_OK):  # pragma: no cover - running as root
+        if os.access(folder, os.W_OK):  # running as root
             pytest.skip("this user can write to any folder")
         with caplog.at_level(logging.WARNING, logger=LOGGER):
             save_theme(Theme.LIGHT, store)
-        assert settings_problem(store) is not None
+        assert write_problem() is not None
     finally:
         folder.chmod(0o700)
 
@@ -110,17 +131,17 @@ def _window(app, store: QSettings, tmp_path):
     return MainWindow(controller, settings=store), controller
 
 
-def test_the_window_warns_once_when_preferences_are_not_saved(app, unwritable, tmp_path):
+def test_the_window_warns_once_when_preferences_are_not_saved(app, blocked, tmp_path):
     from unittest.mock import patch
 
-    window, controller = _window(app, unwritable, tmp_path)
+    window, controller = _window(app, _store(blocked), tmp_path)
     try:
         with patch("netplanner.gui.main_window.PlainMessageBox.warning") as warning:
             window._set_theme(Theme.DARK)
             window._set_theme(Theme.LIGHT)
         warning.assert_called_once()
         assert warning.call_args[0][1] == "Preferences not saved"
-        assert warning.call_args[0][2] == settings_problem(unwritable)
+        assert warning.call_args[0][2] == write_problem()
     finally:
         window.close()
         window.deleteLater()
