@@ -503,9 +503,12 @@ The `GigE`-style mismatches have no test.
 3. For each parsed interface, in parsed order:
    - If one port has its key, apply it to that port.
    - If several do, apply it to the one whose name equals the parsed
-     name ignoring case and surrounding spaces. When none or more than
-     one is so named, the match is ambiguous: the entry is left out and
-     no port changes, and `sync_outcome` lists it (#187).
+     name ignoring case and surrounding spaces; failing that, to the
+     only one of them (or of all of them, when none is so named) that
+     isn't a terminal. When every one is a terminal, it is a terminal
+     match. Otherwise the match is ambiguous: the entry is left out and
+     no port changes, and `sync_outcome` lists it with the ports it
+     could mean (#187).
    - Otherwise append `Interface(name=parsed.name)`, named exactly as
      the config wrote it, with the `Interface` defaults (1000 Mbps,
      ACCESS, VLAN 1, the zero MAC, a new id, not a terminal). Apply
@@ -822,8 +825,10 @@ tests in `test_config_interfaces.py`, and there by
    an entry matching a terminal isn't counted, and the message goes on
    "Left K terminal(s) unchanged: <names>." when there are any. An
    ambiguous entry isn't counted either, and the message goes on
-   "Skipped K interface(s) that match more than one port: <names>.
-   Rename the ports so each name is distinct, then sync again." (#187).
+   "Skipped K interface(s), each matching more than one port:", one
+   "  <name>: <port>, <port>" line per entry, then "Rename one of each
+   set of ports exactly as the config names it, or remove the extra
+   port, then sync again." (#187).
    The counts and names come from `sync_outcome`, which resolves
    matches exactly as `mirror_interfaces` does.
 

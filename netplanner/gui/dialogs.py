@@ -611,10 +611,13 @@ class DevicePropertiesDialog(QDialog):
             # Several ports share these names' match key and none is named
             # exactly so: which one is meant is the user's call (#187).
             count = len(outcome.ambiguous)
+            lines = "\n".join(
+                f"  {name}: {', '.join(ports)}" for name, ports in outcome.ambiguous
+            )
             message += (
-                f"\n\nSkipped {count} interface{'s' if count != 1 else ''} that match "
-                f"more than one port: {', '.join(outcome.ambiguous)}. Rename the ports "
-                "so each name is distinct, then sync again."
+                f"\n\nSkipped {count} interface{'s' if count != 1 else ''}, each matching "
+                f"more than one port:\n{lines}\nRename one of each set of ports exactly "
+                "as the config names it, or remove the extra port, then sync again."
             )
         PlainMessageBox.information(self, "Sync interfaces", message)
 

@@ -1802,8 +1802,8 @@ def test_cisco_spaced_and_abbreviated_interface_names(opener, name):
 def test_mirror_leaves_a_terminal_without_ip_or_vlan():
     """#193: a config line matching a terminal (field wiring, not a
     network port) leaves it exactly as it was, and it isn't added again;
-    matched_terminals() names it for the caller to report."""
-    from netplanner.domain.config_interfaces import matched_terminals
+    sync_outcome() names it for the caller to report."""
+    from netplanner.domain.config_interfaces import sync_outcome
 
     terminal = Interface(name="Gi0/1", terminal=True, vlan_mode=VlanMode.ACCESS,
                          access_vlan=5)
@@ -1817,7 +1817,7 @@ def test_mirror_leaves_a_terminal_without_ip_or_vlan():
     assert len(result) == 2
     assert result[0] == terminal
     assert result[1].ip_address == "192.0.2.2/24"
-    assert matched_terminals(existing, parsed) == ["Gi0/1"]
+    assert sync_outcome(existing, parsed).terminals == ("Gi0/1",)
 
 
 @pytest.mark.parametrize("lines, expected", [
@@ -1877,7 +1877,9 @@ def test_ports_sharing_a_match_key_sync_by_exact_name_or_not_at_all():
     outcome = sync_outcome(existing, parsed)
     assert outcome.applied == 4
     assert outcome.terminals == ()
-    assert outcome.ambiguous == ("GigabitEthernet0/1", "Te0/2")
+    assert outcome.ambiguous == (
+        ("GigabitEthernet0/1", ("Gi0/1", "Gig0/1")), ("Te0/2", ("Te0/2", "te0/2")),
+    )
 
 
 def test_a_terminal_two_config_entries_match_is_named_once():
@@ -1887,3 +1889,21 @@ def test_a_terminal_two_config_entries_match_is_named_once():
     parsed = [ParsedInterface(name="Gi0/1", ip_address="192.0.2.1/24"),
               ParsedInterface(name="GigabitEthernet0/1", ip_address="192.0.2.2/24")]
     assert sync_outcome(existing, parsed) == SyncOutcome(0, ("Gi0/1",), ())
+
+
+def test_terminals_sharing_a_key_with_a_port_dont_make_it_ambiguous():
+    """A terminal takes no values, so beside one real port it isn't a
+    candidate; with only terminals, the entry is a terminal match."""
+    from netplanner.domain.config_interfaces import SyncOutcome, sync_outcome
+
+    existing = [Interface(name="Gi0/1", terminal=True), Interface(name="Gig0/1"),
+                Interface(name="Gi0/2", terminal=True), Interface(name="Gig0/2", terminal=True),
+                Interface(name="Gi0/3"), Interface(name="Gig0/3"),
+                Interface(name="Gi0/3", terminal=True)]
+    parsed = [ParsedInterface(name="GigabitEthernet0/1", ip_address="192.0.2.1/24"),
+              ParsedInterface(name="GigabitEthernet0/2", ip_address="192.0.2.2/24"),
+              ParsedInterface(name="GigabitEthernet0/3", ip_address="192.0.2.3/24")]
+    result = mirror_interfaces(existing, parsed)
+    assert [i.ip_address for i in result] == ["192.0.2.1/24" if i == 1 else None for i in range(7)]
+    assert sync_outcome(existing, parsed) == SyncOutcome(
+        1, ("Gi0/2",), (("GigabitEthernet0/3", ("Gi0/3", "Gig0/3")),))

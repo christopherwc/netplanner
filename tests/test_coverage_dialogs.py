@@ -1359,7 +1359,8 @@ def test_sync_onto_ports_sharing_a_match_key_is_named_not_guessed(app, device):
         dialog._sync_interfaces_from_config(ConfigFile(filename="x.cfg", content="x"))
     text = info.call_args.args[2]
     assert text.startswith("Synced 1 interface from 'x.cfg'.")
-    assert "Skipped 1 interface that match more than one port: GigabitEthernet0/1." in text
+    assert "Skipped 1 interface, each matching more than one port:\n" in text
+    assert "  GigabitEthernet0/1: Gi0/1, Gig0/1\n" in text
     result = {i.name: i for i in dialog.result_interfaces()}
     assert result["Gi0/1"].ip_address in (None, "")
     assert result["Gig0/1"].ip_address == "10.0.0.10/24"
@@ -1381,5 +1382,5 @@ def test_sync_message_counts_several_ambiguous_entries(app, device):
     with patch("netplanner.gui.dialogs.parse_interfaces", return_value=parsed), \
             patch.object(PlainMessageBox, "information") as info:
         dialog._sync_interfaces_from_config(ConfigFile(filename="x.cfg", content="x"))
-    assert "Skipped 2 interfaces that match more than one port" in info.call_args.args[2]
+    assert "Skipped 2 interfaces, each matching more than one port" in info.call_args.args[2]
     dialog.deleteLater()
