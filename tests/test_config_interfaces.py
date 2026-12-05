@@ -1593,3 +1593,38 @@ def test_cisco_address_that_is_no_host_address_is_skipped(line):
 def test_cisco_host_addresses_are_kept(line, expected):
     config = f"interface GigabitEthernet0/1\n {line}\n!\n"
     assert [p.ip_address for p in parse_interfaces(config, ConfigFormat.CISCO_IOS)] == [expected]
+
+
+@pytest.mark.parametrize("config, expected", [
+    # Set form, bare and with a subnet mask, quoted as VyOS writes it.
+    ("set interfaces openvpn vtun0 local-address '10.255.1.1'\n", "10.255.1.1"),
+    ("set interfaces openvpn vtun0 local-address 10.255.1.1 subnet-mask 255.255.255.0\n",
+     "10.255.1.1/24"),
+    ("set interfaces openvpn vtun0 local-address '10.255.1.1'\n"
+     "set interfaces openvpn vtun0 local-address '10.255.1.1' subnet-mask '255.255.255.252'\n",
+     "10.255.1.1/30"),
+    # Brace form, as a line and as a block holding the mask.
+    ("interfaces {\n    openvpn vtun0 {\n        local-address 10.255.1.1\n"
+     "        mode site-to-site\n    }\n}\n", "10.255.1.1"),
+    ("interfaces {\n    openvpn vtun0 {\n        local-address 10.255.1.1 {\n"
+     "            subnet-mask 255.255.255.0\n        }\n    }\n}\n", "10.255.1.1/24"),
+])
+def test_ubiquiti_openvpn_local_address_syncs(config, expected):
+    """#225: an OpenVPN interface's address is its local-address, with
+    the prefix its subnet-mask gives, in set and brace form."""
+    parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("vtun0", expected)]
+
+
+@pytest.mark.parametrize("config", [
+    # A wildcard mask, or a mask that makes the address a network address.
+    "set interfaces openvpn vtun0 local-address 10.255.1.1 subnet-mask 0.0.0.255\n",
+    "set interfaces openvpn vtun0 local-address 10.255.1.0 subnet-mask 255.255.255.0\n",
+    "interfaces {\n    openvpn vtun0 {\n        local-address 10.255.1.0 {\n"
+    "            subnet-mask 255.255.255.0\n        }\n    }\n}\n",
+    # A remote-address is the far end's, not this interface's.
+    "set interfaces openvpn vtun0 remote-address 10.255.1.2\n",
+    "interfaces {\n    openvpn vtun0 {\n        remote-address 10.255.1.2\n    }\n}\n",
+])
+def test_ubiquiti_openvpn_rejected_mask_or_remote_address_syncs_nothing(config):
+    assert parse_interfaces(config, ConfigFormat.UBIQUITI) == []
