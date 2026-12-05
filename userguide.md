@@ -552,9 +552,9 @@ Open **Edit properties… → Configs**:
 
 | Button | Does |
 |---|---|
-| **Import config…** | Pick one or more files. The format is detected automatically: **Cisco IOS**, **MikroTik RouterOS**, **Ubiquiti** (EdgeOS and VyOS, in `set` commands, a brace-style `config.boot`, or a brace fragment of one that gives an interface a static IPv4 address), or plain text. Save configs as UTF-8 (UTF-16 or UTF-32 with a byte-order mark also work). A file that isn't text (an image or archive picked by mistake) is refused with *Import failed*, and so may text written in another encoding: save it as UTF-8 and import it again. |
+| **Import config…** | Pick one or more files. The format is detected automatically: **Cisco IOS**, **MikroTik RouterOS**, **Ubiquiti** (EdgeOS and VyOS, in `set` commands, a brace-style `config.boot`, or a brace fragment of one that gives an interface a static IPv4 address), or plain text. Save configs as UTF-8 (UTF-16 or UTF-32 with a byte-order mark also work). A file that isn't text (an image or archive picked by mistake) is refused with *Import failed*, and so may text written in another encoding: save it as UTF-8 and import it again. Text that mostly reads but has a few bytes that aren't valid UTF-8 (a Latin-1 accent, say) is imported with each such sequence replaced by `�`, and *Imported with changes* names the file and how many were replaced. |
 | **View** (or double-click) | Opens the read-only viewer. |
-| **Rename** | Changes the stored file name. |
+| **Rename** | Changes the stored file name. A blank name is refused, and the file keeps its name. |
 | **Format…** | Changes the format a file is read as, when the guess made at import is wrong. *Sync interfaces* parses by format, so a config stored as plain text syncs nothing until it's set to its vendor. |
 | **Save a copy…** | Writes the config back out to disk. |
 | **Remove** | Detaches it. |
