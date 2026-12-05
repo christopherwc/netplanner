@@ -621,11 +621,15 @@ and MikroTik `vlan-ids`):
 - A line matching `^/(\S.*)$` sets the current path to the rest of the
   line, lowercased, with each `/` read as a space and runs of spaces
   collapsed, so RouterOS v7's `/ip/address` is the same path as
-  `/ip address`. A path line whose menu is followed by the word `add`
-  or `set` (after a space, or v7's `/`) is a one-line command, as in
+  `/ip address`. Only a path line that starts at column 0 counts: an
+  indented one is the text of a script body and is skipped. A path
+  line whose menu words are followed by a command word (`add`, `set`,
+  `remove`, `print`, `enable`, `disable` and the like, after a space,
+  tab or v7's `/`) is a one-line command, as in
   `/ip address add interface=ether1 address=...` or
-  `/ip/address/add ...`: it is read as that command in that menu, and
-  the current path is left as it was, as on the router.
+  `/ip/address/add ...`. It leaves the current path as it was, as on
+  the router; an `add` or `set` is read as that command in that menu,
+  unless the line chains another command with `;`.
 - Every other line is read only if it starts with `add` or `set`. This
   is a plain prefix test, so `addx ...` is read too.
 - Fields are `key=value` pairs, where a key starts where a word does;
@@ -637,7 +641,7 @@ and MikroTik `vlan-ids`):
   string: the `\` and the next line's indent are dropped and nothing is
   put in their place. Only an odd run of trailing backslashes
   continues; a comment never continues; a blank line, a comment or a
-  `/path` line ends a run; and a joined line stops growing at 64 KiB.
+  `/path` line at column 0 ends a run; and a joined line stops growing at 64 KiB.
 - Names are emitted once each, case kept, in the order first noted:
   - `ip address`: `interface=`, only when `address=` is present too
     and is a host address an interface can carry, by the same rule as

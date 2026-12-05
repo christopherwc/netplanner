@@ -488,11 +488,17 @@ def _cidr_from_netmask(address: str, netmask: str) -> str | None:
 # still worth recording as ACCESS — simple configs often skip bridge
 # VLAN filtering entirely and rely on pvid alone.
 _MIKROTIK_PATH_RE = re.compile(r"^/(\S.*)$")
+# The command word that turns a path line into a one-line command (#255):
+# a whole word right after the menu's own words, set off by a space, tab
+# or v7's "/". Only add and set are read; the others leave the current
+# menu as it was, as any one-line command does on the router.
+_MIKROTIK_ONE_LINE_RE = re.compile(
+    r"^((?:[\w-]+[ \t/]+)*?)"
+    r"(add|set|remove|print|enable|disable|unset|move|export|edit|comment"
+    r"|reset|get|find|monitor)(?=\s|$)"
+)
 # A key starts only where a word does, so a long run of word characters
 # with no "=" is scanned once rather than again from each of its letters.
-# The `add` or `set` word that turns a path line into a one-line command:
-# a whole word after the menu, set off by a space or v7's "/" (#255).
-_MIKROTIK_ONE_LINE_RE = re.compile(r"[ /](add|set)(?=\s|$)")
 # An unquoted value stops at "]", so `[find interface=ether1]` reads
 # ether1, not "ether1]".
 _MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|[^\s\]]+)')
@@ -503,8 +509,10 @@ _MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|[^\s\]]+)')
 _MIKROTIK_MAX_JOINED = 64 * 1024
 
 
-def _mikrotik_lines(content: str) -> Iterator[str]:
-    """The stripped lines of a RouterOS export, with continuations joined.
+def _mikrotik_lines(content: str) -> Iterator[tuple[str, bool]]:
+    """The stripped lines of a RouterOS export, with continuations joined,
+    each with whether it began at column 0 (a top-level line, not the
+    indented text of a script body).
 
     /export breaks a long command with a trailing "\\" and goes on, indented,
     on the next line, after a "key=" or even inside a quoted string. As
@@ -518,11 +526,17 @@ def _mikrotik_lines(content: str) -> Iterator[str]:
     """
     pending: list[str] = []
     size = 0
+    top = True
     for raw_line in _lines(content):
         stripped = raw_line.strip()
-        if pending and (not stripped or stripped.startswith(("#", "/"))):
-            yield "".join(pending).strip()
+        at_top = raw_line[:1] not in (" ", "\t")
+        if pending and (
+            not stripped or stripped.startswith("#") or (at_top and stripped.startswith("/"))
+        ):
+            yield "".join(pending).strip(), top
             pending, size = [], 0
+        if not pending:
+            top = at_top
         body = (raw_line.lstrip() if pending else raw_line).rstrip()
         backslashes = len(body) - len(body.rstrip("\\"))
         if (
@@ -534,12 +548,12 @@ def _mikrotik_lines(content: str) -> Iterator[str]:
             continue
         if pending:
             pending.append(body)
-            yield "".join(pending).strip()
+            yield "".join(pending).strip(), top
             pending, size = [], 0
             continue
-        yield stripped
+        yield stripped, top
     if pending:
-        yield "".join(pending).strip()
+        yield "".join(pending).strip(), top
 
 
 def _parse_mikrotik(content: str) -> list[ParsedInterface]:
@@ -560,25 +574,34 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
         return True
 
     current_path = ""
-    for line in _mikrotik_lines(content):
+    for line, top in _mikrotik_lines(content):
         if not line or line.startswith("#"):
             continue
         path = current_path
         path_match = _MIKROTIK_PATH_RE.match(line)
         if path_match:
+            # An indented "/..." line is the text of a script body (a
+            # source={ ... } block or a wrapped string), not config (#255).
+            if not top:
+                continue
             rest = path_match.group(1)
             # A one-line command, `/ip address add ...` or v7's
             # `/ip/address/add ...`, runs in that menu without making it
             # the current one, as on the router (#255).
-            command = _MIKROTIK_ONE_LINE_RE.search(rest)
-            menu = rest[:command.start(1)] if command else rest
+            command = _MIKROTIK_ONE_LINE_RE.match(rest)
+            menu = command.group(1) if command else rest
             # RouterOS v7 may write a path with slashes (/ip/address)
             # rather than spaces; both mean the same menu (#250).
             menu = " ".join(menu.lower().replace("/", " ").split())
             if not command:
                 current_path = menu
                 continue
-            path, line = menu, rest[command.start(1):].strip()
+            # Only add and set are read; a ";" chains another command onto
+            # the line, whose fields can't be told from this one's.
+            text = rest[command.start(2):].strip()
+            if command.group(2) not in ("add", "set") or ";" in text:
+                continue
+            path, line = menu, text
         if not line.startswith(("add", "set")):
             continue
         fields = {k: v.strip('"') for k, v in _MIKROTIK_KV_RE.findall(line)}
