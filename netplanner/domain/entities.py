@@ -447,15 +447,24 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
 
 
 def _ubiquiti_parser_reads_an_address(text: str) -> bool:
-    """Whether the Ubiquiti parser reads an interface address from
-    `text`. A cheap check for an interface-type block opener comes first,
-    so ordinary text is never parsed; the parser is linear in its input."""
-    if not _ANY_INTERFACE_OPENER_RE.search(text):
+    """Whether the Ubiquiti parser reads an interface address from the
+    start of `text`. Only the first _FRAGMENT_SAMPLE characters are
+    looked at: a full config.boot is caught by the rules above, so this
+    one is for fragments, which are short, and detection runs on the GUI
+    thread for every imported file. A cheap check for an interface-type
+    block opener comes first, so ordinary text is never parsed."""
+    sample = text[:_FRAGMENT_SAMPLE]
+    if not _ANY_INTERFACE_OPENER_RE.search(sample):
         return False
     # Imported here: config_interfaces imports this module.
     from netplanner.domain.config_interfaces import parse_interfaces
 
-    return any(p.ip_address for p in parse_interfaces(text, ConfigFormat.UBIQUITI))
+    return any(p.ip_address for p in parse_interfaces(sample, ConfigFormat.UBIQUITI))
+
+
+# How much of a file the fragment rule parses (#235): far more than a
+# pasted fragment, and little enough to parse at once.
+_FRAGMENT_SAMPLE = 64 * 1024
 
 
 # [ \t], not \s: \s also matches newlines, and a run of blank lines then

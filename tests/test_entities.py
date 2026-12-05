@@ -1210,7 +1210,6 @@ def test_edgeos_detection_stays_fast_on_long_blank_runs():
     assert time.perf_counter() - start < 1.0
 
 
-
 def test_ubiquiti_detection_reads_unwrapped_brace_fragments():
     """A brace fragment whose interface blocks open at column 0, with no
     interfaces wrapper, is Ubiquiti when a block holds an address (#235),
@@ -1269,13 +1268,29 @@ def test_unwrapped_brace_detection_stays_linear():
 
     from netplanner.domain.entities import ConfigFormat, detect_config_format
 
+    big = 16 * 1024 * 1024
     for text in ("ethernet eth0 {\n" * 200_000,
                  "ethernet eth0 {\n    mtu 1500\n}\n" * 100_000,
                  "ethernet " + " " * 4_000_000 + "x\n",
-                 "    address " + "1" * 4_000_000 + "x\n"):
+                 "    address " + "1" * 4_000_000 + "x\n",
+                 # An opener, then a file's worth of lines: only the start
+                 # is parsed, so the size of the rest doesn't matter.
+                 "ethernet eth0 {\n" + "\n" * big,
+                 "ethernet eth0 {\n" + "    mtu 1500\n" * (big // 13)):
         start = time.perf_counter()
         assert detect_config_format(text) is ConfigFormat.PLAIN_TEXT
-        assert time.perf_counter() - start < 3.0
+        assert time.perf_counter() - start < 2.0
+
+
+def test_fragment_rule_reads_only_the_start_of_a_file():
+    """An address past the first 64 KiB isn't looked for by the fragment
+    rule; a full config.boot is caught by the earlier rules instead."""
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    late = "ethernet eth0 {\n" + "    mtu 1500\n" * 10_000 + "    address 192.0.2.1/24\n}\n"
+    assert detect_config_format(late) is ConfigFormat.PLAIN_TEXT
+    early = "ethernet eth0 {\n    address 192.0.2.1/24\n" + "    mtu 1500\n" * 10_000 + "}\n"
+    assert detect_config_format(early) is ConfigFormat.UBIQUITI
 
 
 @pytest.mark.parametrize("text", [
@@ -1304,7 +1319,8 @@ def test_detection_reads_fragments_the_parser_reads(text):
     "            address 192.0.2.1/24\n        }\n    }\n}\n",
     "ethernet eth0 {\n    pppoe 0 {\n        address 192.0.2.9\n    }\n}\n",
     "tunnel tun0 {\n    remote {\n        address 192.0.2.1\n    }\n}\n",
-    # A block whose own "}" is indented, then an address in notes after it.
+    # An interface block with no address, then an address in a block that
+    # isn't an interface.
     "bridge br0 {\n  stp\n  }\nnotes\nfoo {\n    address 192.0.2.1/24\n}\n",
     # Values the parser rejects.
     "switch (mode) {\n    address 5;\n}\n",
