@@ -1813,3 +1813,24 @@ def test_mirror_leaves_a_terminal_without_ip_or_vlan():
     assert result[0] == terminal
     assert result[1].ip_address == "192.0.2.2/24"
     assert matched_terminals(existing, parsed) == ["Gi0/1"]
+
+
+@pytest.mark.parametrize("lines, expected", [
+    # No finite list: the port's own trunk list is left as it is.
+    ([" switchport mode trunk"], [5, 6]),
+    ([" switchport mode trunk", " switchport trunk allowed vlan all"], [5, 6]),
+    ([" switchport trunk allowed vlan except 7"], [5, 6]),
+    ([" switchport trunk allowed vlan 10,20", " switchport trunk allowed vlan all"], [5, 6]),
+    # A stated list, "none" included, replaces it.
+    ([" switchport trunk allowed vlan 10,20"], [10, 20]),
+    ([" switchport trunk allowed vlan none"], []),
+])
+def test_cisco_trunk_without_a_finite_list_leaves_the_ports_vlans(lines, expected):
+    """#189: a trunk that allows every VLAN (or all but some) gives no list,
+    so sync keeps the port's trunk VLANs rather than clearing them."""
+    config = "interface Gi0/1\n" + "\n".join(lines) + "\n!\n"
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    existing = [Interface(name="Gi0/1", vlan_mode=VlanMode.TRUNK, trunk_vlans=[5, 6])]
+    (port,) = mirror_interfaces(existing, parsed)
+    assert port.vlan_mode is VlanMode.TRUNK
+    assert port.trunk_vlans == expected
