@@ -60,7 +60,15 @@ config-sync name matching.
   type, keeps cables and settings on same-named ports, and asks before
   removing a port that has a cable in it. The catalog lives in
   `netplanner/domain/catalog/*.json`, one file per vendor, each family
-  recording the datasheet it came from and the date it was checked.
+  recording the datasheet it came from and the date it was checked. The
+  file format is published as a JSON Schema,
+  [`netplanner/schemas/catalog-v1.schema.json`](netplanner/schemas/catalog-v1.schema.json)
+  (with
+  [`catalog-parts-v1`](netplanner/schemas/catalog-parts-v1.schema.json)
+  for the shared server parts). The loader checks every file against
+  the same rules, with a plan file's bounds, so a device placed from the
+  catalog always saves a plan that opens again; an error names the file
+  and the model.
   Fixed-wireless radios are covered too: about 85 current Ubiquiti
   (airMAX, LTU, airFiber, Wave), Siklu (EtherHaul, MultiHaul TG), Aviat
   (WTM 4000/4800, CTR, Pasolink) and MikroTik (5 and 60 GHz) PtP links,
@@ -141,9 +149,10 @@ config-sync name matching.
   - a cable the optics are not rated for
   - a run longer than the rated reach (`10GBASE-T` over Cat6 past 55 m)
 
-  The catalog is `netplanner/domain/catalog/optics.json`. Every entry
-  names its source: an IEEE clause, an MSA, or a data-sheet URL with the
-  date it was checked. Breakout cables and BiDi pairs are not modelled
+  The catalog is `netplanner/domain/catalog/optics.json`, described by
+  [`netplanner/schemas/catalog-optics-v1.schema.json`](netplanner/schemas/catalog-optics-v1.schema.json).
+  Every entry names its source: an IEEE clause, an MSA, or a data-sheet
+  URL with the date it was checked. Breakout cables and BiDi pairs are not modelled
   yet.
 - **MAC addresses** — every interface starts with an all-zeros placeholder
   MAC (`00:00:00:00:00:00`), editable per-port in the Interfaces tab when
@@ -899,6 +908,11 @@ it.
     (draft 2020-12), for other tools that read or write plans. It ships
     in the package, and the tests check it against what the app writes
     and opens.
+  - The equipment catalog's files have schemas of their own in the same
+    folder: `catalog-v1.schema.json` (a vendor's templates),
+    `catalog-parts-v1.schema.json` (`parts.json`) and
+    `catalog-optics-v1.schema.json` (`optics.json`), checked against the
+    catalog loader the same way.
 - Preferences: `~/.config/NetPlanner/NetPlanner.conf` — theme choice and
   the Open Recent list (see above to override the path). Restricted to
   the owner (`0700`/`0600`) after every write, like the database and log

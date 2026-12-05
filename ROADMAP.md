@@ -253,9 +253,12 @@ precise target.
       read and write plans: `netplanner/schemas/netplan-v1.schema.json`, checked
       against the loader by the tests
       ([#245](https://github.com/christopherwc/netplanner/pull/245))
-- [ ] **Published catalog schema** for the equipment template files
+- [x] **Published catalog schema** for the equipment template files
       (families, models, port groups, roles, modules, slots, source and
-      checked date).
+      checked date): `netplanner/schemas/catalog-v1.schema.json`, with
+      `catalog-parts-v1` and `catalog-optics-v1` for `parts.json` and
+      `optics.json`, checked against the catalog loader by the tests
+      ([#NNN](https://github.com/christopherwc/netplanner/pull/NNN))
 - [ ] **Conformance corpus**: a directory of language-neutral fixtures
       (input `.netplan` files and the expected result for each).
       Coverage:
