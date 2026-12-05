@@ -24,6 +24,36 @@ MAX_COORD = 10_000_000
 
 _HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
+# A character other than the ones str.strip() removes: the ASCII
+# whitespace, the four information separators \x1c to \x1f, NEL and the
+# Unicode spaces. Spelled out rather than written \S, which means
+# something slightly different in each regex engine, so the published
+# schema can carry the very same pattern for a plan id that isn't blank.
+NOT_BLANK_PATTERN = (
+    "[^\\u0009-\\u000d\\u001c-\\u0020\\u0085\\u00a0\\u1680"
+    "\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]"
+)
+_NOT_BLANK = re.compile(NOT_BLANK_PATTERN)
+
+
+def is_blank(text: str) -> bool:
+    """True if `text` holds nothing but the characters str.strip() removes."""
+    return _NOT_BLANK.search(text) is None
+
+
+def refuse_duplicate_keys(pairs: list[tuple[str, object]]) -> dict:
+    """An object_pairs_hook for json.loads: one key may appear only once.
+
+    json.loads keeps the last of a repeated key, other parsers the first
+    or both, so a file with one would read differently in another tool.
+    """
+    data: dict = {}
+    for key, value in pairs:
+        if key in data:
+            raise ValueError(f"a JSON object repeats the key {shown(key)}")
+        data[key] = value
+    return data
+
 
 def shown(value: object, limit: int = 80) -> str:
     """A rejected value as an error message quotes it: its repr, cut short.
@@ -99,17 +129,28 @@ def check_number(
     """The field, if present, is a number from `low` to `high`.
 
     With `optional` it may also be null. bool is an int to Python, but
-    true is not a quantity or a coordinate, so it's refused.
+    true is not a quantity or a coordinate, so it's refused. With
+    `integer`, a whole number written as a float (10.0, which JSON
+    Schema counts as an integer and other tools write) is accepted and
+    stored as an int.
     """
     if name not in data or (optional and data[name] is None):
         return
-    value = data[name]
+    data[name] = _number(what, name, data[name], low, high, integer)
+
+
+def _number(what: str, name: str, value: object, low: float, high: float,
+            integer: bool) -> int | float:
+    """`value` checked as check_number describes, a whole float made an int."""
+    if integer and isinstance(value, float) and value.is_integer():
+        value = int(value)  # NaN and infinity aren't whole, so never get here
     kinds = (int,) if integer else (int, float)
     if isinstance(value, bool) or not isinstance(value, kinds) or not low <= value <= high:
         kind = "a whole number" if integer else "a number"
         raise ValueError(
             f"{what} field {name!r} is not {kind} from {low} to {high}: {shown(value)}"
         )
+    return value
 
 
 def check_position(what: str, data: dict, *names: str) -> None:
@@ -135,8 +176,7 @@ def check_number_list(
     values = data[name]
     if not isinstance(values, list):
         raise ValueError(f"{what} field {name!r} is not a list: {shown(values)}")
-    for value in values:
-        check_number(what, {name: value}, name, low, high, integer=integer)
+    data[name] = [_number(what, name, value, low, high, integer) for value in values]
 
 
 def check_number_map(what: str, data: dict, name: str, low: float, high: float) -> None:
@@ -149,7 +189,19 @@ def check_number_map(what: str, data: dict, name: str, low: float, high: float) 
             f"{what} field {name!r} is not a map of names to numbers: {shown(mapping)}"
         )
     for value in mapping.values():
-        check_number(what, {name: value}, name, low, high)
+        _number(what, name, value, low, high, False)
+
+
+def require_list(what: str, data: dict, name: str) -> list:
+    """The field, a JSON array, or [] if absent.
+
+    Iterating anything else would read a string as its characters and an
+    object as its keys, so an empty {} where a list belongs would load.
+    """
+    items = data.get(name, [])
+    if not isinstance(items, list):
+        raise ValueError(f"{what} field {name!r} is not a list: {shown(items)}")
+    return items
 
 
 # The plan's catalog and annotation lists: the key each is stored under

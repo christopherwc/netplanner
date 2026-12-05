@@ -14,19 +14,26 @@ a valid document.
 
 Semantics follow the specification where Python differs from it:
 - `integer` and `number` refuse true and false, which are ints to
-  Python but not numbers to JSON. `integer` also refuses 1.0, as the
-  loader does.
+  Python but not numbers to JSON. `integer` accepts a float with no
+  fractional part (10.0), as the specification says; so does the loader.
+- `const` and `enum` compare with JSON equality at any depth: true and
+  1 differ, 1 and 1.0 don't.
 - A range check is `minimum <= value <= maximum`, so NaN is out of
   every range rather than slipping past a pair of `<` comparisons.
-- `pattern` is unanchored, as in ECMA-262. A trailing `$` means the end
-  of the string; Python's `$` would also match before a final newline.
+- `pattern` is an ECMA-262 regex, unanchored. Only a small subset is
+  translated (see _translate); any other construct, where Python's
+  meaning could differ from ECMA's, raises SchemaError.
 - A keyword that applies to one type (`pattern`, `minimum`,
   `properties`, `items`...) ignores values of other types.
+- A `$ref` cycle that never moves into the instance (a definition that
+  refers to itself, directly or through anyOf) raises SchemaError
+  rather than recursing until Python gives up.
 """
 
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Any
 
 # Keywords that only describe: accepted anywhere, checked by nothing.
@@ -60,7 +67,7 @@ def _is_type(value: Any, name: str) -> bool:
     if isinstance(value, bool):
         return False
     if name == "integer":
-        return isinstance(value, int)
+        return isinstance(value, int) or (isinstance(value, float) and value.is_integer())
     return isinstance(value, (int, float))  # number
 
 
@@ -68,17 +75,107 @@ def _is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+# Characters that may follow a backslash as themselves: the regex syntax
+# characters, which both engines read the same way when escaped.
+_IDENTITY_ESCAPES = frozenset("^$\\.*+?()[]{}|/-")
+_HEX4 = re.compile(r"[0-9a-fA-F]{4}")
+_BRACES = re.compile(r"\{(\d+)(,\d*)?\}")
+
+
+@lru_cache
 def _compile(pattern: str) -> re.Pattern[str]:
-    if pattern.endswith("$") and not pattern.endswith("\\$"):
-        pattern = pattern[:-1] + r"\Z"
-    return re.compile(pattern)
+    return re.compile(_translate(pattern))
+
+
+def _translate(pattern: str) -> str:
+    """`pattern`, an ECMA-262 regex, as a Python regex with the same meaning.
+
+    Supported: `^` first, `$` last, literal characters, `\\uXXXX`, an
+    escaped syntax character, character classes (negated or not, with
+    ranges) and the quantifiers `*`, `+`, `?` and `{n}`, `{n,}`, `{n,m}`.
+    Everything else raises SchemaError: `.`, `\\d`, `\\w`, `\\s` and `\\b`
+    match different characters in the two engines, and groups,
+    alternation and lookarounds aren't needed.
+    """
+    out: list[str] = []
+    i, atom = 0, False
+    while i < len(pattern):
+        char = pattern[i]
+        if char == "^" and i == 0:
+            out.append("^")
+            i, atom = i + 1, False
+        elif char == "$" and i == len(pattern) - 1:
+            out.append(r"\Z")  # Python's $ also matches before a final newline
+            i, atom = i + 1, False
+        elif char == "\\":
+            text, i = _escape(pattern, i)
+            out.append(text)
+            atom = True
+        elif char == "[":
+            text, i = _class(pattern, i)
+            out.append(text)
+            atom = True
+        elif char in "*+?{":
+            braces = _BRACES.match(pattern, i)
+            if not atom or (char == "{" and not braces):
+                raise SchemaError(f"pattern {pattern!r}: unsupported quantifier at {i}")
+            end = braces.end() if char == "{" and braces else i + 1
+            out.append(pattern[i:end])
+            i, atom = end, False
+        elif char in "^$.()|]}":
+            raise SchemaError(f"pattern {pattern!r}: {char!r} at {i} is not supported")
+        else:
+            out.append(re.escape(char))
+            i, atom = i + 1, True
+    return "".join(out)
+
+
+def _escape(pattern: str, i: int) -> tuple[str, int]:
+    """The escape at pattern[i] (a backslash) as Python reads it, and the
+    index after it."""
+    following = pattern[i + 1:i + 2]
+    if following == "u" and _HEX4.fullmatch(pattern, i + 2, i + 6):
+        return pattern[i:i + 6], i + 6
+    if following and following in _IDENTITY_ESCAPES:
+        return pattern[i:i + 2], i + 2
+    raise SchemaError(f"pattern {pattern!r}: escape \\{following} at {i} is not supported")
+
+
+def _class(pattern: str, i: int) -> tuple[str, int]:
+    """The character class starting at pattern[i], and the index after it."""
+    out, i = ["["], i + 1
+    if pattern[i:i + 1] == "^":
+        out.append("^")
+        i += 1
+    opened = len(out)
+    while i < len(pattern) and pattern[i] != "]":
+        if pattern[i] == "\\":
+            text, i = _escape(pattern, i)
+            out.append(text)
+        elif pattern[i] == "[" or pattern[i:i + 2] in ("&&", "~~", "||", "--"):
+            # Python reserves these for set operations and warns.
+            raise SchemaError(f"pattern {pattern!r}: {pattern[i]!r} in a class at {i}")
+        else:
+            out.append(pattern[i])
+            i += 1
+    if i >= len(pattern) or len(out) == opened:  # ECMA's [] matches nothing
+        raise SchemaError(f"pattern {pattern!r}: an empty or unclosed class")
+    return "".join(out) + "]", i + 1
 
 
 def _same(a: Any, b: Any) -> bool:
-    """JSON equality: 1 and true differ, 1 and 1.0 don't."""
+    """JSON equality, at any depth: 1 and true differ, 1 and 1.0 don't."""
     if isinstance(a, bool) or isinstance(b, bool):
         return type(a) is type(b) and a == b
-    return bool(a == b)
+    if _is_number(a) and _is_number(b):
+        return bool(a == b)
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b, strict=True))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_same(a[key], b[key]) for key in a)
+    if isinstance(a, str) and isinstance(b, str):
+        return a == b
+    return a is None and b is None
 
 
 def check_schema(schema: Any, root: dict | None = None, path: str = "#") -> None:
@@ -86,7 +183,9 @@ def check_schema(schema: Any, root: dict | None = None, path: str = "#") -> None
     if root is None:
         if not isinstance(schema, dict):
             raise SchemaError(f"{path}: a schema must be an object")
-        root = schema
+        check_schema(schema, schema, path)
+        _check_ref_cycles(schema)
+        return
     if not isinstance(schema, (dict, bool)):
         raise SchemaError(f"{path}: a schema must be an object or a boolean")
     if isinstance(schema, bool):
@@ -129,6 +228,32 @@ def check_schema(schema: Any, root: dict | None = None, path: str = "#") -> None
             raise SchemaError(f"{path}: anyOf must be a non-empty list")
         for index, sub in enumerate(schema["anyOf"]):
             check_schema(sub, root, f"{path}/anyOf/{index}")
+
+
+def _in_place(schema: Any) -> list[str]:
+    """The $refs `schema` applies to the same value it is applied to:
+    its own and those of its anyOf branches, at any depth."""
+    if not isinstance(schema, dict):
+        return []
+    refs = [schema["$ref"]] if "$ref" in schema else []
+    for sub in schema.get("anyOf", []):
+        refs += _in_place(sub)
+    return refs
+
+
+def _check_ref_cycles(root: dict) -> None:
+    """Refuse a chain of $refs that comes back to where it started
+    without stepping into a property or an item: it never terminates."""
+    def visit(schema: Any, trail: tuple[str, ...]) -> None:
+        for ref in _in_place(schema):
+            if ref in trail:
+                raise SchemaError(f"$ref cycle: {' -> '.join((*trail, ref))}")
+            visit(resolve(root, ref), (*trail, ref))
+
+    visit(root, ())
+    for name in root.get("$defs", {}):
+        ref = _REF_PREFIX + name
+        visit(resolve(root, ref), (ref,))
 
 
 def resolve(root: dict, ref: Any) -> Any:

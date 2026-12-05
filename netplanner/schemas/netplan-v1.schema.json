@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/christopherwc/netplanner/schemas/netplan-v1.schema.json",
+  "$id": "https://raw.githubusercontent.com/christopherwc/netplanner/main/netplanner/schemas/netplan-v1.schema.json",
   "title": "NetPlanner project file (.netplan), format version 1",
-  "description": "A NetPlanner network plan as File > Export project writes it and File > Open project reads it: one UTF-8 JSON object, at most 64 MiB (67108864 bytes). Derived from netplanner/persistence/project_file.py, repository.py and checks.py, and checked against them by tests/test_netplan_schema.py. A writer should emit every property, as NetPlanner does; properties not listed as required may be left out, and the loader then uses the default named in their description. Three rules this schema cannot express are also enforced on load: within each list (devices, links, sites, vlans, subnets, textboxes, underlays) no two entries share an id; every link's a_device_id and b_device_id name a device in the file; and nesting must stay shallow enough for a recursive JSON parser. Ids are opaque strings (NetPlanner writes 32 lowercase hex digits) and stay the same from one save to the next, so other tools can refer to objects by them.",
+  "description": "A NetPlanner network plan as File > Export project writes it and File > Open project reads it: one JSON object in UTF-8, optionally after a byte order mark, at most 64 MiB (67108864 bytes). Derived from netplanner/persistence/project_file.py, repository.py and checks.py, and checked against them by tests/test_netplan_schema.py. The contract: every file this schema accepts opens in NetPlanner, apart from the rules below that a schema cannot express. A writer should emit every property, as NetPlanner does; properties not listed as required may be left out, and the loader then uses the default named in their description. Rules enforced on load that this schema cannot express: no JSON object repeats a key; within each list (devices, links, sites, vlans, subnets, textboxes, underlays) no two entries share an id; every link's a_device_id and b_device_id name a device in the file; and nesting must stay shallow enough for a recursive JSON parser. NetPlanner opens a little more than this schema accepts, and the descriptions of those properties say so: a config_format that isn't a string, and a version other than 1, since the loader doesn't read it yet. A whole number may be written as 10 or 10.0, as JSON Schema allows; NetPlanner reads either and writes 10. Ids are opaque strings (NetPlanner writes 32 lowercase hex digits). NetPlanner keeps them from one save of a plan to the next, so other tools can refer to objects by them; importing a file as a copy, or one whose device or link ids another stored plan already uses, gives the devices and links (and, for a copy, the plan) fresh ids.",
   "type": "object",
   "required": ["format", "name"],
   "properties": {
@@ -15,9 +15,9 @@
       "const": 1
     },
     "id": {
-      "description": "The plan's stable id. Optional: when absent or null the plan gets a fresh id on import. When present it must contain a non-whitespace character.",
+      "description": "The plan's stable id. Optional: when absent or null the plan gets a fresh id on import. When present it must contain a character other than those Python's str.strip() removes, which the pattern lists: the ASCII whitespace, U+001C to U+001F, U+0085 and the Unicode spaces.",
       "type": ["string", "null"],
-      "pattern": "\\S"
+      "pattern": "[^\\u0009-\\u000d\\u001c-\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]"
     },
     "name": {
       "description": "The plan's name.",
@@ -227,11 +227,11 @@
           "anyOf": [{"$ref": "#/$defs/transceiver"}, {"type": "null"}]
         },
         "interface_type": {
-          "description": "Legacy, written by builds before the rate became its own field: the port's media class (1g, 10g, 25g, 100g, wireless). Used only when max_speed_mbps is absent, then dropped. Not written any more.",
+          "description": "Legacy, written by builds before the rate became its own field: the port's media class (1g, 10g, 25g, 100g, wireless). Checked to be text whenever present; used only when max_speed_mbps is absent, then dropped. Not written any more.",
           "type": "string"
         },
         "speed_mbps_override": {
-          "description": "Legacy: an explicit rate in Mbit/s, or null. Used as max_speed_mbps when that is absent, then dropped. Not written any more.",
+          "description": "Legacy: an explicit rate in Mbit/s, or null. Checked whenever present; used as max_speed_mbps when that is absent, then dropped. Not written any more.",
           "type": ["number", "null"],
           "minimum": 0,
           "maximum": 1000000000
@@ -272,7 +272,7 @@
         "filename": {"type": "string"},
         "content": {"type": "string"},
         "config_format": {
-          "description": "The config's dialect. Default text. A format this build doesn't know opens as plain text rather than failing the plan, so any string is accepted.",
+          "description": "The config's dialect. Default text. A format this build doesn't know opens as plain text rather than failing the plan, so any string is accepted. NetPlanner also opens a value that isn't a string, as plain text, but writers must use a string.",
           "anyOf": [{"$ref": "#/$defs/configFormat"}, {"type": "string"}]
         },
         "source_path": {

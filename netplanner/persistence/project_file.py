@@ -13,7 +13,14 @@ from pathlib import Path
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import PersistenceError, ProjectFileError
 
-from .checks import STORED_KINDS, brief, check_unique_ids
+from .checks import (
+    STORED_KINDS,
+    brief,
+    check_unique_ids,
+    is_blank,
+    refuse_duplicate_keys,
+    require_list,
+)
 from .repository import (
     _device_from_dict,
     _device_to_dict,
@@ -165,7 +172,12 @@ def _load_project_impl(path: Path) -> NetworkPlan:
         raise ValueError(
             f"{path} is over the {MAX_PROJECT_BYTES}-byte limit for a project file"
         )
-    doc = json.loads(raw.decode("utf-8"))
+    # utf-8-sig: a byte order mark, which some editors and tools on
+    # Windows put at the start of a UTF-8 file, is skipped, not an error.
+    # A key repeated within one object is refused: parsers disagree on
+    # which copy wins, so the file would mean different things to
+    # different tools.
+    doc = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=refuse_duplicate_keys)
     # Valid JSON that is not an object at all (a list, a bare string)
     # would otherwise fail later with an AttributeError from .get().
     if not isinstance(doc, dict):
@@ -175,12 +187,12 @@ def _load_project_impl(path: Path) -> NetworkPlan:
     plan_id, name = doc.get("id"), doc.get("name")
     if not isinstance(name, str):
         raise ValueError("the plan's name is missing or not text")
-    if plan_id is not None and (not isinstance(plan_id, str) or not plan_id.strip()):
+    if plan_id is not None and (not isinstance(plan_id, str) or is_blank(plan_id)):
         raise ValueError("the plan's id is not a non-empty string")
     # Two objects of one kind with one id would silently become one when
     # the plan is built or saved.
     for key, what in (("devices", "devices"), ("links", "links"), *STORED_KINDS):
-        check_unique_ids(what, doc.get(key, []))
+        check_unique_ids(what, require_list("plan", doc, key))
     plan = NetworkPlan(name=name, plan_id=plan_id)
     for s in doc.get("subnets", []):
         plan.add_subnet(_subnet_from_dict(s))
