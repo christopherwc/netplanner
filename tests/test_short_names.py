@@ -57,7 +57,13 @@ from netplanner.domain.entities import (
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ExportError
 from netplanner.gui.qtutil import PlainMessageBox
-from netplanner.persistence.checks import escaped
+from netplanner.persistence.checks import (
+    escaped,
+    failure_frames,
+    path_text,
+    reason,
+    shown,
+)
 
 # A 5,000-character name that opens with a line break, a terminal color
 # escape and what would read as a log line of its own.
@@ -130,9 +136,84 @@ def _png(width: int = 40, height: int = 20) -> bytes:
 def test_escaped_keeps_a_name_on_one_line_unquoted_and_short():
     assert escaped("core-sw1") == "core-sw1"
     assert escaped("a\r\nb\x1b[0m") == "a\\r\\nb\\x1b[0m"
-    assert escaped("x" * 100, 10) == "x" * 9 + "…"
-    # Cut between whole characters, never inside an escape.
-    assert escaped("x" * 7 + "\x1b", 10) == "x" * 7 + "…"
+    # Cut in the middle, between whole characters, never inside an escape.
+    assert escaped("x" * 50 + "y" * 50, 11) == "x" * 5 + "…" + "y" * 5
+    assert escaped("x" * 4 + "\x1b" + "y" * 20, 11) == "xxxx…" + "y" * 5
+
+
+@pytest.mark.parametrize("text", [
+    "Screenshot 2026-12-05 at 9.41.00\u202fAM.png",  # macOS: narrow no-break space
+    "core\u00a0switch",  # no-break space
+    "family \U0001F468\u200d\U0001F469\u200d\U0001F467",  # emoji joined by ZWJ
+    "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645",  # Persian, with a ZWNJ
+    "\u3000wide\u2003spaces",
+])
+def test_ordinary_text_is_left_as_it_is(text):
+    assert escaped(text, 200) == text
+    assert shown(text, 200) == f"'{text}'"
+
+
+@pytest.mark.parametrize(("char", "shown_as"), [
+    ("\x1b", "\\x1b"),  # a control character
+    ("\x85", "\\x85"),  # NEL, also a control
+    ("\u2028", "\\u2028"),  # line separator
+    ("\u2029", "\\u2029"),  # paragraph separator
+    ("\ue000", "\\ue000"),  # private use
+    ("\U000e0080", "\\U000e0080"),  # unassigned
+    ("\ud800", "\\ud800"),  # a lone surrogate
+    ("\u200e", "\\u200e"), ("\u200f", "\\u200f"),  # bidi marks
+    ("\u202a", "\\u202a"), ("\u202e", "\\u202e"),  # bidi embeddings and overrides
+    ("\u2066", "\\u2066"), ("\u2069", "\\u2069"),  # bidi isolates
+])
+def test_characters_that_move_or_hide_text_are_escaped(char, shown_as):
+    assert escaped(f"a{char}b") == f"a{shown_as}b"
+    assert shown(f"a{char}b") == f"'a{shown_as}b'"
+
+
+def test_shown_quotes_text_without_doubling_backslashes():
+    assert shown("core-sw1") == "'core-sw1'"
+    assert shown("C:\\configs\\sw1.cfg") == "'C:\\configs\\sw1.cfg'"
+    assert shown("O'Brien's switch") == "'O'Brien's switch'"
+    assert shown(5000) == "5000" and shown([1, "a"]) == "[1, 'a']"
+
+
+def test_shown_keeps_its_closing_quote_and_never_cuts_an_escape():
+    for name in ("x" * 200, "\x1b" * 200, "x" * 37 + "\x1b" * 50):
+        text = shown(name, 40)
+        assert text.startswith("'") and text.endswith("'") and len(text) <= 40
+        # Every backslash starts a whole \x1b escape.
+        assert text.count("\\") == text.count("\\x1b")
+
+
+def test_two_long_names_that_differ_at_the_end_still_differ():
+    a = "datacenter-row-" + "9" * 100 + "-leaf-switch-A"
+    b = a[:-1] + "B"
+    assert shown(a).endswith("leaf-switch-A'") and shown(b).endswith("leaf-switch-B'")
+    assert escaped(a) != escaped(b)
+    assert path_text("/plans/" + a) != path_text("/plans/" + b)
+    assert path_text("/plans/" + a).endswith("leaf-switch-A")
+    # In the messages that quote names short: link ends, duplicates and bays.
+    plan = _plan_with_problems(a)
+    plan.devices[1].name = b
+    messages = [i.message for i in validate(plan)]
+    assert any("Duplicate IP 10.0.0.1 on" in m and "leaf-switch-B'" in m
+               and "(also on " in m and "leaf-switch-A')" in m for m in messages)
+    assert any("Duplicate MAC" in m and "leaf-switch-B'" in m for m in messages)
+    ends = _pair(a, Interface(name=a, transceiver=_module("/10GBASE-LR")),
+                 Interface(name=b, transceiver=_module("/10GBASE-ER")))
+    ends.devices[1].name = b
+    (message,) = [i.message for i in validate(ends) if "interoperate" in i.message]
+    assert "leaf-switch-A' on" in message and "leaf-switch-B' on" in message
+
+
+def test_a_bay_name_keeps_its_end():
+    controller = AppController(repository=MagicMock())
+    enclosure = controller.add_device_from_template(find_template(SUPERBLADE), 0, 0)
+    node_t = nodes_for(find_template(SUPERBLADE))[0]
+    node = controller.add_node(enclosure.id, node_t, "Bay 1")
+    node.enclosure_bay = "rear-chassis-slot-" + "0" * 60 + "-bay-7"
+    messages = [i.message for i in validate(controller.plan) if "no such bay" in i.message]
+    assert messages and all("-bay-7 of" in m for m in messages)
 
 
 # --------------------------------------------------------- undo and log
@@ -777,4 +858,198 @@ def test_the_main_window_escapes_paths_it_names(app, controller, tmp_path):
         window._offer_to_forget(tmp_path / FILE_NAME, ProjectFileError("unreadable"))
     _assert_paths_escaped(records)
     controller.commands.mark_clean()
+    window.deleteLater()
+
+
+# -------------------------------------------------- underlays in exports
+def _plan_with_picture(data: str) -> NetworkPlan:
+    plan = NetworkPlan("pictures")
+    plan.add_underlay(Underlay(name="floor.png", image_png_b64=data))
+    return plan
+
+
+@pytest.mark.parametrize("suffix", ["pdf", "png"])
+def test_an_oversized_underlay_names_the_limit_whole(tmp_path, suffix):
+    """NetPlanner's own message is quoted whole, not cut at 60 characters."""
+    import importlib
+
+    export = getattr(importlib.import_module(f"netplanner.export.{suffix}_exporter"),
+                     f"export_{suffix}")
+    out = io.BytesIO()
+    Image.new("1", (UNDERLAY_MAX_SIDE_PX + 1, 10)).save(out, "PNG")
+    plan = _plan_with_picture(base64.b64encode(out.getvalue()).decode())
+    with pytest.raises(ExportError) as excinfo:
+        export(plan, tmp_path / f"out.{suffix}")
+    limit = f"{UNDERLAY_MAX_SIDE_PX}x{UNDERLAY_MAX_SIDE_PX} limit"
+    assert str(excinfo.value).endswith(
+        f"{UNDERLAY_MAX_SIDE_PX + 1}x10 pixels, over the {limit}")
+
+
+@pytest.mark.parametrize("suffix", ["pdf", "png"])
+@pytest.mark.parametrize("data", [
+    base64.b64encode(b"not a picture at all").decode(),  # UnidentifiedImageError
+    base64.b64encode(_png()[:60]).decode(),  # a PNG cut short
+    "not base64!",
+])
+def test_a_damaged_underlay_is_reported_as_the_picture_not_the_path(tmp_path, suffix, data):
+    import importlib
+
+    export = getattr(importlib.import_module(f"netplanner.export.{suffix}_exporter"),
+                     f"export_{suffix}")
+    path = tmp_path / f"out.{suffix}"
+    with _netplanner_log() as records, pytest.raises(ExportError) as excinfo:
+        export(_plan_with_picture(data), path)
+    error = excinfo.value
+    text = str(error)
+    assert "an underlay picture could not be drawn: it could not be decoded" in text
+    assert str(path) not in text and "Could not write" not in text
+    assert error.__cause__ is None and error.__context__ is None
+    errors = [r for r in records if r.levelno >= logging.ERROR]
+    assert errors and all(r.exc_info is None for r in errors)
+    assert "stopped" in errors[0].getMessage()
+    assert str(path) not in errors[0].getMessage().split("\n")[0]
+
+
+# --------------------------------------------------------- chained frames
+# Error texts held apart from the lines that raise them: the frames quote
+# those lines of code, never the texts.
+_FIRST_ERROR = "MARKER-first " + NAME
+_SECOND_ERROR = "MARKER-second " + NAME
+
+
+def test_failure_frames_list_the_frames_of_a_chained_error():
+    def inner():
+        raise KeyError(_FIRST_ERROR)
+
+    def outer():
+        try:
+            inner()
+        except KeyError as exc:
+            raise ValueError(_SECOND_ERROR) from exc
+
+    with pytest.raises(ValueError) as excinfo:
+        outer()
+    frames = failure_frames(excinfo.value)
+    first, second = frames.split("\n-- the error above led to this one --\n")
+    assert "in inner" in first and "in outer" in second
+    assert first.startswith("Traceback (most recent call last; error text left out):")
+    assert second.startswith("Traceback (most recent call last; error text left out):")
+    assert "MARKER-first" not in frames and "MARKER-second" not in frames
+
+
+def test_failure_frames_follow_an_error_raised_while_handling_another():
+    try:
+        try:
+            raise OSError(_FIRST_ERROR)
+        except OSError:
+            raise RuntimeError(_SECOND_ERROR)  # noqa: B904
+    except RuntimeError as exc:
+        frames = failure_frames(exc)
+    assert frames.count("Traceback (most recent call last") == 2
+    assert "MARKER-first" not in frames and "MARKER-second" not in frames
+
+
+def test_failure_frames_of_a_lone_error_have_no_separator():
+    try:
+        raise ValueError(NAME)
+    except ValueError as exc:
+        frames = failure_frames(exc)
+    assert "led to this one" not in frames and frames.count("Traceback") == 1
+
+
+def test_reason_keeps_the_start_of_a_foreign_error():
+    text = reason(TypeError("got an unexpected keyword argument " + repr(NAME)))
+    assert text.startswith("TypeError: 'got an unexpected keyword argument '\\r\\n")
+    assert text.endswith("…'") and "\n" not in text
+
+
+# ------------------------------------------------- module text, titles
+def test_module_text_in_a_link_ends_message_is_escaped():
+    lr, er = _module("/10GBASE-LR"), _module("/10GBASE-ER")
+    lr.standard, er.standard = "LR\x1b[31m" + "x" * 200, "ER‮" + "y" * 200
+    plan = _pair("sw", Interface(name="a", transceiver=lr), Interface(name="b", transceiver=er))
+    (message,) = [i.message for i in validate(plan) if "interoperate" in i.message]
+    _assert_short(message, 400)
+    assert "LR\\x1b[31m" in message and "ER\\u202e" in message
+    lr.media = "copper"  # different media: the labels instead
+    (message,) = [i.message for i in validate(plan) if "different media" in i.message]
+    _assert_short(message, 400)
+    assert "‮" not in message
+
+
+def test_window_titles_name_things_short(app, controller):
+    from netplanner.gui.config_viewer import ConfigViewerDialog
+    from netplanner.gui.dialogs import DevicePropertiesDialog
+    from netplanner.gui.main_window import MainWindow
+
+    device = Device(name=NAME, device_type=DeviceType.SWITCH)
+    config = ConfigFile(filename=NAME, content="hostname sw1\n")
+    device.configs.append(config)
+    dialog = DevicePropertiesDialog(device)
+    viewer = ConfigViewerDialog(config, NAME)
+    controller.plan.name = NAME
+    window = MainWindow(controller)
+    window._update_title()
+    try:
+        for title in (dialog.windowTitle(), viewer.windowTitle(), window.windowTitle()):
+            _assert_short(title, 200)
+        assert DevicePropertiesDialog(
+            Device(name="core-sw1", device_type=DeviceType.SWITCH)
+        ).windowTitle() == "Properties — core-sw1"
+    finally:
+        for widget in (dialog, viewer, window):
+            widget.deleteLater()
+
+
+# ------------------------------------------------------ catch-all dialogs
+def test_the_menu_guard_quotes_an_error_short(app, controller):
+    from netplanner.gui.main_window import MainWindow
+
+    window = MainWindow(controller)
+
+    def failing():
+        raise RuntimeError("cannot do it: " + NAME)
+
+    with patch.object(PlainMessageBox, "critical") as critical:
+        window._guarded(failing)()
+    text = critical.call_args.args[2]
+    # The first line only: the \r shows escaped, and nothing after the \n.
+    assert text.startswith("That action failed:\n\nRuntimeError: cannot do it: \\r\n\n")
+    _assert_short(text.split("\n\n")[1], 200)
+    window.deleteLater()
+
+
+def test_the_unhandled_error_dialog_quotes_an_error_short(app):
+    import netplanner.main as main_mod
+
+    try:
+        raise RuntimeError("canvas failed: " + NAME)
+    except RuntimeError as exc:
+        exc_info = (type(exc), exc, exc.__traceback__)
+    with patch("netplanner.gui.qtutil.PlainMessageBox.critical") as critical:
+        main_mod._report_unhandled(*exc_info)
+    _assert_short(critical.call_args.args[2].split("\n\n")[1], 200)
+
+
+def test_netplanner_messages_get_room_for_their_reason():
+    from netplanner.errors import PersistenceError, error_text
+
+    own = PersistenceError("Could not load plan id='x' from " + "/d" * 150 + ": the reason")
+    assert error_text(own).endswith(": the reason")
+    assert len(error_text(RuntimeError("y" * 1000))) == 160
+
+
+def test_an_exported_path_reads_in_full_as_everywhere_else(app, controller):
+    from netplanner.gui.main_window import MainWindow
+
+    window = MainWindow(controller)
+    path = "/srv/plans/" + "/".join(f"level-{n:02d}" for n in range(16)) + "/out.pdf"
+    assert 150 < len(path) <= 200
+    with (
+        patch("netplanner.gui.main_window.QFileDialog.getSaveFileName",
+              return_value=(path, "")),
+        patch.object(controller, "export_to_pdf"),
+    ):
+        window._export_pdf()
+    assert window.statusBar().currentMessage() == f"Exported {path}"
     window.deleteLater()

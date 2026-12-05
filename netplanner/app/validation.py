@@ -336,12 +336,16 @@ def _check_ends_match(
     # Four names in one message: each cut shorter than usual.
     where = (f"{shown(a_if.name, _VALUE_MAX)} on {shown(a_dev.name, _VALUE_MAX)} and "
              f"{shown(b_if.name, _VALUE_MAX)} on {shown(b_dev.name, _VALUE_MAX)}")
+    # A module's label and standard come from the plan file, as the
+    # other module text does: escaped and cut too.
+    a_label, b_label = escaped(a_phy.label, _VALUE_MAX), escaped(b_phy.label, _VALUE_MAX)
+    a_std, b_std = escaped(a_phy.standard, _VALUE_MAX), escaped(b_phy.standard, _VALUE_MAX)
     if a_phy.media != b_phy.media:
         return [
             Issue(
                 Severity.WARNING,
-                f"The link between {where} joins a {a_phy.label} end to a "
-                f"{b_phy.label} end, which drive different media",
+                f"The link between {where} joins a {a_label} end to a "
+                f"{b_label} end, which drive different media",
                 device_id=a_dev.id,
             )
         ]
@@ -349,8 +353,8 @@ def _check_ends_match(
         return [
             Issue(
                 Severity.WARNING,
-                f"The link between {where} has {a_phy.standard} at one end and "
-                f"{b_phy.standard} at the other, which may not interoperate",
+                f"The link between {where} has {a_std} at one end and "
+                f"{b_std} at the other, which may not interoperate",
                 device_id=a_dev.id,
             )
         ]

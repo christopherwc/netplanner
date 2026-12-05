@@ -22,9 +22,9 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
-from netplanner.errors import PlanExistsError, ProjectFileError
+from netplanner.errors import PlanExistsError, ProjectFileError, error_text
 from netplanner.permissions import paths_not_private
-from netplanner.persistence.checks import path_text
+from netplanner.persistence.checks import TITLE_NAME_MAX, escaped, path_text
 
 from .canvas import NetworkCanvas
 from .palette import EquipmentPalette
@@ -274,14 +274,15 @@ class MainWindow(QMainWindow):
             except Exception as exc:
                 # logger.exception records the full traceback in the log
                 # file, so the dialog can stay short while the log holds
-                # everything needed to diagnose the failure.
+                # everything needed to diagnose the failure: it quotes the
+                # error's first line, escaped and cut (see errors.error_text).
                 logger.exception("Menu action '%s' failed", name)
                 from netplanner.log import log_file_path
 
                 PlainMessageBox.critical(
                     weak_self(),  # None is a valid (parentless) QWidget parent
                     "Error",
-                    f"That action failed:\n\n{type(exc).__name__}: {exc}\n\n"
+                    f"That action failed:\n\n{type(exc).__name__}: {error_text(exc)}\n\n"
                     f"Details were written to:\n{log_file_path()}",
                 )
 
@@ -429,7 +430,8 @@ class MainWindow(QMainWindow):
     def _update_title(self) -> None:
         """Window title tracks the plan name, so the current plan is
         identifiable without opening a dialog."""
-        self.setWindowTitle(f"NetPlanner — {self.controller.plan.name}")
+        self.setWindowTitle(
+            f"NetPlanner — {escaped(self.controller.plan.name, TITLE_NAME_MAX)}")
 
     def _rename_plan(self) -> None:
         """Rename the plan: this is the title on every export."""
@@ -690,14 +692,14 @@ class MainWindow(QMainWindow):
         if path:
             self.controller.export_to_pdf(Path(path))
             required(self.statusBar(), "status bar").showMessage(
-                f"Exported {_shortened(path)}", 3000)
+                f"Exported {path_text(path)}", 3000)
 
     def _export_png(self) -> None:
         path, _ = QFileDialog.getSaveFileName(self, "Export PNG", "", "PNG files (*.png)")
         if path:
             self.controller.export_to_png(Path(path))
             required(self.statusBar(), "status bar").showMessage(
-                f"Exported {_shortened(path)}", 3000)
+                f"Exported {path_text(path)}", 3000)
 
 
 # How a path is shown (#129, #136). Every character that would hide,

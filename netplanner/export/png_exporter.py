@@ -51,7 +51,7 @@ from .nodecard import (
 )
 from .renderer import build_scene
 from .styles import DIAGRAM_BG, link_style_for_value
-from .underlays import faded_underlay
+from .underlays import UnderlayUnreadable, faded_underlay
 from .vlans import MUTED_COLOR, MUTED_TEXT
 
 SCALE = 2  # supersample factor for crisper output
@@ -93,6 +93,10 @@ def export_png(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = Non
     )
     try:
         _export_png_impl(scene, path)
+    except UnderlayUnreadable as exc:  # the plan's picture, as for a PDF
+        logger.error("PNG export of plan %s stopped: %s\n%s",
+                     shown(plan.name), failure_summary(exc), failure_frames(exc))
+        message = f"Could not export plan {shown(plan.name)} as a PNG: {reason(exc)}"
     except OSError as exc:
         logger.exception("PNG export failed writing %s", path_text(path))
         raise ExportError(

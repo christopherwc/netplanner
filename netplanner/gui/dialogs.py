@@ -74,6 +74,7 @@ from netplanner.gui.config_viewer import ConfigViewerDialog
 from netplanner.gui.hardware_tab import HardwareTab
 from netplanner.gui.qtutil import PlainMessageBox, mute, plain, required, weak_call
 from netplanner.persistence.checks import (
+    TITLE_NAME_MAX,
     escaped,
     failure_frames,
     failure_summary,
@@ -283,7 +284,7 @@ class DevicePropertiesDialog(QDialog):
         # Ports with a cable in them: applying a template that drops one
         # asks first, since the cable would be left without a port.
         self._linked_ports = linked_ports if linked_ports is not None else set()
-        self.setWindowTitle(f"Properties — {device.name}")
+        self.setWindowTitle(f"Properties — {escaped(device.name, TITLE_NAME_MAX)}")
         self.resize(680, 440)
 
         layout = QVBoxLayout(self)

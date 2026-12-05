@@ -826,7 +826,7 @@ def test_control_characters_in_a_stored_key_are_escaped(tmp_path, where):
     for text in (str(excinfo.value), _as_written(records)):
         assert "\r" not in text and "\x1b" not in text
         assert "\nINFO netplanner forged" not in text and "f" * 100 not in text
-        assert "\\r\\x" in text  # escaped, as repr writes them
+        assert "argument '\\r" in text  # escaped, as repr writes it
 
 
 def test_brief_escapes_control_characters():
@@ -1038,7 +1038,9 @@ LONG_NAME = "Plan-" + "n" * 5000 + "\nSECOND-LINE-name-TAIL"
 
 
 def _assert_name_short(text: str) -> None:
-    assert LONG_NAME not in text and "SECOND-LINE-name" not in text
+    # Cut in the middle, so the end shows, on the same line: the line
+    # break before it is escaped.
+    assert LONG_NAME not in text and "\nSECOND-LINE-name" not in text
     assert "n" * 200 not in text
 
 

@@ -26,14 +26,17 @@ def _report_unhandled(
     in place; this is the net under everything else, chiefly canvas and
     dialog event handlers.
     """
+    from netplanner.errors import error_text
     from netplanner.gui.qtutil import PlainMessageBox
     from netplanner.log import log_file_path
 
+    # The log keeps the whole traceback; the dialog quotes the error's
+    # first line, escaped and cut (see errors.error_text).
     logger.critical("Unhandled exception", exc_info=(exc_type, exc, tb))
     PlainMessageBox.critical(
         None,
         "NetPlanner",
-        f"An unexpected error occurred:\n\n{exc_type.__name__}: {exc}\n\n"
+        f"An unexpected error occurred:\n\n{exc_type.__name__}: {error_text(exc)}\n\n"
         f"The full details were written to:\n{log_file_path()}",
     )
 
@@ -45,6 +48,7 @@ def main() -> int:
     from PyQt6.QtWidgets import QApplication
 
     from netplanner.app.controller import AppController
+    from netplanner.errors import error_text
     from netplanner.gui.main_window import MainWindow, files_not_private_text
     from netplanner.gui.qtutil import PlainMessageBox
     from netplanner.log import log_file_path, setup_logging
@@ -74,7 +78,7 @@ def main() -> int:
         PlainMessageBox.critical(
             None,
             "NetPlanner could not start",
-            f"{type(exc).__name__}: {exc}\n\n"
+            f"{type(exc).__name__}: {error_text(exc)}\n\n"
             f"The full details were written to:\n{log_file_path()}"
             + (f"\n\n{not_private}" if not_private else ""),
         )
