@@ -1454,3 +1454,31 @@ def test_cisco_ip_address_takes_only_a_netmask(mask, expected):
     config = f"interface GigabitEthernet0/1\n ip address 10.0.0.1 {mask}\n!\n"
     parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
     assert [p.ip_address for p in parsed] == [expected]
+
+
+@pytest.mark.parametrize("second", [
+    " ip address 10.0.1.1 0.0.0.255",  # wildcard mask: a typo
+    " ip address 10.0.1.1 255.255.255.0 secondary",
+    " ip address 010.0.1.1 255.255.255.0",  # leading zero: rejected
+    " ip address 10.0.1.1 255.255.255.2550",  # mask runs on: not a mask
+    " ip address 10.0.1.1 255.255.255.0.0",
+])
+def test_cisco_skipped_or_secondary_line_leaves_the_primary(second):
+    """#191: a secondary address, or a line with a rejected address or
+    mask, leaves the primary read before it."""
+    config = (
+        "interface GigabitEthernet0/1\n ip address 10.0.0.1 255.255.255.0\n"
+        f"{second}\n!\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert [p.ip_address for p in parsed] == ["10.0.0.1/24"]
+
+
+def test_cisco_later_primary_replaces_the_address():
+    """Re-entering a primary address replaces it, as on the device."""
+    config = (
+        "interface GigabitEthernet0/1\n ip address 10.0.0.1 255.255.255.0\n"
+        " ip address 10.0.1.1 255.255.255.252\n!\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert [p.ip_address for p in parsed] == ["10.0.1.1/30"]

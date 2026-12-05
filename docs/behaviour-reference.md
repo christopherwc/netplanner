@@ -574,15 +574,15 @@ and MikroTik `vlan-ids`):
   or `switchport  mode trunk` (two spaces) is ignored.
 - Within a block, the last matching line wins for each field:
   - `ip address A M`, where `A` and `M` are each four groups of 1 to 3
-    digits: the result is `A/prefix`, from Python's
+    digits, each ending at whitespace or the line's end: the result is
+    `A/prefix`, from Python's
     `ipaddress.IPv4Network("A/M", strict=False)`. `M` must be a
-    netmask, leading 1 bits then 0 bits (`/1` to `/32`): a wildcard
-    (host) mask such as `0.0.0.255`, or `0.0.0.0`, gives `None`. If
-    Python rejects the address (leading zeros, as in `010.0.0.2`) or
-    the mask, the result is `None` too, which
-    also discards an earlier valid address in the block. A trailing
-    `secondary` is not checked, so a secondary address replaces the
-    primary.
+    netmask, leading 1 bits then 0 bits (`/1` to `/32`). A line whose
+    mask is a wildcard (host) mask such as `0.0.0.255`, or `0.0.0.0`,
+    or whose address or mask Python rejects (leading zeros, as in
+    `010.0.0.2`), is skipped and leaves the address read so far, and so
+    is a line with the word `secondary` after the mask. A later valid
+    primary line replaces the address.
   - `switchport mode trunk` sets TRUNK.
   - `switchport trunk allowed vlan` followed by whitespace, an
     optional keyword (`add`, `remove` or `except`, as a whole word)
@@ -765,9 +765,9 @@ unless a decision is made to change them in both.
 
 | # | Behaviour | Section |
 |---|---|---|
-| 1 | Accepting the link dialog on a link whose derived speed is `None` stores `bandwidth_auto = False`, so the link stops tracking even if its ports gain rates later. | [1.4](#14-when-a-links-stored-speed-changes) |
+| 1 | Fixed (#197): accepting the link dialog on a link whose derived speed is `None` used to store `bandwidth_auto = False`, so the link stops tracking even if its ports gain rates later. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 2 | Accepting the link dialog can change a hand-entered figure: 1000 Mbps or more is held to 2 decimals of a Gbps (1234 becomes 1230), and the field caps at 400,000 Mbps. | [1.4](#14-when-a-links-stored-speed-changes) |
-| 3 | With a derived speed of `0`, the link dialog ticks "Track interface speeds" but labels it "not available", and OK stores the field's figure with tracking on; the next recompute sets `0`. | [1.4](#14-when-a-links-stored-speed-changes) |
+| 3 | Fixed (#197): with a derived speed of `0`, the link dialog used to tick "Track interface speeds" but labels it "not available", and OK stores the field's figure with tracking on; the next recompute sets `0`. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 4 | `edit_interfaces` / `EditInterfacesCommand` doesn't recompute auto link speeds; only the properties command does. The GUI uses the properties command. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 5 | `AppController.add_link`'s docstring says the speed is derived "when both are known" (one known end is enough) and that nothing recomputes it behind the user's back, but `recompute_auto_link_speeds` does for auto links. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 6 | `peer_speeds_for` resolves the far port plan-wide, `derived_link_speed` only on the link's device. | [1.5](#15-peer-speeds-in-the-interfaces-editor) |
@@ -777,6 +777,6 @@ unless a decision is made to change them in both.
 | 10 | Sync replaces a port's IP but leaves its `subnet_id`, which may then name a subnet the new IP isn't in. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 11 | A Cisco TRUNK result with an empty list clears the port's trunk VLANs on sync. `switchport mode trunk` alone, `allowed vlan all`, `allowed vlan except` with no earlier list, and an `allowed vlan` list past the expansion budget with no earlier list all produce one. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
 | 12 | `interface range ...` yields a port named `range`. | [4.3](#43-names-the-parsers-produce) |
-| 13 | A Cisco `secondary` address replaces the primary, and an address or mask Python rejects later in a block discards an earlier good address. | [4.3](#43-names-the-parsers-produce) |
+| 13 | Fixed (#191, #242): a Cisco `secondary` address, or an address or mask rejected later in a block, used to replace the primary; such lines are now skipped. | [4.3](#43-names-the-parsers-produce) |
 | 14 | MikroTik `\` continuation lines are not joined, and the one-line form `/path add ...` loses that entry and the `add` lines after it. | [4.3](#43-names-the-parsers-produce) |
 | 15 | `mirror_interfaces` can write an IP or VLAN onto a terminal; only the dialog's OK step drops it. | [2.3](#23-what-the-flag-does-not-change) |

@@ -216,7 +216,8 @@ _CISCO_PREFIXES: tuple[tuple[str, str], ...] = tuple(
 
 _CISCO_IFACE_RE = re.compile(r"^interface\s+(\S+)", re.IGNORECASE)
 _CISCO_IP_RE = re.compile(
-    r"^\s*ip address\s+(\d{1,3}(?:\.\d{1,3}){3})\s+(\d{1,3}(?:\.\d{1,3}){3})",
+    r"^\s*ip address\s+(\d{1,3}(?:\.\d{1,3}){3})\s+(\d{1,3}(?:\.\d{1,3}){3})"
+    r"(?=\s|$)(.*)$",
     re.IGNORECASE,
 )
 _CISCO_TRUNK_MODE_RE = re.compile(r"^\s*switchport mode trunk\b", re.IGNORECASE)
@@ -285,7 +286,14 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
             continue
         ip_match = _CISCO_IP_RE.match(line)
         if ip_match:
-            ip_address = _cidr_from_netmask(ip_match.group(1), ip_match.group(2))
+            # A secondary address is an extra one, not the port's own, and
+            # a line ipaddress or the netmask check rejects is a typo: in
+            # either case the address read so far stands (#191). A later
+            # primary replaces it, as re-entering one does on the device.
+            if "secondary" not in ip_match.group(3).lower().split():
+                ip_address = (
+                    _cidr_from_netmask(ip_match.group(1), ip_match.group(2)) or ip_address
+                )
             continue
         if _CISCO_TRUNK_MODE_RE.match(line):
             vlan_mode = VlanMode.TRUNK
