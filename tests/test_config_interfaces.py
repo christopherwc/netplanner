@@ -1517,6 +1517,10 @@ def test_cisco_later_primary_replaces_the_address():
     "ip address 10.0.0.255 255.255.255.0",  # broadcast address
     "ip address 127.0.0.1 255.0.0.0",  # loopback
     "ip address 224.0.0.1 255.255.255.0",  # multicast
+    "ip address 240.0.0.1 255.255.255.0",  # reserved
+    "ip address 255.255.255.255 255.255.255.255",  # limited broadcast
+    "ip address 0.1.2.3 255.0.0.0",  # "this network", 0.0.0.0/8
+    "ip address 0.0.0.1 255.255.255.252",
 ])
 def test_cisco_address_that_is_no_host_address_is_skipped(line):
     """#253: Cisco keeps only a host address an interface can carry, as
@@ -1532,9 +1536,15 @@ def test_cisco_address_that_is_no_host_address_is_skipped(line):
 
 
 @pytest.mark.parametrize("line, expected", [
-    ("ip address 10.0.0.0 255.255.255.254", "10.0.0.0/31"),  # /31 point-to-point
-    ("ip address 10.255.255.1 255.255.255.255", "10.255.255.1/32"),  # loopback /32
+    # Both ends of a /31 point-to-point link.
+    ("ip address 10.0.0.0 255.255.255.254", "10.0.0.0/31"),
+    ("ip address 10.0.0.1 255.255.255.254", "10.0.0.1/31"),
+    ("ip address 10.255.255.1 255.255.255.255", "10.255.255.1/32"),
+    # Private, link-local and shared address space all carry interfaces.
+    ("ip address 192.168.1.1 255.255.255.0", "192.168.1.1/24"),
+    ("ip address 169.254.1.1 255.255.0.0", "169.254.1.1/16"),
+    ("ip address 100.64.0.1 255.192.0.0", "100.64.0.1/10"),
 ])
-def test_cisco_point_to_point_and_host_routes_are_kept(line, expected):
-    config = f"interface Loopback0\n {line}\n!\n"
+def test_cisco_host_addresses_are_kept(line, expected):
+    config = f"interface GigabitEthernet0/1\n {line}\n!\n"
     assert [p.ip_address for p in parse_interfaces(config, ConfigFormat.CISCO_IOS)] == [expected]
