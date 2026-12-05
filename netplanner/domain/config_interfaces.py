@@ -488,6 +488,15 @@ def _cidr_from_netmask(address: str, netmask: str) -> str | None:
 # still worth recording as ACCESS — simple configs often skip bridge
 # VLAN filtering entirely and rely on pvid alone.
 _MIKROTIK_PATH_RE = re.compile(r"^/(\S.*)$")
+# The command word that turns a path line into a one-line command (#255):
+# a whole word right after the menu's own words, set off by a space, tab
+# or v7's "/". Only add and set are read; the others leave the current
+# menu as it was, as any one-line command does on the router.
+_MIKROTIK_ONE_LINE_RE = re.compile(
+    r"^((?:[\w-]+[ \t/]+)*?)"
+    r"(add|set|remove|print|enable|disable|unset|move|export|edit|comment"
+    r"|reset|get|find|monitor)(?=\s|$)"
+)
 # A key starts only where a word does, so a long run of word characters
 # with no "=" is scanned once rather than again from each of its letters.
 # An unquoted value stops at "]", so `[find interface=ether1]` reads
@@ -500,8 +509,10 @@ _MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|[^\s\]]+)')
 _MIKROTIK_MAX_JOINED = 64 * 1024
 
 
-def _mikrotik_lines(content: str) -> Iterator[str]:
-    """The stripped lines of a RouterOS export, with continuations joined.
+def _mikrotik_lines(content: str) -> Iterator[tuple[str, bool]]:
+    """The stripped lines of a RouterOS export, with continuations joined,
+    each with whether it began at column 0 (a top-level line, not the
+    indented text of a script body).
 
     /export breaks a long command with a trailing "\\" and goes on, indented,
     on the next line, after a "key=" or even inside a quoted string. As
@@ -515,11 +526,17 @@ def _mikrotik_lines(content: str) -> Iterator[str]:
     """
     pending: list[str] = []
     size = 0
+    top = True
     for raw_line in _lines(content):
         stripped = raw_line.strip()
-        if pending and (not stripped or stripped.startswith(("#", "/"))):
-            yield "".join(pending).strip()
+        at_top = raw_line[:1] not in (" ", "\t")
+        if pending and (
+            not stripped or stripped.startswith("#") or (at_top and stripped.startswith("/"))
+        ):
+            yield "".join(pending).strip(), top
             pending, size = [], 0
+        if not pending:
+            top = at_top
         body = (raw_line.lstrip() if pending else raw_line).rstrip()
         backslashes = len(body) - len(body.rstrip("\\"))
         if (
@@ -531,12 +548,12 @@ def _mikrotik_lines(content: str) -> Iterator[str]:
             continue
         if pending:
             pending.append(body)
-            yield "".join(pending).strip()
+            yield "".join(pending).strip(), top
             pending, size = [], 0
             continue
-        yield stripped
+        yield stripped, top
     if pending:
-        yield "".join(pending).strip()
+        yield "".join(pending).strip(), top
 
 
 def _parse_mikrotik(content: str) -> list[ParsedInterface]:
@@ -557,20 +574,39 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
         return True
 
     current_path = ""
-    for line in _mikrotik_lines(content):
+    for line, top in _mikrotik_lines(content):
         if not line or line.startswith("#"):
             continue
+        path = current_path
         path_match = _MIKROTIK_PATH_RE.match(line)
         if path_match:
+            # An indented "/..." line is the text of a script body (a
+            # source={ ... } block or a wrapped string), not config (#255).
+            if not top:
+                continue
+            rest = path_match.group(1)
+            # A one-line command, `/ip address add ...` or v7's
+            # `/ip/address/add ...`, runs in that menu without making it
+            # the current one, as on the router (#255).
+            command = _MIKROTIK_ONE_LINE_RE.match(rest)
+            menu = command.group(1) if command else rest
             # RouterOS v7 may write a path with slashes (/ip/address)
             # rather than spaces; both mean the same menu (#250).
-            current_path = " ".join(path_match.group(1).lower().replace("/", " ").split())
-            continue
+            menu = " ".join(menu.lower().replace("/", " ").split())
+            if not command:
+                current_path = menu
+                continue
+            # Only add and set are read; a ";" chains another command onto
+            # the line, whose fields can't be told from this one's.
+            text = rest[command.start(2):].strip()
+            if command.group(2) not in ("add", "set") or ";" in text:
+                continue
+            path, line = menu, text
         if not line.startswith(("add", "set")):
             continue
         fields = {k: v.strip('"') for k, v in _MIKROTIK_KV_RE.findall(line)}
 
-        if current_path == "ip address":
+        if path == "ip address":
             # Only `add` lines are read here (#246). A `set` edits entries
             # chosen by position or by a filter, which can't be resolved
             # without the router's own table, and an /export lists every
@@ -589,7 +625,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
                 and name not in ip_by_name
             ):
                 ip_by_name[name] = address
-        elif current_path == "interface bridge port":
+        elif path == "interface bridge port":
             name, pvid = fields.get("interface"), fields.get("pvid")
             if name and note(name):
                 # Bridge membership alone is worth recording — like a
@@ -598,7 +634,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
                 pvid_number = _vlan_number(pvid) if pvid and pvid.isdigit() else None
                 if pvid_number is not None:
                     pvid_by_name[name] = pvid_number
-        elif current_path == "interface bridge vlan":
+        elif path == "interface bridge vlan":
             vlan_ids = _parse_vlan_ranges(fields.get("vlan-ids", ""), work)
             if vlan_ids is None:
                 continue  # past the work budget: the line adds nothing
@@ -609,7 +645,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
             for port in _split_port_list(fields.get("untagged", "")):
                 if note(port) and vlan_ids:
                     access_vlan_by_name[port] = vlan_ids[0]
-        elif current_path == "interface vlan":
+        elif path == "interface vlan":
             parent, vlan_id = fields.get("interface"), fields.get("vlan-id")
             vlan_number = _vlan_number(vlan_id) if vlan_id and vlan_id.isdigit() else None
             if parent and vlan_number is not None and note(parent):
