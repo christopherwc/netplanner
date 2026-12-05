@@ -226,8 +226,8 @@ def test_a_failed_read_names_the_reason_without_the_statement(tmp_path):
 
     for call, what in ((lambda: repo.list_plans(), "Could not list stored plans"),
                        (lambda: repo.stored_name("some-id"), "Could not read"),
-                       (lambda: repo.load("some-id"), "Could not load plan id=some-id"),
-                       (lambda: repo.delete("some-id"), "Could not delete plan id=some-id")):
+                       (lambda: repo.load("some-id"), "Could not load plan id='some-id'"),
+                       (lambda: repo.delete("some-id"), "Could not delete plan id='some-id'")):
         with pytest.raises(PersistenceError) as excinfo:
             call()
         message = str(excinfo.value)
@@ -788,7 +788,9 @@ def _assert_guarded(records, critical, expected: str) -> str:
     """The guarded action showed `expected` and logged it with its
     traceback; returns the log as written."""
     critical.assert_called_once()
-    assert expected in critical.call_args.args[2]
+    # NetPlanner's own message, shown as written under the action's
+    # name, with no class name before it (#202).
+    assert f" failed:\n\n{expected}\n\n" in critical.call_args.args[2]
     guarded = [r for r in records if r.getMessage().startswith("Menu action")]
     assert len(guarded) == 1 and guarded[0].exc_info is not None
     text = _as_written(records)
@@ -804,7 +806,7 @@ def test_an_unreadable_plan_opened_from_the_menu_is_logged_short(app, tmp_path, 
     load = _unreadable_plan(tmp_path, where, key)
     with pytest.raises(PersistenceError) as direct:
         load()
-    expected = f"{type(direct.value).__name__}: {direct.value}"
+    expected = str(direct.value)
 
     with _window(tmp_path) as (window, controller), _netplanner_log() as records:
         if where == "file":
@@ -826,7 +828,7 @@ def test_control_characters_in_a_stored_key_are_escaped(tmp_path, where):
     for text in (str(excinfo.value), _as_written(records)):
         assert "\r" not in text and "\x1b" not in text
         assert "\nINFO netplanner forged" not in text and "f" * 100 not in text
-        assert "\\r\\x" in text  # escaped, as repr writes them
+        assert "argument \\'\\r" in text  # escaped, as repr writes it
 
 
 def test_brief_escapes_control_characters():
@@ -998,7 +1000,7 @@ def test_undecodable_database_text_opened_from_the_menu_is_short(app, tmp_path, 
                 controller.repository.load(plan.id)
             else:
                 controller.repository.list_plans()
-        expected = f"PersistenceError: {direct.value}"
+        expected = str(direct.value)
         with _netplanner_log() as records:
             critical = _open_saved(window, plan.id)
     _assert_db_short(_assert_guarded(records, critical, expected))
@@ -1015,7 +1017,7 @@ def test_a_failed_stored_name_lookup_is_logged_short(tmp_path):
     _assert_unattached(excinfo.value)
     logged = [r for r in records if r.funcName == "_log_failure"]
     assert len(logged) == 1 and logged[0].exc_info is None
-    assert f"Could not read plan id={plan.id}" in logged[0].getMessage()
+    assert f"Could not read plan id='{plan.id}'" in logged[0].getMessage()
     _assert_db_short(_as_written(records))
     _assert_db_short(str(excinfo.value))
 
@@ -1038,7 +1040,9 @@ LONG_NAME = "Plan-" + "n" * 5000 + "\nSECOND-LINE-name-TAIL"
 
 
 def _assert_name_short(text: str) -> None:
-    assert LONG_NAME not in text and "SECOND-LINE-name" not in text
+    # Cut in the middle, so the end shows, on the same line: the line
+    # break before it is escaped.
+    assert LONG_NAME not in text and "\nSECOND-LINE-name" not in text
     assert "n" * 200 not in text
 
 

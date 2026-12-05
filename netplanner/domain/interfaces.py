@@ -20,10 +20,10 @@ _FAST, _GIG, _TEN_GIG, _UNMEASURED = 100, 1_000, 10_000, None
 
 # A port as the templates describe it, before an Interface exists. The
 # flag marks a field-wiring terminal (see Interface.terminal).
-_PortTemplate = tuple[str, int | None, bool]
+_PortTemplate = tuple[str, float | None, bool]
 
 
-def _port(name: str, rate: int | None) -> _PortTemplate:
+def _port(name: str, rate: float | None) -> _PortTemplate:
     """A network port."""
     return (name, rate, False)
 

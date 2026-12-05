@@ -19,12 +19,23 @@ Logging and error handling here follow three rules:
    trace; wrapping the boundaries gives every failure a verbose,
    contextual report exactly once.
 
-   The exceptions are a stored plan that can't be read back and a
-   failed database operation. Their error text can quote stored
-   content in full (an unknown key, a column the driver can't decode),
-   so those log a short, escaped reason, where it failed and the
-   traceback's frames without the error text, and raise their
-   NetPlanner error with no original attached (see errors.py).
+   The exceptions are a stored plan that can't be read back, a
+   failed database operation, an export that fails while drawing and
+   a config whose interfaces can't be parsed. Their error text can
+   quote stored content in full (an unknown key, a column the driver
+   can't decode, a label, a config line), so those log a short,
+   escaped reason, where it failed and the traceback's frames without
+   the error text, and raise their NetPlanner error, if any, with no
+   original attached (see errors.py).
+
+   Names the user gives things (plans, devices, sites, links,
+   underlays, text boxes, config files) have no length limit and can
+   hold any character, so a log line or message quotes them through
+   checks.shown(): on one line, escaped and cut short. So are ids,
+   which an imported plan can set to any text. A path the user picked
+   goes through checks.path_text(), escaped and cut only past a real
+   path's length, and a failed file operation is named by its
+   strerror (checks.os_reason), not its text, which repeats the path.
 
 3. **The log file is always verbose; the console is quiet.** The
    rotating file at ~/.local/share/netplanner/logs/netplanner.log
@@ -144,5 +155,29 @@ def setup_logging(
 
 
 def log_file_path(log_dir: Path | None = None) -> Path:
-    """Where the current log file lives (shown in crash dialogs)."""
+    """Where the log file lives, or would: see active_log_file for the
+    one actually open."""
     return (log_dir or default_log_dir()) / "netplanner.log"
+
+
+def active_log_file() -> Path | None:
+    """The file NetPlanner is logging to, or None when setup_logging
+    couldn't open one (an unwritable folder, say) or hasn't run."""
+    for handler in logging.getLogger(_ROOT_LOGGER_NAME).handlers:
+        if isinstance(handler, logging.FileHandler):
+            return Path(handler.baseFilename)
+    return None
+
+
+def details_text() -> str:
+    """Where an error dialog's details went.
+
+    Names the log file only when one is open: dialogs used to name the
+    usual path even when it couldn't be opened, sending the user to a
+    file that wasn't there (#202).
+    """
+    path = active_log_file()
+    if path is None:
+        return ("The log file couldn't be opened, so the details weren't saved; "
+                "they went to the terminal NetPlanner was started from, if any.")
+    return f"Details were written to:\n{path}"

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Sequence
 from dataclasses import replace
+from ipaddress import ip_interface
 from typing import ClassVar, NamedTuple, cast
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QLocale, Qt, pyqtSignal
 from PyQt6.QtGui import QDoubleValidator
 from PyQt6.QtWidgets import (
     QAbstractItemView,
@@ -46,15 +48,16 @@ from netplanner.domain.catalog import (
 from netplanner.domain.catalog.hardware import Part
 from netplanner.domain.config_interfaces import (
     ParsedInterface,
-    interface_match_key,
-    matched_terminals,
+    SyncOutcome,
     mirror_interfaces,
     parse_interfaces,
+    sync_outcome,
 )
 from netplanner.domain.entities import (
     DEFAULT_MAX_SPEED_MBPS,
     GBPS,
     MBPS,
+    SPEED_DECIMALS,
     Component,
     ConfigFile,
     ConfigFormat,
@@ -73,13 +76,23 @@ from netplanner.domain.entities import (
     format_speed_mbps,
     format_speed_value,
     negotiate_rates,
+    normalize_mbps,
 )
 from netplanner.errors import ConfigImportError
 from netplanner.export.styles import link_style_for
 from netplanner.gui.config_viewer import ConfigViewerDialog
 from netplanner.gui.hardware_tab import HardwareTab
 from netplanner.gui.qtutil import PlainMessageBox, mute, plain, required, weak_call
-from netplanner.persistence.checks import shown
+from netplanner.persistence.checks import (
+    TITLE_NAME_MAX,
+    escaped,
+    failure_frames,
+    failure_summary,
+    os_reason,
+    path_text,
+    shown,
+)
+from netplanner.persistence.repository import MAX_SPEED_MBPS
 
 logger = logging.getLogger(__name__)
 
@@ -125,6 +138,8 @@ VLAN_MIN, VLAN_MAX = 1, 4094  # valid 802.1Q VLAN ID range
 # of a list's bad entries it names before "and N more".
 _QUOTE_MAX = 40
 _PART_QUOTE_MAX = 16
+# How many ports a message names before "and N more".
+_PORTS_LISTED = 5
 _PARTS_LISTED = 3
 _VLAN_RANGE = re.compile(r"\d+\s*-\s*\d+")
 
@@ -142,18 +157,29 @@ class _RowProblem(NamedTuple):
 BANDWIDTH_UNITS = (("Mbps", 1), ("Gbps", 1000))
 
 
-def _cabled_ports_warning(names: list[str]) -> str:
+def _listed_ports(names: Sequence[str]) -> str:
+    """Port names for a sentence: bare, as port names read, but each
+    on one line and cut short, as a name loaded from a file can be
+    anything. The first few only, as the delete question lists
+    devices: a card can carry dozens of ports."""
+    listed = ", ".join(escaped(name, _QUOTE_MAX) for name in names[:_PORTS_LISTED])
+    if len(names) > _PORTS_LISTED:
+        listed += f", and {len(names) - _PORTS_LISTED} more"
+    return listed
+
+
+def _cabled_ports_warning(names: Sequence[str]) -> str:
     """'Gig0/1 has a cable plugged in. Removing it leaves …' for a
     question about removing ports that are cabled."""
     plural = len(names) != 1
     return (
-        f"{', '.join(names)} {'have cables' if plural else 'has a cable'} plugged in. "
+        f"{_listed_ports(names)} {'have cables' if plural else 'has a cable'} plugged in. "
         f"Removing {'them' if plural else 'it'} leaves the "
         f"cable{'s' if plural else ''} without a port on this device."
     )
 
 
-def _format_mbps(mbps: int) -> str:
+def _format_mbps(mbps: float) -> str:
     """Render a Mbps figure in whichever unit reads better."""
     return format_speed_mbps(mbps)
 
@@ -198,6 +224,31 @@ class _UnitCombo(QComboBox):
         self.remember_unit()
 
 
+def _in_locale(figure: str, locale: QLocale) -> str:
+    """A plain "1.544" figure written as `locale` writes numbers.
+
+    Qt reads a field's text back by its locale, where "." can be the
+    thousands separator: in German, "1.544" is 1544 and a T1 is "1,544".
+    """
+    return figure.replace(".", locale.decimalPoint())
+
+
+class _RateSpinBox(QDoubleSpinBox):
+    """A rate field that shows a figure as it reads, not padded out.
+
+    The decimals set how finely a rate is kept (a T1's 1.544), but a
+    1000 Mbps link should still read "1000", not "1000.000". Qt writes
+    the figure in the field's locale, and only the zeros after the
+    locale's decimal point are trimmed, so the text reads back exactly.
+    """
+
+    def textFromValue(self, value: float) -> str:
+        text = super().textFromValue(value)
+        whole, point, fraction = text.partition(self.locale().decimalPoint())
+        fraction = fraction.rstrip("0")
+        return f"{whole}{point}{fraction}" if fraction else whole
+
+
 class _SpeedEdit(QLineEdit):
     """The port's maximum rate, as a bare number in the row's unit.
 
@@ -211,36 +262,41 @@ class _SpeedEdit(QLineEdit):
     unknown rather than quietly filled in with a plausible figure.
     """
 
-    def __init__(self, mbps: int | None, unit: int, parent=None):
+    def __init__(self, mbps: float | None, unit: int, parent=None):
         super().__init__(parent)
-        # Six decimals is far past anything real; it exists so that
-        # re-expressing a rate in Mbps never truncates what Gbps held.
-        validator = QDoubleValidator(0.0, 1_000_000.0, 6, self)
-        validator.setNotation(QDoubleValidator.Notation.StandardNotation)
-        self.setValidator(validator)
+        # Rates are kept to the kilobit (normalize_mbps): three decimals
+        # in Mbps, six in Gbps. set_mbps sets the count for the unit, so
+        # the field never takes a digit it would then round away.
+        self._validator = QDoubleValidator(0.0, 1_000_000.0, SPEED_DECIMALS + 3, self)
+        self._validator.setNotation(QDoubleValidator.Notation.StandardNotation)
+        self.setValidator(self._validator)
         self.setPlaceholderText("unknown")
         self.set_mbps(mbps, unit)
 
-    def mbps(self, unit: int) -> int | None:
+    def mbps(self, unit: int) -> float | None:
         """The rate in Mbps, or None when the field is blank.
 
-        Anything that does not resolve to at least 1 Mbps reads as
-        unknown. The validator keeps out non-numbers, so the remaining
-        cases are a blank field and a figure rounding to zero.
+        Kept to the kilobit, so a T1 typed as 1.544 Mbps stays 1.544 and
+        a 64 kbps channel as 0.064; a whole figure comes back as an int
+        (normalize_mbps). Anything rounding to zero reads as unknown. The
+        validator keeps out non-numbers, so the remaining cases are a
+        blank field and a figure rounding to zero. The text is read in
+        the field's locale, as the validator read it: "1,544" in German.
         """
         text = self.text().strip()
         if not text:
             return None
-        try:
-            value = float(text)
-        except ValueError:
+        value, ok = self.locale().toDouble(text)
+        if not ok:
             return None
-        mbps = round(value * unit)
-        return mbps if mbps >= 1 else None
+        return normalize_mbps(value * unit)
 
-    def set_mbps(self, mbps: int | None, unit: int) -> None:
+    def set_mbps(self, mbps: float | None, unit: int) -> None:
         """Show a stored rate in `unit`, or clear the field for None."""
-        self.setText("" if mbps is None else format_speed_value(mbps, unit))
+        self._validator.setDecimals(SPEED_DECIMALS if unit == MBPS else SPEED_DECIMALS + 3)
+        self.setText(
+            "" if mbps is None else _in_locale(format_speed_value(mbps, unit), self.locale())
+        )
 
 
 class DevicePropertiesDialog(QDialog):
@@ -263,7 +319,7 @@ class DevicePropertiesDialog(QDialog):
     def __init__(
         self,
         device: Device,
-        peer_speeds: dict[str, int | None] | None = None,
+        peer_speeds: dict[str, float | None] | None = None,
         parent=None,
         *,
         linked_ports: set[str] | None = None,
@@ -273,7 +329,7 @@ class DevicePropertiesDialog(QDialog):
         # Ports with a cable in them: applying a template that drops one
         # asks first, since the cable would be left without a port.
         self._linked_ports = linked_ports if linked_ports is not None else set()
-        self.setWindowTitle(f"Properties — {device.name}")
+        self.setWindowTitle(f"Properties — {escaped(device.name, TITLE_NAME_MAX)}")
         self.resize(680, 440)
 
         layout = QVBoxLayout(self)
@@ -330,9 +386,36 @@ class DevicePropertiesDialog(QDialog):
         is refused here rather than dropped or guessed at, so OK never
         deletes a port (and strands its cable) or changes a VLAN unseen.
         """
+        if self._refuse_loopback_problem():
+            return
         if self._refuse_interface_problems("Device properties"):
             return
         super().accept()
+
+    def _refuse_loopback_problem(self) -> bool:
+        """Warn when the Loopback IP isn't an address, quoting it, and
+        return True if so.
+
+        Empty is fine (no loopback), as is an address without a prefix
+        length, which reads as a /32.
+        """
+        text = self._general.loopback_edit.text().strip()
+        if not text:
+            return False
+        try:
+            ip_interface(text)
+        except ValueError:
+            self._tabs.setCurrentWidget(self._general)
+            self._general.loopback_edit.setFocus()
+            self._general.loopback_edit.selectAll()
+            PlainMessageBox.warning(
+                self,
+                "Device properties",
+                f"Loopback IP {shown(text, _QUOTE_MAX)} is not an IP address. "
+                "Enter an address such as 10.255.0.1/32, or leave it empty.",
+            )
+            return True
+        return False
 
     def _refuse_interface_problems(self, title: str, *, rebuilding: bool = False) -> bool:
         """Warn about the Interfaces rows that can't be kept, naming each
@@ -520,7 +603,7 @@ class DevicePropertiesDialog(QDialog):
         if host is None:
             reason = (
                 f"Modules can be added to a device placed from a template; "
-                f"\"{model or 'this device'}\" isn't a catalog model."
+                f"{shown(model or 'this device', _QUOTE_MAX)} isn't a catalog model."
             )
         elif not modules_for(host.manufacturer, host.model):
             reason = f"No network modules are listed for the {host.label}."
@@ -577,14 +660,18 @@ class DevicePropertiesDialog(QDialog):
         # This slot is wired straight to a signal, where an exception
         # escaping would end the app; the parsers aim never to raise, and
         # this keeps a slip in one to an error message.
+        filename = shown(config.filename, _QUOTE_MAX)
         try:
             parsed = parse_interfaces(config.content, config.config_format)
-        except Exception:
-            logger.exception("Parsing interfaces from '%s' failed", config.filename)
+        except Exception as exc:
+            # Logged short, with where it failed and the frames: a parser
+            # error's text can quote a line of the config in full.
+            logger.error("Parsing interfaces from %s failed: %s\n%s",
+                         filename, failure_summary(exc), failure_frames(exc))
             PlainMessageBox.warning(
                 self,
                 "Sync interfaces",
-                f"The interfaces in '{config.filename}' couldn't be read, so "
+                f"The interfaces in {filename} couldn't be read, so "
                 "nothing was changed.",
             )
             return
@@ -592,18 +679,36 @@ class DevicePropertiesDialog(QDialog):
             PlainMessageBox.information(
                 self,
                 "Sync interfaces",
-                f"No interface configuration was recognized in '{config.filename}'.",
+                f"No interface configuration was recognized in {filename}.",
             )
             return
-        touched, terminals = self._interfaces.apply_parsed_interfaces(parsed)
+        outcome = self._interfaces.apply_parsed_interfaces(parsed)
+        touched, terminals = outcome.applied, outcome.terminals
         plural = "s" if touched != 1 else ""
-        message = f"Synced {touched} interface{plural} from '{config.filename}'."
+        message = f"Synced {touched} interface{plural} from {filename}."
         if terminals:
             # A terminal carries no IP or VLAN, so the config's values for
             # it are left out; say so rather than drop them silently.
             message += (
                 f"\n\nLeft {len(terminals)} terminal{'s' if len(terminals) != 1 else ''} "
-                f"unchanged: {', '.join(terminals)}."
+                f"unchanged: {_listed_ports(terminals)}."
+            )
+        if outcome.ambiguous:
+            # Several ports share these names' match key and none is named
+            # exactly so: which one is meant is the user's call (#187).
+            count = len(outcome.ambiguous)
+            # Names from the config and the ports they could mean, each
+            # on one line and cut short, the first few sets only.
+            lines = "\n".join(
+                f"  {escaped(name, _QUOTE_MAX)}: {_listed_ports(ports)}"
+                for name, ports in outcome.ambiguous[:_PORTS_LISTED]
+            )
+            if count > _PORTS_LISTED:
+                lines += f"\n  and {count - _PORTS_LISTED} more"
+            message += (
+                f"\n\nSkipped {count} interface{'s' if count != 1 else ''}, each matching "
+                f"more than one port:\n{lines}\nRename one of each set of ports exactly "
+                "as the config names it, or remove the extra port, then sync again."
             )
         PlainMessageBox.information(self, "Sync interfaces", message)
 
@@ -674,7 +779,7 @@ class _InterfacesTab(QWidget):
     def __init__(
         self,
         device: Device,
-        peer_speeds: dict[str, int | None] | None = None,
+        peer_speeds: dict[str, float | None] | None = None,
         parent=None,
         *,
         linked_ports: set[str] | None = None,
@@ -736,7 +841,7 @@ class _InterfacesTab(QWidget):
     def _append_row(
         self,
         name: str,
-        max_speed_mbps: int | None,
+        max_speed_mbps: float | None,
         ip: str,
         mac: str,
         vlan_mode: VlanMode,
@@ -771,7 +876,7 @@ class _InterfacesTab(QWidget):
     def _build_row(
         self,
         name: str,
-        max_speed_mbps: int | None,
+        max_speed_mbps: float | None,
         ip: str,
         mac: str,
         vlan_mode: VlanMode,
@@ -1007,7 +1112,7 @@ class _InterfacesTab(QWidget):
         self._refresh_negotiated(row)
 
     # ----------------------------------------------------------------- result
-    def _row_rate_mbps(self, row: int) -> int | None:
+    def _row_rate_mbps(self, row: int) -> float | None:
         """The maximum this row's port states for itself, in Mbps."""
         speed_edit = self.table.cellWidget(row, COL_MAX_SPEED)
         unit_combo = self.table.cellWidget(row, COL_UNIT)
@@ -1047,7 +1152,7 @@ class _InterfacesTab(QWidget):
         # Choosing the unit here would move the selector under the
         # person editing the maximum beside it.
         unit = unit_combo.unit() if isinstance(unit_combo, _UnitCombo) else GBPS
-        item.setText(format_speed_value(negotiated, unit))
+        item.setText(_in_locale(format_speed_value(negotiated, unit), self.table.locale()))
 
     def result_interfaces(self) -> list[Interface]:
         """Collect the edited rows back into Interface objects.
@@ -1178,7 +1283,7 @@ class _InterfacesTab(QWidget):
                 ))
         return found
 
-    def apply_parsed_interfaces(self, parsed: list[ParsedInterface]) -> tuple[int, list[str]]:
+    def apply_parsed_interfaces(self, parsed: list[ParsedInterface]) -> SyncOutcome:
         """Merge parsed config values into the table (Sync from the
         Configs tab): a matching row's IP/VLAN cells are overwritten,
         an unmatched parsed interface becomes a new row, and a matching
@@ -1186,19 +1291,14 @@ class _InterfacesTab(QWidget):
         result_interfaces() + mirror_interfaces() rather than patching
         cells in place, so this stays in lockstep with the exact same
         matching and merge rules a headless caller gets from
-        config_interfaces directly. Returns how many parsed interfaces
-        were applied (matched or added), and the names of the terminals
-        left unchanged.
+        config_interfaces directly. Returns its SyncOutcome: how many
+        parsed interfaces were applied (matched or added), the terminals
+        left unchanged, and the names left out as ambiguous (#187).
         """
         current = self.result_interfaces()
-        skipped = matched_terminals(current, parsed)
-        by_key = {interface_match_key(i.name): i for i in current}
-        applied = sum(
-            1 for p in parsed
-            if not (by_key.get(interface_match_key(p.name)) or Interface(name="")).terminal
-        )
+        outcome = sync_outcome(current, parsed)
         self.load_interfaces(mirror_interfaces(current, parsed))
-        return applied, skipped
+        return outcome
 
     def remove_interfaces(self, ids: set[str]) -> None:
         """Drop the rows of these interface ids (a removed NIC card's ports)."""
@@ -1487,9 +1587,13 @@ class _ConfigsTab(QWidget):
                 # ConfigImportError and logs the traceback; OSError stays
                 # in the tuple so this keeps working if a future caller
                 # path reads the file directly.
-                logger.warning("Config import skipped for %s: %s", path_str, exc)
+                # The picked path escaped, so a line break in a file's
+                # name can't split the log line; an OSError's own text,
+                # which repeats the path, given as its strerror.
+                why = os_reason(exc) if isinstance(exc, OSError) else str(exc)
+                logger.warning("Config import skipped for %s: %s", path_text(path_str), why)
                 PlainMessageBox.warning(
-                    self, "Import failed", f"Could not read {path_str}:\n\n{exc}"
+                    self, "Import failed", f"Could not read {path_text(path_str)}:\n\n{why}"
                 )
         # Select the last file imported, or keep the current row if none was.
         self._refresh_table(
@@ -1523,7 +1627,7 @@ class _ConfigsTab(QWidget):
         current = self._configs[index]
         formats = list(ConfigFormat)
         label, ok = QInputDialog.getItem(
-            self, "Config format", f"Read {current.filename} as:",
+            self, "Config format", f"Read {shown(current.filename, _QUOTE_MAX)} as:",
             [fmt.label for fmt in formats], formats.index(current.config_format), False,
         )
         if ok:
@@ -1542,8 +1646,16 @@ class _ConfigsTab(QWidget):
                 with open(path, "w", encoding="utf-8") as fh:
                     fh.write(cfg.content)
             except OSError as exc:
-                logger.exception("Config export failed writing %s", path)
-                PlainMessageBox.warning(self, "Save failed", f"Could not write {path}:\n\n{exc}")
+                # The save dialog offers the stored filename, so the path
+                # can carry it: shown escaped and cut short, and the
+                # error's own text, which repeats the path, left out.
+                shown_path = path_text(path)
+                why = os_reason(exc)
+                logger.error("Config export failed writing %s: %s\n%s",
+                             shown_path, failure_summary(exc, why), failure_frames(exc))
+                PlainMessageBox.warning(
+                    self, "Save failed", f"Could not write {shown_path}:\n\n{why}"
+                )
 
     def _remove_selected(self) -> None:
         index = self._selected_index()
@@ -1553,7 +1665,7 @@ class _ConfigsTab(QWidget):
         confirm = PlainMessageBox.question(
             self,
             "Remove config",
-            f"Remove '{cfg.filename}' from this device?\n\n"
+            f"Remove {shown(cfg.filename, _QUOTE_MAX)} from this device?\n\n"
             "The original file on disk is not affected.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
@@ -1683,7 +1795,7 @@ class LinkPropertiesDialog(QDialog):
         self,
         link: Link,
         endpoints: str = "",
-        derived_speed_mbps: int | None = None,
+        derived_speed_mbps: float | None = None,
         parent=None,
     ):
         super().__init__(parent)
@@ -1741,9 +1853,8 @@ class LinkPropertiesDialog(QDialog):
         # Bandwidth is stored in Mbps but entered in whichever unit suits
         # the number: 500 Mbps and 100 Gbps are both natural to type, and
         # forcing one unit makes the other awkward.
-        self.bandwidth_spin = QDoubleSpinBox()
-        self.bandwidth_spin.setDecimals(0)
-        self.bandwidth_spin.setRange(0, 400_000)
+        self.bandwidth_spin = _RateSpinBox()
+        self.bandwidth_spin.setRange(0, MAX_SPEED_MBPS)
         # 0 doubles as "unset": a spinbox has no empty state, and a link
         # with no recorded bandwidth is normal rather than an error.
         self.bandwidth_spin.setSpecialValueText("not set")
@@ -1801,6 +1912,13 @@ class LinkPropertiesDialog(QDialog):
         form.addRow("", self.auto_check)
 
         self._on_auto_toggled(self.auto_check.isChecked())
+        # OK keeps the stored figure exactly, whatever the field can show
+        # of it, until the user edits the field or ticks the box (#182).
+        # Changes the dialog makes itself (a unit switch, a re-tick) run
+        # with _setting_field up, and don't count as edits.
+        self._stored = link.bandwidth_mbps
+        self._keeps_stored = not self.auto_check.isChecked()
+        self.bandwidth_spin.valueChanged.connect(self._on_field_edited)
 
         layout.addLayout(form)
 
@@ -1841,7 +1959,7 @@ class LinkPropertiesDialog(QDialog):
             self.type_combo.setCurrentIndex(self.LINK_TYPE_CHOICES.index(media.link_type))
 
     # ------------------------------------------------------------ bandwidth
-    def _apply_unit(self, index: int, mbps: int | None) -> None:
+    def _apply_unit(self, index: int, mbps: float | None) -> None:
         """Configure the spinbox for a unit and show `mbps` in it."""
         _, factor = BANDWIDTH_UNITS[index]
         # Remember the unit the displayed number is currently in. On a
@@ -1849,26 +1967,37 @@ class LinkPropertiesDialog(QDialog):
         # currentData() would use the new factor against the old number
         # and silently divide the value by 1000.
         self._display_factor = factor
+        self._setting_field = True
         self.bandwidth_spin.setSuffix(f" {BANDWIDTH_UNITS[index][0]}")
-        self.bandwidth_spin.setRange(0, 400_000 / factor)
-        # Gbps needs decimals to express sub-gigabit links (500 Mbps).
-        self.bandwidth_spin.setDecimals(0 if factor == 1 else 2)
+        self.bandwidth_spin.setRange(0, MAX_SPEED_MBPS / factor)
+        # Rates are kept to the kilobit (normalize_mbps): three decimals
+        # in Mbps hold a T1's 1.544, and six in Gbps hold any such figure
+        # (1.544 Mbps is 0.001544 Gbps). Fewer would round the value
+        # itself, not just how it reads.
+        self.bandwidth_spin.setDecimals(SPEED_DECIMALS if factor == 1 else SPEED_DECIMALS + 3)
         self.bandwidth_spin.setValue((mbps or 0) / factor)
+        self._setting_field = False
+
+    def _on_field_edited(self, _value: float) -> None:
+        """A figure the user sets is the one OK stores (#182)."""
+        if not self._setting_field:
+            self._keeps_stored = False
 
     def _on_unit_changed(self, index: int) -> None:
         """Switch units, preserving the value rather than the number."""
-        current = round(self.bandwidth_spin.value() * self._display_factor) or None
+        current = normalize_mbps(self.bandwidth_spin.value() * self._display_factor)
         self._apply_unit(index, current)
 
-    def _current_mbps(self) -> int | None:
+    def _current_mbps(self) -> float | None:
         """The field's value in Mbps, whatever unit it's displayed in."""
-        return round(self.bandwidth_spin.value() * self._display_factor) or None
+        return normalize_mbps(self.bandwidth_spin.value() * self._display_factor)
 
-    def _set_mbps(self, mbps: int) -> None:
+    def _set_mbps(self, mbps: float) -> None:
         """Set the field from a Mbps figure, picking a readable unit."""
         index = 1 if mbps >= 1000 else 0
         self.unit_combo.setCurrentIndex(index)
         self._apply_unit(index, mbps)
+        self._keeps_stored = False  # a figure set on purpose is the one OK stores
 
     def _on_auto_toggled(self, checked: bool) -> None:
         """Lock the field to the derived rate while tracking is on."""
@@ -1876,14 +2005,17 @@ class LinkPropertiesDialog(QDialog):
         self.bandwidth_spin.setEnabled(not checked)
         self.unit_combo.setEnabled(not checked)
         if checked:
+            self._keeps_stored = False  # the field no longer shows the stored figure
             self._set_mbps(self._derived or 0)  # 0 shows "not set"
 
     def result_bandwidth_auto(self) -> bool:
         return self.auto_check.isChecked()
 
-    def result_bandwidth(self) -> int | None:
+    def result_bandwidth(self) -> float | None:
         if self.auto_check.isChecked():
             return self._derived  # as the model's recompute would store it
+        if self._keeps_stored:
+            return self._stored  # untouched: kept exactly (#182)
         return self._current_mbps()  # 0 means "not set"
 
 

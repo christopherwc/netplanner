@@ -25,6 +25,11 @@ from PyQt6.QtWidgets import (
 
 from netplanner.domain.entities import Subnet
 from netplanner.gui.qtutil import PlainMessageBox, mute, required
+from netplanner.persistence.checks import escaped, shown
+
+# How much of a typed network, and of the parser's reason, a refusal quotes.
+_CIDR_QUOTE_MAX = 40
+_CIDR_REASON_MAX = 120
 
 COL_CIDR = 0
 COL_NAME = 1
@@ -156,10 +161,19 @@ def _cidr_problem(cidr: str) -> str:
     """Why `cidr` isn't a network the plan can hold, or "" if it is."""
     if not cidr:
         return "a subnet needs a network, such as 10.0.1.0/24"
+    # Quoted on one line and cut short: a subnet loaded from a file can
+    # hold any text, and the error's own text quotes it again.
     if "/" not in cidr:
-        return f"{cidr!r} needs a prefix length, such as {cidr}/24"
+        # The example repeats the text with /24 added, so it is offered
+        # only when the text shows whole, with nothing cut or escaped:
+        # anything else wouldn't be a network to type.
+        problem = f"{shown(cidr, _CIDR_QUOTE_MAX)} needs a prefix length"
+        if len(cidr) <= _CIDR_QUOTE_MAX and escaped(cidr, _CIDR_QUOTE_MAX) == cidr:
+            return f"{problem}, such as {cidr}/24"
+        return problem
     try:
         IPv4Network(cidr)
     except ValueError as exc:
-        return f"{cidr!r} is not a network address ({exc})"
+        return (f"{shown(cidr, _CIDR_QUOTE_MAX)} is not a network address "
+                f"({escaped(str(exc), _CIDR_REASON_MAX)})")
     return ""
