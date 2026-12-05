@@ -815,6 +815,9 @@ counts as saved.
 
 A `.netplan` file contains **everything**: devices, ports, cables,
 sites, text boxes, underlays and attached configs.
+Its format is described by a JSON Schema,
+[`netplanner/schemas/netplan-v1.schema.json`](netplanner/schemas/netplan-v1.schema.json),
+if you want another tool to read or write plans.
 
 > **Sharing configs safely.** If any device carries an attached config,
 > **Export project…** warns you first and names those devices. Exported

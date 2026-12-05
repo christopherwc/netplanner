@@ -892,6 +892,11 @@ it.
   (File → Save / Open saved plan…)
 - JSON projects: any path you choose, `.netplan` extension by convention
   (File → Export project… / Open project…)
+  - The format is published as a JSON Schema,
+    [`netplanner/schemas/netplan-v1.schema.json`](netplanner/schemas/netplan-v1.schema.json)
+    (draft 2020-12), for other tools that read or write plans. It ships
+    in the package, and the tests check it against what the app writes
+    and opens.
 - Preferences: `~/.config/NetPlanner/NetPlanner.conf` — theme choice and
   the Open Recent list (see above to override the path). Restricted to
   the owner (`0700`/`0600`) after every write, like the database and log

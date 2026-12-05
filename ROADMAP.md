@@ -248,9 +248,11 @@ precise target.
 
 ### 1.2 Behaviour specification & conformance corpus *(the Phase 2 target)*
 
-- [ ] **Published `.netplan` JSON Schema** for `FORMAT_VERSION` 1, with
+- [x] **Published `.netplan` JSON Schema** for `FORMAT_VERSION` 1, with
       stable IDs, so other tools (the Go app, the Phase 6 agent) can
-      read and write plans.
+      read and write plans: `netplanner/schemas/netplan-v1.schema.json`, checked
+      against the loader by the tests
+      ([PR #NNN](https://github.com/christopherwc/netplanner/pull/NNN))
 - [ ] **Published catalog schema** for the equipment template files
       (families, models, port groups, roles, modules, slots, source and
       checked date).
