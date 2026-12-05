@@ -122,7 +122,7 @@ def test_devices_in_site_passthrough(controller, pair):
 
 
 def test_get_interface_unknown_device_returns_none(controller):
-    assert controller._interface("ghost", "iface-id") is None
+    assert controller.plan.interface_for("ghost", "iface-id") is None
 
 
 # ------------------------------------------------------------- validation
