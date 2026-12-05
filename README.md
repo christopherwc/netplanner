@@ -330,7 +330,7 @@ config-sync name matching.
   doesn't have is added. MAC address and port speed are never
   touched — only what the config actually states.
 
-  **Cisco IOS**: IP addressing (`ip address`, or IOS-XR's `ipv4 address`) and VLANs
+  **Cisco IOS**: IP addressing (`ip address`; IOS-XR's `ipv4 address` too) and IOS VLANs
   (`switchport access vlan` / `switchport mode trunk` +
   `switchport trunk allowed vlan`, including `10-12,20` range syntax and
   `add`/`remove` continuation lines). `switchport trunk allowed vlan
