@@ -226,8 +226,8 @@ def test_a_failed_read_names_the_reason_without_the_statement(tmp_path):
 
     for call, what in ((lambda: repo.list_plans(), "Could not list stored plans"),
                        (lambda: repo.stored_name("some-id"), "Could not read"),
-                       (lambda: repo.load("some-id"), "Could not load plan id=some-id"),
-                       (lambda: repo.delete("some-id"), "Could not delete plan id=some-id")):
+                       (lambda: repo.load("some-id"), "Could not load plan id='some-id'"),
+                       (lambda: repo.delete("some-id"), "Could not delete plan id='some-id'")):
         with pytest.raises(PersistenceError) as excinfo:
             call()
         message = str(excinfo.value)
@@ -826,7 +826,7 @@ def test_control_characters_in_a_stored_key_are_escaped(tmp_path, where):
     for text in (str(excinfo.value), _as_written(records)):
         assert "\r" not in text and "\x1b" not in text
         assert "\nINFO netplanner forged" not in text and "f" * 100 not in text
-        assert "\\r\\x" in text  # escaped, as repr writes them
+        assert "argument \\'\\r" in text  # escaped, as repr writes it
 
 
 def test_brief_escapes_control_characters():
@@ -1015,7 +1015,7 @@ def test_a_failed_stored_name_lookup_is_logged_short(tmp_path):
     _assert_unattached(excinfo.value)
     logged = [r for r in records if r.funcName == "_log_failure"]
     assert len(logged) == 1 and logged[0].exc_info is None
-    assert f"Could not read plan id={plan.id}" in logged[0].getMessage()
+    assert f"Could not read plan id='{plan.id}'" in logged[0].getMessage()
     _assert_db_short(_as_written(records))
     _assert_db_short(str(excinfo.value))
 
@@ -1038,7 +1038,9 @@ LONG_NAME = "Plan-" + "n" * 5000 + "\nSECOND-LINE-name-TAIL"
 
 
 def _assert_name_short(text: str) -> None:
-    assert LONG_NAME not in text and "SECOND-LINE-name" not in text
+    # Cut in the middle, so the end shows, on the same line: the line
+    # break before it is escaped.
+    assert LONG_NAME not in text and "\nSECOND-LINE-name" not in text
     assert "n" * 200 not in text
 
 

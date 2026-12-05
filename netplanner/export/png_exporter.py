@@ -18,7 +18,14 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ExportError
-from netplanner.persistence.checks import shown
+from netplanner.persistence.checks import (
+    failure_frames,
+    failure_summary,
+    os_reason,
+    path_text,
+    reason,
+    shown,
+)
 
 from .geometry import label_anchor, lift_above_line
 from .labels import one_line, site_title
@@ -44,7 +51,7 @@ from .nodecard import (
 )
 from .renderer import build_scene
 from .styles import DIAGRAM_BG, link_style_for_value
-from .underlays import faded_underlay
+from .underlays import UnderlayUnreadable, faded_underlay
 from .vlans import MUTED_COLOR, MUTED_TEXT
 
 SCALE = 2  # supersample factor for crisper output
@@ -73,31 +80,42 @@ def export_png(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = Non
     A plan too large for that is drawn at a smaller scale, so the PNG
     comes out smaller, with a warning in the log file.
 
-    Failures are logged with the traceback and re-raised as ExportError
+    Failures are logged (a rendering failure short, with its frames) and
+    re-raised as ExportError
     naming the plan, the destination, and the scene size — enough to
     tell an unwritable path from a rendering bug from the message alone.
     """
     scene = build_scene(plan, vlan_filter)
     logger.info(
         "Exporting plan %s (%d devices, %d links) to PNG %s (%.0fx%.0f px)",
-        shown(plan.name), len(plan.devices), len(plan.links), path, scene.width, scene.height,
+        shown(plan.name), len(plan.devices), len(plan.links), path_text(path),
+        scene.width, scene.height,
     )
     try:
         _export_png_impl(scene, path)
+    except UnderlayUnreadable as exc:  # the plan's picture, as for a PDF
+        logger.error("PNG export of plan %s stopped: %s\n%s",
+                     shown(plan.name), failure_summary(exc), failure_frames(exc))
+        message = f"Could not export plan {shown(plan.name)} as a PNG: {reason(exc)}"
     except OSError as exc:
-        logger.exception("PNG export failed writing %s", path)
+        logger.exception("PNG export failed writing %s", path_text(path))
         raise ExportError(
-            f"Could not write PNG for plan {shown(plan.name)} to {path}: "
-            f"{type(exc).__name__}: {exc}"
+            f"Could not write PNG for plan {shown(plan.name)} to {path_text(path)}: "
+            f"{os_reason(exc)}"
         ) from exc
-    except Exception as exc:  # rendering bug: keep the report verbose
-        logger.exception("PNG rendering failed for plan %s", shown(plan.name))
-        raise ExportError(
+    except Exception as exc:  # a rendering bug
+        # Logged short, as for a PDF (see export_pdf).
+        logger.error("PNG rendering failed for plan %s: %s\n%s",
+                     shown(plan.name), failure_summary(exc), failure_frames(exc))
+        message = (
             f"PNG rendering failed for plan {shown(plan.name)} "
             f"({len(plan.devices)} devices, scene {scene.width:.0f}x{scene.height:.0f}): "
-            f"{type(exc).__name__}: {exc}"
-        ) from exc
-    logger.debug("PNG export complete: %s", path)
+            f"{reason(exc)}"
+        )
+    else:
+        logger.debug("PNG export complete: %s", path_text(path))
+        return
+    raise ExportError(message)  # outside the handler, as for a PDF
 
 
 def _render_scale(scene) -> float:

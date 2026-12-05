@@ -83,8 +83,9 @@ about a second.
 | `devices`, `validate` | Text dump of devices, ports and links, and the validation issues. |
 | `export png\|pdf\|netplan <path>` | Exports through the controller. Relative paths go into `$NP_SHOTS`. |
 | `undo`, `redo`, `layout [spring\|circular\|kamada_kawai]`, `zoom in\|out\|reset` | |
-| `eval <python>` | Evaluates or execs with `win`, `ctl`, `plan`, `scene`, `app` and `driver` in scope, e.g. `eval len(plan.devices)`. |
-| `wait <ms>`, `quit` | |
+| `eval <python>` | Evaluates or execs with `win`, `ctl`, `plan`, `scene`, `app` and `driver` in scope, e.g. `eval len(plan.devices)`. The rest of the line is passed on as written, quotes included: `eval ctl.rename_plan("Branch office")`. One pair of quotes around the whole of it is taken off, as before. |
+| `wait <ms>` | |
+| `quit` | Exits. Unsaved edits are discarded, and it says so, unless an answer is queued: `answer Save` (or `answer Discard`) just before `quit` answers the save question instead. |
 
 **Dialogs never hang the driver.** A watcher checks every 50 ms for an
 open popup menu or modal:
@@ -99,6 +100,14 @@ message box said.
 `NETPLANNER_LOG_DIR` point into a fresh temp directory (or
 `$NP_DRIVER_HOME`), so your real `plans.db`, theme and recent files are
 never touched.
+
+### Not on Wayland
+
+`link` refuses to run on any `wayland*` platform plugin. A Wayland
+compositor shows a popup menu only in answer to a real input event, and
+the driver's clicks are synthetic, so each port picker would close as
+soon as it opened and no link would be made (#154). Use `offscreen`, or
+`xcb` under `xvfb-run` as below.
 
 ### Real X11 instead of offscreen
 

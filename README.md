@@ -438,7 +438,7 @@ config-sync name matching.
 - **Persistence** — plans are saved to SQLite
   (`~/.local/share/netplanner/plans.db`) with *File → Save*, and
   reopened with *File → Open saved plan…* (`Ctrl+O`), which lists them
-  by name; portable `.netplan` JSON import/export is also available.
+  newest save first, with when each was last saved; portable `.netplan` JSON import/export is also available.
   Replacing or closing a plan with unsaved changes asks to save,
   discard or cancel first.
 - **Export** — one-click PDF (reportlab) and PNG (Pillow) that match the
@@ -696,6 +696,16 @@ a schedule, and is called by the release workflow:
 | Container image | builds and hardening-checks both Docker images (see below) |
 | Build and verify distributions | `uv build`, installs the wheel clean, checks the console script |
 | CI passed | aggregate gate — fails if any job above failed or was canceled; this is the one branch protection requires |
+
+The source distribution carries the whole test suite, with the helpers,
+fixtures and commit-message check it reads, and `uv.lock` (`MANIFEST.in`),
+so the tests run from an unpacked sdist too, against the locked versions:
+
+```bash
+d=$(mktemp -d) && uv build --sdist -o "$d" && tar xzf "$d"/netplanner-*.tar.gz -C "$d"
+cd "$d"/netplanner-*/ && uv sync --locked --extra dev
+QT_QPA_PLATFORM=offscreen uv run --locked pytest -q
+```
 
 Every job that runs the project installs with `uv sync --locked`, so a
 lockfile that disagrees with `pyproject.toml` fails the run rather than

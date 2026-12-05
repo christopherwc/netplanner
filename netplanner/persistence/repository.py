@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import logging
 from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import NamedTuple
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
@@ -71,6 +73,16 @@ from .db import (
 logger = logging.getLogger(__name__)
 
 
+class StoredPlan(NamedTuple):
+    """One plan in the database, as list_plans gives it."""
+
+    plan_id: str
+    name: str
+    # UTC ISO 8601 text as save() wrote it, or None for a plan last saved
+    # before times were recorded. A hand-edited database can hold anything.
+    saved_at: str | None
+
+
 class PlanRepository:
     """Owns one SQLite engine for the lifetime of a plan session.
 
@@ -103,7 +115,7 @@ class PlanRepository:
     def _describe(self, plan: NetworkPlan) -> str:
         """One-line description of a plan for log/error messages."""
         return (
-            f"plan {shown(plan.name)} (id={plan.id}, {len(plan.devices)} devices, "
+            f"plan {shown(plan.name)} (id={shown(plan.id)}, {len(plan.devices)} devices, "
             f"{len(plan.links)} links)"
         )
 
@@ -122,7 +134,7 @@ class PlanRepository:
             message = (f"Could not save {self._describe(plan)} to {self.db_path}: "
                        f"{describe_failure(exc)}")
         else:
-            logger.debug("Save complete for plan id=%s", plan.id)
+            logger.debug("Save complete for plan id=%s", shown(plan.id))
             return
         raise PersistenceError(message)  # outside the handler: see _log_failure
 
@@ -140,6 +152,7 @@ class PlanRepository:
                 )
             row = session.get(PlanRow, plan.id) or PlanRow(id=plan.id)
             row.name = plan.name
+            row.saved_at = datetime.now(UTC).isoformat(timespec="seconds")
             row.meta = {
                 "subnets": [asdict(s) for s in plan.subnets.values()],
                 "vlans": [asdict(v) for v in plan.vlans.values()],
@@ -168,7 +181,7 @@ class PlanRepository:
                 row = session.get(PlanRow, plan_id)
                 return row.name if row is not None else None
         except (SQLAlchemyError, OSError) as exc:
-            _log_failure(exc, "Could not read plan id=%s from %s", plan_id, self.db_path)
+            _log_failure(exc, "Could not read plan id=%s from %s", shown(plan_id), self.db_path)
             message = f"Could not read {self.db_path}: {describe_failure(exc)}"
         raise PersistenceError(message)  # outside the handler: see _log_failure
 
@@ -194,14 +207,14 @@ class PlanRepository:
         callers and the GUI guard get a human-readable message naming
         the id and database it was expected in.
         """
-        logger.info("Loading plan id=%s from %s", plan_id, self.db_path)
+        logger.info("Loading plan id=%s from %s", shown(plan_id), self.db_path)
         try:
             plan = self._load_impl(plan_id)
         except PersistenceError:
             raise  # already contextual; don't double-wrap
         except (SQLAlchemyError, OSError) as exc:
-            _log_failure(exc, "Load failed for plan id=%s", plan_id)
-            message = (f"Could not load plan id={plan_id} from {self.db_path}: "
+            _log_failure(exc, "Load failed for plan id=%s", shown(plan_id))
+            message = (f"Could not load plan id={shown(plan_id)} from {self.db_path}: "
                        f"{describe_failure(exc)}")
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             # The row was read but could not be turned back into a plan:
@@ -212,8 +225,8 @@ class PlanRepository:
             # Logged short: the error's own text can quote stored
             # content in full (see failure_summary).
             logger.error("Stored plan id=%s is malformed: %s\n%s",
-                         plan_id, failure_summary(exc), failure_frames(exc))
-            message = (f"Plan id={plan_id} in {self.db_path} is stored in a form this "
+                         shown(plan_id), failure_summary(exc), failure_frames(exc))
+            message = (f"Plan id={shown(plan_id)} in {self.db_path} is stored in a form this "
                        f"version cannot read (malformed or unknown field: {reason(exc)})")
         else:
             logger.debug("Loaded %s", self._describe(plan))
@@ -226,7 +239,7 @@ class PlanRepository:
             row = session.get(PlanRow, plan_id)
             if row is None:
                 raise PersistenceError(
-                    f"No plan with id {plan_id} exists in {self.db_path}"
+                    f"No plan with id {shown(plan_id)} exists in {self.db_path}"
                 )
             plan = NetworkPlan(name=row.name, plan_id=row.id)
             # Rows written before the meta column existed store NULL.
@@ -264,8 +277,8 @@ class PlanRepository:
                                                *(l_row.payload for l_row in row.links)])
             return plan
 
-    def list_plans(self) -> list[tuple[str, str]]:
-        """Return (id, name) for every stored plan.
+    def list_plans(self) -> list[StoredPlan]:
+        """Return the id, name and last-saved time of every stored plan.
 
         Guarded like save/load: this feeds the open-plan dialog, and a
         locked or missing database should reach the user as a message
@@ -275,8 +288,8 @@ class PlanRepository:
         """
         try:
             with self._session_factory() as session:
-                return [(plan_id, name) for plan_id, name
-                        in session.query(PlanRow.id, PlanRow.name).all()]
+                return [StoredPlan(plan_id, name, saved_at) for plan_id, name, saved_at
+                        in session.query(PlanRow.id, PlanRow.name, PlanRow.saved_at).all()]
         except (SQLAlchemyError, OSError) as exc:
             _log_failure(exc, "Could not list plans in %s", self.db_path)
             message = (f"Could not list stored plans in {self.db_path}: "
@@ -285,7 +298,7 @@ class PlanRepository:
 
     def delete(self, plan_id: str) -> None:
         """Delete a stored plan; deleting a missing id is a no-op."""
-        logger.info("Deleting plan id=%s from %s", plan_id, self.db_path)
+        logger.info("Deleting plan id=%s from %s", shown(plan_id), self.db_path)
         try:
             with self._session_factory() as session:
                 row = session.get(PlanRow, plan_id)
@@ -293,8 +306,8 @@ class PlanRepository:
                     session.delete(row)
                     session.commit()
         except (SQLAlchemyError, OSError) as exc:
-            _log_failure(exc, "Delete failed for plan id=%s", plan_id)
-            message = (f"Could not delete plan id={plan_id} from {self.db_path}: "
+            _log_failure(exc, "Delete failed for plan id=%s", shown(plan_id))
+            message = (f"Could not delete plan id={shown(plan_id)} from {self.db_path}: "
                        f"{describe_failure(exc)}")
         else:
             return

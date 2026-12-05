@@ -28,6 +28,7 @@ import json
 import os
 import re
 import traceback
+import unicodedata
 from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 from enum import Enum
@@ -44,6 +45,11 @@ _PACKAGE_DIR = _SOURCE_ROOT / "netplanner"
 # How much of an error's own text a load or database failure quotes,
 # when the text isn't one of the checks' own (see reason).
 REASON_LIMIT = 60
+# How much of a name a window title shows (see escaped).
+TITLE_NAME_MAX = 60
+# How much of a file path a log line or message shows (see path_text):
+# a real path fits whole.
+PATH_LIMIT = 200
 
 
 class CheckError(ValueError):
@@ -70,7 +76,8 @@ MAX_CAPACITY_GB = 1_000_000
 
 # The port editor's ceiling: it takes up to 1,000,000 in Gbps. Anything
 # the app lets you save has to load again, so the check can't be any
-# tighter; it is still small enough that sums stay ordinary floats.
+# tighter; it is still small enough that sums stay ordinary floats. The
+# link dialog's field shares it, so it can show any figure a plan holds.
 MAX_SPEED_MBPS = 1_000_000_000
 # The Link dialog offers up to 200 km; this leaves room for older plans.
 MAX_LENGTH_M = 1_000_000
@@ -163,33 +170,127 @@ def check_all_text(what: str, value: object) -> None:
                 pending.append(sub)
 
 
-def shown(value: object, limit: int = 80) -> str:
-    """A rejected value as an error message quotes it: its repr, cut short.
+# What _pieces escapes: control characters, line and paragraph
+# separators, surrogates, private-use and unassigned code points, and
+# format characters, which are invisible and can reorder, hide or join
+# the text around them: the bidi controls, zero-width spaces, the word
+# joiner, the byte order mark, the soft hyphen, the tag characters:
+# the format characters main_window._shown_pieces marks too, so a name
+# hides nothing in the title that the Open menu shows. The exceptions
+# are the zero-width joiner and non-joiner, which emoji sequences and
+# Persian names need to read correctly. Everything else shows as it is,
+# spaces of every kind among them.
+_ESCAPED_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Cs", "Co", "Cn"})
+_JOINERS = frozenset({0x200C, 0x200D})  # ZWNJ, ZWJ
+_CUT = "…"
 
-    The message goes to the log and to the user, and a corrupt field can
-    hold anything, up to a whole running-config with its secrets in it.
+# One piece of a repr(): a whole backslash escape, or one character.
+_REPR_PIECE = re.compile(
+    r"\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|N\{[^}]*\}|.)|.", re.DOTALL)
+
+
+def _is_escaped(ch: str) -> bool:
+    return unicodedata.category(ch) in _ESCAPED_CATEGORIES and ord(ch) not in _JOINERS
+
+
+def _pieces(text: str) -> list[str]:
+    """How each character of `text` shows, one piece per character: as
+    itself, or as its Python escape (\\n, \\x1b, \\u202e)."""
+    return [repr(ch)[1:-1] if _is_escaped(ch) else ch for ch in text]
+
+
+def _quoted_pieces(text: str) -> list[str]:
+    """_pieces for text inside shown()'s quotes: a quote and a backslash
+    escaped too, so a name can't close its own quotes early or pass
+    itself off as an escape."""
+    return ["\\'" if ch == "'" else "\\\\" if ch == "\\" else piece
+            for ch, piece in zip(text, _pieces(text), strict=True)]
+
+
+def _cut_end(pieces: list[str], limit: int) -> str:
+    """The pieces joined, cut at the end to `limit` with an ellipsis,
+    between whole pieces, so never inside an escape."""
+    if sum(map(len, pieces)) <= limit:
+        return "".join(pieces)
+    kept = bisect.bisect_right(list(itertools.accumulate(map(len, pieces))), limit - 1)
+    return "".join(pieces[:kept]) + _CUT
+
+
+def _cut_middle(pieces: list[str], limit: int) -> str:
+    """The pieces joined, cut in the middle to `limit` with an ellipsis,
+    between whole pieces. The start and the end both show, so two long
+    names that differ only at the end still read differently."""
+    if sum(map(len, pieces)) <= limit:
+        return "".join(pieces)
+    budget = limit - len(_CUT)
+    tail_budget = budget // 2
+    head_end = bisect.bisect_right(
+        list(itertools.accumulate(map(len, pieces))), budget - tail_budget)
+    tail_start, used = len(pieces), 0
+    while tail_start > head_end and used + len(pieces[tail_start - 1]) <= tail_budget:
+        tail_start -= 1
+        used += len(pieces[tail_start])
+    return "".join(pieces[:head_end]) + _CUT + "".join(pieces[tail_start:])
+
+
+def shown(value: object, limit: int = 80) -> str:
+    """A name or stored value as a log line or message quotes it.
+
+    Text is quoted in single quotes, with the characters _pieces lists
+    escaped, and a quote or backslash inside escaped as \\' and \\\\,
+    and cut in the middle when longer than `limit` (quotes included):
+    on one line, never cut inside an escape, the closing quote always
+    kept. Any other value (a number, a list) is shown as its repr, split
+    into whole escapes and cut the same way. The message goes to the log
+    and to the user, and a corrupt field can hold anything, up to a
+    whole running-config with its secrets in it.
     """
-    text = repr(value)
-    return text if len(text) <= limit else text[: limit - 1] + "…"
+    if isinstance(value, str):
+        return "'" + _cut_middle(_quoted_pieces(value), max(limit - 2, 1)) + "'"
+    # The pattern keeps each of repr()'s escapes whole, so the cut never
+    # splits one; any other character goes through _pieces, as a custom
+    # __repr__ can return a raw line break or control character.
+    pieces = [piece if piece.startswith("\\") else _pieces(piece)[0]
+              for piece in _REPR_PIECE.findall(repr(value))]
+    return _cut_middle(pieces, limit)
 
 
 def brief(text: str, limit: int = 160) -> str:
     """An error's text as a failure message quotes it: its first line,
-    with control characters escaped, cut short.
+    with control characters escaped, cut short at the end.
 
     The checks here already cut the values they quote (see shown), but
     an error raised elsewhere, such as a database driver's, can quote
     stored text in full. Escaping keeps a carriage return or a terminal
-    escape sequence in that text from forging or restyling a log line.
+    escape sequence in that text from splitting or restyling a log line.
     """
-    pieces = [ch if ch.isprintable() else repr(ch)[1:-1]
-              for ch in text.partition("\n")[0]]
-    if sum(map(len, pieces)) <= limit:
-        return "".join(pieces)
-    # Cut between whole characters, so never inside an escape: keep the
-    # pieces that end within limit - 1, leaving room for the ellipsis.
-    kept = bisect.bisect_right(list(itertools.accumulate(map(len, pieces))), limit - 1)
-    return "".join(pieces[:kept]) + "…"
+    return _cut_end(_pieces(text.partition("\n")[0]), limit)
+
+
+def escaped(text: str, limit: int = 80) -> str:
+    """`text` unquoted, escaped as shown() escapes it and cut in the
+    middle: a name as it reads in a list, kept on one line.
+
+    shown() quotes a name; this is for a list where quotes would read
+    badly, such as "sw1, sw2 have cables plugged in".
+    """
+    return _cut_middle(_pieces(text), limit)
+
+
+def path_text(path: object) -> str:
+    """A file path as a log line or message names it: escaped and cut
+    in the middle only past PATH_LIMIT, so a real path reads in full but
+    a line break or terminal escape in a file's name can't split or
+    restyle a line."""
+    return escaped(str(path), PATH_LIMIT)
+
+
+def os_reason(exc: OSError) -> str:
+    """Why a file operation failed: the error's class and its strerror
+    ("PermissionError: Permission denied"). The error's own text repeats
+    the path, so it is quoted only when there is no strerror, and then
+    short (see brief)."""
+    return f"{type(exc).__name__}: {exc.strerror or brief(str(exc), REASON_LIMIT)}"
 
 
 def reason(exc: BaseException) -> str:
@@ -199,12 +300,16 @@ def reason(exc: BaseException) -> str:
     it already quotes the value short, and the range or choices it names
     are the point. Any other error, such as the TypeError for an
     unexpected keyword naming a stored key, can quote stored content in
-    full, so it gets its class and its text repr-quoted and cut to
-    REASON_LIMIT; the quoting escapes newlines and control characters.
+    full, so it gets its class and its text quoted, escaped as shown()
+    escapes it (a quote and a backslash inside included), and cut at the
+    end to REASON_LIMIT, between whole escapes.
     """
     if isinstance(exc, CheckError):
         return brief(str(exc))
-    return f"{type(exc).__name__}: {shown(str(exc), REASON_LIMIT)}"
+    # Cut at the end, unlike a name: an error's text says what went
+    # wrong first, and what it quotes after.
+    quoted = _cut_end(_quoted_pieces(str(exc)), REASON_LIMIT - 2)
+    return f"{type(exc).__name__}: '{quoted}'"
 
 
 def _in_package(filename: str) -> bool:
@@ -238,11 +343,29 @@ def failure_frames(exc: BaseException) -> str:
 
     Each frame's file, line, function and line of code: code, never
     stored data, so a bug in the code that rebuilds a plan can still be
-    traced from the log.
+    traced from the log. An error raised while handling another, or
+    from it, lists that one's frames first, under a separator line of
+    its own and again without its text, as Python's traceback does.
     """
-    return ("Traceback (most recent call last; error text left out):\n"
-            + "".join(traceback.format_list(traceback.extract_tb(exc.__traceback__)))
-            ).rstrip("\n")
+    chain: list[BaseException] = []
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        chain.append(current)
+        current = (current.__cause__ if current.__cause__ is not None
+                   else None if current.__suppress_context__ else current.__context__)
+    blocks = [
+        "Traceback (most recent call last; error text left out):\n"
+        + "".join(traceback.format_list(traceback.extract_tb(error.__traceback__)))
+        for error in reversed(chain)
+    ]
+    separator = f"\n{_CHAIN_SEPARATOR}\n"
+    return separator.join(block.rstrip("\n") for block in blocks)
+
+
+# Between the frames of chained errors in failure_frames.
+_CHAIN_SEPARATOR = "-- the error above led to this one --"
 
 
 def check_choice[E: Enum](what: str, data: dict, name: str, choices: type[E],

@@ -357,7 +357,8 @@ Servers placed from a catalog template get a fourth **Hardware** tab:
 - **Network cards bring their ports with them.** Fitting the OCP NIC
   above added `OCP Port 1` and `OCP Port 2` to the server's interfaces,
   ready to cable. Removing the card asks whether to remove its ports too,
-  and names any of them that has a cable plugged in. **Cancel** keeps the
+  and names any of them that has a cable plugged in (the first five, then
+  how many more). **Cancel** keeps the
   card and its ports.
 - The hardware summary also appears on the server's card.
 
@@ -575,6 +576,12 @@ access and trunk membership, then applies them to the Interfaces tab:
 
 - Interfaces are matched by name, and full names match NetPlanner's short
   forms: `GigabitEthernet0/1` in the config matches `Gig0/1` on the card.
+  If two ports on the card would both match (say `Gi0/1` and `Gig0/1`
+  for the config's `GigabitEthernet0/1`), the one named exactly as the
+  config writes it, ignoring case, is synced. If neither is, the
+  interface is skipped and the message names it and both ports: rename
+  one of them as the config does, or remove the extra one, and sync
+  again. A terminal never takes the values, so it doesn't count here.
 - An interface the config doesn't mention is left alone. One the config
   mentions that the device lacks is added.
 - **MAC addresses and speeds are never touched.**
@@ -587,9 +594,9 @@ Support by vendor:
 
 | Format | IPs | VLANs |
 |---|---|---|
-| Cisco IOS | `ip address` | `switchport access vlan`, `switchport mode trunk` and `switchport trunk allowed vlan` (including ranges like `10-12,20` and `add`/`remove` lines; `except` is recognised but not applied) |
+| Cisco IOS | `ip address` | `switchport access vlan`, `switchport mode trunk` and `switchport trunk allowed vlan` (including ranges like `10-12,20` and `add`/`remove` lines; `except` is recognised but not applied). An `interface range`, list or dash-range block (`Gi0/1 - 4`, `Ethernet1/1-4`) is skipped: it names no single port |
 | MikroTik RouterOS | `/ip address` | Bridge VLAN filtering (`/interface bridge vlan` tagged/untagged lists, or `pvid`), and `/interface vlan` sub-interfaces |
-| Ubiquiti / VyOS | `set interfaces … address` commands (quoted, as VyOS exports them, or bare) and `address` lines in brace blocks, on ethernet, bonding, bridge, switch, wireless, WireGuard, tunnel, VTI, VXLAN and VyOS's other interface types with a static address (not PPPoE, WWAN or OpenVPN, whose `local-address` isn't read), directly inside an interface or its `vif` block (an `address` in any other nested block, such as `dhcpv6-options` or `vif-s`, is ignored, and so is an interface block outside `interfaces {`, such as an IPsec peer's `tunnel`; a fragment with no `interfaces {` wrapper still counts its top-level interface blocks); an interface with several addresses syncs the first one in the file | Not synced |
+| Ubiquiti / VyOS | `set interfaces … address` commands (quoted, as VyOS exports them, or bare) and `address` lines in brace blocks, on ethernet, bonding, bridge, switch, wireless, WireGuard, tunnel, VTI, VXLAN and VyOS's other interface types with a static address (not PPPoE or WWAN; for OpenVPN, its `local-address`, with the prefix its `subnet-mask` gives; a server- or client-mode OpenVPN interface syncs nothing), directly inside an interface or its `vif` block (an `address` in any other nested block, such as `dhcpv6-options` or `vif-s`, is ignored, and so is an interface block outside `interfaces {`, such as an IPsec peer's `tunnel`; a fragment with no `interfaces {` wrapper still counts its top-level interface blocks); an interface with several addresses syncs the first one in the file | Not synced |
 | Plain text | — | — |
 
 ---
@@ -808,7 +815,7 @@ file show up here too.
 | **New plan** (`Ctrl+N`) | Starts an empty, untitled plan. |
 | **Rename plan…** | Sets the plan's name, which is also the export title. |
 | **Save** (`Ctrl+S`) | Saves to your local plan database (`~/.local/share/netplanner/plans.db`). |
-| **Open saved plan…** (`Ctrl+O`) | Lists the plans saved in your local plan database, by name, and opens the one you pick, replacing the current plan. Plans that share a name also show their id; hover over a row for the full name. With nothing saved yet, it says so. A saved plan that can't be read says why and leaves the current plan as it was. |
+| **Open saved plan…** (`Ctrl+O`) | Lists the plans saved in your local plan database, the most recently saved first, each with the date and time it was last saved in your local time, and opens the one you pick, replacing the current plan. A plan last saved by a version from before save times were recorded shows no time and is listed last, by name, until you save it again. An older version saving to the same database leaves the time it last showed in place. Plans that share a name also show their id; hover over a row for the full name and save time. With nothing saved yet, it says so. A saved plan that can't be read says why and leaves the current plan as it was. |
 | **Open project…** | Opens a `.netplan` file, replacing the current plan. If the file is a plan already saved in your plan database, NetPlanner asks first: **Yes** replaces the saved plan with the file, **No** imports it as a separate copy, **Cancel** leaves everything as it was. |
 | **Open Recent** | The last five projects you opened, most recent first. Files that have since been moved or deleted drop off the list; click one that went while the menu was open and it drops off too, with a note in the status bar. A file that is still there but won't open (corrupt, unreadable, or not a plan) says why, and offers to remove it from the list. |
 | **Export project…** | Writes the plan to a portable `.netplan` (JSON) file. |
@@ -965,8 +972,8 @@ usually only logged. That file lives in your config folder
 
 **Something went wrong and an error dialog appeared.**
 NetPlanner keeps running after a failed menu action. The dialog says what
-failed and names the log file, which holds the full details. Include that
-file when reporting an issue.
+failed, quoting the first line of the error, and names the log file,
+which holds the full details. Include that file when reporting an issue.
 
 For a failed database operation, the message names the operation, the
 plan, the database file and a one-line reason, and the log records the
@@ -976,6 +983,37 @@ and quotes at most a short piece of the stored value. The log records
 the same short reason and where reading the plan failed. In both cases
 the log may quote a short, escaped fragment of the stored text, never
 the stored value in full.
+
+The same goes for a PNG or PDF export that fails while drawing, and for
+a config whose interfaces can't be synced: the log records a short
+reason and where it failed, not the full error text, which could quote
+a label or a line of the config. The export's message gives the same
+short reason; the sync's message says only that nothing was changed.
+An export stopped by an underlay picture that can't be decoded, or one
+larger than an import could have made, says so rather than blaming the
+file being written.
+
+Names you give things (devices, sites, links, underlays, text boxes,
+config files) are quoted the same way wherever they appear in the log,
+an undo step, a validation message, a question or a window title: on
+one line, and cut in the middle when long, so the start and the end
+both show and two long names that differ only at the end still read
+differently. Characters that would break up a line, or move, hide or
+join text without showing, are shown as escapes such as `\n` for a
+line break or `\x1b` for the escape character: control characters,
+line and paragraph separators, invisible format characters (the bidi
+controls, zero-width spaces, the byte order mark, the soft hyphen),
+and private-use or unassigned code points. Everything else, accents,
+emoji, the zero-width joiners in emoji and Persian names and every
+kind of space, shows as it is. Where a name is quoted with these
+escapes, a quote in it shows as `\'` and a backslash as `\\`, so the
+name can't seem to end early. A name that came from an imported file
+can't fill the screen or break up a log line.
+Ids, which an imported plan can set to anything, are quoted the same way.
+A file you pick (a config, a project, an underlay, an export) is named
+the same way: a path up to 200 characters shows whole, a longer one is
+cut in the middle. A file that can't be read or written is explained by
+the system's reason, such as "Permission denied".
 
 ---
 

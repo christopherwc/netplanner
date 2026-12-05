@@ -14,7 +14,8 @@ Interaction model:
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 
 from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import (
@@ -70,6 +71,7 @@ from netplanner.gui.dialogs import (
 )
 from netplanner.gui.palette import SITE_TOOL, TEXT_TOOL
 from netplanner.gui.qtutil import PlainMessageBox, required
+from netplanner.persistence.checks import escaped, shown
 
 # Compact node size used when View -> "Show device details" is off.
 # Detailed-card metrics come from export.nodecard so the GUI and the
@@ -124,6 +126,11 @@ class DeviceItem(QGraphicsItem):
         scene = self.scene()
         return scene.vlan_filter if isinstance(scene, PlanScene) else set()
 
+    def _seated(self) -> dict[str, int] | None:
+        """The scene's node counts for the paint pass under way, if any."""
+        scene = self.scene()
+        return scene.seated if isinstance(scene, PlanScene) else None
+
     def _details_on(self) -> bool:
         """Whether the scene is showing detailed cards vs compact nodes."""
         scene = self.scene()
@@ -133,7 +140,8 @@ class DeviceItem(QGraphicsItem):
         """Item bounds: sized from the card layout, or the compact node."""
         if self._details_on():
             if self._card_size is None:
-                card = nodecard.build_card(self.device, plan=self.controller.plan)
+                card = nodecard.build_card(
+                    self.device, plan=self.controller.plan, seated=self._seated())
                 self._card_size = (card.width, card.height)
             width, height = self._card_size
             return QRectF(-width / 2, -height / 2, width, height)
@@ -217,7 +225,8 @@ class DeviceItem(QGraphicsItem):
         Layout and sizing come from export.nodecard, so this rendering is
         pixel-compatible with the PDF/PNG exporters.
         """
-        card = nodecard.build_card(self.device, self._vlan_filter(), self.controller.plan)
+        card = nodecard.build_card(
+            self.device, self._vlan_filter(), self.controller.plan, self._seated())
         rect = self.boundingRect()
         self._frame(painter, rect, card)
 
@@ -440,7 +449,8 @@ class DeviceItem(QGraphicsItem):
         in compact mode too.
         """
         rect = self.boundingRect()
-        card = nodecard.build_card(self.device, self._vlan_filter(), self.controller.plan)
+        card = nodecard.build_card(
+            self.device, self._vlan_filter(), self.controller.plan, self._seated())
         self._frame(painter, rect, card)
 
         glyph_rect = QRectF(rect.left() + 6, rect.top(), 28, rect.height())
@@ -541,7 +551,7 @@ class DeviceItem(QGraphicsItem):
         elif not nodes_for(host):
             reason = f"No compute nodes are listed for the {host.label} yet."
         elif not (bays := self.controller.free_bays(self.device.id)):
-            reason = f"All {len(host.node_bays)} bays of '{self.device.name}' are in use."
+            reason = f"All {len(host.node_bays)} bays of {shown(self.device.name)} are in use."
         else:
             picker = NodePickerDialog(nodes_for(host), bays)
             choice = picker.selection() if picker.exec() else None
@@ -826,8 +836,8 @@ def decode_underlay(underlay: Underlay) -> tuple[QPixmap, str]:
         or size.width() * size.height() > MAX_UNDERLAY_PIXELS
     ):
         logger.warning(
-            "Underlay %r is %dx%d pixels, over the %dx%d limit; not drawn",
-            underlay.name, size.width(), size.height(),
+            "Underlay %s is %dx%d pixels, over the %dx%d limit; not drawn",
+            shown(underlay.name), size.width(), size.height(),
             UNDERLAY_MAX_SIDE_PX, UNDERLAY_MAX_SIDE_PX,
         )
         return QPixmap(), TOO_LARGE
@@ -836,7 +846,8 @@ def decode_underlay(underlay: Underlay) -> tuple[QPixmap, str]:
         if not image.isNull():
             return QPixmap.fromImage(image), ""
     logger.warning(
-        "Underlay %r could not be read (%s); not drawn", underlay.name, reader.errorString()
+        "Underlay %s could not be read (%s); not drawn",
+        shown(underlay.name), reader.errorString(),
     )
     return QPixmap(), UNREADABLE
 
@@ -1114,9 +1125,22 @@ class LinkItem(QGraphicsLineItem):
         b_dev = plan.get_device(self.link.b_device_id)
         a_port = self.controller.interface_name(self.link.a_device_id, self.link.a_interface_id)
         b_port = self.controller.interface_name(self.link.b_device_id, self.link.b_interface_id)
-        a = one_line(f"{a_dev.name if a_dev else '?'} {a_port}").strip()
-        b = one_line(f"{b_dev.name if b_dev else '?'} {b_port}").strip()
-        return f"{a}  ↔  {b}"
+        return f"{_end_label(a_dev, a_port)}  ↔  {_end_label(b_dev, b_port)}"
+
+
+# How much of a device or port name a link's end label and the delete
+# question show; how many device names that question lists.
+_END_NAME_MAX = 40
+_DELETE_NAMES_LISTED = 5
+
+
+def _end_label(device: Device | None, port: str) -> str:
+    """One end of a link as a summary names it: 'sw1 Gig0/1', each name
+    on one line and cut short, since either can come from a file."""
+    name = device.name if device else "?"
+    return " ".join(
+        escaped(one_line(text).strip(), _END_NAME_MAX) for text in (name, port) if text
+    ).strip()
 
 
 class TextBoxItem(QGraphicsItem):
@@ -1284,10 +1308,48 @@ class PlanScene(QGraphicsScene):
         self._link_items: list[QGraphicsItem] = []
         # Active VLAN highlight filter; empty set = show everything normally.
         self.vlan_filter: set[int] = set()
+        # Each enclosure's node count, held for one paint pass or rebuild
+        # (see counting_nodes), so enclosure cards don't each scan the
+        # plan (#228). Outside those it is None and each card counts for
+        # itself, so a count is never read from before an edit.
+        self._seated: dict[str, int] | None = None
+
+    @property
+    def seated(self) -> dict[str, int] | None:
+        """The node counts of the pass or rebuild under way, or None."""
+        return self._seated
+
+    @contextmanager
+    def counting_nodes(self) -> Iterator[None]:
+        """Hold every enclosure's node count for the block, counted once.
+
+        The plan doesn't change while a pass paints or a rebuild makes
+        items. The counts are dropped when the block ends, however it
+        ends, and a block inside another keeps the outer one's counts.
+        """
+        outer = self._seated
+        self._seated = outer if outer is not None else self.controller.plan.seated_counts()
+        try:
+            yield
+        finally:
+            self._seated = outer
+
+    def render(self, painter, target=QRectF(), source=QRectF(),  # noqa: B008 - Qt's own defaults
+               mode=Qt.AspectRatioMode.KeepAspectRatio) -> None:
+        """Draw the scene (a print or picture of it) as one paint pass."""
+        with self.counting_nodes():
+            super().render(painter, target, source, mode)
 
     # -------------------------------------------------------------- rebuild
     def rebuild(self) -> None:
         """Recreate every graphics item from the plan (full refresh)."""
+        # Each new card is sized as it is added, which lays it out: the
+        # node counts serve the whole rebuild, as they do a paint pass.
+        with self.counting_nodes():
+            self._rebuild()
+        self.plan_changed.emit()
+
+    def _rebuild(self) -> None:
         self.clear()
         self._device_items.clear()
         self._text_items.clear()
@@ -1307,6 +1369,9 @@ class PlanScene(QGraphicsScene):
         for device in self.controller.plan.devices:
             item = DeviceItem(device, self.controller)
             self.addItem(item)
+            # Sized now, while the node counts are at hand, rather than
+            # when Qt first indexes the scene, which comes before a paint.
+            item.boundingRect()
             self._device_items[device.id] = item
         # Sites first so they're underneath; z-values enforce it anyway,
         # but creation order keeps the scene's item list readable.
@@ -1321,7 +1386,6 @@ class PlanScene(QGraphicsScene):
             self._text_items[textbox.id] = text_item
 
         self.update_links()
-        self.plan_changed.emit()
 
     def _pixmap_for(self, underlay: Underlay) -> tuple[QPixmap, str]:
         """The decoded picture for an underlay, decoded once per id.
@@ -1551,7 +1615,7 @@ class PlanScene(QGraphicsScene):
             PlainMessageBox.warning(
                 None,
                 "No free interfaces",
-                f"All interfaces on '{one_line(device.name)}' are in use.\n"
+                f"All interfaces on {shown(device.name)} are in use.\n"
                 "Free one up or add more via right-click → Edit interfaces.",
             )
             return _CANCELLED
@@ -1618,10 +1682,15 @@ class PlanScene(QGraphicsScene):
 
         summary = []
         if devices:
-            summary.append(
-                f"{len(devices)} device(s): "
-                + ", ".join(i.device.name for i in devices)
+            # Named on one line and cut short, the first few only, as
+            # links are: a selection can hold any number of devices.
+            listed = ", ".join(
+                escaped(one_line(i.device.name), _END_NAME_MAX)
+                for i in devices[:_DELETE_NAMES_LISTED]
             )
+            if len(devices) > _DELETE_NAMES_LISTED:
+                listed += f", and {len(devices) - _DELETE_NAMES_LISTED} more"
+            summary.append(f"{len(devices)} device(s): {listed}")
         if links:
             # Named, like devices are: between two devices with several
             # parallel cables, the count alone can't say which one goes.
@@ -1719,7 +1788,7 @@ def _ask_free_name(
             return name
         PlainMessageBox.warning(
             None, "Name in use",
-            f"Another device is already named '{name}'. Device names must be "
+            f"Another device is already named {shown(name)}. Device names must be "
             "unique: cable labels, exports and configs refer to devices by name.",
         )
         text = typed
@@ -1737,6 +1806,12 @@ class NetworkCanvas(QGraphicsView):
     set_show_details(), and zoom_in()/zoom_out()/reset_zoom(); Esc
     resets the palette to select mode.
     """
+
+    def paintEvent(self, event) -> None:
+        """One paint pass of the view: enclosure node counts are worked
+        out once for it rather than once per card (#228)."""
+        with self._scene.counting_nodes():
+            super().paintEvent(event)
 
     def __init__(self, controller: AppController, parent=None):
         self._scene = PlanScene(controller)

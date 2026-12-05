@@ -1159,16 +1159,16 @@ def test_junos_markers_are_recognised_before_any_other_vendor(text, name):
 
 def test_vyos_fragments_without_an_interface_line_are_still_ubiquiti():
     """With Junos caught first, a VyOS/EdgeOS set or brace fragment that
-    has no typed interface line (firewall only, openvpn, pppoe) is still
+    has no typed interface line (firewall only, wwan, pppoe) is still
     Ubiquiti, and a version footer followed by blank lines still counts."""
     from netplanner.domain.entities import ConfigFormat, detect_config_format
 
     for line in ["set firewall name WAN_IN default-action drop",
-                 "set interfaces openvpn vtun0 mode 'site-to-site'",
+                 "set interfaces wwan wwan0 apn 'internet'",
                  "set interfaces pppoe pppoe0 source-interface 'eth0'",
                  "set system host-name 'router1'"]:
         assert detect_config_format(line + "\n") is ConfigFormat.UBIQUITI, line
-    brace = "interfaces {\n    openvpn vtun0 {\n    }\n}\n"
+    brace = "interfaces {\n    wwan wwan0 {\n    }\n}\n"
     assert detect_config_format(brace, "x.cfg") is ConfigFormat.UBIQUITI
     footer = "system {\n}\n/* Warning: Do not remove the following line. */\n"
     footer += '/* === vyatta-config-version: "system@4" === */\n' + "\n" * 5
@@ -2429,7 +2429,7 @@ def test_renamed_plan_appears_in_plan_listings(tmp_path):
     ctrl = AppController(repository=repo)
     ctrl.rename_plan("Branch Office")
     ctrl.save()
-    assert ("Branch Office") in [name for _, name in repo.list_plans()]
+    assert ("Branch Office") in [p.name for p in repo.list_plans()]
 
 
 def test_device_and_link_order_survive_a_resave(tmp_path):
