@@ -647,12 +647,10 @@ class MainWindow(QMainWindow):
         except PlanExistsError as exists:
             # Importing would replace a stored plan: never silently, as a
             # file can carry any plan's id.
+            title, text = _replace_question(
+                exists.stored_name, same_as_open=exists.plan.id == self.controller.plan.id)
             answer = PlainMessageBox.question(
-                self, "Plan already saved",
-                f"This file is a plan that is already saved, as "
-                f"'{_shortened(exists.stored_name, _PLAN_LABEL_MAX)}'.\n\n"
-                "Yes: replace the saved plan with the file.\n"
-                "No: import the file as a separate copy.",
+                self, title, text,
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
                 | QMessageBox.StandardButton.Cancel,
                 QMessageBox.StandardButton.Cancel,
@@ -908,6 +906,29 @@ def _saved_time(saved_at: object) -> datetime | None:
         return when.astimezone()
     except (OverflowError, OSError):
         return None  # a time at the very edge of the calendar
+
+
+def _replace_question(stored_name: str, *, same_as_open: bool) -> tuple[str, str]:
+    """Title and text of the question Open project asks when the file is
+    a plan already in the database.
+
+    When it is the plan open on screen, the question says so (#160):
+    answering Save to the unsaved-changes question just before has put
+    those changes in the saved plan, and Yes here would replace them
+    with the file's older copy.
+    """
+    name = _shortened(stored_name, _PLAN_LABEL_MAX)
+    if same_as_open:
+        return "Plan already open", (
+            f"This file is the plan you have open, '{name}', which is also "
+            "saved. Changes saved to it since the file was written, any "
+            "you just saved included, would be lost.\n\n"
+            "Yes: replace the saved plan with the file.\n"
+            "No: open the file as a separate copy, keeping the saved plan.")
+    return "Plan already saved", (
+        f"This file is a plan that is already saved, as '{name}'.\n\n"
+        "Yes: replace the saved plan with the file.\n"
+        "No: import the file as a separate copy.")
 
 
 def _saved_plan_entries(plans: list[StoredPlan]) -> list[SavedPlanEntry]:
