@@ -111,6 +111,7 @@ _BINARY_SIGNATURES = (
 )
 _PADDING = b"\x00\xff\x1a"
 _PADDING_CHARS = "\x00\ufffd\x1a"  # how that padding decodes
+_PADDING_BYTES_FF = b"\xff"  # the one padding byte UTF-8 can't decode
 _BOMS = (
     (b"\xff\xfe\x00\x00", "utf-32"),
     (b"\x00\x00\xfe\xff", "utf-32"),
@@ -156,8 +157,16 @@ def _decode_config(raw: bytes) -> _Decoded:
     encoding = next((enc for bom, enc in _BOMS if raw.startswith(bom)), "utf-8")
     _REPLACED.count = 0
     text = raw.decode(encoding, errors=_COUNTED_REPLACE)
+    replaced = _REPLACED.count
+    if encoding == "utf-8" and raw.endswith(_PADDING_BYTES_FF):
+        # Trailing 0xFF flash padding isn't text that was changed: it
+        # decodes to U+FFFD, but _looks_binary already lets it through as
+        # padding, so it isn't counted either (review, #202).
+        _REPLACED.count = 0
+        raw.rstrip(_PADDING).decode(encoding, errors=_COUNTED_REPLACE)
+        replaced = _REPLACED.count
     label = encoding.removesuffix("-sig").upper()
-    return _Decoded(text, label, _REPLACED.count)
+    return _Decoded(text, label, replaced)
 
 
 class ConfigRead(NamedTuple):
@@ -596,7 +605,8 @@ class AppController:
     @staticmethod
     def read_config_file(path: _Path) -> ConfigFile:
         """Load a config from disk into an unattached ConfigFile, as
-        read_config does, without its note."""
+        read_config does, without its note: a caller that shows the user
+        an import should use read_config, or replaced bytes go unsaid."""
         return AppController.read_config(path).config
 
     @staticmethod
@@ -631,7 +641,10 @@ class AppController:
                 )
             raw = path.read_bytes()
         except OSError as exc:
-            logger.exception("Config import failed reading %s", path_text(path))
+            # One line, as the other refusals are: the reason is the
+            # whole story, so no traceback (review, #202).
+            logger.warning("Config import failed reading %s: %s", path_text(path),
+                           os_reason(exc))
             raise ConfigImportError(
                 f"Could not read config file {path_text(path)}: {os_reason(exc)}"
             ) from exc
@@ -656,11 +669,15 @@ class AppController:
                            path_text(path), replaced, encoding)
             what, verb = (("sequence that isn't", "was") if replaced == 1
                           else ("sequences that aren't", "were"))
+            # Only a file read as UTF-8 for want of a byte-order mark can
+            # be in another encoding; one with a mark is cut short or
+            # damaged instead.
+            why = ("The file may be in another encoding (Latin-1, say)"
+                   if encoding == "UTF-8" else "The file may be cut short or damaged")
             note = (
                 f"{path_text(path.name)}: {replaced} byte {what} valid "
-                f"{encoding} {verb} replaced with \ufffd. The file may be in another "
-                "encoding (Latin-1, say); if the exact text matters, save it as "
-                "UTF-8 and import it again."
+                f"{encoding} {verb} replaced with \ufffd. {why}; if the exact text "
+                "matters, save it as UTF-8 and import it again."
             )
         config = ConfigFile(
             filename=path.name,

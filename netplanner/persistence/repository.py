@@ -478,7 +478,8 @@ def _config_from_dict(data: dict) -> ConfigFile:
     if data.get("source_path") is None:
         data["source_path"] = ""
     try:
-        data["config_format"] = ConfigFormat(data.get("config_format", "text"))
+        # None, as a missing key: a plan that never stored a format.
+        data["config_format"] = ConfigFormat(data.get("config_format") or "text")
     except ValueError:
         # A format from a newer build: the text is still worth having,
         # so it opens as plain text rather than failing the whole plan,

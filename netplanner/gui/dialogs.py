@@ -137,6 +137,7 @@ VLAN_MIN, VLAN_MAX = 1, 4094  # valid 802.1Q VLAN ID range
 # How much of a port name or VLAN(s) text a refusal quotes, and how many
 # of a list's bad entries it names before "and N more".
 _QUOTE_MAX = 40
+_MAX_NOTES = 5  # import notes listed in one box; see _import_configs
 _PART_QUOTE_MAX = 16
 # How many ports a message names before "and N more".
 _PORTS_LISTED = 5
@@ -1621,7 +1622,13 @@ class _ConfigsTab(QWidget):
                     logger.info("Config import skipped for %s", path_text(path_str))
                 PlainMessageBox.warning(self, "Import failed", message)
         if notes:
-            PlainMessageBox.information(self, "Imported with changes", "\n\n".join(notes))
+            # Capped, so a batch of files can't make a box taller than the
+            # screen; the log has a line for each (review, #202).
+            shown_notes = notes[:_MAX_NOTES]
+            if len(notes) > _MAX_NOTES:
+                shown_notes.append(f"…and {len(notes) - _MAX_NOTES} more; the log lists them all.")
+            PlainMessageBox.information(self, "Imported with changes",
+                                        "\n\n".join(shown_notes))
         # Select the last file imported, or keep the current row if none was.
         self._refresh_table(
             len(self._configs) - 1 if len(self._configs) > before else self._selected_index()

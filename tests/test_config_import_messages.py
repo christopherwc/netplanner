@@ -73,6 +73,43 @@ def test_invalid_utf16_is_counted_in_its_own_name(tmp_path):
     assert note is not None and "valid UTF-16 was replaced" in note
 
 
+def test_trailing_flash_padding_is_not_a_replacement(tmp_path):
+    """0xFF padding passes the binary check as padding, so it isn't
+    reported as changed text either (review, #202)."""
+    path = tmp_path / "r1.cfg"
+    path.write_bytes(b"hostname r1\n" + b"\xff" * 64)
+    _, note = AppController.read_config(path)
+    assert note is None
+
+
+def test_a_bad_byte_before_the_padding_still_counts(tmp_path):
+    path = tmp_path / "r1.cfg"
+    path.write_bytes(b"hostname r\xe91\n" + b"\xff" * 8)
+    _, note = AppController.read_config(path)
+    assert note is not None and note.startswith("r1.cfg: 1 byte sequence")
+
+
+def test_a_damaged_utf16_file_isnt_blamed_on_latin1(tmp_path):
+    path = tmp_path / "r1.cfg"
+    path.write_bytes(codecs.BOM_UTF16_LE + "hostname r1\n".encode("utf-16-le") + b"\x00\xdc")
+    _, note = AppController.read_config(path)
+    assert note is not None
+    assert "Latin-1" not in note
+    assert "The file may be cut short or damaged" in note
+
+
+def test_a_read_error_is_one_warning_line(tmp_path, caplog):
+    from netplanner.errors import ConfigImportError
+
+    with caplog.at_level(logging.WARNING, logger="netplanner.app.controller"), \
+            pytest.raises(ConfigImportError):
+        AppController.read_config(tmp_path / "missing.cfg")
+    (record,) = caplog.records
+    assert record.levelno == logging.WARNING
+    assert record.exc_info is None
+    assert "FileNotFoundError" in record.getMessage()
+
+
 def test_read_config_file_still_returns_the_config(tmp_path):
     path = tmp_path / "r1.cfg"
     path.write_bytes(b"hostname r\xe91\n")
@@ -197,6 +234,27 @@ def test_an_unknown_stored_format_is_logged(caplog):
         "Config 'r1.cfg' has a format this build doesn't know, 'hologram'; "
         "reading it as plain text"
     )
+
+
+def test_a_null_stored_format_is_plain_text_without_a_word(caplog):
+    data = {"filename": "r1.cfg", "content": "x", "id": "c1", "config_format": None}
+    with caplog.at_level(logging.WARNING, logger="netplanner.persistence.repository"):
+        config = _config_from_dict(data)
+    assert config.config_format is ConfigFormat.PLAIN_TEXT
+    assert not caplog.records
+
+
+def test_the_notes_box_is_capped(dialog, tmp_path):
+    paths = []
+    for n in range(8):
+        path = tmp_path / f"latin{n}.cfg"
+        path.write_bytes("description café\n".encode("latin-1"))
+        paths.append(path)
+    with patch(f"{D}.PlainMessageBox.information") as info:
+        _import(dialog, paths)
+    text = info.call_args[0][2]
+    assert text.count("byte sequence") == 5
+    assert text.endswith("…and 3 more; the log lists them all.")
 
 
 # ------------------------------------------------------------- log levels
