@@ -275,7 +275,9 @@ Every change can be undone: placing, moving, renaming, cabling,
 property edits, deletions, sites, text boxes, underlays and
 **Plan → Auto layout**. Use **Edit → Undo**
 (`Ctrl+Z`) and **Edit → Redo** (`Ctrl+Shift+Z`). An *Edit properties…*
-session counts as a single step, however many fields you changed.
+session counts as a single step, however many fields you changed. Each
+is greyed out when there is nothing to undo or redo, as in a plan just
+opened.
 
 ---
 
@@ -979,6 +981,14 @@ settings file each time it saves a preference; a failure there is
 usually only logged. That file lives in your config folder
 (`~/.config/NetPlanner` on Linux), which `XDG_DATA_HOME` doesn't move;
 `XDG_CONFIG_HOME` does.
+
+**"Preferences not saved".**
+NetPlanner couldn't write its settings file, so a theme or recent-files
+change will be gone the next time it starts. It says so once per run,
+naming the file; later failures are only logged. Check that the folder
+holding the file exists and that you can write to it, and that the disk
+isn't full. A settings file with lines NetPlanner can't read isn't a
+failure: those lines are dropped when it saves, and the log says so.
 
 **Something went wrong and an error dialog appeared.**
 NetPlanner keeps running after a failed menu action, and after an
