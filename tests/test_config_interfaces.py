@@ -1358,3 +1358,37 @@ def test_mikrotik_values_that_are_no_interface_address_are_skipped(bad):
     )
     parsed = parse_interfaces(after_good, ConfigFormat.MIKROTIK)
     assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "192.0.2.1/24")]
+
+
+@pytest.mark.parametrize("line, kept", [
+    ("add address=192.0.2.1 interface=ether1", "192.0.2.1"),
+    ("add address=10.255.255.1/32 interface=ether1", "10.255.255.1/32"),
+    ("add address=10.0.0.0/31 interface=ether1", "10.0.0.0/31"),
+    ('add address="192.0.2.1/24" interface="ether1"', "192.0.2.1/24"),
+    ("add address=10.0.0.1 network=10.0.0.2 interface=ether1", "10.0.0.1"),
+])
+def test_mikrotik_addresses_routeros_writes_still_sync(line, kept):
+    """#241: a bare address, a /32 loopback, a /31 network end, a quoted
+    value and a point-to-point address with network= all still sync."""
+    parsed = parse_interfaces(f"/ip address\n{line}\n", ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", kept)]
+
+
+def test_mikrotik_skipped_address_uses_no_slot_and_sets_no_position():
+    """A rejected value doesn't count against the interface budget, and a
+    name first seen with one takes its position from where it is next
+    seen."""
+    from netplanner.domain.config_interfaces import MAX_INTERFACES
+
+    bad = "".join(f"add address=10.0.0.0/24 interface=bad{i}\n" for i in range(MAX_INTERFACES))
+    config = f"/ip address\n{bad}add address=192.0.2.1/24 interface=ether1\n"
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "192.0.2.1/24")]
+
+    config = (
+        "/ip address\nadd address=10.0.0.0/24 interface=ether2\n"
+        "/interface bridge port\nadd bridge=br0 interface=ether1 pvid=10\n"
+        "add bridge=br0 interface=ether2 pvid=20\n"
+    )
+    assert [p.name for p in parse_interfaces(config, ConfigFormat.MIKROTIK)] == [
+        "ether1", "ether2"]

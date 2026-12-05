@@ -626,8 +626,11 @@ and MikroTik `vlan-ids`):
 - Names are emitted once each, case kept, in the order first noted:
   - `ip address`: `interface=`, only when `address=` is present too
     and is a host address an interface can carry, by the same rule as
-    for Ubiquiti below (`A.B.C.D` or `A.B.C.D/N`, not a network or
-    broadcast address, and so on); a skipped value doesn't add the name.
+    for Ubiquiti below: `A.B.C.D` or `A.B.C.D/N` with `N` from 1 to 32
+    written plainly, read by `ipaddress`, not the network or broadcast
+    address of a prefix shorter than /31, and not unspecified,
+    loopback, multicast, reserved or 255.255.255.255. A skipped value
+    doesn't add the name, use up an interface slot or set its position.
     The IP is the last kept `address=` for that name, kept as written.
   - `interface bridge port`: `interface=`, with or without a `pvid`.
   - `interface bridge vlan`: each entry of `tagged=`, then each entry
