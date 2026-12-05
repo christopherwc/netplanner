@@ -17,14 +17,17 @@ from __future__ import annotations
 
 import bisect
 import itertools
+import os
 import re
 import traceback
 from enum import Enum
 from pathlib import Path
 
 # The directory holding the netplanner package: failure_summary names
-# the innermost frame under it.
-_SOURCE_ROOT = Path(__file__).resolve().parent.parent.parent
+# the innermost frame under it. Paths are resolved with os.path.realpath,
+# not Path.resolve: on Python 3.12 that also calls Path.stat, and a
+# failure report shouldn't depend on anything that can raise.
+_SOURCE_ROOT = Path(os.path.realpath(__file__)).parent.parent.parent
 _PACKAGE_DIR = _SOURCE_ROOT / "netplanner"
 
 # How much of an error's own text a load or database failure quotes,
@@ -94,7 +97,7 @@ def reason(exc: BaseException) -> str:
 def _in_package(filename: str) -> bool:
     # "<string>" and the like (generated code) name no file at all.
     return (not filename.startswith("<")
-            and Path(filename).resolve().is_relative_to(_PACKAGE_DIR))
+            and Path(os.path.realpath(filename)).is_relative_to(_PACKAGE_DIR))
 
 
 def failure_summary(exc: BaseException, why: str | None = None) -> str:
@@ -110,7 +113,7 @@ def failure_summary(exc: BaseException, why: str | None = None) -> str:
     """
     frames = traceback.extract_tb(exc.__traceback__)
     frame = ([f for f in frames if _in_package(f.filename)] or frames)[-1]
-    where = Path(frame.filename).resolve()
+    where = Path(os.path.realpath(frame.filename))
     shown_file = (where.relative_to(_SOURCE_ROOT).as_posix()
                   if where.is_relative_to(_SOURCE_ROOT) else where.name)
     return (f"{why or reason(exc)} "

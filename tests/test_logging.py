@@ -338,3 +338,21 @@ def test_controller_constructs_with_default_repository(tmp_path, monkeypatch):
 
     ctrl = AppController()  # must not raise
     assert ctrl.repository.db_path == tmp_path / "netplanner" / "plans.db"
+
+
+def test_a_failure_summary_needs_no_path_stat(monkeypatch):
+    """Naming where a load failed must not touch the file system through
+    Path: on Python 3.12 Path.resolve calls Path.stat, and a report that
+    can itself raise would hide the failure it describes."""
+    from pathlib import Path
+
+    from netplanner.persistence.checks import failure_frames, failure_summary
+
+    try:
+        raise ValueError("unreadable")
+    except ValueError as err:
+        exc = err
+    monkeypatch.setattr(Path, "stat", lambda self, **kw: (_ for _ in ()).throw(
+        AssertionError("Path.stat must not be called")))
+    assert "in test_a_failure_summary_needs_no_path_stat" in failure_summary(exc)
+    assert "test_logging.py" in failure_frames(exc)
