@@ -582,7 +582,8 @@ class MainWindow(QMainWindow):
             # file can carry any plan's id.
             answer = PlainMessageBox.question(
                 self, "Plan already saved",
-                f"This file is a plan that is already saved, as '{exists.stored_name}'.\n\n"
+                f"This file is a plan that is already saved, as "
+                f"'{_shortened(exists.stored_name, _PLAN_LABEL_MAX)}'.\n\n"
                 "Yes: replace the saved plan with the file.\n"
                 "No: import the file as a separate copy.",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No

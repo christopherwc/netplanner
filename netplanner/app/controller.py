@@ -67,6 +67,7 @@ from netplanner.errors import ConfigImportError, IdConflictError, PlanExistsErro
 from netplanner.export.nodecard import build_card
 from netplanner.export.pdf_exporter import export_pdf
 from netplanner.export.png_exporter import export_png
+from netplanner.persistence.checks import shown
 from netplanner.persistence.project_file import load_project, save_project
 from netplanner.persistence.repository import PlanRepository
 
@@ -355,7 +356,7 @@ class AppController:
     def rename_plan(self, new_name: str) -> None:
         """Rename the plan (undoable). Empty names fall back to the default."""
         name = new_name.strip() or "Untitled plan"
-        logger.info("Renaming plan %r -> %r", self.plan.name, name)
+        logger.info("Renaming plan %s -> %s", shown(self.plan.name), shown(name))
         self.commands.push(RenamePlanCommand(self.plan, name))
 
     # ----------------------------------------------------------------- sites
