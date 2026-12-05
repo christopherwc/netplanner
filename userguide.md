@@ -958,8 +958,8 @@ usually only logged. That file lives in your config folder
 
 **Something went wrong and an error dialog appeared.**
 NetPlanner keeps running after a failed menu action. The dialog says what
-failed and names the log file, which holds the full details. Include that
-file when reporting an issue.
+failed, quoting the first line of the error, and names the log file,
+which holds the full details. Include that file when reporting an issue.
 
 For a failed database operation, the message names the operation, the
 plan, the database file and a one-line reason, and the log records the
@@ -975,17 +975,26 @@ a config whose interfaces can't be synced: the log records a short
 reason and where it failed, not the full error text, which could quote
 a label or a line of the config. The export's message gives the same
 short reason; the sync's message says only that nothing was changed.
+An export stopped by an underlay picture that can't be decoded, or one
+larger than an import could have made, says so rather than blaming the
+file being written.
 
 Names you give things (devices, sites, links, underlays, text boxes,
 config files) are quoted the same way wherever they appear in the log,
-an undo step, a validation message or a question: on one line, with any
-control characters escaped, and cut short when long, so a name that came
-from an imported file can't fill the screen or break up a log line.
+an undo step, a validation message, a question or a window title: on
+one line, and cut in the middle when long, so the start and the end
+both show and two long names that differ only at the end still read
+differently. Characters that would break up a line or move or hide text
+are shown as escapes such as `\n` or `‮`: control characters, line
+and paragraph separators, the bidi controls, and private-use or
+unassigned code points. Everything else, accents, emoji, the joiners
+in Persian names and every kind of space, shows as it is. A name that
+came from an imported file can't fill the screen or break up a log line.
 Ids, which an imported plan can set to anything, are quoted the same way.
 A file you pick (a config, a project, an underlay, an export) is named
-in full, with any control characters in its name escaped, and a file
-that can't be read or written is explained by the system's reason, such
-as "Permission denied".
+the same way: a path up to 200 characters shows whole, a longer one is
+cut in the middle. A file that can't be read or written is explained by
+the system's reason, such as "Permission denied".
 
 ---
 
