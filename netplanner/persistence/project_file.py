@@ -12,7 +12,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from netplanner.domain.model import NetworkPlan
-from netplanner.errors import PersistenceError, ProjectFileError
+from netplanner.errors import NewerFormatError, PersistenceError, ProjectFileError
 
 from .checks import (
     STORED_KINDS,
@@ -217,7 +217,7 @@ def _check_version(path: Path, doc: dict) -> None:
     if whole and version > FORMAT_VERSION:
         logger.warning("Project file %s is format version %s; this build reads %d",
                        path_text(path), shown(version, _VERSION_QUOTE), FORMAT_VERSION)
-        raise ProjectFileError(
+        raise NewerFormatError(
             f"Project file {path_text(path)} was written by a newer version of "
             f"NetPlanner: it is format version {shown(version, _VERSION_QUOTE)}, and "
             f"this version reads format version {FORMAT_VERSION}. Update NetPlanner "

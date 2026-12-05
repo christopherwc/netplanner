@@ -828,7 +828,7 @@ file show up here too.
 | **Rename plan…** | Sets the plan's name, which is also the export title. |
 | **Save** (`Ctrl+S`) | Saves to your local plan database (`~/.local/share/netplanner/plans.db`). |
 | **Open saved plan…** (`Ctrl+O`) | Lists the plans saved in your local plan database, the most recently saved first, each with the date and time it was last saved in your local time, and opens the one you pick, replacing the current plan. A plan last saved by a version from before save times were recorded shows no time and is listed last, by name, until you save it again. An older version saving to the same database leaves the time it last showed in place. Plans that share a name also show their id; hover over a row for the full name and save time. With nothing saved yet, it says so. A saved plan that can't be read says why and leaves the current plan as it was. |
-| **Open project…** | Opens a `.netplan` file, replacing the current plan. If the file is a plan already saved in your plan database, NetPlanner asks first: **Yes** replaces the saved plan with the file, **No** imports it as a separate copy, **Cancel** leaves everything as it was. A file whose ids clash with a different saved plan is also imported as a copy, with new ids, and NetPlanner says so. |
+| **Open project…** | Opens a `.netplan` file, replacing the current plan. If the file is a plan already saved in your plan database, NetPlanner asks first: **Yes** replaces the saved plan with the file, **No** imports it as a separate copy, **Cancel** leaves everything as it was. If some of the file's device or link ids are already used by a different saved plan, those are given new ids as the plan is stored, and NetPlanner says so. |
 | **Open Recent** | The last five projects you opened, most recent first. Files that have since been moved or deleted drop off the list; click one that went while the menu was open and it drops off too, with a note in the status bar. A file that is still there but won't open (corrupt, unreadable, or not a plan) says why, and offers to remove it from the list. |
 | **Export project…** | Writes the plan to a portable `.netplan` (JSON) file, and names it in the status bar when done. |
 | **Quit** (`Ctrl+Q`) | Closes the window. |
@@ -856,7 +856,8 @@ be valid Unicode text, and a whole number may have at most 4300 digits.
 
 A file written by a newer version of NetPlanner, in a format version
 this one doesn't read, is refused: the message names both format
-versions and asks you to update NetPlanner. A cable that points at a
+versions and asks you to update NetPlanner; from **Open Recent** it
+stays in the list, since it will open after the update. A cable that points at a
 device the file doesn't have is refused too, naming the cable and the
 missing device ids.
 

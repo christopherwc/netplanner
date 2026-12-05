@@ -32,7 +32,7 @@ def test_a_newer_version_is_refused_naming_both_versions(tmp_path, caplog, versi
     assert f"this version reads format version {FORMAT_VERSION}." in message
     assert message.endswith("Update NetPlanner to open it.")
     assert "does not look like" not in message
-    assert any("this build reads 1" in r.getMessage() for r in caplog.records)
+    assert any(f"this build reads {FORMAT_VERSION}" in r.getMessage() for r in caplog.records)
 
 
 def test_a_newer_file_with_fields_this_build_lacks_is_refused_by_version(tmp_path):

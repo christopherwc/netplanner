@@ -23,7 +23,13 @@ from PyQt6.QtWidgets import (
 )
 
 from netplanner.app.controller import AppController
-from netplanner.errors import PlanExistsError, ProjectFileError, failure_text
+from netplanner.errors import (
+    NewerFormatError,
+    PlanExistsError,
+    ProjectFileError,
+    error_text,
+    failure_text,
+)
 from netplanner.log import details_text
 from netplanner.permissions import paths_not_private
 from netplanner.persistence.checks import TITLE_NAME_MAX, escaped, path_text
@@ -591,6 +597,11 @@ class MainWindow(QMainWindow):
             try:
                 self._open_project_path(path)
                 return
+            except NewerFormatError as exc:
+                # Not the file's fault: it opens once NetPlanner is updated,
+                # so it keeps its place in the list (review, #237).
+                PlainMessageBox.warning(self, "Newer project file", error_text(exc))
+                return
             except ProjectFileError as exc:
                 # Only the file's own faults: a plan that couldn't be stored
                 # is another PersistenceError, reported as it is.
@@ -660,12 +671,13 @@ class MainWindow(QMainWindow):
         if renumbered:
             # Until #202 this was only logged: the plan opened looking
             # like the file, though its ids no longer matched it.
+            # Not "a copy": with Yes (replace) the plan keeps its own id;
+            # only the clashing device and link ids are new (review).
             PlainMessageBox.information(
-                self, "Imported as a copy",
+                self, "Imported with new ids",
                 "Some of this file's devices or links have the same ids as "
-                "ones in another saved plan, so it was imported as a copy "
-                "with new device and link ids. The other saved plan is "
-                "unchanged.",
+                "ones in another saved plan, so they were given new ids as "
+                "the plan was stored. The other saved plan is unchanged.",
             )
 
     def _export_project(self) -> None:

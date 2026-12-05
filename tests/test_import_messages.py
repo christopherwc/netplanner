@@ -63,10 +63,12 @@ def test_a_link_between_two_missing_devices_names_all_three(tmp_path):
             "which is in the plan" in str(raised.value))
 
 
-def test_the_plans_own_refusal_names_the_link_and_device():
-    plan = _plan()
-    with pytest.raises(ValueError, match="link 'link-2' names 'gone', not in the plan"):
-        plan.add_link(Link(a_device_id="dev-a", b_device_id="gone", id="link-2"))
+def test_a_link_from_a_missing_device_to_itself_names_it_once():
+    from netplanner.persistence.checks import CheckError, add_checked_link
+
+    with pytest.raises(CheckError) as raised:
+        add_checked_link(_plan(), Link(a_device_id="ghost", b_device_id="ghost", id="L1"))
+    assert str(raised.value) == "link 'L1' connects device 'ghost', which isn't in the plan"
 
 
 def test_a_stored_plan_still_loads_its_links(tmp_path):
@@ -128,8 +130,8 @@ def test_the_window_says_an_import_became_a_copy(window, tmp_path):
     with patch(f"{MW}.PlainMessageBox.information") as info:
         window._open_project_path(path)
     info.assert_called_once()
-    assert info.call_args[0][1] == "Imported as a copy"
-    assert "imported as a copy with new device and link ids" in info.call_args[0][2]
+    assert info.call_args[0][1] == "Imported with new ids"
+    assert "so they were given new ids as the plan was stored" in info.call_args[0][2]
     assert window.controller.plan.name == "Copy of A"
 
 
@@ -139,6 +141,24 @@ def test_the_window_says_nothing_for_a_plain_import(window, tmp_path):
     with patch(f"{MW}.PlainMessageBox.information") as info:
         window._open_project_path(path)
     info.assert_not_called()
+
+
+def test_a_newer_recent_project_keeps_its_place(window, tmp_path):
+    """A newer file isn't broken: it opens after an update, so Open
+    Recent says why and doesn't offer to drop it (review, #237)."""
+    import json
+
+    path = tmp_path / "newer.netplan"
+    save_project(_plan(), path)
+    doc = json.loads(path.read_text())
+    doc["version"] = 99
+    path.write_text(json.dumps(doc))
+    with patch(f"{MW}.PlainMessageBox.warning") as warning, \
+            patch.object(window, "_offer_to_forget") as offer:
+        window._open_recent(path)
+    offer.assert_not_called()
+    assert warning.call_args[0][1] == "Newer project file"
+    assert "format version 99" in warning.call_args[0][2]
 
 
 # ------------------------------------------------------------ export project

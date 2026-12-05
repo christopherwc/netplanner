@@ -222,12 +222,8 @@ class NetworkPlan:
         Raises:
             ValueError: if either endpoint device is not in the plan.
         """
-        missing = [d for d in (link.a_device_id, link.b_device_id) if not self.graph.has_node(d)]
-        if missing:
-            raise ValueError(
-                f"Both devices must exist before linking them: link {link.id!r} "
-                f"names {', '.join(repr(d) for d in missing)}, not in the plan"
-            )
+        if not (self.graph.has_node(link.a_device_id) and self.graph.has_node(link.b_device_id)):
+            raise ValueError("Both devices must exist before linking them")
         self.graph.add_edge(link.a_device_id, link.b_device_id, key=link.id, link=link)
         return link
 

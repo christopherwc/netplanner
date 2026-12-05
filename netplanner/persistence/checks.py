@@ -490,7 +490,9 @@ def add_checked_link(plan: NetworkPlan, link: Link) -> None:
     The plan's own refusal names neither, so a file with one stray link
     among hundreds gave the reader nothing to look for.
     """
-    missing = [d for d in (link.a_device_id, link.b_device_id) if plan.get_device(d) is None]
+    # dict.fromkeys: a link from a missing device to itself names it once.
+    ends = dict.fromkeys((link.a_device_id, link.b_device_id))
+    missing = [d for d in ends if plan.get_device(d) is None]
     if len(missing) == 1:
         raise CheckError(
             f"link {shown(link.id)} connects device {shown(missing[0])}, "

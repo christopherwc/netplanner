@@ -37,6 +37,11 @@ class ProjectFileError(PersistenceError):
     file itself, unlike a failure to store the plan once read (#138)."""
 
 
+class NewerFormatError(ProjectFileError):
+    """A .netplan file from a newer format version than this build reads.
+    Not a fault of the file: it opens once NetPlanner is updated (#237)."""
+
+
 class IdConflictError(PersistenceError):
     """A plan's devices or links reuse ids another stored plan owns.
 
