@@ -227,7 +227,7 @@ compact glyph-and-name nodes:
 |---|---|
 | Select | Click a device, cable, site or text box. Drag on empty canvas to rubber-band select several items. |
 | Move | Drag a device. Cables follow, and site membership updates automatically. |
-| Rename | Double-click the device, or right-click → **Rename…**. A name another device already has (in any case) is refused. |
+| Rename | Double-click the device, or right-click → **Rename…**. A name another device already has (in any case) is refused, and so is a blank one; either way you're asked again, with the name to edit. |
 | Edit everything else | Right-click → **Edit properties…** |
 | Delete | Select and press **Delete** (or **Backspace**), use **Edit → Delete selected**, or right-click → **Delete device**. |
 
@@ -628,9 +628,10 @@ label. Set its text, font size, bold, colour and wrap width:
 ![The Text box dialog](docs/images/textbox-dialog.png)
 
 Drag to move it, double-click (or right-click → **Edit text…**) to change
-it, and press **Delete** to remove it. Text boxes paint their own white
-panel, so they stay readable on any theme. Use them for region labels
-("DMZ", "Rack 3"), caveats, or planned changes.
+it, and press **Delete** to remove it. A text box with no text (only
+spaces, say) isn't placed, and NetPlanner says so. Text boxes paint their
+own white panel, so they stay readable on any theme. Use them for region
+labels ("DMZ", "Rack 3"), caveats, or planned changes.
 
 ### Underlays: floor plans and site maps
 
@@ -980,9 +981,22 @@ usually only logged. That file lives in your config folder
 `XDG_CONFIG_HOME` does.
 
 **Something went wrong and an error dialog appeared.**
-NetPlanner keeps running after a failed menu action. The dialog says what
-failed, quoting the first line of the error, and names the log file,
-which holds the full details. Include that file when reporting an issue.
+NetPlanner keeps running after a failed menu action, and after an
+unexpected error anywhere else in the window. The dialog names what
+failed (*Export PDF failed:*), then gives the reason. A message
+NetPlanner wrote for you is shown as written. An error it didn't foresee
+is named by its type, followed by a note that what you were doing may
+not have finished: check the plan before you save it. If such an error
+happens while NetPlanner is starting or closing, the note says it has to
+close instead.
+
+The dialog then names the log file, which holds the full details.
+Include that file when reporting an issue. If the log file couldn't be
+opened, the dialog says so instead, and the details went only to the
+terminal NetPlanner was started from, if there was one.
+
+Closing the window when the plan can't be saved keeps it open and says
+why, so you can fix the cause (free some space, say) and close again.
 
 For a failed database operation, the message names the operation, the
 plan, the database file and a one-line reason, and the log records the
