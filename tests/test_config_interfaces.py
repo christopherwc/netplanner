@@ -1513,40 +1513,45 @@ def test_cisco_later_primary_replaces_the_address():
 
 
 def test_mikrotik_continuation_lines_are_joined():
-    """#256: /export wraps a long command with a trailing backslash; the
-    field on the continuation, here interface=, is read with the rest."""
+    """#256: /export wraps a long command with a trailing backslash, after
+    a "key=" or inside a quoted string; the backslash and the next
+    line's indent go and nothing replaces them, as RouterOS does."""
     config = (
         "/ip address\n"
-        "add address=192.0.2.1/24 comment=\"uplink to core\" \\\n"
-        "    interface=ether1 network=192.0.2.0\n"
+        "add address=192.0.2.1/24 comment=\"uplink to co\\\n"
+        "    re\" \\\n"
+        "    interface=\\\n"
+        "    ether1 network=192.0.2.0\n"
         "/interface bridge vlan\n"
-        "add bridge=br0 \\\n    tagged=ether2 \\\n    vlan-ids=30\n"
+        "add bridge=br0 tagged=\\\n    ether2,ether3 vlan-ids=\\\n    30\n"
     )
     parsed = {p.name: p for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
     assert parsed["ether1"].ip_address == "192.0.2.1/24"
     assert parsed["ether2"].trunk_vlans == (30,)
+    assert parsed["ether3"].trunk_vlans == (30,)
 
 
-def test_mikrotik_comment_ending_in_backslash_is_not_continued():
-    config = (
-        "# a note \\\n"
-        "/ip address\nadd address=192.0.2.1/24 interface=ether1\n"
-    )
-    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
-    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "192.0.2.1/24")]
+@pytest.mark.parametrize("config", [
+    # A comment never continues.
+    "# a note \\\n/ip address\nadd address=192.0.2.1/24 interface=ether1\n",
+    # A stray backslash doesn't swallow the next /path line.
+    "/interface vlan\nadd interface=ether9 vlan-id=5 \\\n"
+    "/ip address\nadd address=192.0.2.1/24 interface=ether1\n",
+    # An even run of backslashes is escaped, not a continuation.
+    "/ip address\nadd address=192.0.2.1/24 interface=ether1 comment=x\\\\\n"
+    "add address=192.0.2.9/24 interface=ether2\n",
+    # A dangling continuation at the end is still read.
+    "/ip address\nadd address=192.0.2.1/24 interface=ether1 \\\n",
+])
+def test_mikrotik_continuation_edges(config):
+    parsed = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+    assert parsed["ether1"] == "192.0.2.1/24"
 
 
-def test_mikrotik_dangling_continuation_at_the_end_is_read():
-    config = "/ip address\nadd address=192.0.2.1/24 interface=ether1 \\\n"
-    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
-    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "192.0.2.1/24")]
+def test_mikrotik_joined_line_stops_growing_at_the_cap():
+    """A run of continuations past the cap is cut there, so one logical
+    line can't hold a whole hostile file."""
+    from netplanner.domain.config_interfaces import _MIKROTIK_MAX_JOINED, _mikrotik_lines
 
-
-def test_mikrotik_long_run_of_continuations_stays_linear():
-    import time
-
-    config = "/ip address\nadd address=192.0.2.1/24 \\\n" + " \\\n" * 500_000 + "interface=ether1\n"
-    start = time.perf_counter()
-    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
-    assert time.perf_counter() - start < 2.0
-    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "192.0.2.1/24")]
+    content = "add x=1 \\\n" * (_MIKROTIK_MAX_JOINED // 4)
+    assert max(len(line) for line in _mikrotik_lines(content)) <= _MIKROTIK_MAX_JOINED

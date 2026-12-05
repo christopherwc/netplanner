@@ -483,28 +483,48 @@ _MIKROTIK_PATH_RE = re.compile(r"^/(\S.*)$")
 _MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|[^\s\]]+)')
 
 
+# The longest command continuation lines are joined into (#256): far
+# past any real export's, and it bounds what one logical line can hold.
+_MIKROTIK_MAX_JOINED = 64 * 1024
+
+
 def _mikrotik_lines(content: str) -> Iterator[str]:
     """The stripped lines of a RouterOS export, with continuations joined.
 
     /export breaks a long command with a trailing "\\" and goes on, indented,
-    on the next line; the pieces are joined with one space, so a field on
-    a continuation (often interface=) isn't lost (#256). A comment isn't
-    continued. The pieces are gathered in a list and joined once, so a
-    long run of continuations costs time in proportion to its length.
+    on the next line, after a "key=" or even inside a quoted string. As
+    RouterOS does, the backslash and the next line's indent are dropped and
+    nothing is put in their place (the export writes any space before the
+    "\\"), so a field on the continuation isn't lost (#256). Only an odd run
+    of trailing backslashes continues a line (an even run is escaped
+    backslashes); a comment never continues; a blank line, a comment or a
+    /path line ends a run; and a joined line stops growing at
+    _MIKROTIK_MAX_JOINED, so one logical line can't hold the whole file.
     """
     pending: list[str] = []
+    size = 0
     for raw_line in _lines(content):
-        line = raw_line.strip()
-        if line.endswith("\\") and (pending or not line.startswith("#")):
-            pending.append(line[:-1].rstrip())
+        stripped = raw_line.strip()
+        if pending and (not stripped or stripped.startswith(("#", "/"))):
+            yield "".join(pending).strip()
+            pending, size = [], 0
+        body = (raw_line.lstrip() if pending else raw_line).rstrip()
+        backslashes = len(body) - len(body.rstrip("\\"))
+        if (
+            backslashes % 2 and not stripped.startswith("#")
+            and size + len(body) < _MIKROTIK_MAX_JOINED
+        ):
+            pending.append(body[:-1])
+            size += len(body)
             continue
         if pending:
-            pending.append(line)
-            line = " ".join(part for part in pending if part)
-            pending = []
-        yield line
+            pending.append(body)
+            yield "".join(pending).strip()
+            pending, size = [], 0
+            continue
+        yield stripped
     if pending:
-        yield " ".join(part for part in pending if part)
+        yield "".join(pending).strip()
 
 
 def _parse_mikrotik(content: str) -> list[ParsedInterface]:
