@@ -959,9 +959,10 @@ the log may quote a short, escaped fragment of the stored text, never
 the stored value in full.
 
 The same goes for a PNG or PDF export that fails while drawing, and for
-a config whose interfaces can't be synced: the message and the log give
-a short reason and where it failed, not the full error text, which
-could quote a label or a line of the config.
+a config whose interfaces can't be synced: the log records a short
+reason and where it failed, not the full error text, which could quote
+a label or a line of the config. The export's message gives the same
+short reason; the sync's message says only that nothing was changed.
 
 Names you give things (devices, sites, links, underlays, text boxes,
 config files) are quoted the same way wherever they appear in the log,
