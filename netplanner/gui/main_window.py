@@ -369,7 +369,8 @@ class MainWindow(QMainWindow):
             return True
         answer = PlainMessageBox.question(
             self, "Unsaved changes",
-            f"'{_shown_path(self.controller.plan.name)}' has changes that aren't saved.\n\n"
+            f"'{_shortened(self.controller.plan.name, _PLAN_LABEL_MAX)}' "
+            "has changes that aren't saved.\n\n"
             "Save them first?",
             QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard
             | QMessageBox.StandardButton.Cancel,
@@ -620,7 +621,8 @@ class MainWindow(QMainWindow):
         has configs" is easy to wave through, while seeing core-sw named
         is what makes someone remember what is in it.
         """
-        shown = ", ".join(carriers[:5])
+        # Each on one line and cut short: a name can come from a file.
+        shown = ", ".join(_shortened(name, _DEVICE_LABEL_MAX) for name in carriers[:5])
         if len(carriers) > 5:
             shown += f", and {len(carriers) - 5} more"
         answer = PlainMessageBox.warning(
@@ -723,6 +725,8 @@ _COMBINING_RUN_MAX = 2
 _MENU_LABEL_MAX = 120
 # A plan name in File → Open saved plan…; a longer one is shortened.
 _PLAN_LABEL_MAX = 80
+# A device name listed in a question; a longer one is shortened.
+_DEVICE_LABEL_MAX = 40
 # The id shown beside plans that share a name; a longer one is shortened.
 _PLAN_ID_MAX = 40
 # Files listed in the notice about files that couldn't be made private.

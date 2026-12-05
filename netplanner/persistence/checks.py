@@ -69,8 +69,17 @@ def brief(text: str, limit: int = 160) -> str:
     stored text in full. Escaping keeps a carriage return or a terminal
     escape sequence in that text from forging or restyling a log line.
     """
-    pieces = [ch if ch.isprintable() else repr(ch)[1:-1]
-              for ch in text.partition("\n")[0]]
+    return escaped(text.partition("\n")[0], limit)
+
+
+def escaped(text: str, limit: int = 80) -> str:
+    """`text` unquoted, with control characters (line breaks among them)
+    escaped, cut short: a name as it reads in a list, kept on one line.
+
+    shown() quotes a name; this is for a list where quotes would read
+    badly, such as "sw1, sw2 have cables plugged in".
+    """
+    pieces = [ch if ch.isprintable() else repr(ch)[1:-1] for ch in text]
     if sum(map(len, pieces)) <= limit:
         return "".join(pieces)
     # Cut between whole characters, so never inside an escape: keep the

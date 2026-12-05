@@ -18,7 +18,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ExportError
-from netplanner.persistence.checks import shown
+from netplanner.persistence.checks import failure_frames, failure_summary, reason, shown
 
 from .geometry import label_anchor, lift_above_line
 from .labels import one_line, site_title
@@ -73,7 +73,8 @@ def export_png(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = Non
     A plan too large for that is drawn at a smaller scale, so the PNG
     comes out smaller, with a warning in the log file.
 
-    Failures are logged with the traceback and re-raised as ExportError
+    Failures are logged (a rendering failure short, with its frames) and
+    re-raised as ExportError
     naming the plan, the destination, and the scene size — enough to
     tell an unwritable path from a rendering bug from the message alone.
     """
@@ -90,14 +91,19 @@ def export_png(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = Non
             f"Could not write PNG for plan {shown(plan.name)} to {path}: "
             f"{type(exc).__name__}: {exc}"
         ) from exc
-    except Exception as exc:  # rendering bug: keep the report verbose
-        logger.exception("PNG rendering failed for plan %s", shown(plan.name))
-        raise ExportError(
+    except Exception as exc:  # a rendering bug
+        # Logged short, as for a PDF (see export_pdf).
+        logger.error("PNG rendering failed for plan %s: %s\n%s",
+                     shown(plan.name), failure_summary(exc), failure_frames(exc))
+        message = (
             f"PNG rendering failed for plan {shown(plan.name)} "
             f"({len(plan.devices)} devices, scene {scene.width:.0f}x{scene.height:.0f}): "
-            f"{type(exc).__name__}: {exc}"
-        ) from exc
-    logger.debug("PNG export complete: %s", path)
+            f"{reason(exc)}"
+        )
+    else:
+        logger.debug("PNG export complete: %s", path)
+        return
+    raise ExportError(message)  # outside the handler, as for a PDF
 
 
 def _render_scale(scene) -> float:

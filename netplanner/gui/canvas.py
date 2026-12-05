@@ -70,6 +70,7 @@ from netplanner.gui.dialogs import (
 )
 from netplanner.gui.palette import SITE_TOOL, TEXT_TOOL
 from netplanner.gui.qtutil import PlainMessageBox, required
+from netplanner.persistence.checks import escaped, shown
 
 # Compact node size used when View -> "Show device details" is off.
 # Detailed-card metrics come from export.nodecard so the GUI and the
@@ -541,7 +542,7 @@ class DeviceItem(QGraphicsItem):
         elif not nodes_for(host):
             reason = f"No compute nodes are listed for the {host.label} yet."
         elif not (bays := self.controller.free_bays(self.device.id)):
-            reason = f"All {len(host.node_bays)} bays of '{self.device.name}' are in use."
+            reason = f"All {len(host.node_bays)} bays of {shown(self.device.name)} are in use."
         else:
             picker = NodePickerDialog(nodes_for(host), bays)
             choice = picker.selection() if picker.exec() else None
@@ -826,8 +827,8 @@ def decode_underlay(underlay: Underlay) -> tuple[QPixmap, str]:
         or size.width() * size.height() > MAX_UNDERLAY_PIXELS
     ):
         logger.warning(
-            "Underlay %r is %dx%d pixels, over the %dx%d limit; not drawn",
-            underlay.name, size.width(), size.height(),
+            "Underlay %s is %dx%d pixels, over the %dx%d limit; not drawn",
+            shown(underlay.name), size.width(), size.height(),
             UNDERLAY_MAX_SIDE_PX, UNDERLAY_MAX_SIDE_PX,
         )
         return QPixmap(), TOO_LARGE
@@ -836,7 +837,8 @@ def decode_underlay(underlay: Underlay) -> tuple[QPixmap, str]:
         if not image.isNull():
             return QPixmap.fromImage(image), ""
     logger.warning(
-        "Underlay %r could not be read (%s); not drawn", underlay.name, reader.errorString()
+        "Underlay %s could not be read (%s); not drawn",
+        shown(underlay.name), reader.errorString(),
     )
     return QPixmap(), UNREADABLE
 
@@ -1114,9 +1116,22 @@ class LinkItem(QGraphicsLineItem):
         b_dev = plan.get_device(self.link.b_device_id)
         a_port = self.controller.interface_name(self.link.a_device_id, self.link.a_interface_id)
         b_port = self.controller.interface_name(self.link.b_device_id, self.link.b_interface_id)
-        a = one_line(f"{a_dev.name if a_dev else '?'} {a_port}").strip()
-        b = one_line(f"{b_dev.name if b_dev else '?'} {b_port}").strip()
-        return f"{a}  ↔  {b}"
+        return f"{_end_label(a_dev, a_port)}  ↔  {_end_label(b_dev, b_port)}"
+
+
+# How much of a device or port name a link's end label and the delete
+# question show; how many device names that question lists.
+_END_NAME_MAX = 40
+_DELETE_NAMES_LISTED = 5
+
+
+def _end_label(device: Device | None, port: str) -> str:
+    """One end of a link as a summary names it: 'sw1 Gig0/1', each name
+    on one line and cut short, since either can come from a file."""
+    name = device.name if device else "?"
+    return " ".join(
+        escaped(one_line(text).strip(), _END_NAME_MAX) for text in (name, port) if text
+    ).strip()
 
 
 class TextBoxItem(QGraphicsItem):
@@ -1551,7 +1566,7 @@ class PlanScene(QGraphicsScene):
             PlainMessageBox.warning(
                 None,
                 "No free interfaces",
-                f"All interfaces on '{one_line(device.name)}' are in use.\n"
+                f"All interfaces on {shown(device.name)} are in use.\n"
                 "Free one up or add more via right-click → Edit interfaces.",
             )
             return _CANCELLED
@@ -1618,10 +1633,15 @@ class PlanScene(QGraphicsScene):
 
         summary = []
         if devices:
-            summary.append(
-                f"{len(devices)} device(s): "
-                + ", ".join(i.device.name for i in devices)
+            # Named on one line and cut short, the first few only, as
+            # links are: a selection can hold any number of devices.
+            listed = ", ".join(
+                escaped(one_line(i.device.name), _END_NAME_MAX)
+                for i in devices[:_DELETE_NAMES_LISTED]
             )
+            if len(devices) > _DELETE_NAMES_LISTED:
+                listed += f", and {len(devices) - _DELETE_NAMES_LISTED} more"
+            summary.append(f"{len(devices)} device(s): {listed}")
         if links:
             # Named, like devices are: between two devices with several
             # parallel cables, the count alone can't say which one goes.
@@ -1719,7 +1739,7 @@ def _ask_free_name(
             return name
         PlainMessageBox.warning(
             None, "Name in use",
-            f"Another device is already named '{name}'. Device names must be "
+            f"Another device is already named {shown(name)}. Device names must be "
             "unique: cable labels, exports and configs refer to devices by name.",
         )
         text = typed

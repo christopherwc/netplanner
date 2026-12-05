@@ -7,11 +7,12 @@ log line is diagnosable on its own, without reproducing the problem.
 
 The original exception is chained with ``raise ... from exc`` so the
 full underlying traceback stays in the log. The exceptions are a stored
-plan that can't be rebuilt and a failed database operation: their error
-text can quote stored content in full, so the loaders and the
-repository log a short reason, where it failed and the traceback's
-frames instead, and raise the error with no original attached. Plan
-names, which have no length limit, are quoted through ``shown()``.
+plan that can't be rebuilt, a failed database operation and an export
+that fails while drawing: their error text can quote stored content in
+full, so the loaders, the repository and the exporters log a short
+reason, where it failed and the traceback's frames instead, and raise
+the error with no original attached. Plan and other names, which have
+no length limit, are quoted through ``shown()``.
 """
 
 from __future__ import annotations

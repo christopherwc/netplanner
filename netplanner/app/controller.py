@@ -151,7 +151,8 @@ class AppController:
     # ------------------------------------------------------------ plan edits
     def add_device(self, name: str, device_type: DeviceType, x: float, y: float) -> Device:
         """Create a device at (x, y) with its type's default interfaces (undoable)."""
-        logger.info("Adding device '%s' (%s) at (%.0f, %.0f)", name, device_type.value, x, y)
+        logger.info("Adding device %s (%s) at (%.0f, %.0f)",
+                    shown(name), device_type.value, x, y)
         device = Device(
             name=name,
             device_type=device_type,
@@ -169,7 +170,8 @@ class AppController:
         says what the box is without opening it.
         """
         name = self.next_device_name(template.device_type)
-        logger.info("Adding device '%s' from template %s at (%.0f, %.0f)", name, template.key, x, y)
+        logger.info("Adding device %s from template %s at (%.0f, %.0f)",
+                    shown(name), template.key, x, y)
         device = Device(
             name=name,
             device_type=template.device_type,
@@ -213,8 +215,8 @@ class AppController:
             lambda device_id: (cards[device_id].width, cards[device_id].height),
         )[device.id]
         device.x, device.y = enclosure.x + dx, enclosure.y + dy
-        logger.info("Seating '%s' (%s) in %s of '%s'",
-                    device.name, template.key, bay, enclosure.name)
+        logger.info("Seating %s (%s) in %s of %s",
+                    shown(device.name), template.key, shown(bay), shown(enclosure.name))
         self.commands.push(AddDeviceCommand(self.plan, device))
         return device
 
@@ -363,7 +365,7 @@ class AppController:
     def add_site(self, name: str, x: float, y: float, **kwargs) -> Site:
         """Place a site box at the given canvas position (undoable)."""
         site = Site(name=name, x=x, y=y, **kwargs)
-        logger.info("Adding site %r at (%.0f, %.0f)", name, x, y)
+        logger.info("Adding site %s at (%.0f, %.0f)", shown(name), x, y)
         self.commands.push(AddSiteCommand(self.plan, site))
         return site
 
@@ -403,8 +405,8 @@ class AppController:
             name=name, x=x, y=y, width=width, height=height,
         )
         logger.info(
-            "Adding underlay %r (%d bytes) at (%.0f, %.0f) size %.0fx%.0f",
-            name, len(image_png), x, y, width, height,
+            "Adding underlay %s (%d bytes) at (%.0f, %.0f) size %.0fx%.0f",
+            shown(name), len(image_png), x, y, width, height,
         )
         self.commands.push(AddUnderlayCommand(self.plan, underlay))
         return underlay
@@ -435,7 +437,7 @@ class AppController:
     def add_textbox(self, text: str, x: float, y: float, **kwargs) -> TextBox:
         """Place a text annotation at the given canvas position (undoable)."""
         box = TextBox(text=text, x=x, y=y, **kwargs)
-        logger.info("Adding text box at (%.0f, %.0f): %r", x, y, text[:40])
+        logger.info("Adding text box at (%.0f, %.0f): %s", x, y, shown(text, 40))
         self.commands.push(AddTextBoxCommand(self.plan, box))
         return box
 
@@ -520,8 +522,8 @@ class AppController:
         """Delete a device and its attached links (undoable as one step)."""
         device = self.plan.get_device(device_id)
         logger.info(
-            "Deleting device '%s' (id=%s) with %d attached link(s)",
-            device.name if device else "?", device_id,
+            "Deleting device %s (id=%s) with %d attached link(s)",
+            shown(device.name) if device else "?", device_id,
             len(self.links_for_device(device_id)),
         )
         self.commands.push(DeleteDeviceCommand(self.plan, device_id))
@@ -574,8 +576,9 @@ class AppController:
         rate.
         """
         logger.info(
-            "Editing link id=%s (label=%r, type=%s, auto_speed=%s, cable=%s, length=%s)",
-            link_id, label, link_type.value, bandwidth_auto, cable, length_m,
+            "Editing link id=%s (label=%s, type=%s, auto_speed=%s, cable=%s, length=%s)",
+            link_id, shown(label), link_type.value, bandwidth_auto,
+            shown(cable, 40), length_m,
         )
         self.commands.push(
             EditLinkCommand(

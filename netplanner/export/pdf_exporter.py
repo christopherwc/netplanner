@@ -22,7 +22,7 @@ from reportlab.pdfgen import canvas as pdf_canvas
 
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ExportError
-from netplanner.persistence.checks import shown
+from netplanner.persistence.checks import failure_frames, failure_summary, reason, shown
 
 from .geometry import label_anchor, lift_above_line
 from .labels import one_line, site_title
@@ -82,7 +82,8 @@ class _OneLineCanvas(pdf_canvas.Canvas):
 def export_pdf(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = None) -> None:
     """Render the plan to a single-page PDF sized to fit the diagram.
 
-    Failures are logged with the traceback and re-raised as ExportError
+    Failures are logged (a rendering failure short, with its frames) and
+    re-raised as ExportError
     naming the plan, the destination, and the scene size — enough to
     tell an unwritable path from a rendering bug from the message alone.
     """
@@ -99,14 +100,22 @@ def export_pdf(plan: NetworkPlan, path: Path, vlan_filter: set[int] | None = Non
             f"Could not write PDF for plan {shown(plan.name)} to {path}: "
             f"{type(exc).__name__}: {exc}"
         ) from exc
-    except Exception as exc:  # rendering bug: keep the report verbose
-        logger.exception("PDF rendering failed for plan %s", shown(plan.name))
-        raise ExportError(
+    except Exception as exc:  # a rendering bug
+        # Logged short, with where it failed and the frames: the error's
+        # own text can quote a label (a device or site name) in full.
+        logger.error("PDF rendering failed for plan %s: %s\n%s",
+                     shown(plan.name), failure_summary(exc), failure_frames(exc))
+        message = (
             f"PDF rendering failed for plan {shown(plan.name)} "
             f"({len(plan.devices)} devices, scene {scene.width:.0f}x{scene.height:.0f}): "
-            f"{type(exc).__name__}: {exc}"
-        ) from exc
-    logger.debug("PDF export complete: %s", path)
+            f"{reason(exc)}"
+        )
+    else:
+        logger.debug("PDF export complete: %s", path)
+        return
+    # Raised outside the handler, so the error has no original attached
+    # for whatever logs it later to print in full.
+    raise ExportError(message)
 
 
 def _export_pdf_impl(scene, path: Path) -> None:

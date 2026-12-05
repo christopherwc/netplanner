@@ -19,12 +19,19 @@ Logging and error handling here follow three rules:
    trace; wrapping the boundaries gives every failure a verbose,
    contextual report exactly once.
 
-   The exceptions are a stored plan that can't be read back and a
-   failed database operation. Their error text can quote stored
-   content in full (an unknown key, a column the driver can't decode),
-   so those log a short, escaped reason, where it failed and the
-   traceback's frames without the error text, and raise their
-   NetPlanner error with no original attached (see errors.py).
+   The exceptions are a stored plan that can't be read back, a
+   failed database operation, an export that fails while drawing and
+   a config whose interfaces can't be parsed. Their error text can
+   quote stored content in full (an unknown key, a column the driver
+   can't decode, a label, a config line), so those log a short,
+   escaped reason, where it failed and the traceback's frames without
+   the error text, and raise their NetPlanner error, if any, with no
+   original attached (see errors.py).
+
+   Names the user gives things (plans, devices, sites, links,
+   underlays, text boxes, config files) have no length limit and can
+   hold any character, so a log line or message quotes them through
+   checks.shown(): on one line, escaped and cut short.
 
 3. **The log file is always verbose; the console is quiet.** The
    rotating file at ~/.local/share/netplanner/logs/netplanner.log
