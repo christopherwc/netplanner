@@ -51,9 +51,9 @@ to ask before committing.
 - A session may merge **the PR it opened** with
   `gh pr merge <n> --merge --match-head-commit <sha>`, then delete the
   branch with `git push origin --delete <branch>`, once both of these hold:
-  - "CI passed" is green on that head
-  - the branch is up to date (`mergeStateStatus` is `CLEAN`, or `UNSTABLE`
-    when only non-required checks failed)
+  - every check on that head is green, not only the required "CI passed"
+  - the branch is up to date and clean (`mergeStateStatus` is `CLEAN`;
+    never `UNSTABLE`)
 - Sessions may comment on issues the task touches, tick their checklists,
   close them, and push to the wiki repo, as the skill describes.
 - Sessions may open issues for problems they find and don't fix, never
@@ -111,7 +111,7 @@ never go into public text; see the skill's step 3.
 | Coverage | 100 % line coverage is a CI gate |
 | Security scanning | ruff `S` (flake8-bandit) rules in the lint job, semgrep's `p/python` and `p/security-audit` rulesets in the static analysis job, plus `pip-audit`. These are pattern rules, not dataflow analysis, so review path handling in importers by hand. No CodeQL: the repo is private, and code scanning there needs a Code Security license. |
 | Run or screenshot the app | the `run-netplanner` skill |
-| Branch protection on `main` | The repository ruleset `main` (id 22285783, must stay **active**): "CI passed" required (other checks don't block), branch must be up to date, **signed commits**, no force-push, no deletion, 0 approvals, no bypass actors (admins included). Check it with `gh api repos/christopherwc/netplanner/rules/branches/main`. If it comes back empty, the protection has lapsed: report `needs input:` and don't merge. |
+| Branch protection on `main` | The repository ruleset `main` (id 22285783, must stay **active**): "CI passed" required (GitHub enforces only that one; sessions still wait for every check, see above), branch must be up to date, **signed commits**, no force-push, no deletion, 0 approvals, no bypass actors (admins included). Check it with `gh api repos/christopherwc/netplanner/rules/branches/main`. If it comes back empty, the protection has lapsed: report `needs input:` and don't merge. |
 | Commit signing | Required on `main`, so every commit on a PR branch must be signed. Check with `git log --format='%h %G?'`; it should show `G`. A merge commit GitHub makes for `gh pr update-branch` shows `E` locally, because it is signed with GitHub's key; GitHub verifies it, so that one is fine. Tell it apart with `git log --format='%h %G? %cn %ce'`: its committer is `GitHub noreply@github.com`. Any other `E` is unverified: stop. Never disable signing to get a commit through. |
 | Merge style | merge commits |
 | Branch names | `feat/`, `fix/`, `docs/`, `chore/`, `deps/`, `ci/` or `test/`, then a slug |

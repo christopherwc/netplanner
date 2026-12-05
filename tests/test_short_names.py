@@ -524,11 +524,30 @@ def test_a_sync_names_the_file_short(dialog, parsed):
     found = parsed if parsed is not None else [MagicMock()]
     with (
         patch("netplanner.gui.dialogs.parse_interfaces", return_value=found),
-        patch.object(dialog._interfaces, "apply_parsed_interfaces", return_value=1),
+        patch.object(dialog._interfaces, "apply_parsed_interfaces", return_value=(1, [])),
         patch("netplanner.gui.dialogs.PlainMessageBox.information") as told,
     ):
         dialog._sync_interfaces_from_config(config)
     _assert_short(told.call_args.args[2], 200)
+
+
+def test_a_sync_names_the_terminals_it_left_short(dialog):
+    config = dialog._configs._configs[0]
+    terminals = [f"{NAME}-{n}" for n in range(8)]
+    with (
+        patch("netplanner.gui.dialogs.parse_interfaces", return_value=[MagicMock()]),
+        patch.object(dialog._interfaces, "apply_parsed_interfaces",
+                     return_value=(0, terminals)),
+        patch("netplanner.gui.dialogs.PlainMessageBox.information") as told,
+    ):
+        dialog._sync_interfaces_from_config(config)
+    text = told.call_args.args[2]
+    first, _, last = text.partition("\n\n")
+    _assert_short(first, 200)
+    # Five names, each one line and cut short, then how many more.
+    _assert_short(last, 5 * 40 + 100)
+    assert last.startswith("Left 8 terminals unchanged: ")
+    assert last.endswith(", and 3 more.")
 
 
 def test_a_short_config_name_reads_as_before(app):

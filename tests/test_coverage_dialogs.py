@@ -757,7 +757,7 @@ def test_interfaces_tab_apply_parsed_interfaces_returns_count_applied(app, devic
             ParsedInterface(name="Brand-New-Port", ip_address="10.0.0.10/24"),
         ]
     )
-    assert touched == 2
+    assert touched == (2, [])
     result = {i.name: i for i in tab.result_interfaces()}
     assert result["Gig0/0"].ip_address == "10.0.0.9/24"
     assert result["Brand-New-Port"].ip_address == "10.0.0.10/24"
@@ -1231,3 +1231,27 @@ def test_an_access_list_with_a_bad_part_says_both_at_once():
     message = _vlans_problem(VlanMode.ACCESS, "10,abc")
     assert "'abc'" in message and "access port takes one VLAN" in message
     assert "access port" not in _vlans_problem(VlanMode.ACCESS, "abc")
+
+
+def test_sync_onto_a_terminal_row_is_counted_out_and_named(app, device):
+    """#193: a config entry matching a terminal row changes nothing on it,
+    isn't counted as synced, and the message names the terminal."""
+    from unittest.mock import patch
+
+    from netplanner.domain.config_interfaces import ParsedInterface
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    device.interfaces[0].terminal = True
+    term = device.interfaces[0].name
+    dialog = DevicePropertiesDialog(device)
+    parsed = [ParsedInterface(name=term, ip_address="10.0.0.9/24"),
+              ParsedInterface(name="Brand-New-Port", ip_address="10.0.0.10/24")]
+    with patch("netplanner.gui.dialogs.parse_interfaces", return_value=parsed), \
+            patch.object(PlainMessageBox, "information") as info:
+        dialog._sync_interfaces_from_config(ConfigFile(filename="x.cfg", content="x"))
+    text = info.call_args.args[2]
+    assert text.startswith("Synced 1 interface from 'x.cfg'.")
+    assert f"Left 1 terminal unchanged: {term}." in text
+    result = {i.name: i for i in dialog.result_interfaces()}
+    assert result[term].ip_address in (None, "")
+    dialog.deleteLater()

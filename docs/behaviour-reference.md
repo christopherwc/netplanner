@@ -118,8 +118,9 @@ No test pins the `0` case.
 ### 1.3 A link's derived speed
 
 `NetworkPlan.derived_link_speed(link)` in `netplanner/domain/model.py`
-(and the identical `AppController.derived_link_speed` in
-`netplanner/app/controller.py`, which takes the four ids directly).
+(and `AppController.derived_link_speed` in
+`netplanner/app/controller.py`, which takes the four ids directly and
+resolves them with the same `NetworkPlan.interface_for`).
 
 Each end is resolved with `NetworkPlan.interface_for(device_id,
 interface_id)`:
@@ -146,7 +147,7 @@ shows; the derived speed is only computed at the moments below.
 | Device properties dialog accepted | every link with `bandwidth_auto` true, anywhere in the plan, is set to its derived speed if that differs | unchanged | `EditDevicePropertiesCommand.execute` calls `NetworkPlan.recompute_auto_link_speeds` |
 | That properties edit undone | each link the edit changed gets back the exact figure it had before, not a re-derived one | unchanged | `EditDevicePropertiesCommand.undo` |
 | Properties edit on a device that no longer exists | nothing changes | unchanged | `EditDevicePropertiesCommand.execute` |
-| Interface list replaced with `edit_interfaces` | **not** recomputed | unchanged | `EditInterfacesCommand` |
+| Interface list replaced with `edit_interfaces` | as for a properties edit: every auto link in the plan is set to its derived speed if that differs, and undo restores the exact figures (since #183). An auto link whose port was removed takes the far end's rate alone, as with a properties edit. | unchanged | `EditInterfacesCommand` |
 | Link dialog accepted | see below | see below | `LinkPropertiesDialog`, `EditLinkCommand` |
 | Plan loaded | kept as stored | if the key is absent: `True` when `bandwidth_mbps` is `None`, else `False` | `_link_from_dict` |
 
@@ -196,8 +197,10 @@ and `test_user_flows.py::test_a_port_speed_edit_carries_its_cable_and_undoes_onc
 checks that undo reverts the speed, in a case where the restored figure
 and a re-derived one are the same. No test pins the link dialog
 clearing `bandwidth_auto` when the derived speed is `None`, the
-dialog's rounding and cap, the derived-`0` case, or `edit_interfaces`
-not recomputing.
+dialog's rounding and cap, or the derived-`0` case.
+`test_interface_speed.py::test_edit_interfaces_moves_auto_link_speeds_and_undo_restores_them`
+pins `edit_interfaces` recomputing, and restoring the exact figure on
+undo.
 
 ### 1.5 Peer speeds in the interfaces editor
 
@@ -208,15 +211,17 @@ The properties dialog reads it once, when it opens.
 1. Start with every port id of the device mapped to `None`.
 2. For each link in link order, consider both directions
    (a→b, then b→a). Only a direction whose far id is not `None`
-   counts. If the near id is one of this device's port ids, set the
-   near port's entry to the far port's `speed_mbps`, or to `None` if
-   the far id resolves to nothing. A far id of `""` resolves to nothing,
-   so it resets an entry an earlier link set.
-3. The far port is found with `NetworkPlan.interface_by_id`, which
-   searches **every** device in device order and takes the first port
-   with that id. It is not scoped to the link's far device, unlike
-   `interface_for` in [1.3](#13-a-links-derived-speed).
-4. The link's device ids are not checked; only the interface ids are.
+   counts. If the near end's device is this device **and** the near id
+   is one of its port ids, set the near port's entry to the far port's
+   `speed_mbps`, or to `None` if the far end resolves to nothing. A far
+   id of `""` resolves to nothing, so it resets an entry an earlier
+   link set.
+3. The far end is resolved with `NetworkPlan.interface_for(far device
+   id, far interface id)`, as a link's derived speed resolves it in
+   [1.3](#13-a-links-derived-speed): only a port on the link's own far
+   device counts (since #184). The entry can still differ from a
+   link's derived speed: a port on several links takes the last one,
+   and the near end's own rate isn't part of it.
 
 When a port appears on several links, the last one in link order wins.
 A link from a port to another port on the same device updates both
@@ -235,8 +240,10 @@ then shows, per row:
 Pinned by `test_interface_speed.py::test_peer_speeds_for_maps_each_port_to_its_far_end`,
 `test_interface_speed.py::test_peer_lookup_ignores_links_to_ports_that_are_gone`,
 `test_interface_speed.py::test_the_negotiated_column_is_capped_by_the_far_end`,
-`test_interface_speed.py::test_an_unpatched_port_negotiates_to_its_own_rate`
-and `test_interface_speed.py::test_a_port_with_no_rate_at_either_end_shows_nothing`.
+`test_interface_speed.py::test_an_unpatched_port_negotiates_to_its_own_rate`,
+`test_interface_speed.py::test_a_port_with_no_rate_at_either_end_shows_nothing`,
+`test_interface_speed.py::test_peer_speeds_and_derived_speed_find_the_far_port_the_same_way`
+and `test_interface_speed.py::test_a_port_linked_to_its_own_device_sees_the_other_port`.
 
 ### 1.6 Link order
 
@@ -304,9 +311,14 @@ for a matched network port:
   (`optics.fits`).
 - `subnet_id` is not carried over: every port the merge returns has
   none.
-- The old ports are looked up by key and not used up, so two template
-  ports with the same match key both take the same old id. (No catalog
-  template has such a pair today.)
+- Each old port is used up by the template port that takes it (since
+  #185). Where old ports share a match key, the last one in the list is
+  offered first, then the one before it, and so on, so a second
+  template port with that key takes the next old port, or a fresh id
+  once none is left. It never takes an id already given out. No catalog
+  template has two ports with one key, and
+  `test_templates.py::test_no_template_has_two_ports_with_one_match_key`
+  keeps it that way.
 - Old ports with no matching template port are dropped.
 
 Pinned by `test_security_devices.py::test_vlan_filter_dims_field_wired_devices_and_terminals`,
@@ -314,7 +326,9 @@ Pinned by `test_security_devices.py::test_vlan_filter_dims_field_wired_devices_a
 `test_coverage_canvas.py::test_port_picker_shows_no_rate_for_terminals`,
 `test_coverage_dialogs.py::test_terminal_rows_are_locked_and_keep_their_flag`,
 `test_coverage_dialogs.py::test_terminal_checkbox_locks_and_reopens_a_row`,
-`test_templates.py::test_merging_keeps_same_named_ports_and_their_cables`
+`test_templates.py::test_merging_keeps_same_named_ports_and_their_cables`,
+`test_templates.py::test_two_template_ports_with_one_match_key_take_one_old_id`,
+`test_templates.py::test_two_old_ports_on_one_key_go_to_two_template_ports_on_it`
 and `test_user_flows.py::test_security_devices_wire_with_serial_terminals`.
 
 ### 2.3 What the flag does not change
@@ -327,8 +341,9 @@ and `test_user_flows.py::test_security_devices_wire_with_serial_terminals`.
   port, and can be cabled to a network port. The link type is whatever
   tool drew the link; nothing forces Serial.
 - **Config sync.** `mirror_interfaces` matches terminals by name like
-  any port and can write an IP or VLAN onto one. Through the dialog,
-  `result_interfaces` then discards those values on OK
+  any port, so a terminal is never added again as a new port, but it
+  writes no IP or VLAN onto one (#193), and the dialog's sync message
+  names the terminals it left unchanged
   ([4.4](#44-the-sync-flow-in-the-app)).
 
 ## 3. Positional site membership
@@ -501,6 +516,7 @@ Applying a parsed interface (`_apply_parsed`):
 
 | Parsed value | Effect |
 |---|---|
+| any, on a port flagged `terminal` | nothing: a terminal carries no IP or VLAN (#193) |
 | `ip_address` not `None` | replaces the port's IP |
 | `vlan_mode` is `None` | VLAN fields untouched |
 | `vlan_mode` ACCESS, `access_vlan` set | mode ACCESS and that access VLAN; trunk list kept |
@@ -561,10 +577,16 @@ and MikroTik `vlan-ids`):
 
 **Cisco IOS** (`_parse_cisco`):
 
-- A block starts at a line matching `^interface\s+(\S+)`
-  (case-insensitive, no leading whitespace). The name is the first
-  token after `interface`, so `interface range Gi0/1 - 4` yields a
-  port named `range`.
+- A block starts at a line opening with `interface`, or any
+  abbreviation of it down to `int` (case-insensitive, no leading
+  whitespace). The name is the next token; when that is a bare type
+  (letters and `-` only) and a number follows after a space, the two
+  are joined, so `interface Vlan 10` is `Vlan10`. A block that names
+  several ports, `interface range ...` (the keyword abbreviated down to
+  `ra`), a list such as `Ethernet1/1, Ethernet1/3` or a dash range such
+  as `Ethernet1/1-4`, is skipped, lines and all: IOS and NX-OS expand
+  these in a saved config, so they only turn up in hand-written
+  snippets.
 - A block ends at the next `interface` line, at a line whose stripped
   text is `!`, or at the end of the file. Lines outside a block are
   ignored. Two blocks with the same name give two parsed entries,
@@ -621,10 +643,15 @@ and MikroTik `vlan-ids`):
 - A line matching `^/(\S.*)$` sets the current path to the rest of the
   line, lowercased, with each `/` read as a space and runs of spaces
   collapsed, so RouterOS v7's `/ip/address` is the same path as
-  `/ip address`. So the one-line form
-  `/ip address add interface=ether1 address=...` sets the path to
-  `ip address add interface=ether1 address=...`: that entry is lost,
-  and so are the `add` lines after it, until the next path line.
+  `/ip address`. Only a path line that starts at column 0 counts: an
+  indented one is the text of a script body and is skipped. A path
+  line whose menu words are followed by a command word (`add`, `set`,
+  `remove`, `print`, `enable`, `disable` and the like, after a space,
+  tab or v7's `/`) is a one-line command, as in
+  `/ip address add interface=ether1 address=...` or
+  `/ip/address/add ...`. It leaves the current path as it was, as on
+  the router; an `add` or `set` is read as that command in that menu,
+  unless the line chains another command with `;`.
 - Every other line is read only if it starts with `add` or `set`. This
   is a plain prefix test, so `addx ...` is read too.
 - Fields are `key=value` pairs, where a key starts where a word does;
@@ -636,7 +663,7 @@ and MikroTik `vlan-ids`):
   string: the `\` and the next line's indent are dropped and nothing is
   put in their place. Only an odd run of trailing backslashes
   continues; a comment never continues; a blank line, a comment or a
-  `/path` line ends a run; and a joined line stops growing at 64 KiB.
+  `/path` line at column 0 ends a run; and a joined line stops growing at 64 KiB.
 - Names are emitted once each, case kept, in the order first noted:
   - `ip address`: `interface=`, only when `address=` is present too
     and is a host address an interface can carry, by the same rule as
@@ -684,11 +711,25 @@ and MikroTik `vlan-ids`):
 **Ubiquiti EdgeOS/VyOS** (`_parse_ubiquiti`), IP addresses only:
 
 - The interface types are `bonding`, `bridge`, `dummy`, `ethernet`,
-  `geneve`, `ipv6-tunnel`, `l2tpv3`, `loopback`, `macsec`,
+  `geneve`, `ipv6-tunnel`, `l2tpv3`, `loopback`, `macsec`, `openvpn`,
   `pseudo-ethernet`, `switch`, `tunnel`, `virtual-ethernet`, `vti`,
   `vxlan`, `wireguard` and `wireless`. Not `pppoe` (EdgeOS nests it
-  inside an ethernet block) or `wwan`, whose addresses are dynamic, nor
-  `openvpn`, whose address is a `local-address`.
+  inside an ethernet block) or `wwan`, whose addresses are dynamic.
+- An `openvpn` interface's address is its `local-address` (#225), not
+  an `address`: `set interfaces openvpn NAME local-address A`, with an
+  optional `subnet-mask M` on the same line, or, in brace form, a
+  `local-address A` line or a `local-address A {` block holding a
+  `subnet-mask M` line, directly in the interface's block. A mask must
+  be a netmask, and `A/prefix` a host address, by the Cisco rule; with
+  one the address is `A/prefix`, without one `A`, and with one that
+  fails or is malformed, nothing. A bare entry followed by a masked one
+  for the same address gives the masked form; a later rejected mask
+  leaves what was kept. A local-address block still open when the
+  fragment ends, or at an `interfaces {` reset, gives its bare address.
+  An `address` line inside an OpenVPN block isn't read.
+  `remote-address` is the far end's and isn't read, and a server- or
+  client-mode interface (whose address comes from `server subnet` or
+  the server) syncs nothing.
 - Both forms are read in one pass, line by line in file order.
 - Flat form: a stripped line matching
   `^set interfaces TYPE NAME [vif N] address A`, with `TYPE` one of
@@ -761,12 +802,14 @@ tests in `test_config_interfaces.py`, and there by
    `mirror_interfaces` on them, and reload the table.
 3. Report "Synced N interface(s) from '<filename>'.", with
    "interface" for N = 1 and "interfaces" otherwise. N is the number of
-   parsed entries, whether they matched a port or were added.
+   parsed entries applied, whether they matched a port or were added;
+   an entry matching a terminal isn't counted, and the message goes on
+   "Left K terminal(s) unchanged: <names>." when there are any.
 
 The change lives only in the dialog until OK, so it is part of the
-dialog's single undo step, and Cancel discards it. Because OK rebuilds
-terminal rows from their name and id alone, an IP or VLAN that sync
-wrote onto a terminal does not survive OK.
+dialog's single undo step, and Cancel discards it. Sync writes no IP or
+VLAN onto a terminal, and OK rebuilds terminal rows from their name and
+id alone in any case.
 
 ## 5. Known quirks
 
@@ -779,15 +822,15 @@ unless a decision is made to change them in both.
 | 1 | Fixed (#197): accepting the link dialog on a link whose derived speed is `None` used to store `bandwidth_auto = False`, so the link stops tracking even if its ports gain rates later. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 2 | Accepting the link dialog can change a hand-entered figure: 1000 Mbps or more is held to 2 decimals of a Gbps (1234 becomes 1230), and the field caps at 400,000 Mbps. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 3 | Fixed (#197): with a derived speed of `0`, the link dialog used to tick "Track interface speeds" but labels it "not available", and OK stores the field's figure with tracking on; the next recompute sets `0`. | [1.4](#14-when-a-links-stored-speed-changes) |
-| 4 | `edit_interfaces` / `EditInterfacesCommand` doesn't recompute auto link speeds; only the properties command does. The GUI uses the properties command. | [1.4](#14-when-a-links-stored-speed-changes) |
-| 5 | `AppController.add_link`'s docstring says the speed is derived "when both are known" (one known end is enough) and that nothing recomputes it behind the user's back, but `recompute_auto_link_speeds` does for auto links. | [1.4](#14-when-a-links-stored-speed-changes) |
-| 6 | `peer_speeds_for` resolves the far port plan-wide, `derived_link_speed` only on the link's device. | [1.5](#15-peer-speeds-in-the-interfaces-editor) |
-| 7 | Template re-apply: two template ports with the same match key would both take the same old port's id. No catalog template has such a pair today. | [2.2](#22-what-the-flag-changes) |
+| 4 | Fixed (#183): `edit_interfaces` / `EditInterfacesCommand` used not to recompute auto link speeds; only the properties command did. | [1.4](#14-when-a-links-stored-speed-changes) |
+| 5 | Fixed (#183): `AppController.add_link`'s docstring said the speed is derived "when both are known" (one known end is enough) and that nothing recomputes it behind the user's back, but `recompute_auto_link_speeds` does for auto links. | [1.4](#14-when-a-links-stored-speed-changes) |
+| 6 | Fixed (#184): `peer_speeds_for` used to resolve the far port plan-wide, `derived_link_speed` only on the link's device. Both now use `interface_for`. | [1.5](#15-peer-speeds-in-the-interfaces-editor) |
+| 7 | Fixed (#185): template re-apply used to give two template ports with the same match key the same old port's id; the second now takes the next old port with that key, or a fresh id. No catalog template has such a pair. | [2.2](#22-what-the-flag-changes) |
 | 8 | The match key has no word boundary, so `TenGigE`, `GigE`, `FortyGigE` and `FiveGigE` names don't match their short forms. | [4.1](#41-the-match-key) |
 | 9 | Two existing ports with the same match key: only the later one is synced. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 10 | Sync replaces a port's IP but leaves its `subnet_id`, which may then name a subnet the new IP isn't in. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 11 | A Cisco TRUNK result with an empty list clears the port's trunk VLANs on sync. `switchport mode trunk` alone, `allowed vlan all`, `allowed vlan except` with no earlier list, and an `allowed vlan` list past the expansion budget with no earlier list all produce one. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
-| 12 | `interface range ...` yields a port named `range`. | [4.3](#43-names-the-parsers-produce) |
+| 12 | Fixed (#190): `interface range ...` used to yield a port named `range`; its block is skipped. | [4.3](#43-names-the-parsers-produce) |
 | 13 | Fixed (#191, #242): a Cisco `secondary` address, or an address or mask rejected later in a block, used to replace the primary; such lines are now skipped. | [4.3](#43-names-the-parsers-produce) |
-| 14 | The MikroTik one-line form `/path add ...` loses that entry and the `add` lines after it. (Continuation lines are joined since #256.) | [4.3](#43-names-the-parsers-produce) |
-| 15 | `mirror_interfaces` can write an IP or VLAN onto a terminal; only the dialog's OK step drops it. | [2.3](#23-what-the-flag-does-not-change) |
+| 14 | Fixed (#255, #256): the MikroTik one-line form `/path add ...` used to lose that entry and the `add` lines after it, and continuation lines weren't joined. | [4.3](#43-names-the-parsers-produce) |
+| 15 | Fixed (#193): `mirror_interfaces` used to write an IP or VLAN onto a terminal, which only the dialog's OK step dropped; a matched terminal is now left as it is. | [2.3](#23-what-the-flag-does-not-change) |

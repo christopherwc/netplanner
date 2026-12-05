@@ -1,7 +1,7 @@
 """Extracting interface configuration from an attached device config,
 and mirroring it onto the device's actual interfaces.
 
-Three things this deliberately does not do:
+Four things this deliberately does not do:
 
 - Rename or remove existing interfaces the config doesn't mention —
   only interfaces the config actually describes are touched.
@@ -15,6 +15,8 @@ Three things this deliberately does not do:
   filtering do, so Ubiquiti syncs IP addressing only. Cisco IOS and
   MikroTik both sync VLAN membership; all three vendors sync IP
   addressing, which is unambiguous everywhere.
+- Write an IP or VLAN onto a terminal (field wiring, not a network
+  port), as the properties dialog doesn't allow one either (#193).
 
 Nothing here raises on malformed input: a line that doesn't match a
 known pattern is skipped, not fatal, so a config that parses
@@ -143,7 +145,8 @@ def mirror_interfaces(
     wrote it (not abbreviated) since there's no existing row to defer
     to. Order is preserved: matched interfaces stay where they were,
     unmatched parsed interfaces are appended in the order they were
-    parsed.
+    parsed. A parsed interface matching a terminal leaves it as it is;
+    matched_terminals() names those for the caller to report.
     """
     result = [replace(iface, trunk_vlans=list(iface.trunk_vlans)) for iface in existing]
     key_to_index = {interface_match_key(iface.name): i for i, iface in enumerate(result)}
@@ -160,7 +163,26 @@ def mirror_interfaces(
     return result
 
 
+def matched_terminals(existing: list[Interface], parsed: list[ParsedInterface]) -> list[str]:
+    """The names of the terminals in `existing` that a parsed interface
+    matches, once each in order: mirror_interfaces() leaves these as they
+    are (#193). Matched as mirror_interfaces() matches, the last
+    interface with a key winning."""
+    by_key = {interface_match_key(iface.name): iface for iface in existing}
+    names: list[str] = []
+    for p in parsed:
+        iface = by_key.get(interface_match_key(p.name))
+        if iface is not None and iface.terminal and iface.name not in names:
+            names.append(iface.name)
+    return names
+
+
 def _apply_parsed(interface: Interface, parsed: ParsedInterface) -> None:
+    # A terminal (field wiring, not a network port) carries no IP or VLAN,
+    # as the properties dialog enforces; a config line that happens to
+    # match one changes nothing on it (#193).
+    if interface.terminal:
+        return
     if parsed.ip_address is not None:
         interface.ip_address = parsed.ip_address
     if parsed.vlan_mode is not None:
@@ -214,7 +236,15 @@ _CISCO_PREFIXES: tuple[tuple[str, str], ...] = tuple(
     )
 )
 
-_CISCO_IFACE_RE = re.compile(r"^interface\s+(\S+)", re.IGNORECASE)
+# `interface`, or any abbreviation IOS accepts down to `int`, then the
+# name, and a second token when the name is a bare type and the number
+# follows after a space (`interface Vlan 10`).
+_CISCO_IFACE_RE = re.compile(
+    r"^int(?:e(?:r(?:f(?:a(?:c(?:e)?)?)?)?)?)?\s+(\S+)(?:\s+(\d\S*))?", re.IGNORECASE
+)
+# A name that is no one port: a list (`Ethernet1/1,`) or a dash range
+# (`Ethernet1/1-4`, `Gi1/0/1-4`) as NX-OS and hand-typed snippets write.
+_CISCO_MULTI_PORT_RE = re.compile(r",|\d-\d")
 _CISCO_IP_RE = re.compile(
     r"^\s*ip address\s+(\d{1,3}(?:\.\d{1,3}){3})\s+(\d{1,3}(?:\.\d{1,3}){3})"
     r"(?=\s|$)(.*)$",
@@ -276,6 +306,19 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
                 name = None
                 break
             name = iface_match.group(1)
+            # A bare type with its number after a space is one name.
+            if iface_match.group(2) and name.replace("-", "").isalpha():
+                name += iface_match.group(2)
+            # `interface range Gi0/1 - 4` (or `int ran ...`), a list or a
+            # dash range configures several ports at once; IOS expands it in
+            # a saved config, so it only turns up in a hand-written snippet.
+            # It names no one port, so its block is skipped rather than read
+            # as a bogus port or onto the port above it (#190).
+            lowered = name.lower()
+            if (len(lowered) >= 2 and "range".startswith(lowered)) or _CISCO_MULTI_PORT_RE.search(
+                name
+            ):
+                name = None
             ip_address, vlan_mode, access_vlan, trunk_vlans = None, None, None, []
             continue
         if name is None:
@@ -488,6 +531,15 @@ def _cidr_from_netmask(address: str, netmask: str) -> str | None:
 # still worth recording as ACCESS — simple configs often skip bridge
 # VLAN filtering entirely and rely on pvid alone.
 _MIKROTIK_PATH_RE = re.compile(r"^/(\S.*)$")
+# The command word that turns a path line into a one-line command (#255):
+# a whole word right after the menu's own words, set off by a space, tab
+# or v7's "/". Only add and set are read; the others leave the current
+# menu as it was, as any one-line command does on the router.
+_MIKROTIK_ONE_LINE_RE = re.compile(
+    r"^((?:[\w-]+[ \t/]+)*?)"
+    r"(add|set|remove|print|enable|disable|unset|move|export|edit|comment"
+    r"|reset|get|find|monitor)(?=\s|$)"
+)
 # A key starts only where a word does, so a long run of word characters
 # with no "=" is scanned once rather than again from each of its letters.
 # An unquoted value stops at "]", so `[find interface=ether1]` reads
@@ -500,8 +552,10 @@ _MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|[^\s\]]+)')
 _MIKROTIK_MAX_JOINED = 64 * 1024
 
 
-def _mikrotik_lines(content: str) -> Iterator[str]:
-    """The stripped lines of a RouterOS export, with continuations joined.
+def _mikrotik_lines(content: str) -> Iterator[tuple[str, bool]]:
+    """The stripped lines of a RouterOS export, with continuations joined,
+    each with whether it began at column 0 (a top-level line, not the
+    indented text of a script body).
 
     /export breaks a long command with a trailing "\\" and goes on, indented,
     on the next line, after a "key=" or even inside a quoted string. As
@@ -515,11 +569,17 @@ def _mikrotik_lines(content: str) -> Iterator[str]:
     """
     pending: list[str] = []
     size = 0
+    top = True
     for raw_line in _lines(content):
         stripped = raw_line.strip()
-        if pending and (not stripped or stripped.startswith(("#", "/"))):
-            yield "".join(pending).strip()
+        at_top = raw_line[:1] not in (" ", "\t")
+        if pending and (
+            not stripped or stripped.startswith("#") or (at_top and stripped.startswith("/"))
+        ):
+            yield "".join(pending).strip(), top
             pending, size = [], 0
+        if not pending:
+            top = at_top
         body = (raw_line.lstrip() if pending else raw_line).rstrip()
         backslashes = len(body) - len(body.rstrip("\\"))
         if (
@@ -531,12 +591,12 @@ def _mikrotik_lines(content: str) -> Iterator[str]:
             continue
         if pending:
             pending.append(body)
-            yield "".join(pending).strip()
+            yield "".join(pending).strip(), top
             pending, size = [], 0
             continue
-        yield stripped
+        yield stripped, top
     if pending:
-        yield "".join(pending).strip()
+        yield "".join(pending).strip(), top
 
 
 def _parse_mikrotik(content: str) -> list[ParsedInterface]:
@@ -557,20 +617,39 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
         return True
 
     current_path = ""
-    for line in _mikrotik_lines(content):
+    for line, top in _mikrotik_lines(content):
         if not line or line.startswith("#"):
             continue
+        path = current_path
         path_match = _MIKROTIK_PATH_RE.match(line)
         if path_match:
+            # An indented "/..." line is the text of a script body (a
+            # source={ ... } block or a wrapped string), not config (#255).
+            if not top:
+                continue
+            rest = path_match.group(1)
+            # A one-line command, `/ip address add ...` or v7's
+            # `/ip/address/add ...`, runs in that menu without making it
+            # the current one, as on the router (#255).
+            command = _MIKROTIK_ONE_LINE_RE.match(rest)
+            menu = command.group(1) if command else rest
             # RouterOS v7 may write a path with slashes (/ip/address)
             # rather than spaces; both mean the same menu (#250).
-            current_path = " ".join(path_match.group(1).lower().replace("/", " ").split())
-            continue
+            menu = " ".join(menu.lower().replace("/", " ").split())
+            if not command:
+                current_path = menu
+                continue
+            # Only add and set are read; a ";" chains another command onto
+            # the line, whose fields can't be told from this one's.
+            text = rest[command.start(2):].strip()
+            if command.group(2) not in ("add", "set") or ";" in text:
+                continue
+            path, line = menu, text
         if not line.startswith(("add", "set")):
             continue
         fields = {k: v.strip('"') for k, v in _MIKROTIK_KV_RE.findall(line)}
 
-        if current_path == "ip address":
+        if path == "ip address":
             # Only `add` lines are read here (#246). A `set` edits entries
             # chosen by position or by a filter, which can't be resolved
             # without the router's own table, and an /export lists every
@@ -589,7 +668,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
                 and name not in ip_by_name
             ):
                 ip_by_name[name] = address
-        elif current_path == "interface bridge port":
+        elif path == "interface bridge port":
             name, pvid = fields.get("interface"), fields.get("pvid")
             if name and note(name):
                 # Bridge membership alone is worth recording — like a
@@ -598,7 +677,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
                 pvid_number = _vlan_number(pvid) if pvid and pvid.isdigit() else None
                 if pvid_number is not None:
                     pvid_by_name[name] = pvid_number
-        elif current_path == "interface bridge vlan":
+        elif path == "interface bridge vlan":
             vlan_ids = _parse_vlan_ranges(fields.get("vlan-ids", ""), work)
             if vlan_ids is None:
                 continue  # past the work budget: the line adds nothing
@@ -609,7 +688,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
             for port in _split_port_list(fields.get("untagged", "")):
                 if note(port) and vlan_ids:
                     access_vlan_by_name[port] = vlan_ids[0]
-        elif current_path == "interface vlan":
+        elif path == "interface vlan":
             parent, vlan_id = fields.get("interface"), fields.get("vlan-id")
             vlan_number = _vlan_number(vlan_id) if vlan_id and vlan_id.isdigit() else None
             if parent and vlan_number is not None and note(parent):
@@ -661,6 +740,19 @@ _UBIQUITI_SET_RE = re.compile(
     r"(?: vif (\d+))? address (['\"]?)([\d./]+)\3(?:\s|$)"
 )
 _UBIQUITI_ADDRESS_RE = re.compile(r"""^address\s+(['"]?)([\d./]+)\1;?$""")
+# An OpenVPN interface's address is its local-address (#225), in set form
+# with an optional subnet-mask on the same line, or in brace form as a
+# `local-address A` line or a `local-address A {` block holding a
+# `subnet-mask M` line.
+_UBIQUITI_OVPN_SET_RE = re.compile(
+    r"^set interfaces openvpn (\S+) local-address (['\"]?)([\d.]+)\2(?=\s|$)(.*)$"
+)
+# What may follow the address on that line: nothing, or a whole
+# subnet-mask; anything else (a mask with a /prefix, a stray quote) makes
+# the line give nothing rather than the bare address (#225).
+_UBIQUITI_OVPN_SET_TAIL_RE = re.compile(r"""^(?:\s+subnet-mask\s+(['"]?)([\d.]+)\1)?\s*$""")
+_UBIQUITI_OVPN_LOCAL_RE = re.compile(r"""^local-address\s+(['"]?)([\d.]+)\1;?$""")
+_UBIQUITI_OVPN_MASK_RE = re.compile(r"""^subnet-mask\s+(['"]?)([\d.]+)\1;?$""")
 _UBIQUITI_IFACE_KEYWORDS = frozenset(_UBIQUITI_IFACE_TYPES)
 # Real configs nest a few levels; past this, blocks are counted only.
 _UBIQUITI_MAX_DEPTH = 64
@@ -682,6 +774,37 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
         if name not in by_name and len(by_name) < MAX_INTERFACES:
             by_name[name] = ParsedInterface(name=name, ip_address=address)
 
+    def ovpn_address(name: str, address: str, mask: str | None) -> None:
+        # An OpenVPN local-address, with its subnet-mask if one was given
+        # (#225). A bare address is kept; with a mask, A/prefix is kept if
+        # the mask is a netmask that leaves a host address, and also turns
+        # a bare one kept earlier for the same address into A/prefix; a
+        # rejected mask gives nothing new and leaves what was kept.
+        if mask is None:
+            keep(name, address)
+            return
+        give_mask(name, address, mask)
+        cidr = _cidr_from_netmask(address, mask)
+        if cidr:
+            keep(name, cidr)
+
+    def settle(entry: tuple[str | None, str]) -> None:
+        # A local-address block decided by neither a mask nor a bad mask
+        # gives its bare address when it ends: at its "}", at a reset, or
+        # at the end of a fragment cut off before it closes.
+        name, kind = entry
+        if name and kind.startswith("ovpn-local:"):
+            keep(name, kind.removeprefix("ovpn-local:"))
+
+    def give_mask(name: str, address: str, mask: str) -> None:
+        # An OpenVPN subnet-mask turns the local-address kept for that
+        # interface into A/prefix, if it is the one kept and the mask is a
+        # netmask that gives a host address (#225).
+        kept = by_name.get(name)
+        cidr = _cidr_from_netmask(address, mask)
+        if kept is not None and kept.ip_address == address and cidr:
+            by_name[name] = ParsedInterface(name=name, ip_address=cidr)
+
     # One pass reads both forms in file order, so "first" is first in the
     # file even where set lines and brace blocks are mixed. Each open block
     # carries the interface name an `address` line directly inside it
@@ -697,6 +820,12 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
             base, vif, _quote, address = match.groups()
             keep(f"{base}.{vif}" if vif else base, address)
             continue
+        ovpn = _UBIQUITI_OVPN_SET_RE.match(line)
+        if ovpn:
+            tail = _UBIQUITI_OVPN_SET_TAIL_RE.match(ovpn.group(4))
+            if tail:
+                ovpn_address(ovpn.group(1), ovpn.group(3), tail.group(2))
+            continue
         # VyOS and EdgeOS write the interfaces block at column 0, so an
         # "interfaces {" line there starts again from the top level: a stray
         # "{" left unclosed earlier can't hide the interfaces after it.
@@ -704,13 +833,15 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
             raw_line[:1] not in (" ", "\t") and line.endswith("{")
             and line[:-1].split() == ["interfaces"]
         ):
+            for entry in stack:
+                settle(entry)
             stack.clear()
             deeper = 0
         if line == "}":
             if deeper:
                 deeper -= 1
             elif stack:
-                stack.pop()
+                settle(stack.pop())
             continue
         if line.endswith("{") and len(stack) >= _UBIQUITI_MAX_DEPTH:
             deeper += 1  # inside, no address is credited to anything
@@ -719,16 +850,48 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
             parts = line[:-1].split()
             keyword = parts[0].lower() if parts else ""
             ident = parts[1] if len(parts) >= 2 else None
-            stack.append(_ubiquiti_block_name(stack[-1] if stack else _UBIQUITI_TOP,
-                                              keyword, ident))
+            outer = stack[-1] if stack else _UBIQUITI_TOP
+            local = (ident or "").strip("'\"")
+            if (
+                keyword == "local-address" and outer[1] == "ovpn" and outer[0]
+                and _OVPN_ADDRESS_RE.fullmatch(local)
+            ):
+                # Decided when the block ends or its subnet-mask is read.
+                stack.append((outer[0], "ovpn-local:" + local))
+                continue
+            stack.append(_ubiquiti_block_name(outer, keyword, ident))
+            continue
+        top_name, top_kind = stack[-1] if stack and not deeper else (None, "")
+        if top_name is not None and top_kind == "ovpn":
+            local_match = _UBIQUITI_OVPN_LOCAL_RE.match(line)
+            if local_match:
+                keep(top_name, local_match.group(2))
+                continue
+        if (
+            top_name is not None and top_kind.startswith("ovpn-local:")
+            and line.split()[:1] == ["subnet-mask"]
+        ):
+            # A whole netmask gives A/prefix; a malformed one gives
+            # nothing. Either way the block is decided.
+            mask_match = _UBIQUITI_OVPN_MASK_RE.match(line)
+            if mask_match:
+                ovpn_address(top_name, top_kind.removeprefix("ovpn-local:"),
+                             mask_match.group(2))
+            stack[-1] = (top_name, "ovpn-local-done")
             continue
         addr_match = _UBIQUITI_ADDRESS_RE.match(line)
-        if addr_match and stack and not deeper and stack[-1][0] is not None:
-            keep(stack[-1][0], addr_match.group(2))
+        # Only an interface or vif block takes an `address` line; an
+        # OpenVPN block's address is its local-address.
+        if addr_match and top_name is not None and top_kind in ("iface", "vif"):
+            keep(top_name, addr_match.group(2))
 
+    for entry in stack:
+        settle(entry)
     return list(by_name.values())
 
 
+# A plain IPv4 address, the only value a local-address block is read for.
+_OVPN_ADDRESS_RE = re.compile(r"\d{1,3}(?:\.\d{1,3}){3}")
 # What the top level gives the blocks opened there, as a block's entry.
 _UBIQUITI_TOP: tuple[str | None, str] = (None, "top")
 
@@ -737,7 +900,10 @@ def _ubiquiti_block_name(outer: tuple[str | None, str], keyword: str,
                          ident: str | None) -> tuple[str | None, str]:
     """The interface an `address` line directly inside a block opening
     with `keyword ident` belongs to, or None, and the block's kind:
-    "interfaces", "iface", "vif" or "" (anything else).
+    "interfaces", "iface", "vif", "ovpn" (an OpenVPN interface, whose
+    address is its local-address) or "" (anything else). The loop adds
+    "ovpn-local:A" for a local-address block still to be decided, and
+    "ovpn-local-done" once its subnet-mask has decided it (#225).
 
     Only an interface block and its `vif N` blocks name one: inside
     ("interfaces", -), ("ethernet", "eth1"), ("vif", "10") an `address`
@@ -756,7 +922,9 @@ def _ubiquiti_block_name(outer: tuple[str | None, str], keyword: str,
     if keyword == "interfaces" and ident is None and outer_kind == "top":
         return None, "interfaces"
     if keyword in _UBIQUITI_IFACE_KEYWORDS and ident and outer_kind in ("top", "interfaces"):
-        return ident, "iface"
+        # An OpenVPN block has no address lines or vifs; its local-address
+        # is read in the loop (#225).
+        return ident, "ovpn" if keyword == "openvpn" else "iface"
     if keyword == "vif" and ident and outer_kind == "iface":
         return f"{outer_name}.{ident}", "vif"
     return None, ""

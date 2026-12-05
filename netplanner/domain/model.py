@@ -202,6 +202,16 @@ class NetworkPlan:
         """Compute nodes seated in an enclosure's bays."""
         return [d for d in self.devices if d.enclosure_id == enclosure_id]
 
+    def seated_counts(self) -> dict[str, int]:
+        """How many nodes each enclosure holds, by enclosure id, in one
+        pass over the plan: len(nodes_in(id)) for every id at once, for
+        callers that need it for many enclosures (#228)."""
+        counts: dict[str, int] = {}
+        for device in self.devices:
+            if device.enclosure_id is not None:
+                counts[device.enclosure_id] = counts.get(device.enclosure_id, 0) + 1
+        return counts
+
     # -------------------------------------------------------------------- links
     def add_link(self, link: Link) -> Link:
         """Connect two existing devices.
@@ -217,7 +227,7 @@ class NetworkPlan:
         self.graph.add_edge(link.a_device_id, link.b_device_id, key=link.id, link=link)
         return link
 
-    def interface_for(self, device_id: str, interface_id: str | None):
+    def interface_for(self, device_id: str, interface_id: str | None) -> Interface | None:
         """Resolve a (device, interface) id pair to the Interface object."""
         if not interface_id:
             return None
@@ -259,17 +269,19 @@ class NetworkPlan:
         The interfaces table shows what a port will negotiate while it
         is being edited, and that needs the far end's rate. None means
         nothing is patched into that port, or the far end has no rate of
-        its own.
+        its own. The far port is resolved as derived_link_speed resolves
+        it, on the link's own far device (interface_for), so a port on
+        some other device never counts (#184).
         """
         ports = {iface.id for iface in device.interfaces}
         peers: dict[str, int | None] = {iface.id: None for iface in device.interfaces}
         for link in self.links:
-            for near, far in (
-                (link.a_interface_id, link.b_interface_id),
-                (link.b_interface_id, link.a_interface_id),
+            for near_device, near, far_device, far in (
+                (link.a_device_id, link.a_interface_id, link.b_device_id, link.b_interface_id),
+                (link.b_device_id, link.b_interface_id, link.a_device_id, link.a_interface_id),
             ):
-                if near in ports and far is not None:
-                    far_iface = self.interface_by_id(far)
+                if near_device == device.id and near in ports and far is not None:
+                    far_iface = self.interface_for(far_device, far)
                     peers[near] = far_iface.speed_mbps if far_iface else None
         return peers
 
@@ -282,14 +294,6 @@ class NetworkPlan:
             for end in (link.a_interface_id, link.b_interface_id)
             if end in ports
         }
-
-    def interface_by_id(self, interface_id: str) -> Interface | None:
-        """Find an interface anywhere in the plan by its id."""
-        for device in self.devices:
-            for iface in device.interfaces:
-                if iface.id == interface_id:
-                    return iface
-        return None
 
     def get_link(self, link_id: str) -> Link | None:
         """Look up a link by id; None if absent.

@@ -1554,7 +1554,7 @@ def test_mikrotik_joined_line_stops_growing_at_the_cap():
     from netplanner.domain.config_interfaces import _MIKROTIK_MAX_JOINED, _mikrotik_lines
 
     content = "add x=1 \\\n" * (_MIKROTIK_MAX_JOINED // 4)
-    assert max(len(line) for line in _mikrotik_lines(content)) <= _MIKROTIK_MAX_JOINED
+    assert max(len(line) for line, _ in _mikrotik_lines(content)) <= _MIKROTIK_MAX_JOINED
 
 
 @pytest.mark.parametrize("line", [
@@ -1593,3 +1593,223 @@ def test_cisco_address_that_is_no_host_address_is_skipped(line):
 def test_cisco_host_addresses_are_kept(line, expected):
     config = f"interface GigabitEthernet0/1\n {line}\n!\n"
     assert [p.ip_address for p in parse_interfaces(config, ConfigFormat.CISCO_IOS)] == [expected]
+
+
+@pytest.mark.parametrize("config, expected", [
+    # Set form, bare and with a subnet mask, quoted as VyOS writes it.
+    ("set interfaces openvpn vtun0 local-address '10.255.1.1'\n", "10.255.1.1"),
+    ("set interfaces openvpn vtun0 local-address 10.255.1.1 subnet-mask 255.255.255.0\n",
+     "10.255.1.1/24"),
+    ("set interfaces openvpn vtun0 local-address '10.255.1.1'\n"
+     "set interfaces openvpn vtun0 local-address '10.255.1.1' subnet-mask '255.255.255.252'\n",
+     "10.255.1.1/30"),
+    # Brace form, as a line and as a block holding the mask.
+    ("interfaces {\n    openvpn vtun0 {\n        local-address 10.255.1.1\n"
+     "        mode site-to-site\n    }\n}\n", "10.255.1.1"),
+    ("interfaces {\n    openvpn vtun0 {\n        local-address 10.255.1.1 {\n"
+     "            subnet-mask 255.255.255.0\n        }\n    }\n}\n", "10.255.1.1/24"),
+    # An empty local-address block, as EdgeOS prints one, gives the bare
+    # address; so does one cut off before its "}".
+    ("interfaces {\n    openvpn vtun0 {\n        local-address 10.255.1.1 {\n"
+     "        }\n        mode site-to-site\n    }\n}\n", "10.255.1.1"),
+    ("openvpn vtun0 {\n    local-address 10.255.1.1 {\n", "10.255.1.1"),
+    # Masked, then bare: the mask stands. Bare, then a masked block: the
+    # mask is added. Two addresses: the first is kept.
+    ("set interfaces openvpn vtun0 local-address 10.255.1.1 subnet-mask 255.255.255.0\n"
+     "set interfaces openvpn vtun0 local-address 10.255.1.1\n", "10.255.1.1/24"),
+    ("openvpn vtun0 {\n    local-address 10.255.1.1\n    local-address 10.255.1.1 {\n"
+     "        subnet-mask 255.255.255.0\n    }\n}\n", "10.255.1.1/24"),
+    ("set interfaces openvpn vtun0 local-address 10.255.1.1\n"
+     "set interfaces openvpn vtun0 local-address 10.255.2.1\n", "10.255.1.1"),
+])
+def test_ubiquiti_openvpn_local_address_syncs(config, expected):
+    """#225: an OpenVPN interface's address is its local-address, with
+    the prefix its subnet-mask gives, in set and brace form."""
+    parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("vtun0", expected)]
+
+
+@pytest.mark.parametrize("config", [
+    # A wildcard mask, or a mask that makes the address a network address.
+    "set interfaces openvpn vtun0 local-address 10.255.1.1 subnet-mask 0.0.0.255\n",
+    "set interfaces openvpn vtun0 local-address 10.255.1.0 subnet-mask 255.255.255.0\n",
+    "interfaces {\n    openvpn vtun0 {\n        local-address 10.255.1.0 {\n"
+    "            subnet-mask 255.255.255.0\n        }\n    }\n}\n",
+    # A malformed mask, in either form.
+    "set interfaces openvpn vtun0 local-address 10.0.0.1 subnet-mask 255.255.0.0/16\n",
+    "set interfaces openvpn vtun0 local-address 10.0.0.1 subnet-mask 255.255.255.0x\n",
+    "interfaces {\n    openvpn vtun0 {\n        local-address 10.0.0.1 {\n"
+    "            subnet-mask 255.255.255.0/8\n        }\n    }\n}\n",
+    # A local-address block whose value isn't a plain address, and an
+    # address line inside an OpenVPN block.
+    "openvpn vtun0 {\n    local-address 10.255.1.1/24 {\n    }\n}\n",
+    "openvpn vtun0 {\n    address 10.9.9.9/24\n}\n",
+    # A remote-address is the far end's, not this interface's.
+    "set interfaces openvpn vtun0 remote-address 10.255.1.2\n",
+    "interfaces {\n    openvpn vtun0 {\n        remote-address 10.255.1.2\n    }\n}\n",
+])
+def test_ubiquiti_openvpn_rejected_mask_or_remote_address_syncs_nothing(config):
+    assert parse_interfaces(config, ConfigFormat.UBIQUITI) == []
+
+
+def test_ubiquiti_openvpn_beside_other_interfaces_and_detection():
+    """An OpenVPN interface syncs beside the others, and a config holding
+    only OpenVPN lines is detected as Ubiquiti."""
+    from netplanner.domain.entities import detect_config_format
+
+    config = (
+        "set interfaces ethernet eth0 address '192.0.2.1/24'\n"
+        "set interfaces openvpn vtun0 local-address '10.255.1.1'\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [
+        ("eth0", "192.0.2.1/24"), ("vtun0", "10.255.1.1")]
+    for only in ("# vpn\nset interfaces openvpn vtun0 local-address '10.255.1.1'\n",
+                 "interfaces {\n    openvpn vtun0 {\n        local-address 10.255.1.1\n"
+                 "    }\n}\n"):
+        assert detect_config_format(only) is ConfigFormat.UBIQUITI
+
+
+@pytest.mark.parametrize("line", [
+    "/ip address add address=192.0.2.1/24 interface=ether1",
+    "/ip/address add address=192.0.2.1/24 interface=ether1",
+    "/ip/address/add address=192.0.2.1/24 interface=ether1",
+    "/IP Address add address=192.0.2.1/24 interface=ether1",
+])
+def test_mikrotik_one_line_command_is_read_in_its_menu(line):
+    """#255: a one-line command runs in its menu without making it the
+    current one, so the entry is read and the lines after it stay under
+    the path before it."""
+    config = (
+        "/interface bridge port\nadd bridge=br0 interface=ether2 pvid=20\n"
+        f"{line}\n"
+        "add bridge=br0 interface=ether3 pvid=30\n"
+    )
+    parsed = {p.name: p for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+    assert parsed["ether1"].ip_address == "192.0.2.1/24"
+    assert parsed["ether3"].access_vlan == 30  # still under bridge port
+
+
+def test_mikrotik_menu_named_like_a_command_word_is_a_plain_path():
+    """Only a whole `add`/`set` word after the menu makes a command: a
+    menu such as /ip firewall address-list is still just a path."""
+    config = (
+        "/ip firewall address-list\nadd address=192.0.2.1 list=allow\n"
+        "/ip address\nadd address=192.0.2.1/24 interface=ether1\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "192.0.2.1/24")]
+
+
+@pytest.mark.parametrize("config, expected", [
+    # A one-line set in another menu, and one before any path line.
+    ("/interface vlan set [ find name=v10 ] interface=ether5 vlan-id=10\n",
+     {"ether5": ((10,), None)}),
+    ("/interface bridge port add bridge=br0 interface=ether6 pvid=60\n",
+     {"ether6": ((), 60)}),
+    # A tab before the command word.
+    ("/interface bridge port\tadd bridge=br0 interface=ether6 pvid=60\n",
+     {"ether6": ((), 60)}),
+    # A wrapped one-line command.
+    ("/interface bridge port add bridge=br0 \\\n    interface=ether6 pvid=60\n",
+     {"ether6": ((), 60)}),
+])
+def test_mikrotik_one_line_command_forms(config, expected):
+    parsed = {p.name: (p.trunk_vlans, p.access_vlan)
+              for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+    assert parsed == expected
+
+
+def test_mikrotik_other_one_line_verbs_keep_the_current_menu():
+    """remove, print and the like run in their menu too, so the lines
+    after them stay under the path before them; only add/set are read."""
+    config = (
+        "/interface bridge port\n"
+        "/ip address remove [ find ]\n"
+        '/ip address print where comment="a add b"\n'
+        "add bridge=br0 interface=ether3 pvid=30\n"
+    )
+    parsed = {p.name: p.access_vlan for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+    assert parsed == {"ether3": 30}
+
+
+@pytest.mark.parametrize("config", [
+    # A script body in braces.
+    "/system script\nadd name=x source={\n"
+    "    /ip address add address=192.0.2.9/24 interface=ether9\n}\n",
+    # A script body in a wrapped quoted string.
+    '/system script\nadd name=x source=":log info a;\\\n'
+    "    /ip address add address=192.0.2.9/24 interface=ether9;\\\n"
+    '    :log info b"\n',
+    # Commands chained with ";" on one line.
+    "/ip address add address=192.0.2.9/24 interface=ether1; "
+    "/interface vlan add interface=ether9 vlan-id=5 name=v5\n",
+])
+def test_mikrotik_script_text_and_chained_commands_are_not_config(config):
+    """#255: an indented /path line is script text, not config, and a
+    one-line command chained with ";" isn't read, so no port picks up
+    another command's fields."""
+    assert "ether9" not in {p.name for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+
+
+@pytest.mark.parametrize("opener", [
+    "interface range Gi0/1 - 4", "interface Range Gi0/1 - 4", "interface ran Gi0/1 - 4",
+    "int range Gi0/1 - 4", "interface Ethernet1/1-4", "interface Gi1/0/1-4",
+    "interface Ethernet1/1, Ethernet1/3", "interface ethernet 1/1-4",
+])
+def test_cisco_multi_port_block_is_skipped(opener):
+    """#190: a range, list or dash range names no one port, so its block
+    yields no bogus port and puts nothing on the port above it."""
+    config = (
+        "interface GigabitEthernet0/0\n ip address 192.0.2.1 255.255.255.0\n"
+        f"{opener}\n switchport mode access\n switchport access vlan 10\n"
+        "interface GigabitEthernet0/5\n switchport access vlan 20\n!\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert [(p.name, p.ip_address, p.vlan_mode, p.access_vlan) for p in parsed] == [
+        ("GigabitEthernet0/0", "192.0.2.1/24", None, None),
+        ("GigabitEthernet0/5", None, VlanMode.ACCESS, 20),
+    ]
+
+
+@pytest.mark.parametrize("config", [
+    "interface range Gi0/1 - 4\n switchport access vlan 10\n!\n",  # ended by "!"
+    "interface range Gi0/1 - 4\n switchport access vlan 10\n",  # at the end
+])
+def test_cisco_range_block_alone_gives_nothing(config):
+    assert parse_interfaces(config, ConfigFormat.CISCO_IOS) == []
+
+
+@pytest.mark.parametrize("opener, name", [
+    ("interface Vlan 10", "Vlan10"),
+    ("interface Port-channel 1", "Port-channel1"),
+    ("int GigabitEthernet0/2", "GigabitEthernet0/2"),
+    ("inter Loopback0", "Loopback0"),
+])
+def test_cisco_spaced_and_abbreviated_interface_names(opener, name):
+    """A bare type with its number after a space is one port, and IOS's
+    abbreviated `int` opens a block like `interface`."""
+    config = f"{opener}\n ip address 192.0.2.1 255.255.255.0\n!\n"
+    parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
+    assert [(p.name, p.ip_address) for p in parsed] == [(name, "192.0.2.1/24")]
+
+
+def test_mirror_leaves_a_terminal_without_ip_or_vlan():
+    """#193: a config line matching a terminal (field wiring, not a
+    network port) leaves it exactly as it was, and it isn't added again;
+    matched_terminals() names it for the caller to report."""
+    from netplanner.domain.config_interfaces import matched_terminals
+
+    terminal = Interface(name="Gi0/1", terminal=True, vlan_mode=VlanMode.ACCESS,
+                         access_vlan=5)
+    existing = [terminal, Interface(name="Gi0/2")]
+    parsed = [
+        ParsedInterface(name="GigabitEthernet0/1", ip_address="192.0.2.1/24",
+                        vlan_mode=VlanMode.TRUNK, trunk_vlans=(10, 20)),
+        ParsedInterface(name="GigabitEthernet0/2", ip_address="192.0.2.2/24"),
+    ]
+    result = mirror_interfaces(existing, parsed)
+    assert len(result) == 2
+    assert result[0] == terminal
+    assert result[1].ip_address == "192.0.2.2/24"
+    assert matched_terminals(existing, parsed) == ["Gi0/1"]

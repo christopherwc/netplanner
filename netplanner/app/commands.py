@@ -205,11 +205,34 @@ class RenameDeviceCommand(Command):
             d.name = self.old_name
 
 
+def _follow_port_speeds(plan: NetworkPlan) -> dict[str, int | None]:
+    """Recompute every auto-tracking link's speed after a port edit.
+
+    Returns the figure each changed link had before, by link id, for
+    undo (_restore_link_speeds): re-deriving them from the old ports
+    would not give them back when a stored speed didn't match its ports
+    before the edit (an imported plan, say).
+    """
+    before = {link.id: link.bandwidth_mbps for link in plan.links}
+    return {link_id: before[link_id] for link_id in plan.recompute_auto_link_speeds()}
+
+
+def _restore_link_speeds(plan: NetworkPlan, speeds: dict[str, int | None]) -> None:
+    """Put back the figures _follow_port_speeds recorded."""
+    for link in plan.links:
+        if link.id in speeds:
+            link.bandwidth_mbps = speeds[link.id]
+
+
 class EditInterfacesCommand(Command):
     """Swap a device's whole interface list; undo restores the old list.
 
     Links referencing removed interfaces keep their (now dangling) ids;
-    they simply lose their port label rather than breaking.
+    they simply lose their port label rather than breaking. Every
+    auto-tracking link in the plan follows the ports' rates, as after a
+    properties edit, and undo gives back the exact figures (#183). So an
+    auto link whose port was removed takes the far end's rate alone, as
+    a derived speed does when one end is unknown.
     """
 
     def __init__(self, plan: NetworkPlan, device_id: str, new_interfaces: list[Interface]):
@@ -218,16 +241,20 @@ class EditInterfacesCommand(Command):
         device = plan.get_device(device_id)
         self.old_interfaces = list(device.interfaces) if device else []
         self.description = "Edit interfaces"
+        self.speeds_before: dict[str, int | None] = {}
 
     def execute(self) -> None:
         d = self.plan.get_device(self.device_id)
+        self.speeds_before = {}
         if d:
             d.interfaces = list(self.new_interfaces)
+            self.speeds_before = _follow_port_speeds(self.plan)
 
     def undo(self) -> None:
         d = self.plan.get_device(self.device_id)
         if d:
             d.interfaces = list(self.old_interfaces)
+        _restore_link_speeds(self.plan, self.speeds_before)
 
 
 class EditDevicePropertiesCommand(Command):
@@ -291,29 +318,23 @@ class EditDevicePropertiesCommand(Command):
             d.interfaces = list(interfaces)
 
     def execute(self) -> None:
-        # Port types may have changed, so auto-tracking links follow. The
-        # speeds they had are kept for undo: re-deriving them from the old
-        # ports would not give them back when a stored speed didn't match
-        # its ports before the edit (an imported plan, say).
+        # Port types may have changed, so auto-tracking links follow, and
+        # the speeds they had are kept for undo (see _follow_port_speeds).
         self.speeds_before: dict[str, int | None] = {}
         d = self.plan.get_device(self.device_id)
         if d is None:
             return  # nothing to edit, so no speed moves either
-        before = {link.id: link.bandwidth_mbps for link in self.plan.links}
         self._apply(self.new)
-        changed = self.plan.recompute_auto_link_speeds()
-        self.speeds_before = {link_id: before[link_id] for link_id in changed}
-        if changed:
+        self.speeds_before = _follow_port_speeds(self.plan)
+        if self.speeds_before:
             logger.debug(
                 "Interface edit on %s updated %d auto link speed(s)",
-                shown(d.name), len(changed),
+                shown(d.name), len(self.speeds_before),
             )
 
     def undo(self) -> None:
         self._apply(self.old)
-        for link in self.plan.links:
-            if link.id in self.speeds_before:
-                link.bandwidth_mbps = self.speeds_before[link.id]
+        _restore_link_speeds(self.plan, self.speeds_before)
 
 
 class DeleteDeviceCommand(Command):
