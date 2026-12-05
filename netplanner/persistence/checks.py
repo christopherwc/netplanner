@@ -20,6 +20,14 @@ import traceback
 from enum import Enum
 from pathlib import Path
 
+# The directory holding the netplanner package: failure_summary names
+# the innermost frame under it.
+_SOURCE_ROOT = Path(__file__).resolve().parent.parent.parent
+_PACKAGE_DIR = _SOURCE_ROOT / "netplanner"
+
+# How much of an error's own text a load or database failure quotes.
+REASON_LIMIT = 60
+
 # Far past anything drawn on a canvas, and small enough that sums of
 # coordinates and sizes stay ordinary floats.
 MAX_COORD = 10_000_000
@@ -38,27 +46,63 @@ def shown(value: object, limit: int = 80) -> str:
 
 
 def brief(text: str, limit: int = 160) -> str:
-    """An error's text as a load failure quotes it: its first line, cut short.
+    """An error's text as a failure message quotes it: its first line,
+    with control characters escaped, cut short.
 
     The checks here already cut the values they quote (see shown), but
-    an error raised elsewhere while a plan is rebuilt, such as an
-    unexpected keyword naming a stored field, quotes stored text in full.
+    an error raised elsewhere, such as a database driver's, can quote
+    stored text in full. Escaping keeps a carriage return or a terminal
+    escape sequence in that text from forging or restyling a log line.
     """
-    line = text.partition("\n")[0]
+    line = "".join(ch if ch.isprintable() else repr(ch)[1:-1]
+                   for ch in text.partition("\n")[0])
     return line if len(line) <= limit else line[: limit - 1] + "…"
 
 
-def failure_summary(exc: BaseException) -> str:
-    """Why and where rebuilding a stored plan failed, without its text.
+def reason(exc: BaseException) -> str:
+    """An error's class and its text, repr-quoted and cut to REASON_LIMIT.
 
-    The log gets this in place of the error's traceback. The traceback's
-    last line is the error's own text, which brief() cuts in the message
-    but the log would record in full; this keeps the class, the brief()
-    text and the innermost frame, which is where the plan was rejected.
+    For an error raised while a stored plan is rebuilt, whose text can
+    quote stored content (an unexpected keyword names a stored key). The
+    quoting escapes newlines and control characters, so it stays one line.
     """
-    frame = traceback.extract_tb(exc.__traceback__)[-1]
-    return (f"{type(exc).__name__}: {brief(str(exc))} "
-            f"(at {Path(frame.filename).name}:{frame.lineno} in {frame.name})")
+    return f"{type(exc).__name__}: {shown(str(exc), REASON_LIMIT)}"
+
+
+def _in_package(filename: str) -> bool:
+    return Path(filename).resolve().is_relative_to(_PACKAGE_DIR)
+
+
+def failure_summary(exc: BaseException, why: str | None = None) -> str:
+    """Why and where reading or storing a plan failed, on one line.
+
+    The log gets this, and failure_frames, in place of the error's
+    traceback, whose last line is the error's own text: it can quote
+    stored content in full. `why` is the short reason (reason() by
+    default; describe_failure for a database error). The place named is
+    the innermost frame in NetPlanner's own code, so the call into a
+    library or the standard library that failed, not a line inside it;
+    the innermost frame overall if none is NetPlanner's.
+    """
+    frames = traceback.extract_tb(exc.__traceback__)
+    frame = ([f for f in frames if _in_package(f.filename)] or frames)[-1]
+    where = Path(frame.filename).resolve()
+    shown_file = (where.relative_to(_SOURCE_ROOT).as_posix()
+                  if where.is_relative_to(_SOURCE_ROOT) else where.name)
+    return (f"{why or reason(exc)} "
+            f"(at {shown_file}:{frame.lineno} in {frame.name})")
+
+
+def failure_frames(exc: BaseException) -> str:
+    """The error's traceback without its message lines.
+
+    Each frame's file, line, function and line of code: code, never
+    stored data, so a bug in the code that rebuilds a plan can still be
+    traced from the log.
+    """
+    return ("Traceback (most recent call last; error text left out):\n"
+            + "".join(traceback.format_list(traceback.extract_tb(exc.__traceback__)))
+            ).rstrip("\n")
 
 
 def check_choice[E: Enum](what: str, data: dict, name: str, choices: type[E],

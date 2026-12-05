@@ -6,13 +6,17 @@ attempted, on which object, and why it failed — so an error dialog or a
 log line is diagnosable on its own, without reproducing the problem.
 
 The original exception is chained with ``raise ... from exc`` so the
-full underlying traceback stays in the log. The one exception is a
-stored plan that can't be rebuilt: its error's text can quote stored
-content in full, so the loaders log a short reason and where it failed
-instead, and raise ``from None``.
+full underlying traceback stays in the log. The exceptions are a stored
+plan that can't be rebuilt and a failed database operation: their error
+text can quote stored content in full, so the loaders and the
+repository log a short reason, where it failed and the traceback's
+frames instead, and raise the error with no original attached. Plan
+names, which have no length limit, are quoted through ``shown()``.
 """
 
 from __future__ import annotations
+
+from netplanner.persistence.checks import shown
 
 
 class NetPlannerError(Exception):
@@ -49,7 +53,7 @@ class PlanExistsError(PersistenceError):
     def __init__(self, plan, stored_name: str):
         self.plan = plan  # the plan as read: adopt this one, not a re-read
         self.stored_name = stored_name
-        super().__init__(f"A plan with this id is already saved, as '{stored_name}'")
+        super().__init__(f"A plan with this id is already saved, as {shown(stored_name)}")
 
 
 class ExportError(NetPlannerError):

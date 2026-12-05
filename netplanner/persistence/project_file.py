@@ -13,7 +13,14 @@ from pathlib import Path
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import PersistenceError, ProjectFileError
 
-from .checks import STORED_KINDS, brief, check_unique_ids, failure_summary
+from .checks import (
+    STORED_KINDS,
+    check_unique_ids,
+    failure_frames,
+    failure_summary,
+    reason,
+    shown,
+)
 from .repository import (
     _device_from_dict,
     _device_to_dict,
@@ -43,13 +50,13 @@ MAX_PROJECT_BYTES = 64 * 1024 * 1024
 
 def save_project(plan: NetworkPlan, path: Path) -> None:
     """Write a plan to a .netplan JSON file with verbose failure context."""
-    logger.info("Exporting plan '%s' (id=%s) to project file %s", plan.name, plan.id, path)
+    logger.info("Exporting plan %s (id=%s) to project file %s", shown(plan.name), plan.id, path)
     try:
         _save_project_impl(plan, path)
     except OSError as exc:
         logger.exception("Project file write failed for %s", path)
         raise PersistenceError(
-            f"Could not write project file {path} for plan '{plan.name}': "
+            f"Could not write project file {path} for plan {shown(plan.name)}: "
             f"{type(exc).__name__}: {exc}"
         ) from exc
 
@@ -75,7 +82,7 @@ def _save_project_impl(plan: NetworkPlan, path: Path) -> None:
     size = len(text.encode("utf-8"))
     if size > MAX_PROJECT_BYTES:
         raise PersistenceError(
-            f"Plan '{plan.name}' would be a {size}-byte project file, over the "
+            f"Plan {shown(plan.name)} would be a {size}-byte project file, over the "
             f"{MAX_PROJECT_BYTES}-byte limit for opening one; remove an underlay "
             f"or re-import it at a smaller size"
         )
@@ -148,15 +155,17 @@ def load_project(path: Path) -> NetworkPlan:
             f"Project file {path} is nested too deeply to parse; it may be "
             f"corrupt or deliberately malformed"
         ) from exc
-    except (KeyError, TypeError, ValueError) as exc:
-        # Logged short, and not chained: the error's own text can quote
-        # the file's content in full (see failure_summary).
-        logger.error("Project file has unexpected structure: %s: %s",
-                     path, failure_summary(exc))
-        raise ProjectFileError(
-            f"Project file {path} does not look like a NetPlanner plan "
-            f"(missing or malformed field: {brief(str(exc))})"
-        ) from None
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        # Logged short: the error's own text can quote the file's
+        # content in full (see failure_summary). The same errors as the
+        # repository's load() treats as a malformed plan.
+        logger.error("Project file has unexpected structure: %s: %s\n%s",
+                     path, failure_summary(exc), failure_frames(exc))
+        message = (f"Project file {path} does not look like a NetPlanner plan "
+                   f"(missing or malformed field: {reason(exc)})")
+    # Raised outside the handler, so the error has no __context__ holding
+    # the original and the file's content in its frames.
+    raise ProjectFileError(message)
 
 
 def _load_project_impl(path: Path) -> NetworkPlan:
@@ -164,17 +173,17 @@ def _load_project_impl(path: Path) -> NetworkPlan:
     # grows or is swapped after a separate size check can't get past it.
     with path.open("rb") as handle:
         raw = handle.read(MAX_PROJECT_BYTES + 1)
+    # The errors here leave the path out: load_project's message names
+    # it, and quotes only the first REASON_LIMIT characters of these.
     if len(raw) > MAX_PROJECT_BYTES:
-        raise ValueError(
-            f"{path} is over the {MAX_PROJECT_BYTES}-byte limit for a project file"
-        )
+        raise ValueError(f"it is over the {MAX_PROJECT_BYTES}-byte limit")
     doc = json.loads(raw.decode("utf-8"))
     # Valid JSON that is not an object at all (a list, a bare string)
     # would otherwise fail later with an AttributeError from .get().
     if not isinstance(doc, dict):
-        raise TypeError(f"{path} contains a JSON {type(doc).__name__}, not a plan object")
+        raise TypeError(f"it holds a JSON {type(doc).__name__}, not a plan object")
     if doc.get("format") != "netplan":
-        raise ValueError(f"{path} is not a .netplan project file")
+        raise ValueError("it is not a .netplan project file")
     plan_id, name = doc.get("id"), doc.get("name")
     if not isinstance(name, str):
         raise ValueError("the plan's name is missing or not text")

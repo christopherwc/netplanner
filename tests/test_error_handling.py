@@ -14,7 +14,9 @@ import json
 import logging
 import logging.handlers
 import os
+import sqlite3
 import sys
+import traceback
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -24,7 +26,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from netplanner.domain.entities import ConfigFile, Device, DeviceType, Interface, VlanMode
 from netplanner.domain.model import NetworkPlan
-from netplanner.errors import ConfigImportError, PersistenceError
+from netplanner.errors import ConfigImportError, PersistenceError, ProjectFileError
 from netplanner.persistence.checks import brief, failure_summary
 from netplanner.persistence.db import (
     DeviceRow,
@@ -562,14 +564,15 @@ def _project_with_device(tmp_path, change) -> Path:
 ])
 def test_an_unknown_choice_is_quoted_short(tmp_path, where, change, field):
     """An unknown device type, status, VLAN mode or link type is named
-    with its field, and the stored value is quoted at most 80 long."""
+    with its field; the error's text is quoted at most 60 long, so
+    little or none of the stored value is."""
     path = (_project_with_device(tmp_path, change) if where == "device"
             else _networked_file(tmp_path, where, change))
     with pytest.raises(PersistenceError) as excinfo:
         load_project(path)
     message = str(excinfo.value)
     assert field in message and "is not a known" in message
-    assert "MARKER-long-" in message and LONG_MARKER not in message
+    assert "'MAR" in message and LONG_MARKER not in message
     assert "\n" not in message and message.count("x") < 100
 
 
@@ -694,17 +697,24 @@ def _unreadable_plan(tmp_path, where, key):
 def _assert_short(text: str, key: str) -> None:
     assert key not in text
     assert "-TAIL" not in text and "SECOND-LINE" not in text
-    assert "k" * 200 not in text
-    assert "MARKER-" in text  # the brief() start of the key is kept
+    assert "k" * 100 not in text
     assert "TypeError: " in text and "unexpected keyword" in text
-    assert "(at repository.py:" in text and " in _device_from_dict)" in text
+    assert ("(at netplanner/persistence/repository.py:" in text
+            and " in _device_from_dict)" in text)
+    # The frames, without the error text: code only.
+    assert "error text left out" in text and "return Device(**data)" in text
+
+
+def _assert_unattached(error: BaseException) -> None:
+    """Nothing in the error leads back to the original or its frames."""
+    assert error.__cause__ is None and error.__context__ is None
 
 
 @pytest.mark.parametrize("key", [HUGE_KEY, MULTILINE_KEY])
 @pytest.mark.parametrize("where", ["file", "database"])
 def test_an_unreadable_plan_is_logged_short(tmp_path, where, key):
-    """The log records the class, the brief() reason and where it
-    failed, never the error's full text, which quotes the stored key."""
+    """The log records the class, the short reason, where it failed and
+    the frames, never the error's full text, which quotes the stored key."""
     load = _unreadable_plan(tmp_path, where, key)
     with _netplanner_log() as records:
         with pytest.raises(PersistenceError) as excinfo:
@@ -712,7 +722,7 @@ def test_an_unreadable_plan_is_logged_short(tmp_path, where, key):
         # As a caller logging the error with its traceback would write it.
         logging.getLogger("netplanner.test").error("caller", exc_info=excinfo.value)
     error = excinfo.value
-    assert error.__cause__ is None and error.__suppress_context__
+    _assert_unattached(error)
     handled = [r for r in records if r.funcName in ("load", "load_project")
                and r.levelno == logging.ERROR]
     assert len(handled) == 1 and handled[0].exc_info is None
@@ -721,58 +731,121 @@ def test_an_unreadable_plan_is_logged_short(tmp_path, where, key):
     assert f"{type(error).__name__}: {error}" in text
 
 
-@pytest.mark.parametrize("where", ["file", "database"])
-def test_an_unreadable_plan_opened_from_the_menu_is_logged_short(app, tmp_path, where):
-    """Through the guarded menu action, which logs the raised error with
-    its traceback and any chained cause, and shows it in a dialog."""
+@contextlib.contextmanager
+def _window(tmp_path):
+    """A main window over the database in tmp_path, torn down after."""
     from PyQt6.QtCore import QSettings
 
     from netplanner.app.controller import AppController
     from netplanner.gui.main_window import MainWindow
+
+    controller = AppController(repository=PlanRepository(db_path=tmp_path / "plans.db"))
+    window = MainWindow(controller, settings=QSettings(
+        str(tmp_path / "s.ini"), QSettings.Format.IniFormat))
+    try:
+        yield window, controller
+    finally:
+        controller.commands.mark_clean()
+        window.close()
+        window.deleteLater()
+        controller.close()
+
+
+MW = "netplanner.gui.main_window"
+
+
+def _menu_action(window, text):
+    menu = next(a.menu() for a in window.menuBar().actions() if a.text() == "&File")
+    return next(a for a in menu.actions() if a.text() == text)
+
+
+def _open_saved(window, plan_id):
+    """Trigger Open saved plan… answering with `plan_id`; the error box."""
     from netplanner.gui.qtutil import PlainMessageBox
 
+    with (
+        patch(f"{MW}.SavedPlansDialog.exec", return_value=1),
+        patch(f"{MW}.SavedPlansDialog.selected_plan_id", return_value=plan_id),
+        patch.object(PlainMessageBox, "critical") as critical,
+    ):
+        _menu_action(window, "Open sa&ved plan…").trigger()
+    return critical
+
+
+def _open_file(window, path):
+    """Trigger Open project… answering with `path`; the error box."""
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    with (
+        patch(f"{MW}.QFileDialog.getOpenFileName", return_value=(str(path), "")),
+        patch.object(PlainMessageBox, "critical") as critical,
+    ):
+        _menu_action(window, "&Open project…").trigger()
+    return critical
+
+
+def _assert_guarded(records, critical, expected: str) -> str:
+    """The guarded action showed `expected` and logged it with its
+    traceback; returns the log as written."""
+    critical.assert_called_once()
+    assert expected in critical.call_args.args[2]
+    guarded = [r for r in records if r.getMessage().startswith("Menu action")]
+    assert len(guarded) == 1 and guarded[0].exc_info is not None
+    text = _as_written(records)
+    assert expected in text
+    return text
+
+
+@pytest.mark.parametrize("where", ["file", "database"])
+def test_an_unreadable_plan_opened_from_the_menu_is_logged_short(app, tmp_path, where):
+    """Through the guarded menu action, which logs the raised error with
+    its traceback and any chained cause, and shows it in a dialog."""
     key = MULTILINE_KEY
     load = _unreadable_plan(tmp_path, where, key)
     with pytest.raises(PersistenceError) as direct:
         load()
     expected = f"{type(direct.value).__name__}: {direct.value}"
 
-    controller = AppController(repository=PlanRepository(db_path=tmp_path / "plans.db"))
-    window = MainWindow(controller, settings=QSettings(
-        str(tmp_path / "s.ini"), QSettings.Format.IniFormat))
-    menu = next(a.menu() for a in window.menuBar().actions() if a.text() == "&File")
-    actions = {a.text(): a for a in menu.actions()}
-    mw = "netplanner.gui.main_window"
-    if where == "file":
-        path = str(tmp_path / "one-device.netplan")
-        pick = patch(f"{mw}.QFileDialog.getOpenFileName", return_value=(path, ""))
-        action = actions["&Open project…"]
-    else:
-        stored = controller.saved_plans()[0][0]
-        pick = contextlib.ExitStack()
-        pick.enter_context(patch(f"{mw}.SavedPlansDialog.exec", return_value=1))
-        pick.enter_context(patch(f"{mw}.SavedPlansDialog.selected_plan_id",
-                                 return_value=stored))
-        action = actions["Open sa&ved plan…"]
-    try:
-        with (
-            _netplanner_log() as records,
-            pick,
-            patch.object(PlainMessageBox, "critical") as critical,
-        ):
-            action.trigger()
-        critical.assert_called_once()
-        assert expected in critical.call_args.args[2]
-        guarded = [r for r in records if r.getMessage().startswith("Menu action")]
-        assert len(guarded) == 1 and guarded[0].exc_info is not None
-        text = _as_written(records)
-        _assert_short(text, key)
-        assert expected in text
-    finally:
-        controller.commands.mark_clean()
-        window.close()
-        window.deleteLater()
-        controller.close()
+    with _window(tmp_path) as (window, controller), _netplanner_log() as records:
+        if where == "file":
+            critical = _open_file(window, tmp_path / "one-device.netplan")
+        else:
+            critical = _open_saved(window, controller.saved_plans()[0][0])
+    _assert_short(_assert_guarded(records, critical, expected), key)
+
+
+# A key that tries to forge a log line and restyle a terminal.
+FORGING_KEY = "\r\x1b[31mINFO forged\nINFO netplanner forged line " + "f" * 300
+
+
+@pytest.mark.parametrize("where", ["file", "database"])
+def test_control_characters_in_a_stored_key_are_escaped(tmp_path, where):
+    load = _unreadable_plan(tmp_path, where, FORGING_KEY)
+    with _netplanner_log() as records, pytest.raises(PersistenceError) as excinfo:
+        load()
+    for text in (str(excinfo.value), _as_written(records)):
+        assert "\r" not in text and "\x1b" not in text
+        assert "\nINFO netplanner forged" not in text and "f" * 100 not in text
+        assert "\\r\\x" in text  # escaped, as repr writes them
+
+
+def test_brief_escapes_control_characters():
+    assert brief("a\rb\x1b[0mc‮") == "a\\rb\\x1b[0mc\\u202e"
+    assert brief("plain é text") == "plain é text"
+
+
+def test_a_project_file_attribute_error_is_a_malformed_plan(tmp_path):
+    """As in the repository's load(): same errors, same report."""
+    path = _project_with_device(tmp_path, {})
+    with (
+        patch("netplanner.persistence.project_file._load_project_impl",
+              side_effect=AttributeError("'list' object has no attribute 'get'")),
+        pytest.raises(ProjectFileError) as excinfo,
+    ):
+        load_project(path)
+    assert "does not look like a NetPlanner plan" in str(excinfo.value)
+    assert "AttributeError" in str(excinfo.value)
+    _assert_unattached(excinfo.value)
 
 
 def test_failure_summary_names_the_class_the_reason_and_the_frame():
@@ -782,10 +855,172 @@ def test_failure_summary_names_the_class_the_reason_and_the_frame():
     with pytest.raises(ValueError) as excinfo:
         reject()
     summary = failure_summary(excinfo.value)
-    assert summary.startswith("ValueError: first line z")
-    assert "z" * 200 not in summary and "second line" not in summary
-    assert summary.endswith("(at test_error_handling.py:"
+    assert summary.startswith("ValueError: 'first line z")
+    assert "z" * 60 not in summary and "second line" not in summary
+    # No frame is NetPlanner's own: the innermost one is named.
+    assert summary.endswith("(at tests/test_error_handling.py:"
                             f"{excinfo.value.__traceback__.tb_next.tb_lineno} in reject)")
+
+
+def test_failure_summary_names_netplanner_code_not_the_library_frame(tmp_path):
+    """The failing call in NetPlanner's code, not the line in the
+    standard library it failed in."""
+    from netplanner.persistence.project_file import _load_project_impl
+
+    path = tmp_path / "bad.netplan"
+    path.write_text("{not json", encoding="utf-8")
+    with pytest.raises(json.JSONDecodeError) as excinfo:
+        _load_project_impl(path)
+    summary = failure_summary(excinfo.value)
+    assert "decoder.py" not in summary
+    assert "(at netplanner/persistence/project_file.py:" in summary
+    assert summary.endswith(" in _load_project_impl)")
+
+
+def test_failure_summary_names_a_library_frame_by_file_name_alone():
+    def parse():
+        json.loads("{not json")
+
+    # Called from here: none of the frames is NetPlanner's.
+    with pytest.raises(json.JSONDecodeError) as excinfo:
+        parse()
+    assert failure_summary(excinfo.value).endswith(
+        f"(at decoder.py:{traceback.extract_tb(excinfo.value.__traceback__)[-1].lineno}"
+        f" in {traceback.extract_tb(excinfo.value.__traceback__)[-1].name})")
+
+
+# ------------------------------------------- undecodable database text
+DB_MARKER = "MARKER-db-" + "d" * 5000 + "\nSECOND-LINE-db-TAIL"
+
+
+def _undecodable(db_path, statement: str, row_id: str) -> None:
+    """Store DB_MARKER plus a byte that isn't UTF-8 as TEXT, as a damaged
+    or hand-edited database can hold; sqlite3 refuses to decode it and
+    quotes the whole column in its error."""
+    raw = DB_MARKER.encode() + b"\xff"
+    with contextlib.closing(sqlite3.connect(db_path)) as con:
+        con.execute(statement, (raw, row_id))
+        con.commit()
+
+
+_BAD_PAYLOAD = "UPDATE devices SET payload = CAST(? AS TEXT) WHERE id = ?"
+_BAD_NAME = "UPDATE plans SET name = CAST(? AS TEXT) WHERE id = ?"
+
+
+def _assert_db_short(text: str) -> None:
+    assert DB_MARKER not in text and "SECOND-LINE-db" not in text
+    assert "d" * 200 not in text
+    assert "OperationalError" in text and "Could not decode" in text
+
+
+@pytest.mark.parametrize(("statement", "operation", "doing"), [
+    (_BAD_PAYLOAD, "load", "Could not load plan id="),
+    (_BAD_NAME, "list_plans", "Could not list stored plans"),
+])
+def test_undecodable_database_text_is_reported_short(tmp_path, statement, operation, doing):
+    repo = PlanRepository(db_path=tmp_path / "plans.db")
+    plan, device = _plan_with_device()
+    repo.save(plan)
+    _undecodable(tmp_path / "plans.db",
+                 statement, device.id if statement == _BAD_PAYLOAD else plan.id)
+    with _netplanner_log() as records:
+        with pytest.raises(PersistenceError) as excinfo:
+            if operation == "load":
+                repo.load(plan.id)
+            else:
+                repo.list_plans()
+        logging.getLogger("netplanner.test").error("caller", exc_info=excinfo.value)
+    repo.close()
+    error = excinfo.value
+    _assert_unattached(error)
+    assert doing in str(error)
+    assert all(r.exc_info is None for r in records if r.name.startswith("netplanner.persistence"))
+    text = _as_written(records)
+    _assert_db_short(text)
+    _assert_db_short(str(error))
+    assert "error text left out" in text  # the frames are kept
+
+
+@pytest.mark.parametrize("statement", [_BAD_PAYLOAD, _BAD_NAME])
+def test_undecodable_database_text_opened_from_the_menu_is_short(app, tmp_path, statement):
+    """Open saved plan… lists the plans (a bad name fails there) and
+    loads the one chosen (a bad payload fails there)."""
+    repo = PlanRepository(db_path=tmp_path / "plans.db")
+    plan, device = _plan_with_device()
+    repo.save(plan)
+    repo.close()
+    _undecodable(tmp_path / "plans.db",
+                 statement, device.id if statement == _BAD_PAYLOAD else plan.id)
+    with _window(tmp_path) as (window, controller):
+        with pytest.raises(PersistenceError) as direct:
+            if statement == _BAD_PAYLOAD:
+                controller.repository.load(plan.id)
+            else:
+                controller.repository.list_plans()
+        expected = f"PersistenceError: {direct.value}"
+        with _netplanner_log() as records:
+            critical = _open_saved(window, plan.id)
+    _assert_db_short(_assert_guarded(records, critical, expected))
+
+
+def test_a_database_reason_is_one_short_escaped_line():
+    from sqlalchemy.exc import OperationalError
+
+    exc = OperationalError("SELECT 1", {}, sqlite3.OperationalError(
+        "Could not decode to UTF-8 column 'payload' with text '\r\x1b[2J" + "q" * 5000))
+    described = describe_failure(exc)
+    assert described.startswith("OperationalError: Could not decode")
+    assert "\r" not in described and "\x1b" not in described
+    assert len(described) < 200
+
+
+# ------------------------------------------------------- long plan names
+LONG_NAME = "Plan-" + "n" * 5000 + "\nSECOND-LINE-name-TAIL"
+
+
+def _assert_name_short(text: str) -> None:
+    assert LONG_NAME not in text and "SECOND-LINE-name" not in text
+    assert "n" * 200 not in text
+
+
+def test_a_long_plan_name_is_quoted_short_in_the_log_and_the_question(app, tmp_path):
+    """Imported, saved, loaded and renamed: neither the log nor the
+    "Plan already saved" question quotes the name in full."""
+    from PyQt6.QtWidgets import QMessageBox
+
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    plan, _ = _plan_with_device()
+    plan.name = LONG_NAME
+    path = tmp_path / "long-name.netplan"
+    with _window(tmp_path) as (window, controller), _netplanner_log() as records:
+        save_project(plan, path)
+        controller.repository.save(plan)
+        controller.repository.load(plan.id)
+        with patch.object(PlainMessageBox, "question",
+                          return_value=QMessageBox.StandardButton.Cancel) as question:
+            _open_file(window, path).assert_not_called()
+        controller.rename_plan(LONG_NAME + " again")
+    question.assert_called_once()
+    shown_question = question.call_args.args[2]
+    # Shortened in the middle, as the status bar shows a plan's name.
+    assert LONG_NAME not in shown_question and "n" * 200 not in shown_question
+    assert "already saved, as 'Plan-nnn" in shown_question
+    text = _as_written(records)
+    _assert_name_short(text)
+    assert "Saving plan 'Plan-nnn" in text and "Loaded plan 'Plan-nnn" in text
+
+
+def test_long_plan_names_are_quoted_short_in_errors(tmp_path):
+    from netplanner.errors import PlanExistsError
+
+    plan, _ = _plan_with_device()
+    plan.name = LONG_NAME
+    _assert_name_short(str(PlanExistsError(plan, LONG_NAME)))
+    with patch("netplanner.persistence.project_file._write_atomic",
+               side_effect=OSError("disk full")), pytest.raises(PersistenceError) as excinfo:
+        save_project(plan, tmp_path / "x.netplan")
+    _assert_name_short(str(excinfo.value))
 
 
 def test_a_statement_error_without_orig_keeps_only_its_first_line():
