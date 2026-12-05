@@ -984,7 +984,7 @@ def test_only_addresses_directly_in_an_interface_or_vif_block_count():
     name outside it."""
     config = "\n".join([
         "interfaces {", "    ethernet eth1 {", "        description {", "        }",
-        "        address 10.0.1.1/24", "        vif 20 {", "            firewall {",
+        "        vif 20 {", "            firewall {",
         "                address 10.0.21.1/24", "            }",
         "            address 10.0.20.1/24", "        }",
         "        address 10.0.1.2/24", "    }", "}", "address 10.9.9.9/24",
@@ -1289,3 +1289,19 @@ def test_ubiquiti_host_addresses_are_kept(value):
     parsed = parse_interfaces(f"set interfaces ethernet eth0 address {value}\n",
                               ConfigFormat.UBIQUITI)
     assert [(p.name, p.ip_address) for p in parsed] == [("eth0", value)]
+
+
+def test_ubiquiti_interface_with_several_addresses_keeps_the_first():
+    """#181: a later address on the same interface doesn't replace the
+    first one, in set or brace form."""
+    set_form = (
+        "set interfaces ethernet eth1 address '192.0.2.1/24'\n"
+        "set interfaces ethernet eth1 address '10.0.0.1/24'\n"
+    )
+    brace_form = (
+        "interfaces {\n    ethernet eth1 {\n        address 192.0.2.1/24\n"
+        "        address 10.0.0.1/24\n    }\n}\n"
+    )
+    for config in (set_form, brace_form):
+        parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+        assert [(p.name, p.ip_address) for p in parsed] == [("eth1", "192.0.2.1/24")]

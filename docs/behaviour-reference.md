@@ -703,8 +703,9 @@ and MikroTik `vlan-ids`):
   shorter than /31, and not unspecified, loopback, multicast, reserved
   or 255.255.255.255. A skipped value doesn't replace an address
   already kept.
-- Results are kept by name: a later entry for a name replaces the
-  earlier one and keeps its position. Once 1024 names are kept, new
+- Results are kept by name: the first address read for a name is kept
+  and later ones for it are ignored, so an interface with several
+  addresses syncs the first one listed. Once 1024 names are kept, new
   names are ignored.
 
 Pinned by the `test_cisco_*`, `test_mikrotik_*` and `test_ubiquiti_*`

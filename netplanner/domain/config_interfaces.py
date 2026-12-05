@@ -580,7 +580,10 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
         # "10.0.0.1/33" or "10.0.0.0/24" never syncs onto a port.
         if not _is_interface_address(address):
             return
-        if name in by_name or len(by_name) < MAX_INTERFACES:
+        # An interface with several addresses keeps the first one listed
+        # (#181), as a port holds one address here: later ones are extra
+        # addresses on the same interface, not a replacement.
+        if name not in by_name and len(by_name) < MAX_INTERFACES:
             by_name[name] = ParsedInterface(name=name, ip_address=address)
 
     for line in _lines(content):
