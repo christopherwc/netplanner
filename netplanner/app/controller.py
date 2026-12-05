@@ -352,8 +352,8 @@ class AppController:
         Each port keeps its subnet while its IP fits, as there (#188).
         """
         device = self.plan.get_device(device_id)
-        if device is not None:
-            new_interfaces = _carry_subnets(device.interfaces, new_interfaces, self.plan.subnets)
+        old = device.interfaces if device is not None else []
+        new_interfaces = _carry_subnets(old, new_interfaces, self.plan.subnets)
         self.commands.push(EditInterfacesCommand(self.plan, device_id, new_interfaces))
 
     def edit_device_properties(
