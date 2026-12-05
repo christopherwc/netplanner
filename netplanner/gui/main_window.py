@@ -208,7 +208,8 @@ class MainWindow(QMainWindow):
         for label, algorithm in (("&Spring", "spring"), ("&Circular", "circular"),
                                  ("&Kamada-Kawai", "kamada_kawai")):
             layout_menu.addAction(
-                self._action(label, None, self._weak_call("_auto_layout", algorithm))
+                self._action(label, None, self._weak_call("_auto_layout", algorithm),
+                             f"Auto layout ({_action_name(label)})")
             )
         plan_menu.addAction(self._action("&Validate", None, self._weak_call("_validate")))
         plan_menu.addAction(self._action("&Subnets…", None, self._weak_call("_edit_subnets")))
@@ -220,7 +221,7 @@ class MainWindow(QMainWindow):
             "&Lock all underlays", None, self._weak_call("_set_underlays_locked", True)
         ))
 
-    def _action(self, text: str, shortcut, slot) -> QAction:
+    def _action(self, text: str, shortcut, slot, name: str | None = None) -> QAction:
         """Build a menu action whose slot is wrapped in _guarded.
 
         An exception escaping a slot would reach sys.excepthook (see
@@ -230,7 +231,7 @@ class MainWindow(QMainWindow):
         action = QAction(text, self)
         if shortcut is not None:
             action.setShortcut(shortcut)
-        action.triggered.connect(self._guarded(slot, _action_name(text)))
+        action.triggered.connect(self._guarded(slot, name or _action_name(text)))
         return action
 
     def _weak_call(self, method_name: str, *args):
@@ -402,11 +403,12 @@ class MainWindow(QMainWindow):
         try:
             go_on = self._confirm_discard()
         except Exception as exc:  # reported here: the window must stay usable
-            logger.exception("Saving before closing failed")
+            logger.exception("Closing failed")
             # With the reason, so the user can fix it and close (#202).
+            # Not "couldn't be saved": the failure may come before any save.
             PlainMessageBox.critical(
                 self, "Not closed",
-                failure_text(exc, "The plan couldn't be saved, so the window stays open:",
+                failure_text(exc, "Closing failed, so the window stays open:",
                              details_text()),
             )
             go_on = False

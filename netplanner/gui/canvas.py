@@ -1796,8 +1796,7 @@ def _ask_free_name(
                 None, "Name needed",
                 "A device needs a name. Type one, or press Cancel.",
             )
-            text = ""
-            continue
+            continue  # asked again with the name it had, not a blank
         if not controller.device_name_taken(name, except_id=except_id):
             return name
         PlainMessageBox.warning(

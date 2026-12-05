@@ -178,5 +178,6 @@ def details_text() -> str:
     """
     path = active_log_file()
     if path is None:
-        return "The log file couldn't be opened, so the details went to the console only."
+        return ("The log file couldn't be opened, so the details weren't saved; "
+                "they went to the terminal NetPlanner was started from, if any.")
     return f"Details were written to:\n{path}"

@@ -92,14 +92,23 @@ UNFINISHED_NOTE = (
 )
 
 
-def failure_text(exc: BaseException, headline: str, details: str) -> str:
+# Said when an error escapes while NetPlanner is starting up or shutting
+# down, outside the event loop: the process ends after the dialog.
+CLOSING_NOTE = "NetPlanner has to close."
+
+
+def failure_text(exc: BaseException, headline: str, details: str, *,
+                 note: str = UNFINISHED_NOTE, unforeseen: bool = False) -> str:
     """A catch-all dialog's text: what failed, why, and where the details are.
 
     NetPlanner's own errors are written for people, so they are shown as
     written. Any other error is named by its class, as a bug is, and
-    followed by UNFINISHED_NOTE.
+    followed by note. unforeseen says the error escaped every handler,
+    so even one of NetPlanner's own may have stopped an action partway,
+    and gets the note too.
     """
     if isinstance(exc, NetPlannerError):
-        return f"{headline}\n\n{error_text(exc)}\n\n{details}"
+        tail = f"{note}\n\n{details}" if unforeseen else details
+        return f"{headline}\n\n{error_text(exc)}\n\n{tail}"
     return (f"{headline}\n\n{type(exc).__name__}: {error_text(exc)}\n\n"
-            f"{UNFINISHED_NOTE}\n\n{details}")
+            f"{note}\n\n{details}")

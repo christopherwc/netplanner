@@ -26,18 +26,27 @@ def _report_unhandled(
     in place; this is the net under everything else, chiefly canvas and
     dialog event handlers.
     """
-    from netplanner.errors import failure_text
+    from netplanner.errors import CLOSING_NOTE, UNFINISHED_NOTE, failure_text
     from netplanner.gui.qtutil import PlainMessageBox
     from netplanner.log import details_text
 
     # The log keeps the whole traceback; the dialog quotes the error's
-    # first line, escaped and cut (see errors.error_text).
+    # first line, escaped and cut (see errors.error_text). Only inside
+    # the event loop does the app carry on: an error escaping main()
+    # itself, before app.exec() or in its cleanup, ends the process.
     logger.critical("Unhandled exception", exc_info=(exc_type, exc, tb))
+    note = UNFINISHED_NOTE if _event_loop_running else CLOSING_NOTE
     PlainMessageBox.critical(
         None,
         "NetPlanner",
-        failure_text(exc, "An unexpected error occurred:", details_text()),
+        failure_text(exc, "An unexpected error occurred:", details_text(),
+                     note=note, unforeseen=True),
     )
+
+
+# True while app.exec() runs, when an exception reaching the hook leaves
+# the app running; see _report_unhandled.
+_event_loop_running = False
 
 
 def main() -> int:
@@ -89,7 +98,12 @@ def main() -> int:
         # database. Inside the try, so the controller is closed even if
         # the notice fails.
         window.warn_files_not_private()
-        return app.exec()
+        global _event_loop_running
+        _event_loop_running = True
+        try:
+            return app.exec()
+        finally:
+            _event_loop_running = False
     finally:
         # The repository pools SQLite connections and holds the database
         # file open; closing it here means shutdown releases the handles

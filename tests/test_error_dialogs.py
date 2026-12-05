@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import logging
 import os
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -23,7 +23,7 @@ from PyQt6.QtWidgets import QApplication, QMessageBox
 
 from netplanner.app.controller import AppController
 from netplanner.domain.entities import DeviceType
-from netplanner.errors import UNFINISHED_NOTE, ExportError, failure_text
+from netplanner.errors import CLOSING_NOTE, UNFINISHED_NOTE, ExportError, failure_text
 from netplanner.gui.qtutil import PlainMessageBox
 from netplanner.persistence.repository import PlanRepository
 
@@ -87,7 +87,8 @@ def test_details_say_when_no_log_file_is_open(tmp_path):
     try:
         assert active_log_file() is None
         assert details_text() == (
-            "The log file couldn't be opened, so the details went to the console only.")
+            "The log file couldn't be opened, so the details weren't saved; they went "
+            "to the terminal NetPlanner was started from, if any.")
     finally:
         setup_logging(log_dir=tmp_path)
 
@@ -116,6 +117,16 @@ def test_the_guard_names_the_action(window):
     assert UNFINISHED_NOTE not in text
 
 
+def test_an_auto_layout_failure_names_its_menu(window, monkeypatch):
+    monkeypatch.setattr(window, "_auto_layout",
+                        lambda algorithm: (_ for _ in ()).throw(ExportError("no room")))
+    menu = next(a.menu() for a in window.menuBar().actions() if a.text() == "&Plan")
+    layouts = next(a.menu() for a in menu.actions() if a.text() == "&Auto layout")
+    with patch.object(PlainMessageBox, "critical") as critical:
+        next(a for a in layouts.actions() if a.text() == "&Kamada-Kawai").trigger()
+    assert critical.call_args.args[2].startswith("Auto layout (Kamada-Kawai) failed:")
+
+
 def test_the_guard_says_an_unforeseen_error_may_have_stopped_partway(window):
     def failing():
         raise ZeroDivisionError("division by zero")
@@ -127,9 +138,59 @@ def test_the_guard_says_an_unforeseen_error_may_have_stopped_partway(window):
     assert UNFINISHED_NOTE in text
 
 
-def test_the_unhandled_error_hook_says_the_app_is_still_running(app):
+def _hook_text(exc):
     import netplanner.main as main_mod
 
+    try:
+        raise exc
+    except Exception as caught:
+        exc_info = (type(caught), caught, caught.__traceback__)
+    with patch("netplanner.gui.qtutil.PlainMessageBox.critical") as critical:
+        main_mod._report_unhandled(*exc_info)
+    return critical.call_args.args[2]
+
+
+def test_the_hook_outside_the_event_loop_says_the_app_will_close(app, monkeypatch):
+    """An error escaping main() itself, before app.exec() or in its
+    cleanup, ends the process: the dialog mustn't say it is running."""
+    monkeypatch.setattr("netplanner.main._event_loop_running", False)
+    text = _hook_text(RuntimeError("close failed"))
+    assert CLOSING_NOTE in text
+    assert UNFINISHED_NOTE not in text
+
+
+def test_the_hook_says_even_a_netplanner_error_may_have_stopped_partway(app, monkeypatch):
+    monkeypatch.setattr("netplanner.main._event_loop_running", True)
+    text = _hook_text(ExportError("Could not write out.pdf"))
+    assert text.startswith("An unexpected error occurred:\n\nCould not write out.pdf\n\n")
+    assert UNFINISHED_NOTE in text
+
+
+def test_the_event_loop_flag_is_set_only_while_it_runs(app, monkeypatch):
+    import sys
+
+    import netplanner.main as main_mod
+
+    seen = []
+    monkeypatch.setattr(sys, "excepthook", sys.excepthook)
+    monkeypatch.setattr("netplanner.log.setup_logging", lambda *a, **k: None)
+    monkeypatch.setattr("netplanner.app.controller.AppController.__init__",
+                        lambda self, *a, **k: None)
+    monkeypatch.setattr("netplanner.app.controller.AppController.close", lambda self: None)
+    monkeypatch.setattr("netplanner.gui.main_window.MainWindow",
+                        lambda controller: MagicMock())
+    fake_app = MagicMock()
+    fake_app.exec.side_effect = lambda: seen.append(main_mod._event_loop_running) or 0
+    monkeypatch.setattr("PyQt6.QtWidgets.QApplication", lambda *a: fake_app)
+    assert main_mod.main() == 0
+    assert seen == [True]
+    assert main_mod._event_loop_running is False
+
+
+def test_the_unhandled_error_hook_says_the_app_is_still_running(app, monkeypatch):
+    import netplanner.main as main_mod
+
+    monkeypatch.setattr("netplanner.main._event_loop_running", True)
     try:
         raise RuntimeError("canvas failed")
     except RuntimeError as exc:
@@ -158,7 +219,7 @@ def test_a_failed_save_on_close_gives_the_reason(window, controller):
     assert not event.isAccepted()
     text = critical.call_args.args[2]
     assert text.startswith(
-        "The plan couldn't be saved, so the window stays open:\n\ndatabase is locked\n\n")
+        "Closing failed, so the window stays open:\n\ndatabase is locked\n\n")
     window.hide()
 
 
@@ -175,12 +236,11 @@ def test_the_startup_failure_dialog_says_where_the_details_went(app, monkeypatch
     monkeypatch.setattr("netplanner.app.controller.AppController.__init__",
                         lambda self, *a, **k: (_ for _ in ()).throw(OSError("read-only")))
     monkeypatch.setattr("PyQt6.QtWidgets.QApplication", lambda *a: QApplication.instance())
+    monkeypatch.setattr("netplanner.log.details_text", lambda: "WHERE THE DETAILS WENT")
     with patch("netplanner.gui.qtutil.PlainMessageBox.critical") as critical:
         assert main_mod.main() == 1
     text = critical.call_args.args[2]
-    assert text.startswith("OSError: read-only\n\n")
-    assert ("Details were written to:" in text
-            or "The log file couldn't be opened" in text)
+    assert text.startswith("OSError: read-only\n\nWHERE THE DETAILS WENT")
 
 
 # ------------------------------------------------------------ name prompts
@@ -214,11 +274,13 @@ def test_renaming_a_device_to_blank_keeps_its_name(app, controller):
 
     device = controller.add_device("sw1", DeviceType.SWITCH, 0, 0)
     with patch("netplanner.gui.canvas.QInputDialog.getText",
-               side_effect=[("  ", True), ("sw1", False)]), \
+               side_effect=[("  ", True), ("sw1", False)]) as prompt, \
             patch("netplanner.gui.canvas.PlainMessageBox.warning") as warning:
         assert _ask_free_name(controller, "Rename device", device.name,
                               except_id=device.id) == ""
     warning.assert_called_once()
+    # Asked again with the name it had, not a blank field (review, #202).
+    assert prompt.call_args_list[1].kwargs["text"] == "sw1"
     assert controller.plan.get_device(device.id).name == "sw1"
 
 
