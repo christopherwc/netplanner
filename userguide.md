@@ -399,7 +399,7 @@ The **Interfaces** tab lists every port on the device, one per row:
 | **Maximum Interface Speed** | The port's rated speed as a plain number, such as `1`, `2.5`, `10` or `850`. **Leave it blank if unknown.** |
 | **Unit** | **Gbps** or **Mbps**, saying what the number means. |
 | **Negotiated** | *Read-only.* What the port will actually run at, as explained below. |
-| **IP address (CIDR)** | For example `10.10.10.1/24`. |
+| **IP address (CIDR)** | For example `10.10.10.1/24`; a bare address is a host route. Leave it empty for none. OK refuses text that isn't an address, naming the row. |
 | **MAC address** | Starts as `00:00:00:00:00:00`. Paste in real MACs when documenting hardware. |
 | **VLAN mode** | **Access** (one untagged VLAN) or **Trunk** (several tagged VLANs). |
 | **VLAN(s)** | Access: a single ID such as `10`. Trunk: a comma-separated list such as `10,20,30`. |
@@ -773,9 +773,8 @@ white page.
   before that, or imported, can still hold two.
 - **Duplicate IP addresses**
 - **IP addresses that can't be read**, on a port or as a device's loopback,
-  such as `10.0.0.256/24`. Device properties refuses an unreadable loopback
-  on OK, but a port's IP cell takes any text, and a plan file or an older
-  save can hold either.
+  such as `10.0.0.256/24`. Device properties refuses either on OK, so one
+  comes only from a plan file or an older save.
 - **Duplicate MAC addresses**, usually a copy-paste error
 - **Overlapping subnets**, from the plan's address list (see below)
 - **Devices with no links**
