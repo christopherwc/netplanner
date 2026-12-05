@@ -97,6 +97,9 @@ class MainWindow(QMainWindow):
         self._system_defaults = capture_system_defaults(app)
         self._theme = load_saved_theme(self._settings)
         apply_theme(app, self._theme, self._system_defaults)
+        # Desktop logout or shutdown doesn't close the window, so it never
+        # reaches closeEvent: Qt 6 has no fallback session management (#159).
+        app.commitDataRequest.connect(self._commit_data)
         self._update_title()
         self.resize(1200, 800)
 
@@ -407,6 +410,39 @@ class MainWindow(QMainWindow):
             self._save()  # raises if it fails, so nothing is replaced
             return True
         return answer == QMessageBox.StandardButton.Discard
+
+    def _commit_data(self, manager) -> None:
+        """At desktop logout or shutdown, don't lose unsaved changes (#159).
+
+        When the session manager lets the app interact, the window asks
+        as it does on close: Save, Discard, or Cancel, which asks the
+        session to cancel the logout, as does a save that fails. When it
+        doesn't, there is no one to ask, so the plan is saved: keeping
+        changes the user may not want beats losing ones they do, and the
+        plan database keeps no other copy of them.
+        """
+        if not self.controller.has_unsaved_changes:
+            return
+        if not manager.allowsInteraction():
+            try:
+                self.controller.save()
+                logger.info("Saved the plan at logout")
+            except Exception:  # nothing to show it on: the session is ending
+                logger.exception("Couldn't save the plan at logout")
+            return
+        try:
+            go_on = self._confirm_discard()
+        except Exception as exc:  # reported here, and the logout called off
+            logger.exception("Saving at logout failed")
+            PlainMessageBox.critical(
+                self, "Not saved",
+                failure_text(exc, "The plan couldn't be saved, so the logout was "
+                             "cancelled:", details_text()),
+            )
+            go_on = False
+        if not go_on:
+            manager.cancel()
+        manager.release()
 
     def closeEvent(self, event) -> None:
         """Closing the window (or File → Quit) asks first, as replacing the

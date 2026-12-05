@@ -838,7 +838,10 @@ plan*, *Open saved plan…*, *Open project…*, *Open Recent* and closing
 the window ask first:
 **Save** saves them and goes on, **Discard** goes on without them, and
 **Cancel** leaves everything as it was. Undoing back to the last save
-counts as saved. Pressing OK in a dialog without changing anything, or
+counts as saved. Logging out of the desktop or shutting down asks the
+same question when your desktop lets apps ask; **Cancel** then asks it to
+call off the logout. When it doesn't let apps ask, NetPlanner saves the
+plan rather than lose the changes. Pressing OK in a dialog without changing anything, or
 pressing and releasing a resize handle in place, is no change: it adds
 no undo step and doesn't count as unsaved.
 
