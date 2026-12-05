@@ -674,14 +674,19 @@ and MikroTik `vlan-ids`):
   - A line ending in `{` opens a block. Its first word, lowercased, is
     the keyword, and its second word is the identifier. A block names
     an interface only when it is: an interface block, whose keyword is
-    one of the interface types (any case), named by its identifier; or
-    a `vif` block directly inside an interface block, named by the interface plus `.identifier`. Every
-    other block names nothing, including a `vif` inside a `vif` and
-    blocks such as `dhcpv6-options`, `pd`, `vif-s` and `vif-c`; a block
-    with no identifier names nothing either. The blocks needn't sit
-    inside `interfaces {`.
+    one of the interface types (any case), named by its identifier, and
+    which sits directly inside a top-level `interfaces {` block or at
+    the top level itself (a fragment); or a `vif` block directly inside
+    such an interface block, named by the interface plus `.identifier`.
+    Every other block names nothing, including an interface-type block
+    nested elsewhere (a `tunnel 1 {` under an IPsec peer, an `ethernet`
+    block under `service`), a `vif` inside a `vif`, and blocks such as
+    `dhcpv6-options`, `pd`, `vif-s` and `vif-c`; a block with no
+    identifier names nothing either.
   - A line that is exactly `}` closes the innermost block; an extra
-    one is ignored.
+    one is ignored. An `interfaces {` line at column 0 (no leading space
+    or tab) starts again from the top level, closing any blocks left
+    open, so a stray unclosed `{` can't hide the interfaces after it.
   - A line matching `^address\s+(['"]?)([\d./]+)\1;?$` (the address
     bare or in a matching pair of quotes) directly inside a block that
     names an interface gives that name with the address. Anywhere else

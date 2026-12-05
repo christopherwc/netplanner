@@ -1108,17 +1108,68 @@ def test_ubiquiti_blocks_past_the_depth_limit_are_counted_not_kept():
     assert ports == {"eth1": "10.0.0.2/24"}
 
 
-def test_ubiquiti_address_past_the_depth_limit_is_not_the_interface_at_it():
-    """When the last kept block is an interface, a block past the limit
-    is still some other block, so an address inside it isn't credited."""
+def test_ubiquiti_interface_block_nested_in_other_blocks_names_nothing():
+    """#220: an interface-type block counts only directly inside the
+    top-level interfaces block (or at a fragment's top level), at any
+    depth past that it is some other block."""
     from netplanner.domain.config_interfaces import _UBIQUITI_MAX_DEPTH
 
     config = "\n".join(
         ["x {"] * (_UBIQUITI_MAX_DEPTH - 1)
-        + ["ethernet eth2 {", "pd 0 {", "address 1", "}", "address 10.0.2.1/24", "}"]
+        + ["ethernet eth2 {", "address 10.0.2.1/24", "}"]
         + ["}"] * (_UBIQUITI_MAX_DEPTH - 1))
-    ports = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.UBIQUITI)}
-    assert ports == {"eth2": "10.0.2.1/24"}
+    assert parse_interfaces(config, ConfigFormat.UBIQUITI) == []
+
+
+def test_ubiquiti_interface_blocks_outside_interfaces_do_not_override_it():
+    """#220: an `ethernet eth0` block under `service` doesn't replace the
+    real interface's address, and an IPsec peer's `tunnel 1` names no
+    interface "1"."""
+    config = (
+        "interfaces {\n"
+        "    ethernet eth0 {\n"
+        "        address 10.0.0.1/24\n"
+        "    }\n"
+        "}\n"
+        "service {\n"
+        "    ethernet eth0 {\n"
+        "        address 10.0.0.9/32\n"
+        "    }\n"
+        "}\n"
+        "vpn {\n"
+        "    ipsec {\n"
+        "        site-to-site {\n"
+        "            peer 192.0.2.7 {\n"
+        "                tunnel 1 {\n"
+        "                    address 198.51.100.1/30\n"
+        "                    vif 5 {\n"
+        "                        address 198.51.100.5/30\n"
+        "                    }\n"
+        "                }\n"
+        "            }\n"
+        "        }\n"
+        "    }\n"
+        "}\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("eth0", "10.0.0.1/24")]
+
+
+def test_ubiquiti_fragment_interface_block_at_top_level_still_counts():
+    """A fragment with no interfaces wrapper keeps working, vif and all;
+    an interfaces block nested in another block is no wrapper."""
+    fragment = (
+        "ethernet eth3 {\n    address 10.0.3.1/24\n"
+        "    vif 7 {\n        address 10.0.7.1/24\n    }\n}\n"
+    )
+    parsed = parse_interfaces(fragment, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [
+        ("eth3", "10.0.3.1/24"), ("eth3.7", "10.0.7.1/24")]
+    nested = (
+        "x {\n    interfaces {\n        ethernet eth4 {\n"
+        "            address 10.0.4.1/24\n        }\n    }\n}\n"
+    )
+    assert parse_interfaces(nested, ConfigFormat.UBIQUITI) == []
 
 
 def test_ubiquiti_vifs_of_an_interface_with_a_dot_in_its_name_still_count():
@@ -1180,3 +1231,23 @@ def test_ubiquiti_edgeos_pppoe_block_names_no_interface():
     )
     parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
     assert [(p.name, p.ip_address) for p in parsed] == [("eth0", "192.0.2.1/24")]
+
+
+def test_ubiquiti_stray_unclosed_block_does_not_hide_the_interfaces():
+    """A line ending in "{" that never closes (a hand-edited value, say)
+    doesn't push the top-level interfaces block down a level: an
+    "interfaces {" line at column 0 starts again from the top."""
+    config = (
+        "firewall {\n"
+        "    name WAN {\n"
+        "        description foo{\n"
+        "    }\n"
+        "}\n"
+        "interfaces {\n"
+        "    ethernet eth0 {\n"
+        "        address 10.0.0.1/24\n"
+        "    }\n"
+        "}\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("eth0", "10.0.0.1/24")]
