@@ -684,7 +684,9 @@ and MikroTik `vlan-ids`):
     `dhcpv6-options`, `pd`, `vif-s` and `vif-c`; a block with no
     identifier names nothing either.
   - A line that is exactly `}` closes the innermost block; an extra
-    one is ignored.
+    one is ignored. An `interfaces {` line at column 0 (no leading space
+    or tab) starts again from the top level, closing any blocks left
+    open, so a stray unclosed `{` can't hide the interfaces after it.
   - A line matching `^address\s+(['"]?)([\d./]+)\1;?$` (the address
     bare or in a matching pair of quotes) directly inside a block that
     names an interface gives that name with the address. Anywhere else

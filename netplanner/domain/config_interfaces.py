@@ -567,6 +567,15 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
     deeper = 0  # blocks open past _UBIQUITI_MAX_DEPTH, counted, not stored
     for raw_line in _lines(content):
         line = raw_line.strip()
+        # VyOS and EdgeOS write the interfaces block at column 0, so an
+        # "interfaces {" line there starts again from the top level: a stray
+        # "{" left unclosed earlier can't hide the interfaces after it.
+        if (
+            raw_line[:1] not in (" ", "\t") and line.endswith("{")
+            and line[:-1].split() == ["interfaces"]
+        ):
+            stack.clear()
+            deeper = 0
         if line == "}":
             if deeper:
                 deeper -= 1

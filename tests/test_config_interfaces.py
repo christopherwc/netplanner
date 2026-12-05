@@ -1157,7 +1157,7 @@ def test_ubiquiti_interface_blocks_outside_interfaces_do_not_override_it():
 
 def test_ubiquiti_fragment_interface_block_at_top_level_still_counts():
     """A fragment with no interfaces wrapper keeps working, vif and all;
-    only one top-level interfaces block counts as the wrapper."""
+    an interfaces block nested in another block is no wrapper."""
     fragment = (
         "ethernet eth3 {\n    address 10.0.3.1/24\n"
         "    vif 7 {\n        address 10.0.7.1/24\n    }\n}\n"
@@ -1231,3 +1231,23 @@ def test_ubiquiti_edgeos_pppoe_block_names_no_interface():
     )
     parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
     assert [(p.name, p.ip_address) for p in parsed] == [("eth0", "192.0.2.1/24")]
+
+
+def test_ubiquiti_stray_unclosed_block_does_not_hide_the_interfaces():
+    """A line ending in "{" that never closes (a hand-edited value, say)
+    doesn't push the top-level interfaces block down a level: an
+    "interfaces {" line at column 0 starts again from the top."""
+    config = (
+        "firewall {\n"
+        "    name WAN {\n"
+        "        description foo{\n"
+        "    }\n"
+        "}\n"
+        "interfaces {\n"
+        "    ethernet eth0 {\n"
+        "        address 10.0.0.1/24\n"
+        "    }\n"
+        "}\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("eth0", "10.0.0.1/24")]
