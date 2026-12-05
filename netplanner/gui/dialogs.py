@@ -1498,6 +1498,7 @@ class _ConfigsTab(QWidget):
             "Config files (*.cfg *.conf *.txt *.rsc *.boot);;All files (*)",
         )
         before = len(self._configs)
+        notes: list[str] = []
         for path_str in paths:
             try:
                 # Import via the controller helper so format detection and
@@ -1506,7 +1507,10 @@ class _ConfigsTab(QWidget):
 
                 from netplanner.app.controller import AppController
 
-                self._configs.append(AppController.read_config_file(Path(path_str)))
+                config, note = AppController.read_config(Path(path_str))
+                self._configs.append(config)
+                if note:
+                    notes.append(note)
             except (ConfigImportError, OSError) as exc:
                 # read_config_file already wraps OSError as
                 # ConfigImportError and logs the traceback; OSError stays
@@ -1515,11 +1519,18 @@ class _ConfigsTab(QWidget):
                 # The picked path escaped, so a line break in a file's
                 # name can't split the log line; an OSError's own text,
                 # which repeats the path, given as its strerror.
-                why = os_reason(exc) if isinstance(exc, OSError) else str(exc)
+                # A ConfigImportError names the file and says what went
+                # wrong in its own words; only a bare OSError needs both
+                # added, or the message said "Could not read" twice (#202).
+                if isinstance(exc, OSError):
+                    why = os_reason(exc)
+                    message = f"Could not read {path_text(path_str)}: {why}"
+                else:
+                    why = message = str(exc)
                 logger.warning("Config import skipped for %s: %s", path_text(path_str), why)
-                PlainMessageBox.warning(
-                    self, "Import failed", f"Could not read {path_text(path_str)}:\n\n{why}"
-                )
+                PlainMessageBox.warning(self, "Import failed", message)
+        if notes:
+            PlainMessageBox.information(self, "Imported with changes", "\n\n".join(notes))
         # Select the last file imported, or keep the current row if none was.
         self._refresh_table(
             len(self._configs) - 1 if len(self._configs) > before else self._selected_index()
@@ -1539,9 +1550,19 @@ class _ConfigsTab(QWidget):
         name, ok = QInputDialog.getText(
             self, "Rename config", "File name:", text=current.filename
         )
-        if ok and name.strip():
-            current.filename = name.strip()
-            self._refresh_table(index)
+        if not ok:
+            return
+        if not name.strip():
+            # Was ignored without a word, which read as a rename that
+            # didn't take (#202).
+            PlainMessageBox.warning(
+                self, "Rename config",
+                f"A config needs a file name; {shown(current.filename, _QUOTE_MAX)} "
+                "keeps its name.",
+            )
+            return
+        current.filename = name.strip()
+        self._refresh_table(index)
 
     def _change_format_of_selected(self) -> None:
         """Override the detected format: detection is a guess, and Sync

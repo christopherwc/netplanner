@@ -467,7 +467,11 @@ def _config_from_dict(data: dict) -> ConfigFile:
         data["config_format"] = ConfigFormat(data.get("config_format", "text"))
     except ValueError:
         # A format from a newer build: the text is still worth having,
-        # so it opens as plain text rather than failing the whole plan.
+        # so it opens as plain text rather than failing the whole plan,
+        # and the log says so (#202).
+        logger.warning("Config %s has a format this build doesn't know, %s; "
+                       "reading it as plain text",
+                       shown(data["filename"]), shown(data.get("config_format")))
         data["config_format"] = ConfigFormat.PLAIN_TEXT
     return ConfigFile(**data)
 
