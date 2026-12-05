@@ -10,6 +10,7 @@ keeps working rather than crashing the app.
 
 from __future__ import annotations
 
+import heapq
 import logging
 import math
 from dataclasses import dataclass, field
@@ -388,7 +389,7 @@ def _place(units: list[_Unit], cell_w: float, cell_h: float) -> dict[str, tuple[
     # the longer side. Distances are weighed the same way.
     unit = min(cell_w, cell_h)
     weight = (cell_w / unit, cell_h / unit)
-    taken: set[tuple[int, int]] = set()
+    taken = _Grid()
     placed: dict[str, tuple[float, float]] = {}
     order = sorted(units, key=lambda u: (
         u.anchored, -footprint(u)[0] * footprint(u)[1], math.hypot(*u.want), u.key))
@@ -398,41 +399,135 @@ def _place(units: list[_Unit], cell_w: float, cell_h: float) -> dict[str, tuple[
         fx = u.want[0] * reach * unit / cell_w - (k - 1) / 2
         fy = u.want[1] * reach * unit / cell_h - (m - 1) / 2
         ax, ay = _nearest_free(fx, fy, taken, weight, (k, m))
-        taken.update((ax + i, ay + j) for i in range(k) for j in range(m))
+        for i in range(k):
+            for j in range(m):
+                taken.take((ax + i, ay + j))
         placed[u.key] = ((ax + (k - 1) / 2) * cell_w, (ay + (m - 1) / 2) * cell_h)
     return placed
+
+
+_TILES = (2, 8, 32)  # the sides of the grid's tiles, in cells, smallest first
+_NEAR_RINGS = 5  # rings searched around a unit's spot before the tiles
+
+
+class _Grid:
+    """The grid's taken cells, with a count of them per tile.
+
+    Cells are grouped into square tiles at each size in _TILES, and each
+    tile keeps a count of its taken cells, so _nearest_free can pass over
+    a full tile, or a full block of tiles, in one step rather than cell
+    by cell. That keeps placing a unit near the middle of a crowded plan
+    from costing a look at every taken cell around it.
+    """
+
+    def __init__(self, cells=()) -> None:
+        self.cells: set[tuple[int, int]] = set()
+        self.counts: list[dict[tuple[int, int], int]] = [{} for _ in _TILES]
+        for cell in cells:
+            self.take(cell)
+
+    def take(self, cell: tuple[int, int]) -> None:
+        """Mark a cell taken; taking a cell twice changes nothing."""
+        if cell in self.cells:
+            return
+        self.cells.add(cell)
+        for side, counts in zip(_TILES, self.counts, strict=True):
+            tile = (cell[0] // side, cell[1] // side)
+            counts[tile] = counts.get(tile, 0) + 1
+
+    def full(self, level: int, tile: tuple[int, int]) -> bool:
+        """Every cell in the tile at `level` is taken."""
+        return self.counts[level].get(tile, 0) == _TILES[level] ** 2
 
 
 def _nearest_free(
     fx: float,
     fy: float,
-    taken: set[tuple[int, int]],
+    grid: _Grid,
     weight: tuple[float, float] = (1.0, 1.0),
     span: tuple[int, int] = (1, 1),
 ) -> tuple[int, int]:
     """The top-left of the free `span` of cells nearest the point (fx, fy).
 
-    Searched ring by ring. Distance counts a cell step as `weight` (its
-    width and height over the smaller of the two, so at least 1). Rings
-    are squares of cells around the cell holding the point, which is
-    within half a cell of its centre, so every cell in ring r + 1 is at
-    least r + 0.5 away: once the best spot found is nearer than that, no
-    later ring can beat or tie it. Only a ring's edge cells are visited,
-    so a search out to ring R costs about R² spots, not R³.
+    Distance counts a cell step as `weight` (its width and height over
+    the smaller of the two). Ties go to the smaller (x, y). The search is
+    best first over tiles (see _Grid): a tile is opened in order of the
+    least distance any cell in it could have, the big tiles spread out
+    from the one holding the point, a big tile that isn't full opens its
+    small ones, and a small one that isn't full is checked cell by cell.
+    Once the next tile can't hold a cell as near as the best found, no
+    later one can either, so the answer is the nearest free span of the
+    whole grid, found in time that grows with the free tiles looked at
+    rather than with every taken cell around the point (#224).
     """
     k, m = span
+    cells = grid.cells
+
+    def fits(gx: int, gy: int) -> bool:
+        if (gx, gy) in cells:
+            return False
+        return k == m == 1 or not any(
+            (gx + i, gy + j) in cells for i in range(k) for j in range(m))
+
+    # Most units land on or next to their spot, so look there first, ring
+    # by ring as before: every cell in ring r + 1 is at least r + 0.5 away,
+    # so a span nearer than that is the answer and the tiles are skipped.
     cx, cy = round(fx), round(fy)
     best: tuple[float, tuple[int, int]] | None = None
-    ring = 0
-    while best is None or best[0] >= ring - 0.5:
+    for ring in range(_NEAR_RINGS):
         for gx, gy in _ring(cx, cy, ring):
-            if any((gx + i, gy + j) in taken for i in range(k) for j in range(m)):
-                continue
-            score = (math.hypot((gx - fx) * weight[0], (gy - fy) * weight[1]), (gx, gy))
-            if best is None or score < best:
-                best = score
-        ring += 1
-    return best[1]
+            if fits(gx, gy):
+                score = (math.hypot((gx - fx) * weight[0], (gy - fy) * weight[1]), (gx, gy))
+                if best is None or score < best:
+                    best = score
+        if best is not None and best[0] < ring + 0.5:
+            return best[1]
+
+    top = len(_TILES) - 1
+
+    def bound(level: int, tx: int, ty: int) -> float:
+        side = _TILES[level]
+        x0, y0 = tx * side, ty * side
+        dx = max(0.0, x0 - fx, fx - (x0 + side - 1))
+        dy = max(0.0, y0 - fy, fy - (y0 + side - 1))
+        return math.hypot(dx * weight[0], dy * weight[1])
+
+    first = (round(fx) // _TILES[top], round(fy) // _TILES[top])
+    heap = [(bound(top, *first), top, first)]
+    seen = {first}
+    # The big tiles spread out without end, so the heap is never empty:
+    # the search ends when the nearest unopened tile is farther than the
+    # best span found, and the grid always has a free span somewhere.
+    while True:
+        near, level, (tx, ty) = heapq.heappop(heap)
+        # The margin covers rounding in the bound, which must never
+        # skip a tile that could hold the best span or a tie with it.
+        if best is not None and near > best[0] * (1 + 1e-9) + 1e-9:
+            return best[1]
+        if level == top:
+            for tile in ((tx + 1, ty), (tx - 1, ty), (tx, ty + 1), (tx, ty - 1)):
+                if tile not in seen:
+                    seen.add(tile)
+                    heapq.heappush(heap, (bound(top, *tile), top, tile))
+        if grid.full(level, (tx, ty)):
+            continue
+        side = _TILES[level]
+        if level:
+            per = side // _TILES[level - 1]
+            for i in range(per):
+                for j in range(per):
+                    tile = (tx * per + i, ty * per + j)
+                    if not grid.full(level - 1, tile):
+                        heapq.heappush(heap, (bound(level - 1, *tile), level - 1, tile))
+            continue
+        for gx in range(tx * side, tx * side + side):
+            across = (gx - fx) * weight[0]
+            if best is not None and abs(across) > best[0]:
+                continue  # every cell in this column is farther than the best
+            for gy in range(ty * side, ty * side + side):
+                score = (math.hypot(across, (gy - fy) * weight[1]), (gx, gy))
+                if (best is None or score < best) and fits(gx, gy):
+                    best = score
 
 
 def _ring(cx: int, cy: int, r: int) -> list[tuple[int, int]]:

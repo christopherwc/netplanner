@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from sqlalchemy.exc import SQLAlchemyError
@@ -588,12 +588,97 @@ def test_grid_rings_keep_proportions_and_stay_quick():
 
 
 def test_nearest_free_cell_prefers_the_closest():
-    from netplanner.domain.layout import _nearest_free
+    from netplanner.domain.layout import _Grid, _nearest_free
 
-    assert _nearest_free(0.0, 0.0, set()) == (0, 0)
+    assert _nearest_free(0.0, 0.0, _Grid()) == (0, 0)
     # (0, 0) taken: of its neighbours, the one the point leans towards.
-    assert _nearest_free(0.3, 0.0, {(0, 0)}) == (1, 0)
-    assert _nearest_free(0.0, -0.4, {(0, 0)}) == (0, -1)
+    assert _nearest_free(0.3, 0.0, _Grid({(0, 0)})) == (1, 0)
+    assert _nearest_free(0.0, -0.4, _Grid({(0, 0)})) == (0, -1)
+
+
+def _brute_nearest_free(fx, fy, taken, weight, span, side):
+    """The nearest free span by looking at every spot near the taken cells,
+    which all lie in [-side, side): the answer _nearest_free must give,
+    ties and all. A spot farther out is free, and so is the spot on this
+    box's edge between it and the point, which is no farther away."""
+    k, m = span
+    best = None
+    for gx in range(-side - k - 1, side + 2):
+        for gy in range(-side - m - 1, side + 2):
+            if any((gx + i, gy + j) in taken for i in range(k) for j in range(m)):
+                continue
+            score = (math.hypot((gx - fx) * weight[0], (gy - fy) * weight[1]), (gx, gy))
+            if best is None or score < best:
+                best = score
+    return best[1]
+
+
+def test_nearest_free_span_matches_a_full_search():
+    """The tiled search finds exactly the spot a look at every cell would,
+    near the point or far past a crowd, with ties on the smaller (x, y)."""
+    import random
+
+    from netplanner.domain.layout import _Grid, _nearest_free
+
+    rnd = random.Random(224)  # noqa: S311 - reproducible test data, not secrets
+    for trial in range(400):
+        side = rnd.choice((3, 12, 40))
+        fill = rnd.choice((0.3, 0.8, 1.0))
+        taken = {(x, y) for x in range(-side, side) for y in range(-side, side)
+                 if rnd.random() < fill}
+        # Some points sit on a cell or exactly between two, for ties.
+        fx = rnd.choice((rnd.uniform(-side, side), rnd.randrange(-side, side) + 0.5, 0.0))
+        fy = rnd.choice((rnd.uniform(-side, side), rnd.randrange(-side, side), -0.5))
+        weight = rnd.choice(((1.0, 1.0), (1.0, 1.4375), (2.5, 1.0)))
+        span = rnd.choice(((1, 1), (1, 1), (2, 1), (3, 2), (4, 6)))
+        got = _nearest_free(fx, fy, _Grid(taken), weight, span)
+        assert got == _brute_nearest_free(fx, fy, taken, weight, span, side), trial
+
+
+def test_grid_counts_each_taken_cell_once():
+    from netplanner.domain.layout import _TILES, _Grid
+
+    grid = _Grid()
+    side = _TILES[0]
+    for x in range(side):
+        for y in range(side):
+            assert not grid.full(0, (0, 0))
+            grid.take((x, y))
+    grid.take((0, 0))  # again: still one cell
+    assert grid.full(0, (0, 0))
+    assert grid.counts[-1][(0, 0)] == side * side
+
+
+def test_a_crowd_is_placed_without_looking_at_every_cell():
+    """Thousands of cards wanting one spot: each looks at a number of cells
+    that grows far slower than the crowd, where searching outward from the
+    spot looked at about every card already placed (#224). Counted, not
+    timed."""
+    from netplanner.domain import layout
+
+    looks = [0]
+
+    class CountingSet(set):
+        def __contains__(self, cell):
+            looks[0] += 1
+            return super().__contains__(cell)
+
+    class CountingGrid(layout._Grid):
+        def __init__(self, cells=()):
+            super().__init__(cells)
+            self.cells = CountingSet(self.cells)
+
+    per_card = {}
+    with patch.object(layout, "_Grid", CountingGrid):
+        for n in (500, 4000):
+            looks[0] = 0
+            placed = _snap({f"c{i}": (0.0, 0.0) for i in range(n)}, {})
+            assert len(set(placed.values())) == n
+            per_card[n] = looks[0] / n
+    # Eight times the cards; a search that looked at every placed card
+    # would look eight times as long per card.
+    assert per_card[4000] < 2 * per_card[500]
+    assert per_card[4000] < 400
 
 
 # --------------------------------------------------------------- geometry
