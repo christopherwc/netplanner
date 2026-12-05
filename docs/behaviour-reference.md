@@ -620,7 +620,8 @@ and MikroTik `vlan-ids`):
   is a plain prefix test, so `addx ...` is read too.
 - Fields are `key=value` pairs, where a key starts where a word does;
   any leading or trailing double quotes are stripped from a value,
-  paired or not. A line ending in `\` is
+  paired or not, and an unquoted value stops at `]`, so
+  `[find interface=ether1]` reads `ether1`. A line ending in `\` is
   not joined to the next one, so fields on a continuation line are
   lost.
 - Names are emitted once each, case kept, in the order first noted:
@@ -633,15 +634,11 @@ and MikroTik `vlan-ids`):
     doesn't add the name, use up an interface slot or set its position.
     The IP is the first kept `address=` added for that name, kept as
     written; a later `add` for it is ignored, as for Ubiquiti, and so
-    is an entry with `disabled=yes`. A `set [ find ... ] address=A`
-    line replaces it only when the filter names that interface (and,
-    if it names an address, the kept one), `A` comes after the `]`
-    and the line doesn't also move the entry to another interface;
-    any other `set [ find ... ]` (a filter for another entry, a set
-    before any `add`) is ignored. A `set N ...` that names both the
-    interface and the address is read like an `add`. `remove` lines
-    aren't read.
-    An unquoted value stops at `]`.
+    is an entry with `disabled=yes` or `disabled=true`. Only `add`
+    lines are read on this path: a `set` edits entries chosen by
+    position or filter, which can't be resolved without the router's
+    table, and an `/export` lists every address as an `add`.
+    `remove` lines aren't read either.
   - `interface bridge port`: `interface=`, with or without a `pvid`.
   - `interface bridge vlan`: each entry of `tagged=`, then each entry
     of `untagged=` (comma lists, empty entries skipped). If the line's

@@ -247,9 +247,11 @@ def test_mikrotik_extracts_ip_address_lines_only_from_ip_address_path():
 
 
 def test_mikrotik_set_form_is_recognized_too():
-    config = "/ip address\nset 0 address=10.0.0.5/24 interface=ether2\n"
+    """`set` lines are read on the bridge paths; on /ip address only
+    `add` lines are (#246)."""
+    config = "/interface bridge port\nset 0 interface=ether2 pvid=20\n"
     parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
-    assert parsed == [ParsedInterface(name="ether2", ip_address="10.0.0.5/24")]
+    assert [(p.name, p.access_vlan) for p in parsed] == [("ether2", 20)]
 
 
 def test_mikrotik_address_line_without_a_current_path_is_ignored():
@@ -1394,40 +1396,32 @@ def test_mikrotik_skipped_address_uses_no_slot_and_sets_no_position():
         "ether1", "ether2"]
 
 
-ADDED = (
-    "/ip address\nadd address=10.0.0.1/24 interface=ether1\n"
-    "add address=10.0.0.2/24 interface=ether1\n"
-)
-
-
-@pytest.mark.parametrize("line, kept", [
-    # Edits of the kept entry.
-    ("set [ find interface=ether1 ] address=10.0.0.9/24", "10.0.0.9/24"),
-    ("set [find interface=ether1] address=10.0.0.9/24", "10.0.0.9/24"),
-    ("set [ find address=10.0.0.1/24 interface=ether1 ] address=10.0.0.9/24", "10.0.0.9/24"),
-    # Sets that can't be tied to the kept entry.
-    ("set [ find address=10.0.0.2/24 interface=ether1 ] comment=lan2", "10.0.0.1/24"),
-    ("set [ find address=10.0.0.2/24 interface=ether1 ] address=10.0.0.9/24", "10.0.0.1/24"),
-    ("set 1 address=10.0.0.9/24 interface=ether1", "10.0.0.1/24"),
-    ("set [ find address=10.0.0.1/24 ] address=10.0.0.9/24", "10.0.0.1/24"),
-    ("set [ find interface=ether1 ] address=10.0.0.0/24", "10.0.0.1/24"),
-    ("set [ find interface=ether1 ] address=10.0.0.9/24 interface=ether2", "10.0.0.1/24"),
-    ("set [ find interface=ether1 ] disabled=yes", "10.0.0.1/24"),
+@pytest.mark.parametrize("line", [
+    "set [ find interface=ether1 ] address=10.0.0.9/24",
+    "set [find interface=ether1] address=10.0.0.9/24",
+    "set [ find comment=lan2 interface=ether1 ] address=10.0.0.9/24",
+    "set 0 address=10.0.0.9/24 interface=ether1",
+    "set [ find interface=ether1 ] disabled=yes",
 ])
-def test_mikrotik_set_changes_the_kept_address_only_when_it_targets_it(line, kept):
-    """#246: a second `add` is ignored, and a `set` replaces the kept
-    address only when its filter names that interface (and its kept
-    address, if any) and the new address comes after the "]"."""
-    parsed = parse_interfaces(ADDED + line + "\n", ConfigFormat.MIKROTIK)
-    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", kept)]
-
-
-def test_mikrotik_set_before_any_add_and_disabled_entries_are_ignored():
-    """A `set` that matches nothing yet makes up no address, and an entry
-    with disabled=yes isn't in use, so the active one is kept (#249)."""
+def test_mikrotik_set_lines_on_ip_address_are_not_read(line):
+    """#246: on /ip address only `add` lines are read; a `set` edits
+    entries the parser can't resolve, so it changes nothing, and a second
+    `add` for the interface is ignored."""
     config = (
-        "/ip address\nset [ find interface=ether1 ] address=10.0.0.9/24\n"
-        "add address=10.0.0.1/24 disabled=yes interface=ether1\n"
+        "/ip address\nadd address=10.0.0.1/24 interface=ether1\n"
+        "add address=10.0.0.2/24 interface=ether1\n" + line + "\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "10.0.0.1/24")]
+    assert parse_interfaces("/ip address\n" + line + "\n", ConfigFormat.MIKROTIK) == []
+
+
+@pytest.mark.parametrize("flag", ["yes", "true"])
+def test_mikrotik_disabled_entries_are_skipped(flag):
+    """#249: an entry the router isn't using doesn't sync, and doesn't
+    block the active one after it."""
+    config = (
+        f"/ip address\nadd address=10.0.0.1/24 disabled={flag} interface=ether1\n"
         "add address=10.0.0.2/24 interface=ether1\n"
     )
     parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
