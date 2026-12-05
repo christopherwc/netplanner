@@ -22,7 +22,15 @@ from netplanner.domain.entities import (
     device_name_key,
 )
 from netplanner.domain.model import NetworkPlan
-from netplanner.persistence.checks import shown
+from netplanner.persistence.checks import escaped, shown
+
+# Names in a message are quoted through shown(), on one line and cut
+# short: the panel and the Validate dialog list one issue per line, and a
+# name loaded from a file can hold anything. Other stored text (an IP
+# typed in a cell, a bay, a module's label) is cut to _VALUE_MAX, and
+# text a rule's helper wrote around such values to _MESSAGE_MAX.
+_VALUE_MAX = 40
+_MESSAGE_MAX = 160
 
 
 class Severity(Enum):
@@ -76,7 +84,7 @@ def _check_duplicate_device_names(plan: NetworkPlan) -> list[Issue]:
             issues.append(
                 Issue(
                     Severity.WARNING,
-                    f"Device name '{device.name}' is shared by {len(devices)} devices",
+                    f"Device name {shown(device.name)} is shared by {len(devices)} devices",
                     device_id=device.id,
                 )
             )
@@ -103,8 +111,8 @@ def _check_duplicate_ips(plan: NetworkPlan) -> list[Issue]:
                 issues.append(
                     Issue(
                         Severity.ERROR,
-                        f"Interface '{iface.name}' on '{device.name}' has an "
-                        f"unreadable IP address: {iface.ip_address!r}",
+                        f"Interface {shown(iface.name)} on {shown(device.name)} has an "
+                        f"unreadable IP address: {shown(iface.ip_address, _VALUE_MAX)}",
                         device_id=device.id,
                     )
                 )
@@ -113,7 +121,7 @@ def _check_duplicate_ips(plan: NetworkPlan) -> list[Issue]:
                 issues.append(
                     Issue(
                         Severity.ERROR,
-                        f"Duplicate IP {ip} on '{device.name}' (also on '{seen[ip]}')",
+                        f"Duplicate IP {ip} on {shown(device.name)} (also on {shown(seen[ip])})",
                         device_id=device.id,
                     )
                 )
@@ -142,7 +150,8 @@ def _check_loopback_ips(plan: NetworkPlan) -> list[Issue]:
             issues.append(
                 Issue(
                     Severity.ERROR,
-                    f"Loopback IP on '{device.name}' is unreadable: {shown(device.loopback_ip)}",
+                    f"Loopback IP on {shown(device.name)} is unreadable: "
+                    f"{shown(device.loopback_ip, _VALUE_MAX)}",
                     device_id=device.id,
                 )
             )
@@ -151,7 +160,7 @@ def _check_loopback_ips(plan: NetworkPlan) -> list[Issue]:
 
 def _check_isolated_devices(plan: NetworkPlan) -> list[Issue]:
     return [
-        Issue(Severity.WARNING, f"Device '{d.name}' has no links", device_id=d.id)
+        Issue(Severity.WARNING, f"Device {shown(d.name)} has no links", device_id=d.id)
         for d in plan.isolated_devices()
     ]
 
@@ -177,7 +186,9 @@ def _check_overlapping_subnets(plan: NetworkPlan) -> list[Issue]:
             parsed.append((subnet, subnet.network))
         except ValueError as exc:
             issues.append(
-                Issue(Severity.ERROR, f"Subnet {subnet.cidr!r} is not a valid network: {exc}")
+                Issue(Severity.ERROR,
+                      f"Subnet {shown(subnet.cidr, _VALUE_MAX)} is not a valid network: "
+                      f"{escaped(str(exc), _MESSAGE_MAX)}")
             )
     spans = sorted(
         (int(net.network_address), -int(net.broadcast_address), index)
@@ -220,7 +231,8 @@ def _check_duplicate_macs(plan: NetworkPlan) -> list[Issue]:
                 issues.append(
                     Issue(
                         Severity.WARNING,
-                        f"Duplicate MAC {mac} on '{device.name}' (also on '{seen[mac]}')",
+                        f"Duplicate MAC {escaped(mac, _VALUE_MAX)} on {shown(device.name)} "
+                        f"(also on {shown(seen[mac])})",
                         device_id=device.id,
                     )
                 )
@@ -242,7 +254,7 @@ def _check_empty_trunks(plan: NetworkPlan) -> list[Issue]:
                 issues.append(
                     Issue(
                         Severity.WARNING,
-                        f"Interface '{iface.name}' on '{device.name}' is a trunk "
+                        f"Interface {shown(iface.name)} on {shown(device.name)} is a trunk "
                         "with no VLANs assigned",
                         device_id=device.id,
                     )
@@ -265,8 +277,10 @@ def _check_module_fit(plan: NetworkPlan) -> list[Issue]:
                 issues.append(
                     Issue(
                         Severity.WARNING,
-                        f"Interface '{iface.name}' on '{device.name}' is a {iface.cage} "
-                        f"port, but has a {module.form} module fitted ({module.label})",
+                        f"Interface {shown(iface.name)} on {shown(device.name)} is a "
+                        f"{escaped(iface.cage or '', _VALUE_MAX)} port, but has a "
+                        f"{escaped(module.form, _VALUE_MAX)} module fitted "
+                        f"({escaped(module.label, _VALUE_MAX)})",
                         device_id=device.id,
                     )
                 )
@@ -290,8 +304,8 @@ def _check_link_ports(plan: NetworkPlan) -> list[Issue]:
                 issues.append(
                     Issue(
                         Severity.ERROR,
-                        f"The link between '{a.name}' and '{b.name}' is plugged into a "
-                        f"port '{device.name}' no longer has; delete the link and draw "
+                        f"The link between {shown(a.name)} and {shown(b.name)} is plugged into a "
+                        f"port {shown(device.name)} no longer has; delete the link and draw "
                         "it again to a port",
                         device_id=device.id,
                     )
@@ -324,7 +338,8 @@ def _check_link_media(plan: NetworkPlan) -> list[Issue]:
             issues += [
                 Issue(
                     Severity.WARNING,
-                    f"Interface '{iface.name}' on '{device.name}' {problem}",
+                    f"Interface {shown(iface.name)} on {shown(device.name)} "
+                    f"{escaped(problem, _MESSAGE_MAX)}",
                     device_id=device.id,
                 )
                 for problem in optics.cable_problems(phy, link)
@@ -347,13 +362,19 @@ def _check_ends_match(
     different rates are fine: they negotiate down.
     """
     (a_dev, a_if, a_phy), (b_dev, b_if, b_phy) = a, b
-    where = f"'{a_if.name}' on '{a_dev.name}' and '{b_if.name}' on '{b_dev.name}'"
+    # Four names in one message: each cut shorter than usual.
+    where = (f"{shown(a_if.name, _VALUE_MAX)} on {shown(a_dev.name, _VALUE_MAX)} and "
+             f"{shown(b_if.name, _VALUE_MAX)} on {shown(b_dev.name, _VALUE_MAX)}")
+    # A module's label and standard come from the plan file, as the
+    # other module text does: escaped and cut too.
+    a_label, b_label = escaped(a_phy.label, _VALUE_MAX), escaped(b_phy.label, _VALUE_MAX)
+    a_std, b_std = escaped(a_phy.standard, _VALUE_MAX), escaped(b_phy.standard, _VALUE_MAX)
     if a_phy.media != b_phy.media:
         return [
             Issue(
                 Severity.WARNING,
-                f"The link between {where} joins a {a_phy.label} end to a "
-                f"{b_phy.label} end, which drive different media",
+                f"The link between {where} joins a {a_label} end to a "
+                f"{b_label} end, which drive different media",
                 device_id=a_dev.id,
             )
         ]
@@ -361,8 +382,8 @@ def _check_ends_match(
         return [
             Issue(
                 Severity.WARNING,
-                f"The link between {where} has {a_phy.standard} at one end and "
-                f"{b_phy.standard} at the other, which may not interoperate",
+                f"The link between {where} has {a_std} at one end and "
+                f"{b_std} at the other, which may not interoperate",
                 device_id=a_dev.id,
             )
         ]
@@ -383,7 +404,7 @@ def _check_drawn_media(device: Device, link: Link) -> list[Issue]:
     return [
         Issue(
             Severity.INFO,
-            f"A link from '{device.name}' is drawn as {link.link_type.value} but its cable is "
+            f"A link from {shown(device.name)} is drawn as {link.link_type.value} but its cable is "
             f"{media.label}",
             device_id=device.id,
         )
@@ -408,7 +429,9 @@ def _check_server_hardware(plan: NetworkPlan) -> list[Issue]:
             template.hardware, template.options, device.components
         ):
             issues.append(
-                Issue(Severity.WARNING, f"Server '{device.name}': {message}", device_id=device.id)
+                Issue(Severity.WARNING,
+                      f"Server {shown(device.name)}: {escaped(message, _MESSAGE_MAX)}",
+                      device_id=device.id)
             )
     return issues
 
@@ -433,11 +456,12 @@ def _check_enclosure_bays(plan: NetworkPlan) -> list[Issue]:
         host = find_template(f"{enclosure.manufacturer}/{enclosure.device_model}")
         seen: dict[str, str] = {}
         for node in nodes:
-            where = f"'{node.name}' in {node.enclosure_bay or 'no bay'} of '{enclosure.name}'"
+            bay = escaped(node.enclosure_bay, _VALUE_MAX) if node.enclosure_bay else "no bay"
+            where = f"{shown(node.name)} in {bay} of {shown(enclosure.name)}"
             if node.enclosure_bay in seen:
                 issues.append(Issue(
                     Severity.ERROR,
-                    f"{where} shares the bay with '{seen[node.enclosure_bay]}'",
+                    f"{where} shares the bay with {shown(seen[node.enclosure_bay])}",
                     device_id=node.id,
                 ))
             seen.setdefault(node.enclosure_bay, node.name)

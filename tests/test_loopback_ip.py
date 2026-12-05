@@ -58,8 +58,8 @@ def test_validate_reports_a_loopback_that_isnt_an_address(loopback):
 def test_validate_quotes_a_long_loopback_cut_short():
     plan, _ = _plan("x" * 500)
     (found,) = [i for i in validate(plan) if "Loopback" in i.message]
-    assert len(found.message) < 200
-    assert found.message.endswith("…")
+    assert len(found.message) < 120
+    assert "…" in found.message  # cut in the middle, as shown() cuts
 
 
 # ------------------------------------------------------- Device properties

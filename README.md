@@ -429,7 +429,7 @@ config-sync name matching.
 - **Persistence** — plans are saved to SQLite
   (`~/.local/share/netplanner/plans.db`) with *File → Save*, and
   reopened with *File → Open saved plan…* (`Ctrl+O`), which lists them
-  by name; portable `.netplan` JSON import/export is also available.
+  newest save first, with when each was last saved; portable `.netplan` JSON import/export is also available.
   Replacing or closing a plan with unsaved changes asks to save,
   discard or cancel first.
 - **Export** — one-click PDF (reportlab) and PNG (Pillow) that match the

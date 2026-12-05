@@ -202,7 +202,8 @@ def test_a_port_name_is_quoted_on_one_line_shortened(app, device):
     tab.table.item(0, COL_VLANS).setText("abc")
     (problem,) = tab.problems()
     assert "\n" not in problem.text
-    assert problem.text.startswith("Row 1 ('evil\\nRow 9: all fine xxx")
+    # Cut in the middle: the start and the end of the name both show.
+    assert problem.text.startswith("Row 1 ('evil\\nRow 9: all fi…xxx")
     assert len(problem.text) < 200
 
 
@@ -756,7 +757,7 @@ def test_interfaces_tab_apply_parsed_interfaces_returns_count_applied(app, devic
             ParsedInterface(name="Brand-New-Port", ip_address="10.0.0.10/24"),
         ]
     )
-    assert touched == (2, [])
+    assert (touched.applied, touched.terminals, touched.ambiguous) == (2, (), ())
     result = {i.name: i for i in tab.result_interfaces()}
     assert result["Gig0/0"].ip_address == "10.0.0.9/24"
     assert result["Brand-New-Port"].ip_address == "10.0.0.10/24"
@@ -888,6 +889,90 @@ def test_link_dialog_saves_a_derived_zero_as_the_model_does(app):
     assert dialog.auto_check.isChecked()
     assert "not available" not in dialog.auto_check.text()  # 0 is a figure
     assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (True, 0)
+    dialog.deleteLater()
+
+
+@pytest.mark.parametrize("mbps", [1234, 1_234_567, 800_000, 999_999_999, 1_000_000_000])
+def test_link_dialog_ok_keeps_a_hand_entered_figure(app, mbps):
+    """#182: OK with the field as it opened leaves the figure as stored;
+    three Gbps decimals and the loader's range show any whole figure."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False,
+                bandwidth_mbps=mbps,
+                a_interface_id="pa", b_interface_id="pb")
+    dialog = LinkPropertiesDialog(link, derived_speed_mbps=1000)
+    assert not dialog.auto_check.isChecked()
+    assert round(dialog.bandwidth_spin.value() * 1000) == mbps  # shown exactly
+    dialog.label_edit.setText("uplink")
+    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (False, mbps)
+    dialog.deleteLater()
+
+
+def test_link_dialog_ok_keeps_a_figure_the_field_cannot_show(app):
+    """A plan can hold a fractional figure; untouched, it is kept as is."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False,
+                bandwidth_mbps=1500.25)  # type: ignore[arg-type]
+    dialog = LinkPropertiesDialog(link)
+    assert dialog.result_bandwidth() == 1500.25
+    # Switching units and back shows the same figure: still untouched.
+    dialog.unit_combo.setCurrentIndex(0)
+    dialog.unit_combo.setCurrentIndex(1)
+    assert dialog.result_bandwidth() == 1500.25
+    # An edit makes the field's own figure the link's.
+    dialog.bandwidth_spin.setValue(2)
+    assert dialog.result_bandwidth() == 2000
+    dialog.deleteLater()
+
+
+def test_link_dialog_ticking_tracking_drops_the_kept_figure(app):
+    """Ticked and unticked again, the field shows the derived rate, and
+    that is what OK stores: the field no longer shows the stored figure."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False,
+                bandwidth_mbps=1234,
+                a_interface_id="pa", b_interface_id="pb")
+    dialog = LinkPropertiesDialog(link, derived_speed_mbps=10_000)
+    dialog.auto_check.setChecked(True)
+    dialog.auto_check.setChecked(False)
+    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (False, 10_000)
+    dialog.deleteLater()
+
+
+def test_link_dialog_takes_any_figure_a_plan_may_hold(app):
+    from netplanner.persistence.repository import MAX_SPEED_MBPS
+
+    dialog = LinkPropertiesDialog(Link(a_device_id="a", b_device_id="b", bandwidth_auto=False))
+    dialog.unit_combo.setCurrentIndex(1)
+    dialog.bandwidth_spin.setValue(MAX_SPEED_MBPS / 1000)
+    assert dialog.result_bandwidth() == MAX_SPEED_MBPS
+    dialog.deleteLater()
+
+
+def test_link_dialog_typing_the_shown_figure_stores_it(app):
+    """The field shows 1500.25 as 1.500 Gbps; typing 1.5 means 1500,
+    and a cleared field means "not set", though each looks unchanged."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False,
+                bandwidth_mbps=1500.25)  # type: ignore[arg-type]
+    dialog = LinkPropertiesDialog(link)
+    dialog.bandwidth_spin.setValue(1.6)
+    dialog.bandwidth_spin.setValue(1.5)
+    assert dialog.result_bandwidth() == 1500
+    dialog.deleteLater()
+
+    small = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False,
+                 bandwidth_mbps=0.4)  # type: ignore[arg-type]
+    dialog = LinkPropertiesDialog(small)
+    assert dialog.bandwidth_spin.value() == 0  # "not set"
+    assert dialog.result_bandwidth() == 0.4  # untouched, kept
+    dialog.bandwidth_spin.setValue(5)
+    dialog.bandwidth_spin.setValue(0)
+    assert dialog.result_bandwidth() is None
+    dialog.deleteLater()
+
+
+def test_link_dialog_ok_keeps_a_stored_zero(app):
+    """A stored 0 is the link's own figure: OK with nothing changed keeps it."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False, bandwidth_mbps=0)
+    dialog = LinkPropertiesDialog(link)
+    assert dialog.result_bandwidth() == 0
     dialog.deleteLater()
 
 
@@ -1253,4 +1338,50 @@ def test_sync_onto_a_terminal_row_is_counted_out_and_named(app, device):
     assert f"Left 1 terminal unchanged: {term}." in text
     result = {i.name: i for i in dialog.result_interfaces()}
     assert result[term].ip_address in (None, "")
+    dialog.deleteLater()
+
+
+def test_sync_onto_ports_sharing_a_match_key_is_named_not_guessed(app, device):
+    """#187: two ports sharing a match key, neither named as the config
+    writes it: the entry is skipped and named, and neither port changes.
+    One named exactly as the config writes it is synced."""
+    from unittest.mock import patch
+
+    from netplanner.domain.config_interfaces import ParsedInterface
+    from netplanner.domain.entities import Interface
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    device.interfaces = [Interface(name="Gi0/1"), Interface(name="Gig0/1")]
+    dialog = DevicePropertiesDialog(device)
+    parsed = [ParsedInterface(name="GigabitEthernet0/1", ip_address="10.0.0.9/24"),
+              ParsedInterface(name="gig0/1", ip_address="10.0.0.10/24")]
+    with patch("netplanner.gui.dialogs.parse_interfaces", return_value=parsed), \
+            patch.object(PlainMessageBox, "information") as info:
+        dialog._sync_interfaces_from_config(ConfigFile(filename="x.cfg", content="x"))
+    text = info.call_args.args[2]
+    assert text.startswith("Synced 1 interface from 'x.cfg'.")
+    assert "Skipped 1 interface, each matching more than one port:\n" in text
+    assert "  GigabitEthernet0/1: Gi0/1, Gig0/1\n" in text
+    result = {i.name: i for i in dialog.result_interfaces()}
+    assert result["Gi0/1"].ip_address in (None, "")
+    assert result["Gig0/1"].ip_address == "10.0.0.10/24"
+    assert "GigabitEthernet0/1" not in result
+    dialog.deleteLater()
+
+
+def test_sync_message_counts_several_ambiguous_entries(app, device):
+    from unittest.mock import patch
+
+    from netplanner.domain.config_interfaces import ParsedInterface
+    from netplanner.domain.entities import Interface
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    device.interfaces = [Interface(name=n) for n in ("Gi0/1", "Gig0/1", "Gi0/2", "Gig0/2")]
+    dialog = DevicePropertiesDialog(device)
+    parsed = [ParsedInterface(name="GigabitEthernet0/1", ip_address="10.0.0.9/24"),
+              ParsedInterface(name="GigabitEthernet0/2", ip_address="10.0.0.10/24")]
+    with patch("netplanner.gui.dialogs.parse_interfaces", return_value=parsed), \
+            patch.object(PlainMessageBox, "information") as info:
+        dialog._sync_interfaces_from_config(ConfigFile(filename="x.cfg", content="x"))
+    assert "Skipped 2 interfaces, each matching more than one port" in info.call_args.args[2]
     dialog.deleteLater()
