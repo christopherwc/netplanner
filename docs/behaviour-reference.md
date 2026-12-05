@@ -23,7 +23,9 @@ Conventions used below:
   2.048): the editors keep a typed rate to the kilobit and store a
   whole figure as an int, so whole-rate plans save unchanged
   (`normalize_mbps` in `netplanner/domain/entities.py`, since #272 and
-  #275). The loader accepts any number from 0 to 1,000,000,000 for a
+  #275). A port rate nobody typed in is given back exactly, so OK in
+  the interfaces editor leaves a stored `0` or a figure finer than a
+  kilobit as it was (since #291). The loader accepts any number from 0 to 1,000,000,000 for a
   port's `max_speed_mbps` and a link's `bandwidth_mbps`, while a
   transceiver's `rate_mbps` must be an integer in that range
   (`netplanner/persistence/repository.py`).
@@ -292,7 +294,7 @@ and `test_security_devices.py::test_payloads_written_before_terminals_load_as_ne
 | Card block | name and IP, MAC, VLAN lines | the name line only, 14 units tall | `build_card` in `netplanner/export/nodecard.py` |
 | Port picker when cabling | `name  (rate)` | `name` only | `PlanScene._pick_interface` in `netplanner/gui/canvas.py` |
 | Interfaces editor row | all cells editable | rate, unit, cage, module and VLAN mode disabled; IP, MAC and VLAN cells read `—` | `_set_terminal_cells` |
-| Editor result on OK | built from the cells | rebuilt as `Interface(name, max_speed_mbps=None, terminal=True)` keeping only its name and id; any IP, MAC, VLAN, cage or module is discarded | `result_interfaces` |
+| Editor result on OK | built from the cells; a rate cell nobody typed in gives back its stored figure exactly | rebuilt as `Interface(name, max_speed_mbps=None, terminal=True)` keeping only its name and id; any IP, MAC, VLAN, cage or module is discarded | `result_interfaces` |
 | Unticking the box | n/a | IP, MAC and VLAN cells reset to `""`, the zero MAC and `1` | `_set_terminal_cells` |
 | Template re-apply | a matching old port keeps its id, IP, MAC and VLAN settings; see below for cage and module | a matching old terminal keeps only its id | `merge_template_interfaces` |
 
