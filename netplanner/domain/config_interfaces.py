@@ -28,7 +28,14 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 
-from .entities import VLAN_ID_MAX, VLAN_ID_MIN, ConfigFormat, Interface, VlanMode
+from .entities import (
+    UBIQUITI_INTERFACE_TYPES,
+    VLAN_ID_MAX,
+    VLAN_ID_MIN,
+    ConfigFormat,
+    Interface,
+    VlanMode,
+)
 
 
 @dataclass(frozen=True)
@@ -523,17 +530,8 @@ def _split_port_list(raw: str) -> list[str]:
 # same configuration shown as nested brace blocks. Both are parsed;
 # whichever the file actually uses contributes results, the other
 # simply matches nothing.
-# The VyOS/EdgeOS interface types a static `address` can sit on, one list
-# for the set-command pattern and the brace parser alike (#179). Not
-# pppoe: EdgeOS nests `pppoe 0 {` inside an ethernet block, where it would
-# name an interface "0", and a PPPoE session's address is dynamic anyway;
-# nor wwan, whose address is dynamic too; nor openvpn, whose address is a
-# `local-address`, not an `address`.
-_UBIQUITI_IFACE_TYPES = (
-    "bonding", "bridge", "dummy", "ethernet", "geneve", "ipv6-tunnel",
-    "l2tpv3", "loopback", "macsec", "pseudo-ethernet", "switch", "tunnel",
-    "virtual-ethernet", "vti", "vxlan", "wireguard", "wireless",
-)
+# The interface types, shared with format detection (see entities).
+_UBIQUITI_IFACE_TYPES = UBIQUITI_INTERFACE_TYPES
 # VyOS's "show configuration commands" quotes the address value
 # (address '192.0.2.1/24'); EdgeOS's doesn't. Either quote is accepted
 # around the address, but only a matching pair, so a stray quote never
