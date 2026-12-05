@@ -10,6 +10,7 @@ and to what, because that message is all a user sees in the dialog.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import sys
 from pathlib import Path
@@ -19,10 +20,17 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from netplanner.domain.entities import Device, DeviceType
+from netplanner.domain.entities import ConfigFile, Device, DeviceType, Interface, VlanMode
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import ConfigImportError, PersistenceError
-from netplanner.persistence.db import DeviceRow, PlanRow, default_db_path, make_session_factory
+from netplanner.persistence.checks import brief
+from netplanner.persistence.db import (
+    DeviceRow,
+    PlanRow,
+    default_db_path,
+    describe_failure,
+    make_session_factory,
+)
 from netplanner.persistence.project_file import load_project, save_project
 from netplanner.persistence.repository import PlanRepository
 
@@ -126,6 +134,7 @@ def test_list_plans_wraps_database_failure(tmp_path):
     with pytest.raises(PersistenceError) as excinfo:
         repo.list_plans()
     assert "list stored plans" in str(excinfo.value)
+    assert "SELECT" not in str(excinfo.value)
 
 
 def test_delete_wraps_database_failure(tmp_path):
@@ -139,6 +148,89 @@ def test_delete_wraps_database_failure(tmp_path):
     with pytest.raises(PersistenceError) as excinfo:
         repo.delete("some-id")
     assert "some-id" in str(excinfo.value)
+    assert "DELETE" not in str(excinfo.value)
+    assert "database is locked" in str(excinfo.value)
+
+
+# Placed in the device's notes and in an attached config, then looked
+# for in the error message and the log after a statement fails.
+NOTES_MARKER = "MARKER-notes-7f3a"
+CONFIG_MARKER = "MARKER-config-c91e"
+
+
+def _plan_with_marked_device() -> NetworkPlan:
+    plan = NetworkPlan("statement failures")
+    device = Device(name="sw1", device_type=DeviceType.SWITCH, notes=NOTES_MARKER)
+    device.configs.append(ConfigFile(filename="sw1.cfg", content=CONFIG_MARKER))
+    plan.add_device(device)
+    return plan
+
+
+@pytest.mark.parametrize("statement", ["INSERT", "UPDATE"])
+def test_a_failed_save_names_what_failed_without_the_statement(tmp_path, caplog, statement):
+    """Error messages name what failed without the statement and its values.
+
+    A trigger makes SQLite refuse the write, so the failure comes from
+    a real statement carrying the device payload. UPDATE is the re-save
+    of a plan already stored; INSERT its first save.
+    """
+    db_path = tmp_path / "plans.db"
+    repo = PlanRepository(db_path=db_path)
+    plan = _plan_with_marked_device()
+    if statement == "UPDATE":
+        repo.save(plan)
+        plan.devices[0].name = "sw1-renamed"
+    with repo._engine.begin() as conn:
+        conn.exec_driver_sql(
+            f"CREATE TRIGGER refuse BEFORE {statement} ON devices "
+            "BEGIN SELECT RAISE(ABORT, 'writes refused'); END"
+        )
+
+    with (
+        caplog.at_level(logging.DEBUG, logger="netplanner"),
+        pytest.raises(PersistenceError) as excinfo,
+    ):
+        repo.save(plan)
+    repo.close()
+
+    message = str(excinfo.value)
+    assert message.startswith("Could not save plan 'statement failures'")
+    assert str(db_path) in message
+    assert "IntegrityError: writes refused" in message
+    for absent in (NOTES_MARKER, CONFIG_MARKER, statement, "[SQL"):
+        assert absent not in message
+
+    # The log keeps the class, the reason and the traceback with the
+    # statement, but not the values bound to it.
+    formatter = logging.Formatter()
+    logged = "\n".join(formatter.format(r) for r in caplog.records)
+    assert "Traceback" in logged
+    assert "IntegrityError" in logged
+    assert "writes refused" in logged
+    assert NOTES_MARKER not in logged
+    assert CONFIG_MARKER not in logged
+
+
+def test_a_failed_read_names_the_reason_without_the_statement(tmp_path):
+    """A query that fails reports the driver's reason, not the SQL."""
+    repo = PlanRepository(db_path=tmp_path / "plans.db")
+    with repo._engine.begin() as conn:
+        conn.exec_driver_sql("DROP TABLE links")
+        conn.exec_driver_sql("DROP TABLE devices")
+        conn.exec_driver_sql("DROP TABLE plans")
+
+    for call, what in ((lambda: repo.list_plans(), "Could not list stored plans"),
+                       (lambda: repo.stored_name("some-id"), "Could not read"),
+                       (lambda: repo.load("some-id"), "Could not load plan id=some-id"),
+                       (lambda: repo.delete("some-id"), "Could not delete plan id=some-id")):
+        with pytest.raises(PersistenceError) as excinfo:
+            call()
+        message = str(excinfo.value)
+        assert message.startswith(what)
+        assert "OperationalError: no such table: plans" in message
+        assert "SELECT" not in message
+        assert "[SQL" not in message
+    repo.close()
 
 
 # ------------------------------------------------------------- project files
@@ -445,6 +537,128 @@ def test_a_rejected_value_is_quoted_short(tmp_path):
     assert message.count("enable secret") < 5 and len(message) < 600  # not 5000
 
 
+# A stored value far longer than any message should quote.
+LONG_MARKER = "MARKER-long-" + "x" * 2000
+
+
+def _project_with_device(tmp_path, change) -> Path:
+    plan, _ = _plan_with_device()
+    path = tmp_path / "one-device.netplan"
+    save_project(plan, path)
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc["devices"][0].update(change)
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize(("where", "change", "field"), [
+    ("device", {"device_type": LONG_MARKER}, "'device_type'"),
+    ("device", {"status": LONG_MARKER}, "'status'"),
+    ("port", {"vlan_mode": LONG_MARKER}, "'vlan_mode'"),
+    ("link", {"link_type": LONG_MARKER}, "'link_type'"),
+])
+def test_an_unknown_choice_is_quoted_short(tmp_path, where, change, field):
+    """An unknown device type, status, VLAN mode or link type is named
+    with its field, and the stored value is quoted at most 80 long."""
+    path = (_project_with_device(tmp_path, change) if where == "device"
+            else _networked_file(tmp_path, where, change))
+    with pytest.raises(PersistenceError) as excinfo:
+        load_project(path)
+    message = str(excinfo.value)
+    assert field in message and "is not a known" in message
+    assert "MARKER-long-" in message and LONG_MARKER not in message
+    assert "\n" not in message and message.count("x") < 100
+
+
+def test_a_device_with_no_type_is_refused(tmp_path):
+    path = _project_with_device(tmp_path, {})
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    del doc["devices"][0]["device_type"]
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    with pytest.raises(PersistenceError) as excinfo:
+        load_project(path)
+    assert "'device_type' is not a known DeviceType: None" in str(excinfo.value)
+
+
+def test_the_database_quotes_an_unknown_choice_short(tmp_path):
+    repo = PlanRepository(db_path=tmp_path / "plans.db")
+    plan, device = _plan_with_device()
+    repo.save(plan)
+    with repo._session_factory() as session:
+        row = session.get(DeviceRow, device.id)
+        row.payload = {**row.payload, "device_type": LONG_MARKER}
+        session.commit()
+
+    with pytest.raises(PersistenceError) as excinfo:
+        repo.load(plan.id)
+    repo.close()
+    message = str(excinfo.value)
+    assert "'device_type'" in message
+    assert LONG_MARKER not in message and message.count("x") < 100
+
+
+@pytest.mark.parametrize("load", ["file", "database"])
+def test_any_rebuild_error_is_quoted_on_one_short_line(tmp_path, load):
+    """Errors the field checks don't raise, such as an unexpected
+    keyword naming a stored field, are cut to one short line too."""
+    extra = {LONG_MARKER + "\nsecond line": 1}
+    if load == "file":
+        with pytest.raises(PersistenceError) as excinfo:
+            load_project(_project_with_device(tmp_path, extra))
+    else:
+        repo = PlanRepository(db_path=tmp_path / "plans.db")
+        plan, device = _plan_with_device()
+        repo.save(plan)
+        with repo._session_factory() as session:
+            row = session.get(DeviceRow, device.id)
+            row.payload = {**row.payload, **extra}
+            session.commit()
+        with pytest.raises(PersistenceError) as excinfo:
+            repo.load(plan.id)
+        repo.close()
+    message = str(excinfo.value)
+    assert "unexpected keyword" in message
+    assert "…" in message and "second line" not in message
+    assert message.count("x") < 200
+
+
+def test_brief_keeps_a_short_first_line_whole():
+    assert brief("one line") == "one line"
+    assert brief("first\nsecond") == "first"
+    assert brief("y" * 500) == "y" * 159 + "…"
+
+
+def test_a_long_stored_order_is_logged_short(tmp_path, caplog):
+    repo = PlanRepository(db_path=tmp_path / "plans.db")
+    plan, _ = _plan_with_device()
+    repo.save(plan)
+    with repo._session_factory() as session:
+        row = session.get(PlanRow, plan.id)
+        row.meta = {**row.meta, "device_order": LONG_MARKER}
+        session.commit()
+
+    with caplog.at_level(logging.WARNING, logger="netplanner"):
+        loaded = repo.load(plan.id)
+    repo.close()
+    assert len(loaded.devices) == 1
+    assert "not a list of ids" in caplog.text
+    assert "MARKER-long-" in caplog.text and LONG_MARKER not in caplog.text
+
+
+def test_a_statement_error_without_orig_keeps_only_its_first_line():
+    from sqlalchemy.exc import StatementError
+
+    exc = StatementError("could not bind", "SELECT 1", {"a": NOTES_MARKER}, None)
+    assert describe_failure(exc) == "StatementError: could not bind"
+
+
+def test_an_orig_with_no_message_is_named_by_its_class():
+    from sqlalchemy.exc import OperationalError
+
+    exc = OperationalError("SELECT 1", {}, RuntimeError())
+    assert describe_failure(exc) == "OperationalError: RuntimeError"
+
+
 @pytest.mark.parametrize(("key", "pick"), [
     ("port", lambda d: d["devices"][0]["interfaces"]),
     ("config", lambda d: d["devices"][1]["configs"]),
@@ -691,3 +905,24 @@ def test_a_failed_open_does_not_leak_the_engine(tmp_path):
 
     assert len(created) == 1
     assert created[0].pool.checkedin() == 0
+
+
+def test_a_trunk_list_with_repeats_loads_with_each_vlan_once(tmp_path):
+    """Older syncs, and a pasted VLAN cell, could store a VLAN many times
+    over. Such a plan still opens, from the database or a file, with each
+    VLAN listed once in first-seen order, so no port holds more than the
+    4094 IDs there are and nothing counts it twice."""
+    from netplanner.persistence.project_file import load_project, save_project
+    from netplanner.persistence.repository import PlanRepository
+
+    plan = NetworkPlan(name="older")
+    plan.add_device(Device(name="sw1", device_type=DeviceType.SWITCH, interfaces=[
+        Interface(name="Gi0/1", vlan_mode=VlanMode.TRUNK,
+                  trunk_vlans=[20, 10] * 3000 + list(range(1, 4095)) * 5)]))
+    expected = [20, 10] + [v for v in range(1, 4095) if v not in (10, 20)]
+    with PlanRepository(db_path=tmp_path / "p.db") as repo:
+        repo.save(plan)
+        assert repo.load(plan.id).devices[0].interfaces[0].trunk_vlans == expected
+    save_project(plan, tmp_path / "p.netplan")
+    loaded = load_project(tmp_path / "p.netplan")
+    assert loaded.devices[0].interfaces[0].trunk_vlans == expected

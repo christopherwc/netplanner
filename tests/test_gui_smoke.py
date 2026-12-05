@@ -481,7 +481,10 @@ def test_cancelling_the_open_dialog_leaves_the_plan_alone(app, controller):
     controller.add_device("sw1", DeviceType.SWITCH, 0, 0)
     window = MainWindow(controller)
 
-    with patch.object(QFileDialog, "getOpenFileName", return_value=("", "")):
+    with patch.object(QFileDialog, "getOpenFileName", return_value=("", "")), patch(
+        "netplanner.gui.main_window.PlainMessageBox.question",
+        return_value=QMessageBox.StandardButton.Discard,  # the edit above
+    ):
         window._import_project()
 
     assert [d.name for d in controller.plan.devices] == ["sw1"]

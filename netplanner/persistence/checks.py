@@ -16,6 +16,7 @@ OverflowError.
 from __future__ import annotations
 
 import re
+from enum import Enum
 
 # Far past anything drawn on a canvas, and small enough that sums of
 # coordinates and sizes stay ordinary floats.
@@ -32,6 +33,34 @@ def shown(value: object, limit: int = 80) -> str:
     """
     text = repr(value)
     return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def brief(text: str, limit: int = 160) -> str:
+    """An error's text as a load failure quotes it: its first line, cut short.
+
+    The checks here already cut the values they quote (see shown), but
+    an error raised elsewhere while a plan is rebuilt, such as an
+    unexpected keyword naming a stored field, quotes stored text in full.
+    """
+    line = text.partition("\n")[0]
+    return line if len(line) <= limit else line[: limit - 1] + "…"
+
+
+def check_choice[E: Enum](what: str, data: dict, name: str, choices: type[E],
+                          default: object = None) -> E:
+    """The member of `choices` the field names, or `default` if absent.
+
+    Enum's own error quotes the value in full; this one quotes it short,
+    as the other checks do. With no default, a missing field is refused
+    like an unknown one.
+    """
+    value = data.get(name, default)
+    try:
+        return choices(value)
+    except ValueError:
+        raise ValueError(
+            f"{what} field {name!r} is not a known {choices.__name__}: {shown(value)}"
+        ) from None
 
 
 def require_object(what: str, data: object) -> dict:
@@ -121,3 +150,29 @@ def check_number_map(what: str, data: dict, name: str, low: float, high: float) 
         )
     for value in mapping.values():
         check_number(what, {name: value}, name, low, high)
+
+
+# The plan's catalog and annotation lists: the key each is stored under
+# and the name an error message gives it. A plan keeps each in a dict by
+# id, so two entries with one id would silently become one when the plan
+# is built.
+STORED_KINDS = (
+    ("sites", "sites"),
+    ("vlans", "VLANs"),
+    ("subnets", "subnets"),
+    ("textboxes", "text boxes"),
+    ("underlays", "underlays"),
+)
+
+
+def check_unique_ids(what: str, items: list) -> None:
+    """No two entries in `items` share an id.
+
+    An entry without an id is given a fresh one when it is rebuilt, so
+    only given ids count. An entry that isn't an object, or whose id isn't
+    text, is left for the rebuild to refuse with the reason that applies.
+    """
+    ids = [item["id"] for item in items
+           if isinstance(item, dict) and isinstance(item.get("id"), str)]
+    if len(ids) != len(set(ids)):
+        raise ValueError(f"two {what} share an id")

@@ -22,7 +22,9 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PyQt6", reason="PyQt6 not installed")
 
-from PyQt6.QtCore import QSettings
+from PyQt6.QtCore import QPoint, QSettings, Qt
+from PyQt6.QtGui import QAction, QKeySequence
+from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QMenu, QMessageBox, QPushButton
 
 from netplanner.app.controller import AppController
@@ -61,6 +63,7 @@ def window(app, controller, tmp_path):
     w = MainWindow(controller, settings=settings)
     w.show()
     yield w
+    controller.commands.mark_clean()  # teardown, not the user closing it (#139)
     w.close()
     w.deleteLater()
 
@@ -352,6 +355,31 @@ def test_zoom_actions_scale_the_view_and_reset(window):
     assert window.canvas.transform().m11() < start
     trigger(window, "View/Reset Zoom")
     assert window.canvas.transform().m11() == pytest.approx(1.0)
+
+
+def test_zoom_in_answers_ctrl_equal_as_well_as_the_standard_key(window):
+    """README: Zoom. Ctrl+= is the unshifted key the docs promise (#168)."""
+    zoom_in = next(a for a in window.findChildren(QAction) if a.text() == "Zoom &In")
+    keys = [k.toString() for k in zoom_in.shortcuts()]
+    assert keys[0] == "Ctrl+="  # the one the menu shows
+    standard = QKeySequence.keyBindings(QKeySequence.StandardKey.ZoomIn)
+    assert all(k.toString() in keys for k in standard)
+    window.show()
+    window.activateWindow()
+    assert QTest.qWaitForWindowActive(window)  # shortcuts fire in the active window only
+    window.canvas.setFocus()
+    start = window.canvas.transform().m11()
+    QTest.keyClick(window.canvas, Qt.Key.Key_Equal, Qt.KeyboardModifier.ControlModifier)
+    assert window.canvas.transform().m11() > start
+
+
+def test_zoom_in_shortcuts_list_ctrl_equal_once():
+    """A platform that already binds Ctrl+= doesn't get it twice."""
+    from netplanner.gui.main_window import zoom_in_shortcuts
+
+    ctrl_equal = QKeySequence("Ctrl+=")
+    with patch.object(QKeySequence, "keyBindings", return_value=[ctrl_equal]):
+        assert zoom_in_shortcuts() == [ctrl_equal]
 
 
 def test_show_device_details_toggles_cards_to_compact_nodes(window):
@@ -781,3 +809,52 @@ def test_canvas_labels_draw_a_line_break_as_a_space(window):
         painter = QPainter(image)
         scene.render(painter)
         painter.end()
+
+
+def test_view_panels_brings_a_closed_dock_back(window):
+    """A closed Palette has a menu way back: View → Panels (#170)."""
+    dock = window.palette_dock
+    toggle = dock.toggleViewAction()
+    assert toggle.isChecked()
+    dock.close()
+    assert dock.isHidden()
+    assert not toggle.isChecked()  # the menu's tick follows the dock
+    trigger(window, f"View/Panels/{dock.windowTitle()}")
+    assert not dock.isHidden()
+    assert toggle.isChecked()
+    view = next(a.menu() for a in window.menuBar().actions() if a.text() == "&View")
+    menu = next(a.menu() for a in view.actions() if a.text() == "&Panels")
+    titles = [a.text() for a in menu.actions()]
+    assert titles == [window.palette_dock.windowTitle(),
+                      window.properties_panel.windowTitle(),
+                      window.vlan_panel.windowTitle()]
+
+
+def test_properties_dock_points_to_where_editing_lives(window):
+    """The dock is a placeholder (#75), so it says how to edit, not "select" (#169)."""
+    from PyQt6.QtWidgets import QLabel
+
+    from netplanner.gui.panels import PropertiesPanel
+
+    dock = window.findChild(PropertiesPanel)
+    text = " ".join(label.text() for label in dock.findChildren(QLabel))
+    assert "Select a device" not in text
+    # The entry it names is the one a device's right-click menu really has.
+    sw = place(window, "Switch", 300, 300)
+    seen: list[str] = []
+
+    def record(menu, *_args):
+        seen.extend(a.text() for a in menu.actions())
+        return None
+
+    class RightClick:
+        def screenPos(self):
+            return QPoint(0, 0)
+
+        def accept(self):
+            pass
+
+    with patch.object(QMenu, "exec", record):
+        window.canvas._scene._device_items[sw.id].contextMenuEvent(RightClick())
+    named = [entry for entry in seen if entry and entry in text]
+    assert named, f"dock names none of {seen}"

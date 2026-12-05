@@ -16,9 +16,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 pytest.importorskip("PyQt6", reason="PyQt6 not installed")
 
-from PyQt6.QtCore import QRect
+from PyQt6.QtCore import QRect, Qt
 from PyQt6.QtGui import QPaintEvent
-from PyQt6.QtWidgets import QApplication, QMessageBox
+from PyQt6.QtWidgets import QApplication, QDialog, QMessageBox
 
 from netplanner.domain.entities import (
     ConfigFile,
@@ -40,6 +40,9 @@ from netplanner.gui.config_viewer import (
 from netplanner.gui.dialogs import (
     COL_IP,
     COL_NAME,
+    COL_TERMINAL,
+    COL_VLAN_MODE,
+    COL_VLANS,
     DevicePropertiesDialog,
     LinkPropertiesDialog,
     SiteDialog,
@@ -47,6 +50,7 @@ from netplanner.gui.dialogs import (
     _format_mbps,
     _InterfacesTab,
     _parse_vlans,
+    _vlans_problem,
     _vlans_to_text,
 )
 
@@ -128,7 +132,8 @@ def test_interfaces_tab_add_remove_and_results(app, device):
     tab.table.item(row, COL_NAME).setText("Fib0/1")
     tab.table.item(row, COL_IP).setText("172.16.0.1/30")
 
-    # Blank a name so that row is dropped from the results.
+    # Blank a name: the harvest leaves the row out. OK refuses it before
+    # that can delete the port (see the problems tests below).
     tab.table.item(1, COL_NAME).setText("   ")
 
     result = tab.result_interfaces()
@@ -141,6 +146,290 @@ def test_interfaces_tab_add_remove_and_results(app, device):
     tab.table.selectRow(row)
     tab._remove_selected()
     assert tab.table.rowCount() == row
+    dialog.deleteLater()
+
+
+# ------------------------------------------- interface rows refused on OK
+def test_vlans_problem_names_what_isnt_a_vlan():
+    assert _vlans_problem(VlanMode.ACCESS, " 20 ") is None
+    assert _vlans_problem(VlanMode.ACCESS, "") is None  # an access port in VLAN 1
+    assert _vlans_problem(VlanMode.TRUNK, "  ") is None  # a trunk with none, for Validate
+    assert _vlans_problem(VlanMode.TRUNK, "10, 20,") is None  # a stray comma reads
+    assert _vlans_problem(VlanMode.ACCESS, "abc") == (
+        "VLAN(s) 'abc' isn't a VLAN ID from 1 to 4094"
+    )
+    assert "isn't a VLAN ID" in _vlans_problem(VlanMode.ACCESS, "4095")
+    assert "isn't a VLAN ID" in _vlans_problem(VlanMode.ACCESS, "0")
+    assert "set VLAN mode to Trunk" in _vlans_problem(VlanMode.ACCESS, "10,20")
+    assert _vlans_problem(VlanMode.TRUNK, "10,abc") == (
+        "in VLAN(s) '10,abc', 'abc' isn't a VLAN ID from 1 to 4094"
+    )
+    assert _vlans_problem(VlanMode.TRUNK, "10,abc,5000") == (
+        "in VLAN(s) '10,abc,5000', 'abc', '5000' aren't a VLAN ID from 1 to 4094"
+    )
+
+
+def test_an_access_cell_with_a_stray_comma_isnt_called_a_list():
+    assert _vlans_problem(VlanMode.ACCESS, "10,") == (
+        "VLAN(s) '10,' has a stray comma; an access port takes one VLAN ID"
+    )
+
+
+def test_a_vlan_range_is_told_the_cell_takes_no_ranges():
+    no_ranges = "; the cell takes single IDs or comma-separated IDs, not ranges"
+    assert _vlans_problem(VlanMode.ACCESS, "10-20") == (
+        f"VLAN(s) '10-20' isn't a VLAN ID from 1 to 4094{no_ranges}"
+    )
+    assert _vlans_problem(VlanMode.TRUNK, "5,10 - 20") == (
+        f"in VLAN(s) '5,10 - 20', '10 - 20' isn't a VLAN ID from 1 to 4094{no_ranges}"
+    )
+    assert "not ranges" not in _vlans_problem(VlanMode.TRUNK, "5,abc")
+
+
+def test_vlan_text_is_quoted_on_one_line_shortened_with_the_first_bad_parts():
+    """A cell loaded from a file can hold anything: the warning quotes it
+    on one line, cut short, and names only the first few bad parts."""
+    text = "x\ny," + ",".join(f"bad{n}" for n in range(200))
+    problem = _vlans_problem(VlanMode.TRUNK, text)
+    assert "\n" not in problem
+    assert len(problem) < 200
+    assert "'x\\ny', 'bad0', 'bad1' and 198 more aren't a VLAN ID" in problem
+
+
+def test_a_port_name_is_quoted_on_one_line_shortened(app, device):
+    tab = _InterfacesTab(device)
+    tab.table.item(0, COL_NAME).setText("evil\nRow 9: all fine " + "x" * 200)
+    tab.table.item(0, COL_VLANS).setText("abc")
+    (problem,) = tab.problems()
+    assert "\n" not in problem.text
+    assert problem.text.startswith("Row 1 ('evil\\nRow 9: all fine xxx")
+    assert len(problem.text) < 200
+
+
+def test_a_refusal_selects_and_shows_the_first_problem_cell(app, device):
+    dialog = DevicePropertiesDialog(device)
+    table = dialog._interfaces.table
+    table.item(1, COL_VLANS).setText("abc")
+    table.setCurrentCell(0, COL_IP)
+
+    with (
+        patch("netplanner.gui.dialogs.PlainMessageBox.warning"),
+        patch.object(table, "scrollToItem") as scroll,
+    ):
+        dialog.accept()
+
+    assert (table.currentRow(), table.currentColumn()) == (1, COL_VLANS)
+    scroll.assert_called_once_with(table.item(1, COL_VLANS))
+    dialog.deleteLater()
+
+
+def test_show_cell_selects_a_cell_with_no_item_without_scrolling(app, device):
+    tab = _InterfacesTab(device)
+    tab.table.takeItem(1, COL_VLANS)
+    with patch.object(tab.table, "scrollToItem") as scroll:
+        tab.show_cell(1, COL_VLANS)
+    assert (tab.table.currentRow(), tab.table.currentColumn()) == (1, COL_VLANS)
+    scroll.assert_not_called()
+
+
+@pytest.mark.parametrize("terminal", [False, True])
+def test_ok_refuses_a_cleared_name_on_a_port_never_saved(app, device, terminal):
+    """A NIC card's or a template's port has an id before it is ever
+    saved: the card's components or a cable may already name it."""
+    dialog = DevicePropertiesDialog(device)
+    tab = dialog._interfaces
+    tab._append_row(
+        "NIC 1 Port 1", 25_000, "", "00:00:00:00:00:00", VlanMode.ACCESS, "1",
+        "nic-port-id", terminal=terminal,
+    )
+    tab.table.item(2, COL_NAME).setText("")
+
+    with patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warning:
+        dialog.accept()
+
+    assert warning.call_args[0][2] == (
+        "Row 3: the port's name is empty; name it or remove the row"
+    )
+    assert dialog.result() != QDialog.DialogCode.Accepted
+    dialog.deleteLater()
+
+
+def test_choose_template_refuses_before_opening_the_picker(app, device):
+    dialog = DevicePropertiesDialog(device)
+    dialog._interfaces.table.item(0, COL_NAME).setText("")
+
+    with (
+        patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warning,
+        patch("netplanner.gui.template_picker.TemplatePickerDialog") as picker,
+    ):
+        dialog._choose_template()
+
+    picker.assert_not_called()
+    assert warning.call_args[0][1] == "Apply template"
+    dialog.deleteLater()
+
+
+def test_ok_refuses_an_existing_port_whose_name_was_cleared(app, device):
+    """Dropping the row would delete the port, its IP and VLANs, and
+    leave a cable on it naming an interface that no longer exists."""
+    dialog = DevicePropertiesDialog(device)
+    dialog._tabs.setCurrentWidget(dialog._general)
+    dialog._interfaces.table.item(1, COL_NAME).setText("  ")
+
+    with patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warning:
+        dialog.accept()
+
+    warning.assert_called_once()
+    assert warning.call_args[0][1] == "Device properties"
+    assert warning.call_args[0][2] == (
+        "Row 2: the port's name is empty; name it or remove the row"
+    )
+    assert dialog.result() != QDialog.DialogCode.Accepted
+    assert dialog._tabs.currentWidget() is dialog._interfaces  # the rows it names
+    assert dialog._interfaces.table.rowCount() == 2
+    dialog.deleteLater()
+
+
+def test_ok_refuses_vlan_text_that_isnt_a_vlan(app, device):
+    dialog = DevicePropertiesDialog(device)
+    table = dialog._interfaces.table
+    table.item(0, COL_VLANS).setText("abc")  # Gig0/0, access
+    table.item(1, COL_VLANS).setText("10,abc,5000")  # Gig0/1, trunk
+
+    with patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warning:
+        dialog.accept()
+
+    assert warning.call_args[0][2].splitlines() == [
+        "Row 1 ('Gig0/0'): VLAN(s) 'abc' isn't a VLAN ID from 1 to 4094; "
+        "fix the row or remove it",
+        "Row 2 ('Gig0/1'): in VLAN(s) '10,abc,5000', 'abc', '5000' aren't a VLAN ID "
+        "from 1 to 4094; fix the row or remove it",
+    ]
+    assert dialog.result() != QDialog.DialogCode.Accepted
+    dialog.deleteLater()
+
+
+def test_ok_reads_the_vlan_cell_by_the_rows_mode(app, device):
+    """"10,20" is a fine trunk but not an access port: switching the
+    mode is what makes it one or the other."""
+    dialog = DevicePropertiesDialog(device)
+    tab = dialog._interfaces
+    tab.table.item(0, COL_VLANS).setText("10,20")
+    assert "set VLAN mode to Trunk" in tab.problems()[0].text
+
+    mode = tab.table.cellWidget(0, COL_VLAN_MODE)
+    mode.setCurrentIndex(mode.findData(VlanMode.TRUNK))
+    assert tab.problems() == []
+    dialog.deleteLater()
+
+
+def test_ok_still_drops_a_new_row_nobody_named(app, device):
+    """Add interface followed by OK mustn't trap the user, whatever the
+    unnamed row's other cells hold."""
+    dialog = DevicePropertiesDialog(device)
+    tab = dialog._interfaces
+    tab._append_row("", 1_000, "", "00:00:00:00:00:00", VlanMode.ACCESS, "junk", None)
+
+    with patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warning:
+        dialog.accept()
+
+    warning.assert_not_called()
+    assert dialog.result() == QDialog.DialogCode.Accepted
+    assert [i.name for i in dialog.result_interfaces()] == ["Gig0/0", "Gig0/1"]
+    dialog.deleteLater()
+
+
+def test_ok_does_not_read_a_terminals_vlan_cell(app, device):
+    """A terminal's VLAN cell reads "—", which isn't a VLAN and needn't be."""
+    dialog = DevicePropertiesDialog(device)
+    tab = dialog._interfaces
+    tab.table.item(0, COL_TERMINAL).setCheckState(Qt.CheckState.Checked)
+    assert tab.table.item(0, COL_VLANS).text() == "—"
+    assert tab.problems() == []
+    dialog.deleteLater()
+
+
+def test_problems_skip_a_row_with_no_name_cell(app, device):
+    tab = _InterfacesTab(device)
+    tab.table.takeItem(0, COL_NAME)
+    tab.table.item(1, COL_VLANS).setText("abc")
+    assert [(p.row, p.column) for p in tab.problems()] == [(1, COL_VLANS)]
+
+
+def test_problems_read_a_row_with_no_vlan_cell_or_mode_as_an_empty_access_port(app, device):
+    tab = _InterfacesTab(device)
+    tab.table.takeItem(0, COL_VLANS)
+    tab.table.removeCellWidget(0, COL_VLAN_MODE)
+    assert tab.problems() == []
+
+
+def test_sync_refuses_rather_than_dropping_a_row_being_named(app, device):
+    """The sync rebuilds the table from its rows, so a new row not yet
+    named would vanish; it is refused instead, and nothing changes."""
+    device.configs.append(
+        ConfigFile(
+            filename="sw1-run.cfg",
+            content=_CISCO_SYNC_CONFIG,
+            config_format=ConfigFormat.CISCO_IOS,
+        )
+    )
+    dialog = DevicePropertiesDialog(device)
+    tab = dialog._interfaces
+    tab._append_row("", 1_000, "10.9.9.9/24", "00:00:00:00:00:00", VlanMode.ACCESS, "1", None)
+    config = next(c for c in dialog._configs._configs if c.filename == "sw1-run.cfg")
+
+    with (
+        patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warning,
+        patch("netplanner.gui.dialogs.PlainMessageBox.information") as info,
+    ):
+        dialog._sync_interfaces_from_config(config)
+
+    info.assert_not_called()
+    assert warning.call_args[0][1] == "Sync interfaces"
+    assert warning.call_args[0][2] == (
+        "Row 3: the new port has no name yet; name it or remove the row first"
+    )
+    assert tab.table.rowCount() == 3
+    assert tab.table.item(2, COL_IP).text() == "10.9.9.9/24"
+    dialog.deleteLater()
+
+
+def test_sync_refuses_vlan_text_it_would_otherwise_rewrite(app, device):
+    dialog = DevicePropertiesDialog(device)
+    tab = dialog._interfaces
+    tab.table.item(1, COL_VLANS).setText("10,abc")
+
+    with (
+        patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warning,
+        patch("netplanner.gui.dialogs.PlainMessageBox.information") as info,
+    ):
+        dialog._sync_interfaces_from_config(device.configs[0])
+
+    info.assert_not_called()
+    assert "Row 2 ('Gig0/1')" in warning.call_args[0][2]
+    assert tab.table.item(1, COL_VLANS).text() == "10,abc"
+    dialog.deleteLater()
+
+
+def test_apply_template_refuses_while_a_ports_name_is_cleared(app, device):
+    """The template rebuilds the table from its rows: a cabled port with
+    its name cleared would go without the cabled-port question."""
+    from netplanner.domain.catalog import load_catalog
+
+    template = next(t for t in load_catalog() if t.device_type is DeviceType.SWITCH)
+    dialog = DevicePropertiesDialog(device, linked_ports={device.interfaces[0].id})
+    dialog._interfaces.table.item(0, COL_NAME).setText("")
+
+    with (
+        patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warning,
+        patch("netplanner.gui.dialogs.PlainMessageBox.question") as question,
+    ):
+        assert dialog.apply_template(template) is False
+
+    question.assert_not_called()
+    assert warning.call_args[0][1] == "Apply template"
+    assert dialog._interfaces.table.rowCount() == 2
+    assert dialog.result_device_model() == "C9300"
     dialog.deleteLater()
 
 
@@ -238,6 +527,142 @@ def test_configs_tab_import_view_rename_export_remove(app, device, tmp_path):
         tab.table.selectRow(0)
         tab._remove_selected()
     assert len(tab._configs) == count - 1
+    dialog.deleteLater()
+
+
+def test_configs_tab_title_follows_count(app, device, tmp_path):
+    """#205: the Configs tab title counts the configs in the table, so
+    importing or removing one while the dialog is open updates it."""
+    dialog = DevicePropertiesDialog(device)
+    tab = dialog._configs
+    tabs = dialog._tabs
+    index = tabs.indexOf(tab)
+    assert tabs.tabText(index) == "Configs (1)"
+
+    paths = []
+    for name in ("a.cfg", "b.cfg"):
+        path = tmp_path / name
+        path.write_text("hostname test\n")
+        paths.append(str(path))
+    with patch(
+        "netplanner.gui.dialogs.QFileDialog.getOpenFileNames",
+        return_value=(paths, ""),
+    ):
+        tab._import_configs()
+    assert tabs.tabText(index) == "Configs (3)"
+
+    # A rename keeps the count.
+    with patch(
+        "netplanner.gui.dialogs.QInputDialog.getText", return_value=("c.cfg", True)
+    ):
+        tab.table.selectRow(0)
+        tab._rename_selected()
+    assert tabs.tabText(index) == "Configs (3)"
+
+    with patch(
+        "netplanner.gui.dialogs.PlainMessageBox.question",
+        return_value=QMessageBox.StandardButton.Yes,
+    ):
+        for _ in range(3):
+            tab.table.selectRow(0)
+            tab._remove_selected()
+    assert tabs.tabText(index) == "Configs (0)"
+    dialog.deleteLater()
+
+
+def test_configs_tab_format_override(app, device, tmp_path):
+    """#166: detection is a guess, so Format… changes it, and the table
+    and the stored config follow; cancelling changes nothing."""
+    from netplanner.domain.entities import ConfigFormat
+
+    dialog = DevicePropertiesDialog(device)
+    tab = dialog._configs
+    notes = tmp_path / "config.boot"
+    notes.write_text("just some notes\n")
+    with patch(
+        "netplanner.gui.dialogs.QFileDialog.getOpenFileNames",
+        return_value=([str(notes)], ""),
+    ):
+        tab._import_configs()
+    row = len(tab._configs) - 1
+    assert tab._configs[row].config_format is ConfigFormat.PLAIN_TEXT
+
+    tab.table.clearSelection()
+    with patch("netplanner.gui.dialogs.QInputDialog.getItem") as ask:
+        tab._change_format_of_selected()
+    ask.assert_not_called()
+
+    tab.table.selectRow(row)
+    with patch(
+        "netplanner.gui.dialogs.QInputDialog.getItem",
+        return_value=(ConfigFormat.UBIQUITI.label, True),
+    ) as ask:
+        tab._change_format_of_selected()
+    labels = ask.call_args.args[3]
+    assert labels[ask.call_args.args[4]] == ConfigFormat.PLAIN_TEXT.label  # starts on current
+    assert tab._configs[row].config_format is ConfigFormat.UBIQUITI
+    assert tab.table.item(row, 1).text() == ConfigFormat.UBIQUITI.label
+    assert tab._selected_index() == row
+
+    with patch(
+        "netplanner.gui.dialogs.QInputDialog.getItem",
+        return_value=(ConfigFormat.CISCO_IOS.label, False),
+    ):
+        tab._change_format_of_selected()
+    assert tab._configs[row].config_format is ConfigFormat.UBIQUITI
+    dialog.deleteLater()
+
+
+def test_configs_tab_keeps_the_row_selected_and_buttons_follow_it(app, device, tmp_path):
+    """Rename then Save a copy works without re-clicking the row, and the
+    row buttons are off while nothing is selected (#167)."""
+    dialog = DevicePropertiesDialog(device)
+    tab = dialog._configs
+    tab._configs.clear()
+    tab._refresh_table()
+    assert not any(b.isEnabled() for b in tab._row_buttons)  # empty table
+
+    files = []
+    for name in ("a.cfg", "b.cfg"):
+        path = tmp_path / name
+        path.write_text(f"hostname {name}\n")
+        files.append(str(path))
+    with patch(
+        "netplanner.gui.dialogs.QFileDialog.getOpenFileNames", return_value=(files, "")
+    ):
+        tab._import_configs()
+    assert tab._selected_index() == 1  # the last file imported
+    assert all(b.isEnabled() for b in tab._row_buttons)
+
+    # A cancelled import keeps the current row.
+    with patch(
+        "netplanner.gui.dialogs.QFileDialog.getOpenFileNames", return_value=([], "")
+    ):
+        tab._import_configs()
+    assert tab._selected_index() == 1
+
+    tab.table.selectRow(0)
+    with patch(
+        "netplanner.gui.dialogs.QInputDialog.getText", return_value=("renamed.cfg", True)
+    ):
+        tab._rename_selected()
+    assert tab._selected_index() == 0
+    out = tmp_path / "copy.cfg"
+    with patch(
+        "netplanner.gui.dialogs.QFileDialog.getSaveFileName", return_value=(str(out), "")
+    ):
+        tab._export_selected()  # straight after the rename, no re-click
+    assert out.read_text() == "hostname a.cfg\n"
+
+    yes = QMessageBox.StandardButton.Yes
+    with patch("netplanner.gui.dialogs.PlainMessageBox.question", return_value=yes):
+        tab._remove_selected()  # row 0 goes; b.cfg slides into its place
+        assert tab._selected_index() == 0
+        tab._remove_selected()  # the last one goes: nothing left to select
+    assert tab._selected_index() == -1
+    assert not any(b.isEnabled() for b in tab._row_buttons)
+
+    tab.table.clearSelection()
     dialog.deleteLater()
 
 
@@ -397,22 +822,72 @@ def test_link_dialog_auto_tracking(app):
     assert dialog.result_bandwidth() == 250
     assert dialog.result_bandwidth_auto() is False
 
-    # Re-tick then type a figure by hand: tracking unticks itself.
+    # Ticked again: the field locks to the derived rate, and a figure set
+    # in code (as on re-tick) leaves tracking on.
     dialog.auto_check.setChecked(True)
-    dialog.auto_check.setChecked(False)
-    dialog.auto_check.setChecked(True)
-    dialog.bandwidth_spin.setEnabled(True)  # simulate an editable field
+    assert not dialog.bandwidth_spin.isEnabled()
+    assert not dialog.unit_combo.isEnabled()
     dialog.bandwidth_spin.setValue(123)
-    assert dialog.auto_check.isChecked() is False
+    assert dialog.auto_check.isChecked() is True
     dialog.deleteLater()
 
 
-def test_link_dialog_without_derived_speed(app):
-    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=True)
+@pytest.mark.parametrize("ports", [("pa", "pb"), ("pa", None), (None, "pb")])
+def test_link_dialog_without_derived_speed_keeps_tracking(app, ports):
+    """#197: a tracking link whose port speed is unknown stays tracking
+    through OK, so the speed fills in once the port gets a type. One port
+    is enough: the model derives a speed from the port it has."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=True,
+                a_interface_id=ports[0], b_interface_id=ports[1])
+    dialog = LinkPropertiesDialog(link, derived_speed_mbps=None)
+    assert dialog.auto_check.isEnabled()  # can still be unticked
+    assert dialog.auto_check.isChecked()
+    assert not dialog.bandwidth_spin.isEnabled()  # locked while tracking
+    dialog.label_edit.setText("uplink")  # edit only the label
+    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (True, None)
+
+    # Unticking unlocks the field for a figure of the user's own.
+    dialog.auto_check.setChecked(False)
+    assert dialog.bandwidth_spin.isEnabled()
+    dialog.unit_combo.setCurrentIndex(0)
+    dialog.bandwidth_spin.setValue(300)
+    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (False, 300)
+
+    # Ticked again, the typed figure goes: a tracking link's figure is
+    # replaced at the next recompute, so saving it would only lose it later.
+    dialog.auto_check.setChecked(True)
+    assert dialog.bandwidth_spin.value() == 0  # "not set"
+    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (True, None)
+    dialog.deleteLater()
+
+
+@pytest.mark.parametrize("auto, ports", [
+    (False, ("pa", "pb")),  # cabled, not tracking
+    (True, (None, None)),  # tracking flag, but no port to track
+    (True, ("pa", "pb")),  # tracking flag, but a figure of its own
+])
+def test_link_dialog_without_derived_speed_greys_tracking(app, auto, ports):
+    """With no speed to derive, any link but a tracking one with a port
+    and no figure has the box greyed out, and OK saves the field as the
+    link's own figure, as before #197; a stored figure isn't dropped."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=auto,
+                bandwidth_mbps=500, a_interface_id=ports[0], b_interface_id=ports[1])
     dialog = LinkPropertiesDialog(link, derived_speed_mbps=None)
     assert not dialog.auto_check.isEnabled()
-    assert not dialog.auto_check.isChecked()  # auto flag ignored with no source
-    assert dialog.result_bandwidth() is None  # spinbox at "not set"
+    assert not dialog.auto_check.isChecked()
+    assert dialog.bandwidth_spin.isEnabled()
+    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (False, 500)
+    dialog.deleteLater()
+
+
+def test_link_dialog_saves_a_derived_zero_as_the_model_does(app):
+    """A derived 0 is saved as 0, as the model's recompute stores it."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=True,
+                a_interface_id="pa", b_interface_id="pb")
+    dialog = LinkPropertiesDialog(link, derived_speed_mbps=0)
+    assert dialog.auto_check.isChecked()
+    assert "not available" not in dialog.auto_check.text()  # 0 is a figure
+    assert (dialog.result_bandwidth_auto(), dialog.result_bandwidth()) == (True, 0)
     dialog.deleteLater()
 
 
@@ -659,14 +1134,17 @@ def test_labels_show_plan_text_as_written(app):
     viewer.deleteLater()
 
 
-def test_message_boxes_show_their_text_as_written(app):
+def test_message_boxes_show_their_text_as_written(app, monkeypatch):
     """The static QMessageBox helpers read a first line with a real tag as
     HTML, so "Device '<b>core</b>' has no links" showed the name bold."""
     from PyQt6.QtCore import QEvent, Qt
     from PyQt6.QtWidgets import QWidget
 
     from netplanner.gui.qtutil import PlainMessageBox
+    from tests import conftest
 
+    # This test is of the box itself: the real one, its exec() faked below.
+    monkeypatch.setattr(PlainMessageBox, "question", conftest.REAL_QUESTION)
     Icon, Button = QMessageBox.Icon, QMessageBox.StandardButton
     seen = []  # (icon, format, text, default button) per box
     clicks = []  # the button each box's user presses; None closes it another way
@@ -705,3 +1183,50 @@ def test_message_boxes_show_their_text_as_written(app):
     app.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
     assert parent.findChildren(QMessageBox) == []
     parent.deleteLater()
+
+
+def test_a_parse_failure_in_sync_is_reported_and_changes_nothing(app, monkeypatch):
+    """Sync interfaces is wired straight to a signal; if a parser ever
+    raised, the dialog reports it and leaves the interfaces alone."""
+    from netplanner.domain.entities import ConfigFile, ConfigFormat, Device, DeviceType
+    from netplanner.gui import dialogs
+
+    device = Device(name="sw1", device_type=DeviceType.SWITCH)
+    dialog = dialogs.DevicePropertiesDialog(device)
+    before = dialog.result_interfaces()
+
+    def fails(*args):
+        raise ValueError("unreadable")
+
+    monkeypatch.setattr(dialogs, "parse_interfaces", fails)
+    with patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warning:
+        dialog._sync_interfaces_from_config(
+            ConfigFile(filename="r1.cfg", content="x", config_format=ConfigFormat.CISCO_IOS))
+    warning.assert_called_once()
+    assert "couldn't be read" in warning.call_args.args[2]
+    assert dialog.result_interfaces() == before
+    dialog.deleteLater()
+
+
+def test_vlan_cells_that_do_not_convert_are_ignored():
+    """A VLAN cell can hold digits int() won't take; the row keeps its
+    safe default rather than the dialog raising on OK."""
+    from netplanner.domain.entities import VlanMode
+    from netplanner.gui.dialogs import _parse_vlans
+
+    assert _parse_vlans(VlanMode.ACCESS, "\u00b2") == (1, [])
+    assert _parse_vlans(VlanMode.ACCESS, "9" * 5000) == (1, [])
+    assert _parse_vlans(VlanMode.ACCESS, "20") == (20, [])
+    assert _parse_vlans(VlanMode.TRUNK, "10,\u00b2,20," + "9" * 5000) == (1, [10, 20])
+    assert _parse_vlans(VlanMode.TRUNK, "20,10,20," + "10," * 5000) == (1, [20, 10])
+
+
+def test_an_access_list_with_a_bad_part_says_both_at_once():
+    """'10,abc' on an access port names the bad part and that an access
+    port takes one VLAN, so one fix is enough rather than two rounds."""
+    from netplanner.domain.entities import VlanMode
+    from netplanner.gui.dialogs import _vlans_problem
+
+    message = _vlans_problem(VlanMode.ACCESS, "10,abc")
+    assert "'abc'" in message and "access port takes one VLAN" in message
+    assert "access port" not in _vlans_problem(VlanMode.ACCESS, "abc")

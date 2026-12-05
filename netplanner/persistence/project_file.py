@@ -13,6 +13,7 @@ from pathlib import Path
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import PersistenceError, ProjectFileError
 
+from .checks import STORED_KINDS, brief, check_unique_ids
 from .repository import (
     _device_from_dict,
     _device_to_dict,
@@ -151,7 +152,7 @@ def load_project(path: Path) -> NetworkPlan:
         logger.exception("Project file has unexpected structure: %s", path)
         raise ProjectFileError(
             f"Project file {path} does not look like a NetPlanner plan "
-            f"(missing or malformed field: {exc})"
+            f"(missing or malformed field: {brief(str(exc))})"
         ) from exc
 
 
@@ -176,14 +177,10 @@ def _load_project_impl(path: Path) -> NetworkPlan:
         raise ValueError("the plan's name is missing or not text")
     if plan_id is not None and (not isinstance(plan_id, str) or not plan_id.strip()):
         raise ValueError("the plan's id is not a non-empty string")
-    for kind in ("devices", "links"):
-        # An entry without an id is given a fresh one; only given ids count.
-        ids = [item["id"] for item in doc.get(kind, [])
-               if isinstance(item, dict) and item.get("id") is not None]
-        if len(ids) != len(set(map(str, ids))):
-            # Two devices (or links) with one id would silently become
-            # one when the plan is built or saved.
-            raise ValueError(f"two {kind} share an id")
+    # Two objects of one kind with one id would silently become one when
+    # the plan is built or saved.
+    for key, what in (("devices", "devices"), ("links", "links"), *STORED_KINDS):
+        check_unique_ids(what, doc.get(key, []))
     plan = NetworkPlan(name=name, plan_id=plan_id)
     for s in doc.get("subnets", []):
         plan.add_subnet(_subnet_from_dict(s))

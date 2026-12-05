@@ -25,9 +25,17 @@ from __future__ import annotations
 
 import ipaddress
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, replace
 
-from .entities import VLAN_ID_MAX, VLAN_ID_MIN, ConfigFormat, Interface, VlanMode
+from .entities import (
+    UBIQUITI_INTERFACE_TYPES,
+    VLAN_ID_MAX,
+    VLAN_ID_MIN,
+    ConfigFormat,
+    Interface,
+    VlanMode,
+)
 
 
 @dataclass(frozen=True)
@@ -46,6 +54,50 @@ class ParsedInterface:
     vlan_mode: VlanMode | None = None
     access_vlan: int | None = None
     trunk_vlans: tuple[int, ...] = ()
+
+
+# The most interfaces one config yields. A device has at most a few
+# hundred ports, so this loses nothing real and bounds what a config of
+# any size can ask a sync to build.
+MAX_INTERFACES = 1024
+# The most trunk VLAN memberships one config yields, all interfaces
+# together: 256 ports each carrying every VLAN, more than a real device.
+MAX_TRUNK_MEMBERSHIPS = 256 * 4094
+# The most VLAN IDs one config's lists may expand to, all lines together:
+# about a thousand full 1-4094 ranges. Past it, further lists add none.
+MAX_EXPANDED_VLANS = 1024 * 4094
+
+
+_LINES_CHUNK = 1 << 20
+
+
+_LINE_ENDS = "\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029"  # what splitlines() breaks at
+
+
+def _lines(content: str) -> Iterator[str]:
+    """content.splitlines(), a slice at a time, so a config of many short
+    lines isn't held twice over as one list of them, whatever its line
+    endings. A slice's last piece carries into the next when it has no
+    line ending yet, or ends in "\\r" (which a "\\n" may follow), so the
+    lines are exactly splitlines()'s."""
+    start, size, carry = 0, len(content), ""
+    while start < size:
+        piece = carry + content[start:start + _LINES_CHUNK]
+        start += _LINES_CHUNK
+        carry = ""
+        if start < size:
+            parts = piece.splitlines(keepends=True)
+            last = parts[-1] if parts else ""
+            if last and (last[-1] not in _LINE_ENDS or last[-1] == "\r"):
+                carry = last
+        yield from piece[:len(piece) - len(carry)].splitlines()
+
+
+class _Work:
+    """What one parse may still spend expanding VLAN lists."""
+
+    def __init__(self) -> None:
+        self.vlans_left = MAX_EXPANDED_VLANS
 
 
 def parse_interfaces(content: str, config_format: ConfigFormat) -> list[ParsedInterface]:
@@ -175,7 +227,7 @@ _CISCO_TRUNK_MODE_RE = re.compile(r"^\s*switchport mode trunk\b", re.IGNORECASE)
 # captured separately from the VLAN list itself so the handler below
 # knows which of the three to do.
 _CISCO_TRUNK_VLANS_RE = re.compile(
-    r"^\s*switchport trunk allowed vlan\s+(?:(add|remove|except)\s+)?(.+?)\s*$",
+    r"^\s*switchport trunk allowed vlan\s+(?:(add|remove|except)\b\s*)?(.*)$",
     re.IGNORECASE,
 )
 _CISCO_ACCESS_VLAN_RE = re.compile(r"^\s*switchport access vlan\s+(\d+)", re.IGNORECASE)
@@ -191,24 +243,37 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
     ip_address: str | None = None
     vlan_mode: VlanMode | None = None
     access_vlan: int | None = None
-    trunk_vlans: list[int] = []
+    # A written list keeps its order; after an add or remove it is a set,
+    # sorted once when the interface is done.
+    trunk_vlans: list[int] | set[int] = []
+
+    memberships = 0
+    work = _Work()
 
     def flush() -> None:
+        nonlocal memberships
         if name is not None:
+            memberships += len(trunk_vlans)
+            if memberships > MAX_TRUNK_MEMBERSHIPS:
+                return
             interfaces.append(
                 ParsedInterface(
                     name=name,
                     ip_address=ip_address,
                     vlan_mode=vlan_mode,
                     access_vlan=access_vlan,
-                    trunk_vlans=tuple(trunk_vlans),
+                    trunk_vlans=tuple(sorted(trunk_vlans) if isinstance(trunk_vlans, set)
+                                      else trunk_vlans),
                 )
             )
 
-    for line in content.splitlines():
+    for line in _lines(content):
         iface_match = _CISCO_IFACE_RE.match(line)
         if iface_match:
             flush()
+            if len(interfaces) >= MAX_INTERFACES or memberships > MAX_TRUNK_MEMBERSHIPS:
+                name = None
+                break
             name = iface_match.group(1)
             ip_address, vlan_mode, access_vlan, trunk_vlans = None, None, None, []
             continue
@@ -229,11 +294,15 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
         if trunk_match:
             vlan_mode = VlanMode.TRUNK
             keyword = (trunk_match.group(1) or "").lower()
-            ids = _parse_vlan_ranges(trunk_match.group(2))
+            ids = _parse_vlan_ranges(trunk_match.group(2).rstrip(), work)
+            if ids is None:
+                continue  # past the work budget: whatever came before stands
+            if keyword in ("add", "remove") and not isinstance(trunk_vlans, set):
+                trunk_vlans = set(trunk_vlans)  # once: from here it stays a set
             if keyword == "add":
-                trunk_vlans = sorted(set(trunk_vlans) | set(ids))
+                trunk_vlans.update(ids)  # type: ignore[union-attr]  # a set here
             elif keyword == "remove":
-                trunk_vlans = sorted(set(trunk_vlans) - set(ids))
+                trunk_vlans.difference_update(ids)  # type: ignore[union-attr]
             elif keyword == "except":
                 # IOS's "except" means "allow every VLAN but these" --
                 # there is no finite list to represent that, so this
@@ -246,8 +315,9 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
         access_match = _CISCO_ACCESS_VLAN_RE.match(line)
         if access_match:
             vlan_mode = VlanMode.ACCESS
-            if _is_vlan_id(int(access_match.group(1))):
-                access_vlan = int(access_match.group(1))
+            vlan = _vlan_number(access_match.group(1))
+            if vlan is not None:
+                access_vlan = vlan
             continue
     flush()
     return interfaces
@@ -259,12 +329,42 @@ def _is_vlan_id(n: int) -> bool:
     return VLAN_ID_MIN <= n <= VLAN_ID_MAX
 
 
-def _parse_vlan_ranges(raw: str) -> list[int]:
+def _vlan_number(text: str) -> int | None:
+    """`text` as a usable VLAN ID, or None when it isn't one. Text that
+    looks numeric can still fail to convert (a digit-like character
+    int() doesn't take, or more digits than it reads), so the conversion
+    is checked here rather than trusted."""
+    try:
+        n = int(text)
+    except ValueError:
+        return None
+    return n if _is_vlan_id(n) else None
+
+
+def _parse_vlan_ranges(raw: str, work: _Work) -> list[int] | None:
     """"10,20,30" or "10-12,20" -> [10, 20, 30] / [10, 11, 12, 20].
 
     IDs outside 1-4094 are dropped, and a range is clipped to it, so
-    "0-10" gives 1 to 10 and "1-999999999" stops at 4094.
+    "0-10" gives 1 to 10 and "1-999999999" stops at 4094. Each ID is
+    listed once, in the order it first appears, so the result never
+    holds more than 4094 IDs however the list repeats itself.
     """
+    # next_unseen[i] leads, through the chain, to the smallest ID >= i not
+    # listed yet (VLAN_ID_MAX + 1 when none is left): a range already
+    # covered is skipped in one step, and each new ID is visited once.
+    if work.vlans_left <= 0:
+        return None  # spent: the line contributes nothing, as "except" does
+    # An ID with no entry is unseen, so a short list costs little.
+    next_unseen: dict[int, int] = {}
+
+    def find(i: int) -> int:
+        root = i
+        while root in next_unseen:
+            root = next_unseen[root]
+        while i in next_unseen and next_unseen[i] != root:  # shorten the chain
+            next_unseen[i], i = root, next_unseen[i]
+        return root
+
     vlans: list[int] = []
     for part in raw.split(","):
         part = part.strip()
@@ -277,15 +377,21 @@ def _parse_vlan_ranges(raw: str) -> list[int]:
             except ValueError:
                 continue
             start, end = max(start, VLAN_ID_MIN), min(end, VLAN_ID_MAX)
-            if start <= end:
-                vlans.extend(range(start, end + 1))
         else:
             try:
-                vlan = int(part)
+                start = end = int(part)
             except ValueError:
                 continue
-            if _is_vlan_id(vlan):
-                vlans.append(vlan)
+            if not _is_vlan_id(start):
+                continue
+        vlan = find(start) if start <= end else end + 1
+        while vlan <= end:
+            if work.vlans_left <= 0:
+                return None  # a list cut short would be wrong, not shorter
+            work.vlans_left -= 1
+            vlans.append(vlan)
+            next_unseen[vlan] = vlan + 1
+            vlan = find(vlan + 1)
     return vlans
 
 
@@ -324,7 +430,9 @@ def _cidr_from_netmask(address: str, netmask: str) -> str | None:
 # still worth recording as ACCESS — simple configs often skip bridge
 # VLAN filtering entirely and rely on pvid alone.
 _MIKROTIK_PATH_RE = re.compile(r"^/(\S.*)$")
-_MIKROTIK_KV_RE = re.compile(r'([\w-]+)=("[^"]*"|\S+)')
+# A key starts only where a word does, so a long run of word characters
+# with no "=" is scanned once rather than again from each of its letters.
+_MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|\S+)')
 
 
 def _parse_mikrotik(content: str) -> list[ParsedInterface]:
@@ -333,12 +441,19 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
     access_vlan_by_name: dict[str, int] = {}
     pvid_by_name: dict[str, int] = {}
     order: dict[str, None] = {}  # insertion-ordered "seen interface names"
+    memberships = 0  # trunk VLAN memberships taken so far, at most
+    work = _Work()
 
-    def note(name: str) -> None:
-        order.setdefault(name, None)
+    def note(name: str) -> bool:
+        """Record `name`; False once MAX_INTERFACES others are known."""
+        if name not in order:
+            if len(order) >= MAX_INTERFACES:
+                return False
+            order[name] = None
+        return True
 
     current_path = ""
-    for raw_line in content.splitlines():
+    for raw_line in _lines(content):
         line = raw_line.strip()
         if not line or line.startswith("#"):
             continue
@@ -352,32 +467,33 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
 
         if current_path == "ip address":
             name, address = fields.get("interface"), fields.get("address")
-            if name and address:
+            if name and address and note(name):
                 ip_by_name[name] = address
-                note(name)
         elif current_path == "interface bridge port":
             name, pvid = fields.get("interface"), fields.get("pvid")
-            if name:
+            if name and note(name):
                 # Bridge membership alone is worth recording — like a
                 # Cisco `interface X` stanza with nothing else in it —
                 # even when there's no pvid to say anything about VLANs.
-                note(name)
-                if pvid and pvid.isdigit() and _is_vlan_id(int(pvid)):
-                    pvid_by_name[name] = int(pvid)
+                pvid_number = _vlan_number(pvid) if pvid and pvid.isdigit() else None
+                if pvid_number is not None:
+                    pvid_by_name[name] = pvid_number
         elif current_path == "interface bridge vlan":
-            vlan_ids = _parse_vlan_ranges(fields.get("vlan-ids", ""))
+            vlan_ids = _parse_vlan_ranges(fields.get("vlan-ids", ""), work)
+            if vlan_ids is None:
+                continue  # past the work budget: the line adds nothing
             for port in _split_port_list(fields.get("tagged", "")):
-                trunk_vlans_by_name.setdefault(port, set()).update(vlan_ids)
-                note(port)
+                if note(port) and memberships + len(vlan_ids) <= MAX_TRUNK_MEMBERSHIPS:
+                    memberships += len(vlan_ids)
+                    trunk_vlans_by_name.setdefault(port, set()).update(vlan_ids)
             for port in _split_port_list(fields.get("untagged", "")):
-                if vlan_ids:
+                if note(port) and vlan_ids:
                     access_vlan_by_name[port] = vlan_ids[0]
-                note(port)
         elif current_path == "interface vlan":
             parent, vlan_id = fields.get("interface"), fields.get("vlan-id")
-            if parent and vlan_id and vlan_id.isdigit() and _is_vlan_id(int(vlan_id)):
-                trunk_vlans_by_name.setdefault(parent, set()).add(int(vlan_id))
-                note(parent)
+            vlan_number = _vlan_number(vlan_id) if vlan_id and vlan_id.isdigit() else None
+            if parent and vlan_number is not None and note(parent):
+                trunk_vlans_by_name.setdefault(parent, set()).add(vlan_number)
 
     result: list[ParsedInterface] = []
     for name in order:
@@ -414,63 +530,85 @@ def _split_port_list(raw: str) -> list[str]:
 # same configuration shown as nested brace blocks. Both are parsed;
 # whichever the file actually uses contributes results, the other
 # simply matches nothing.
+# The interface types, shared with format detection (see entities).
+_UBIQUITI_IFACE_TYPES = UBIQUITI_INTERFACE_TYPES
+# VyOS's "show configuration commands" quotes the address value
+# (address '192.0.2.1/24'); EdgeOS's doesn't. Either quote is accepted
+# around the address, but only a matching pair, so a stray quote never
+# becomes part of it. The rest of the line must be in the exported form.
 _UBIQUITI_SET_RE = re.compile(
-    r"^set interfaces (?:ethernet|switch|bridge|loopback|wireless) (\S+)"
-    r"(?: vif (\d+))? address ([\d./]+)"
+    rf"^set interfaces (?:{'|'.join(map(re.escape, _UBIQUITI_IFACE_TYPES))}) (\S+)"
+    r"(?: vif (\d+))? address (['\"]?)([\d./]+)\3(?:\s|$)"
 )
-_UBIQUITI_ADDRESS_RE = re.compile(r'^address\s+"?([\d./]+)"?;?$')
-_UBIQUITI_IFACE_KEYWORDS = frozenset({"ethernet", "switch", "bridge", "loopback", "wireless"})
+_UBIQUITI_ADDRESS_RE = re.compile(r"""^address\s+(['"]?)([\d./]+)\1;?$""")
+_UBIQUITI_IFACE_KEYWORDS = frozenset(_UBIQUITI_IFACE_TYPES)
+# Real configs nest a few levels; past this, blocks are counted only.
+_UBIQUITI_MAX_DEPTH = 64
 
 
 def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
     by_name: dict[str, ParsedInterface] = {}
 
-    for line in content.splitlines():
-        match = _UBIQUITI_SET_RE.match(line.strip())
-        if match:
-            base, vif, address = match.groups()
-            name = f"{base}.{vif}" if vif else base
+    def keep(name: str, address: str) -> None:
+        if name in by_name or len(by_name) < MAX_INTERFACES:
             by_name[name] = ParsedInterface(name=name, ip_address=address)
 
-    stack: list[tuple[str, str | None]] = []
-    for raw_line in content.splitlines():
+    for line in _lines(content):
+        match = _UBIQUITI_SET_RE.match(line.strip())
+        if match:
+            base, vif, _quote, address = match.groups()
+            keep(f"{base}.{vif}" if vif else base, address)
+
+    # Each open block carries the interface name an `address` line
+    # directly inside it belongs to, or None, and whether it is a vif,
+    # worked out when it opens, so an `address` line costs the same at
+    # any depth.
+    stack: list[tuple[str | None, bool]] = []
+    deeper = 0  # blocks open past _UBIQUITI_MAX_DEPTH, counted, not stored
+    for raw_line in _lines(content):
         line = raw_line.strip()
         if line == "}":
-            if stack:
+            if deeper:
+                deeper -= 1
+            elif stack:
                 stack.pop()
+            continue
+        if line.endswith("{") and len(stack) >= _UBIQUITI_MAX_DEPTH:
+            deeper += 1  # inside, no address is credited to anything
             continue
         if line.endswith("{"):
             parts = line[:-1].split()
-            if len(parts) >= 2:
-                stack.append((parts[0].lower(), parts[1]))
-            elif parts:
-                stack.append((parts[0].lower(), None))
-            else:
-                stack.append(("", None))
+            keyword = parts[0].lower() if parts else ""
+            ident = parts[1] if len(parts) >= 2 else None
+            stack.append(_ubiquiti_block_name(stack[-1] if stack else (None, False),
+                                              keyword, ident))
             continue
         addr_match = _UBIQUITI_ADDRESS_RE.match(line)
-        if addr_match:
-            name = _ubiquiti_stack_interface_name(stack)
-            if name:
-                by_name[name] = ParsedInterface(name=name, ip_address=addr_match.group(1))
+        if addr_match and stack and not deeper and stack[-1][0] is not None:
+            keep(stack[-1][0], addr_match.group(2))
 
     return list(by_name.values())
 
 
-def _ubiquiti_stack_interface_name(stack: list[tuple[str, str | None]]) -> str | None:
-    """Compose an interface name from the open brace-block stack.
+def _ubiquiti_block_name(outer: tuple[str | None, bool], keyword: str,
+                         ident: str | None) -> tuple[str | None, bool]:
+    """The interface an `address` line directly inside a block opening
+    with `keyword ident` belongs to, or None, and whether the block is a
+    vif.
 
-    [("interfaces", None), ("ethernet", "eth1"), ("vif", "10")] means
-    an `address` line here belongs to "eth1.10" — VyOS/EdgeOS's own
-    naming for a tagged VLAN sub-interface.
+    Only the interface block itself and its `vif N` blocks name one:
+    inside ("interfaces", -), ("ethernet", "eth1"), ("vif", "10") an
+    `address` line belongs to "eth1.10", VyOS/EdgeOS's own naming for a
+    tagged VLAN sub-interface. Any other block (dhcpv6-options, pd,
+    vif-s, firewall, ...) names none, so an `address` nested in it is
+    never credited to the interface around it. `outer` is what the
+    enclosing block gives; a vif counts only directly inside an
+    interface block, not inside another vif. The vif flag, not a dot in
+    the name, tells them apart: an interface may be named eth0.5.
     """
-    base: str | None = None
-    vif: str | None = None
-    for keyword, ident in stack:
-        if keyword in _UBIQUITI_IFACE_KEYWORDS and ident:
-            base, vif = ident, None
-        elif keyword == "vif" and ident:
-            vif = ident
-    if base is None:
-        return None
-    return f"{base}.{vif}" if vif else base
+    outer_name, outer_is_vif = outer
+    if keyword in _UBIQUITI_IFACE_KEYWORDS and ident:
+        return ident, False
+    if keyword == "vif" and ident and outer_name is not None and not outer_is_vif:
+        return f"{outer_name}.{ident}", True
+    return None, False

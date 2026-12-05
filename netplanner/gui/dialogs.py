@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
-from typing import ClassVar, cast
+import re
+from dataclasses import replace
+from typing import ClassVar, NamedTuple, cast
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QDoubleValidator
@@ -49,6 +51,7 @@ from netplanner.domain.entities import (
     MBPS,
     Component,
     ConfigFile,
+    ConfigFormat,
     Device,
     DeviceStatus,
     DeviceType,
@@ -69,7 +72,8 @@ from netplanner.errors import ConfigImportError
 from netplanner.export.styles import link_style_for
 from netplanner.gui.config_viewer import ConfigViewerDialog
 from netplanner.gui.hardware_tab import HardwareTab
-from netplanner.gui.qtutil import PlainMessageBox, mute, plain, required
+from netplanner.gui.qtutil import PlainMessageBox, mute, plain, required, weak_call
+from netplanner.persistence.checks import shown
 
 logger = logging.getLogger(__name__)
 
@@ -111,10 +115,36 @@ _STATUS_CHOICES = [DeviceStatus.ACTIVE, DeviceStatus.PLANNED, DeviceStatus.BROKE
 
 VLAN_MIN, VLAN_MAX = 1, 4094  # valid 802.1Q VLAN ID range
 
+# How much of a port name or VLAN(s) text a refusal quotes, and how many
+# of a list's bad entries it names before "and N more".
+_QUOTE_MAX = 40
+_PART_QUOTE_MAX = 16
+_PARTS_LISTED = 3
+_VLAN_RANGE = re.compile(r"\d+\s*-\s*\d+")
+
+
+class _RowProblem(NamedTuple):
+    """A row the Interfaces tab refuses: where, and what to say."""
+
+    row: int
+    column: int
+    text: str
+
 # Bandwidth entry units and their Mbps multiplier. Storage stays Mbps;
 # only the input is converted, so a plan saved in Gbps and reopened in
 # Mbps holds the same number.
 BANDWIDTH_UNITS = (("Mbps", 1), ("Gbps", 1000))
+
+
+def _cabled_ports_warning(names: list[str]) -> str:
+    """'Gig0/1 has a cable plugged in. Removing it leaves …' for a
+    question about removing ports that are cabled."""
+    plural = len(names) != 1
+    return (
+        f"{', '.join(names)} {'have cables' if plural else 'has a cable'} plugged in. "
+        f"Removing {'them' if plural else 'it'} leaves the "
+        f"cable{'s' if plural else ''} without a port on this device."
+    )
 
 
 def _format_mbps(mbps: int) -> str:
@@ -236,13 +266,15 @@ class DevicePropertiesDialog(QDialog):
         self._device_type = device.device_type
         # Ports with a cable in them: applying a template that drops one
         # asks first, since the cable would be left without a port.
-        self._linked_ports = linked_ports or set()
+        self._linked_ports = linked_ports if linked_ports is not None else set()
         self.setWindowTitle(f"Properties — {device.name}")
         self.resize(680, 440)
 
         layout = QVBoxLayout(self)
         tabs = QTabWidget()
         layout.addWidget(tabs)
+        # Kept so a refused OK can show the rows it names.
+        self._tabs = tabs
 
         self._general = _GeneralTab(device)
         tabs.addTab(self._general, "General")
@@ -255,12 +287,17 @@ class DevicePropertiesDialog(QDialog):
                 f"No templates for {device.device_type.label} devices yet."
             )
 
-        self._interfaces = _InterfacesTab(device, peer_speeds)
+        self._interfaces = _InterfacesTab(device, peer_speeds, linked_ports=self._linked_ports)
         self._interfaces.add_module_btn.clicked.connect(self._choose_module)
         tabs.addTab(self._interfaces, "Interfaces")
 
         self._configs = _ConfigsTab(device)
-        tabs.addTab(self._configs, f"Configs ({len(device.configs)})")
+        tabs.addTab(self._configs, "Configs")
+        self._update_configs_title()
+        # The title counts the tab's working list, so it follows imports
+        # and removals made while the dialog is open (#205). weak_call, not
+        # a lambda over tabs: the tab is a Qt child of tabs (see weak_call).
+        self._configs.count_changed.connect(weak_call(self, "_update_configs_title"))
 
         # Servers get a Hardware tab: CPUs, memory, drives, controllers.
         self._device_components = list(device.components)
@@ -279,6 +316,28 @@ class DevicePropertiesDialog(QDialog):
         box.accepted.connect(self.accept)
         box.rejected.connect(self.reject)
         layout.addWidget(box)
+
+    def accept(self) -> None:
+        """Close only when every interface row can be kept as typed.
+
+        A port whose name was cleared, or a VLAN cell that isn't a VLAN,
+        is refused here rather than dropped or guessed at, so OK never
+        deletes a port (and strands its cable) or changes a VLAN unseen.
+        """
+        if self._refuse_interface_problems("Device properties"):
+            return
+        super().accept()
+
+    def _refuse_interface_problems(self, title: str, *, rebuilding: bool = False) -> bool:
+        """Warn about the Interfaces rows that can't be kept, naming each
+        row, and return True if there were any."""
+        problems = self._interfaces.problems(rebuilding=rebuilding)
+        if not problems:
+            return False
+        self._tabs.setCurrentWidget(self._interfaces)
+        self._interfaces.show_cell(problems[0].row, problems[0].column)
+        PlainMessageBox.warning(self, title, "\n".join(p.text for p in problems))
+        return True
 
     # ----------------------------------------------------------------- result
     def result_manufacturer(self) -> str:
@@ -314,18 +373,32 @@ class DevicePropertiesDialog(QDialog):
     def _choose_template(self) -> None:
         from netplanner.gui.template_picker import TemplatePickerDialog
 
+        # Checked before the picker too, so nobody chooses a template
+        # only to be told the table can't take one yet.
+        if self._refuse_interface_problems("Apply template", rebuilding=True):
+            return
         picker = TemplatePickerDialog(self._device_type, parent=self)
         template = picker.selected_template() if picker.exec() else None
         if template is not None:
             self.apply_template(template)
+
+    def _update_configs_title(self) -> None:
+        """Title the Configs tab with its working list's count."""
+        index = self._tabs.indexOf(self._configs)
+        self._tabs.setTabText(index, f"Configs ({self._configs.config_count()})")
 
     def apply_template(self, template: DeviceTemplate) -> bool:
         """Give the device `template`'s ports, model and manufacturer.
 
         Applied to the dialog's working copy, like a config sync, so it
         is part of the one undo step OK makes and Cancel discards it.
-        Returns False when the user declines to drop cabled ports.
+        Returns False when the user declines to drop cabled ports, or
+        when a row can't be read as typed: the table is rebuilt from it,
+        so a port whose name was cleared would otherwise vanish without
+        the cabled-port question ever being asked.
         """
+        if self._refuse_interface_problems("Apply template", rebuilding=True):
+            return False
         current = self._interfaces.result_interfaces()
         merged = merge_template_interfaces(current, template)
         kept = {i.id for i in merged}
@@ -393,12 +466,25 @@ class DevicePropertiesDialog(QDialog):
     def _remove_components(self) -> None:
         taken = required(self._hardware, "hardware tab").take_selected()
         port_ids = {i for c in taken for i in c.interface_ids}
-        if not port_ids:
+        # Only the card's ports still in the table: some may have been
+        # removed by hand already, and with none left there's nothing to ask.
+        ports = len(self._interfaces.port_rows(port_ids))
+        if not ports:
             return
+        cards = sum(1 for c in taken if c.interface_ids)
+        # Name the card's cabled ports, as Remove selected does (#211):
+        # removing them leaves their cables without a port, so No is the
+        # default when any is cabled.
+        cabled = self._interfaces.cabled_port_names(port_ids)
+        warning = f"{_cabled_ports_warning(cabled)}\n\n" if cabled else ""
         answer = PlainMessageBox.question(
             self,
             "Remove component",
-            f"Also remove the {len(port_ids)} network port(s) the removed card(s) added?",
+            f"{warning}Also remove the {ports} network port{'s' if ports != 1 else ''} "
+            f"the removed card{'s' if cards != 1 else ''} added?",
+            defaultButton=(
+                QMessageBox.StandardButton.No if cabled else QMessageBox.StandardButton.NoButton
+            ),
         )
         if answer == QMessageBox.StandardButton.Yes:
             self._interfaces.remove_interfaces(port_ids)
@@ -459,8 +545,27 @@ class DevicePropertiesDialog(QDialog):
         controller — so it becomes part of the single undo step OK
         already produces for this dialog, and Cancel discards it along
         with every other edit.
+
+        The table is rebuilt from its rows, so a row that can't be read
+        as typed refuses the sync, and nothing changes. That includes a
+        row just added and not named yet, which the rebuild would drop.
         """
-        parsed = parse_interfaces(config.content, config.config_format)
+        if self._refuse_interface_problems("Sync interfaces", rebuilding=True):
+            return
+        # This slot is wired straight to a signal, where an exception
+        # escaping would end the app; the parsers aim never to raise, and
+        # this keeps a slip in one to an error message.
+        try:
+            parsed = parse_interfaces(config.content, config.config_format)
+        except Exception:
+            logger.exception("Parsing interfaces from '%s' failed", config.filename)
+            PlainMessageBox.warning(
+                self,
+                "Sync interfaces",
+                f"The interfaces in '{config.filename}' couldn't be read, so "
+                "nothing was changed.",
+            )
+            return
         if not parsed:
             PlainMessageBox.information(
                 self,
@@ -545,12 +650,16 @@ class _InterfacesTab(QWidget):
         device: Device,
         peer_speeds: dict[str, int | None] | None = None,
         parent=None,
+        *,
+        linked_ports: set[str] | None = None,
     ):
         super().__init__(parent)
         layout = QVBoxLayout(self)
         # interface id -> the rate of the port at the other end of its
         # link, or None when nothing is patched in.
         self._peer_speeds = peer_speeds or {}
+        # Ports with a cable in them: removing one asks first (#163).
+        self._linked_ports = linked_ports if linked_ports is not None else set()
 
         self.table = QTableWidget(0, len(_COLUMN_LABELS))
         self.table.setHorizontalHeaderLabels(_COLUMN_LABELS)
@@ -810,9 +919,44 @@ class _InterfacesTab(QWidget):
         return combo.currentData() if isinstance(combo, QComboBox) else None
 
     def _remove_selected(self) -> None:
+        """Remove the selected rows, asking first when any has a cable
+        plugged in: the cable would be left without a port (#163)."""
         rows = sorted({i.row() for i in self.table.selectedIndexes()}, reverse=True)
+        cabled = self._cabled_names(sorted(rows))
+        if cabled:
+            answer = PlainMessageBox.question(
+                self,
+                "Remove port" + ("s" if len(cabled) != 1 else ""),
+                f"{_cabled_ports_warning(cabled)}\n\nRemove anyway?",
+                defaultButton=QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
         for row in rows:
             self.table.removeRow(row)
+
+    def port_rows(self, ids: set[str]) -> list[int]:
+        """The rows, in table order, of the ports with these ids."""
+        return [
+            row for row in range(self.table.rowCount())
+            if required(self.table.item(row, COL_NAME), "name cell").data(
+                Qt.ItemDataRole.UserRole
+            ) in ids
+        ]
+
+    def cabled_port_names(self, ids: set[str]) -> list[str]:
+        """Names of the ports with these ids that have a cable plugged in,
+        in table order."""
+        return self._cabled_names(self.port_rows(ids))
+
+    def _cabled_names(self, rows: list[int]) -> list[str]:
+        """Names of the cabled ports among `rows`, in the order given."""
+        names = []
+        for row in rows:
+            item = self.table.item(row, COL_NAME)
+            if item is not None and item.data(Qt.ItemDataRole.UserRole) in self._linked_ports:
+                names.append(item.text().strip() or "(unnamed)")
+        return names
 
     def _on_unit_changed(self, unit_combo: _UnitCombo) -> None:
         """Re-express this row's maximum in the newly chosen unit.
@@ -882,10 +1026,11 @@ class _InterfacesTab(QWidget):
     def result_interfaces(self) -> list[Interface]:
         """Collect the edited rows back into Interface objects.
 
-        Rows with an empty name are silently dropped. VLAN(s) text is
-        parsed according to the row's VLAN mode; invalid or
-        out-of-range entries fall back to VLAN 1 / an empty trunk list
-        rather than raising, since this is a free-text field.
+        A row with an empty name is left out: OK, Sync interfaces and
+        Apply template first refuse one that was a port (see problems),
+        so only a new row nobody named is ever dropped here. VLAN(s) text is parsed
+        leniently, as the table is also read mid-edit; the strict check
+        is problems().
         """
         result: list[Interface] = []
         for row in range(self.table.rowCount()):
@@ -944,6 +1089,68 @@ class _InterfacesTab(QWidget):
                 interface.id = iface_id
             result.append(interface)
         return result
+
+    def show_cell(self, row: int, column: int) -> None:
+        """Select a cell and scroll it into view: the one a refusal names."""
+        self.table.setCurrentCell(row, column)
+        self.table.setFocus()  # so typing reaches the cell once the warning closes
+        item = self.table.item(row, column)
+        if item is not None:
+            self.table.scrollToItem(item)
+
+    def problems(self, *, rebuilding: bool = False) -> list[_RowProblem]:
+        """Rows OK would refuse, each named by its row number, with the
+        cell to fix.
+
+        A port whose name was cleared is refused rather than dropped:
+        dropping it would take its IP, VLANs and module with it and leave
+        any cable on it pointing at a port that no longer exists. A row
+        carrying an id is such a port, whether it was saved or came from
+        a template or a fitted card. A new row nobody named is dropped,
+        so Add interface followed by OK doesn't trap the user; when
+        `rebuilding` (a config sync or a template, which reload the table
+        from its rows), it is refused too, since the reload would drop it
+        while it is still being filled in. A VLAN cell must hold a VLAN,
+        or for a trunk a comma-separated list of them; a terminal has
+        none.
+        """
+        found = []
+        for row in range(self.table.rowCount()):
+            number = row + 1
+            name_item = self.table.item(row, COL_NAME)
+            if name_item is None:
+                continue
+            name = name_item.text().strip()
+            if not name:
+                if name_item.data(Qt.ItemDataRole.UserRole):
+                    found.append(_RowProblem(
+                        row, COL_NAME,
+                        f"Row {number}: the port's name is empty; name it or remove the row",
+                    ))
+                elif rebuilding:
+                    found.append(_RowProblem(
+                        row, COL_NAME,
+                        f"Row {number}: the new port has no name yet; name it or "
+                        "remove the row first",
+                    ))
+                continue
+            if self._is_terminal(row):
+                continue
+            vlans_item = self.table.item(row, COL_VLANS)
+            mode_combo = self.table.cellWidget(row, COL_VLAN_MODE)
+            vlan_mode = (
+                mode_combo.currentData()
+                if isinstance(mode_combo, QComboBox)
+                else VlanMode.ACCESS
+            )
+            problem = _vlans_problem(vlan_mode, vlans_item.text() if vlans_item else "")
+            if problem:
+                found.append(_RowProblem(
+                    row, COL_VLANS,
+                    f"Row {number} ({shown(name, _QUOTE_MAX)}): {problem}; "
+                    "fix the row or remove it",
+                ))
+        return found
 
     def apply_parsed_interfaces(self, parsed: list[ParsedInterface]) -> int:
         """Merge parsed config values into the table (Sync from the
@@ -1017,20 +1224,81 @@ def _vlans_to_text(iface: Interface) -> str:
 def _parse_vlans(vlan_mode: VlanMode, text: str) -> tuple[int, list[int]]:
     """Parse the VLAN(s) cell into (access_vlan, trunk_vlans).
 
-    Out-of-range or non-numeric entries are dropped silently rather than
-    raising, since users may be mid-edit; a safe default (VLAN 1 /
-    empty trunk list) is used when nothing valid was entered.
+    Lenient, since the table is also read mid-edit: out-of-range or
+    non-numeric entries are skipped, and a safe default (VLAN 1 / an
+    empty trunk list) is used when nothing valid was entered. OK never
+    gets this far with such text: _vlans_problem refuses it first.
     """
     if vlan_mode is VlanMode.TRUNK:
-        vlans = []
+        vlans: dict[int, None] = {}  # each VLAN once, in the order typed
         for part in text.split(","):
-            part = part.strip()
-            if part.isdigit() and VLAN_MIN <= int(part) <= VLAN_MAX:
-                vlans.append(int(part))
-        return 1, vlans
-    if text.isdigit() and VLAN_MIN <= int(text) <= VLAN_MAX:
-        return int(text), []
-    return 1, []
+            vlan = _cell_vlan(part.strip())
+            if vlan is not None:
+                vlans[vlan] = None
+        return 1, list(vlans)
+    vlan = _cell_vlan(text)
+    return (vlan, []) if vlan is not None else (1, [])
+
+
+def _vlans_problem(vlan_mode: VlanMode, text: str) -> str | None:
+    """What is wrong with a VLAN(s) cell's text, or None if it reads.
+
+    The strict reading _parse_vlans is lenient about. An empty cell is
+    fine: an access port then sits in VLAN 1, and a trunk carries no
+    VLANs, which Validate reports. A stray comma in a trunk list
+    ("10,20,") is let through, as _parse_vlans reads it. The text is
+    quoted shortened and on one line (see shown), so a huge or
+    multi-line cell can't make a giant warning.
+    """
+    text = text.strip()
+    if not text:
+        return None
+    parts = [p.strip() for p in text.split(",")]
+    typed = [p for p in parts if p]
+    bad = [p for p in typed if _cell_vlan(p) is None]
+    quoted = shown(text, _QUOTE_MAX)
+    ranges = (
+        "; the cell takes single IDs or comma-separated IDs, not ranges"
+        if any(_VLAN_RANGE.fullmatch(p) for p in bad)
+        else ""
+    )
+    valid = f"a VLAN ID from {VLAN_MIN} to {VLAN_MAX}"
+    if vlan_mode is VlanMode.ACCESS and not bad:
+        if len(parts) == 1:
+            return None
+        if len(typed) > 1:
+            return (
+                f"VLAN(s) {quoted} is a list, but an access port takes one VLAN; "
+                "set VLAN mode to Trunk for several"
+            )
+        return f"VLAN(s) {quoted} has a stray comma; an access port takes one VLAN ID"
+    if not bad:
+        return None
+    if vlan_mode is VlanMode.ACCESS and len(parts) == 1:
+        return f"VLAN(s) {quoted} isn't {valid}{ranges}"
+    listed = ", ".join(shown(p, _PART_QUOTE_MAX) for p in bad[:_PARTS_LISTED])
+    if len(bad) > _PARTS_LISTED:
+        listed += f" and {len(bad) - _PARTS_LISTED} more"
+    verb = "isn't" if len(bad) == 1 else "aren't"
+    one = (
+        "; and an access port takes one VLAN, so set VLAN mode to Trunk for several"
+        if vlan_mode is VlanMode.ACCESS and len(typed) > 1
+        else ""
+    )
+    return f"in VLAN(s) {quoted}, {listed} {verb} {valid}{ranges}{one}"
+
+
+def _cell_vlan(text: str) -> int | None:
+    """A VLAN ID typed in a cell, or None. Text of digits can still fail
+    to convert (a digit-like character int() doesn't take, or more digits
+    than it reads), so the conversion is checked, not trusted."""
+    if not text.isdigit():
+        return None
+    try:
+        vlan = int(text)
+    except ValueError:
+        return None
+    return vlan if VLAN_MIN <= vlan <= VLAN_MAX else None
 
 
 def _hint_label() -> QLabel:
@@ -1054,12 +1322,17 @@ class _ConfigsTab(QWidget):
     # Interfaces tab, so the merge itself happens in
     # DevicePropertiesDialog, which owns both.
     sync_requested = pyqtSignal(object)
+    # Emitted with the number of configs each time the table is rebuilt,
+    # so the dialog's tab title can follow imports and removals (#205).
+    count_changed = pyqtSignal(int)
 
     def __init__(self, device: Device, parent=None):
         super().__init__(parent)
         self.device = device
-        # Work on a copy; the dialog only commits on OK.
-        self._configs: list[ConfigFile] = list(device.configs)
+        # Work on copies, each config too: a rename here used to change the
+        # plan's own ConfigFile at once, even on Cancel, outside undo and
+        # the unsaved-changes tracking (#139). The dialog commits on OK.
+        self._configs: list[ConfigFile] = [replace(c) for c in device.configs]
 
         layout = QVBoxLayout(self)
 
@@ -1067,6 +1340,9 @@ class _ConfigsTab(QWidget):
         self.table.setHorizontalHeaderLabels(["File name", "Format", "Size"])
         required(self.table.horizontalHeader(), "table header").setStretchLastSection(True)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        # Every button acts on one config, so one row is selected at a time,
+        # and selecting the current row again in code keeps it selected.
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         # Double-clicking a row opens the viewer rather than editing in place.
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.doubleClicked.connect(self._view_selected)
@@ -1079,6 +1355,12 @@ class _ConfigsTab(QWidget):
         view_btn.clicked.connect(self._view_selected)
         rename_btn = QPushButton("Rename")
         rename_btn.clicked.connect(self._rename_selected)
+        format_btn = QPushButton("Format…")
+        format_btn.setToolTip(
+            "Change the format this config is read as, when the guess made at "
+            "import is wrong. It decides what Sync interfaces looks for."
+        )
+        format_btn.clicked.connect(self._change_format_of_selected)
         export_btn = QPushButton("Save a copy…")
         export_btn.clicked.connect(self._export_selected)
         remove_btn = QPushButton("Remove")
@@ -1091,8 +1373,16 @@ class _ConfigsTab(QWidget):
             "config doesn't mention are left alone."
         )
         sync_btn.clicked.connect(self._sync_interfaces_from_selected)
-        for btn in (import_btn, view_btn, rename_btn, export_btn, remove_btn, sync_btn):
+        for btn in (
+            import_btn, view_btn, rename_btn, format_btn, export_btn, remove_btn, sync_btn
+        ):
             buttons_row.addWidget(btn)
+        # Everything but Import acts on the selected row, so those buttons
+        # are off while nothing is selected rather than doing nothing (#167).
+        self._row_buttons = (
+            view_btn, rename_btn, format_btn, export_btn, remove_btn, sync_btn
+        )
+        self.table.itemSelectionChanged.connect(self._update_row_buttons)
         buttons_row.addStretch()
         layout.addLayout(buttons_row)
 
@@ -1107,8 +1397,10 @@ class _ConfigsTab(QWidget):
         self._refresh_table()
 
     # ------------------------------------------------------------ helpers
-    def _refresh_table(self) -> None:
-        """Rebuild the row list from self._configs."""
+    def _refresh_table(self, select: int = -1) -> None:
+        """Rebuild the row list from self._configs, then select row
+        `select` if there is one: rebuilding clears the selection, and the
+        row the user just renamed or imported is the one they act on next."""
         self.table.setRowCount(0)
         for cfg in self._configs:
             row = self.table.rowCount()
@@ -1118,6 +1410,19 @@ class _ConfigsTab(QWidget):
             self.table.setItem(
                 row, 2, QTableWidgetItem(f"{cfg.line_count} lines · {cfg.size_label}")
             )
+        if 0 <= select < self.table.rowCount():
+            self.table.selectRow(select)
+        self._update_row_buttons()
+        self.count_changed.emit(len(self._configs))
+
+    def config_count(self) -> int:
+        """How many configs the tab holds now, OK not yet pressed."""
+        return len(self._configs)
+
+    def _update_row_buttons(self) -> None:
+        selected = self._selected_index() >= 0
+        for btn in self._row_buttons:
+            btn.setEnabled(selected)
 
     def _selected_index(self) -> int:
         """Row index of the current selection, or -1 when nothing is picked."""
@@ -1132,6 +1437,7 @@ class _ConfigsTab(QWidget):
             "",
             "Config files (*.cfg *.conf *.txt *.rsc *.boot);;All files (*)",
         )
+        before = len(self._configs)
         for path_str in paths:
             try:
                 # Import via the controller helper so format detection and
@@ -1150,7 +1456,10 @@ class _ConfigsTab(QWidget):
                 PlainMessageBox.warning(
                     self, "Import failed", f"Could not read {path_str}:\n\n{exc}"
                 )
-        self._refresh_table()
+        # Select the last file imported, or keep the current row if none was.
+        self._refresh_table(
+            len(self._configs) - 1 if len(self._configs) > before else self._selected_index()
+        )
 
     def _view_selected(self) -> None:
         index = self._selected_index()
@@ -1168,7 +1477,23 @@ class _ConfigsTab(QWidget):
         )
         if ok and name.strip():
             current.filename = name.strip()
-            self._refresh_table()
+            self._refresh_table(index)
+
+    def _change_format_of_selected(self) -> None:
+        """Override the detected format: detection is a guess, and Sync
+        interfaces parses by format (#166)."""
+        index = self._selected_index()
+        if index < 0:
+            return
+        current = self._configs[index]
+        formats = list(ConfigFormat)
+        label, ok = QInputDialog.getItem(
+            self, "Config format", f"Read {current.filename} as:",
+            [fmt.label for fmt in formats], formats.index(current.config_format), False,
+        )
+        if ok:
+            current.config_format = next(fmt for fmt in formats if fmt.label == label)
+            self._refresh_table(index)
 
     def _export_selected(self) -> None:
         """Write a stored config back out to disk."""
@@ -1200,7 +1525,8 @@ class _ConfigsTab(QWidget):
         )
         if confirm is QMessageBox.StandardButton.Yes:
             del self._configs[index]
-            self._refresh_table()
+            # The row that slid into its place, or the new last row.
+            self._refresh_table(min(index, len(self._configs) - 1))
 
     def _sync_interfaces_from_selected(self) -> None:
         index = self._selected_index()
@@ -1406,23 +1732,39 @@ class LinkPropertiesDialog(QDialog):
 
         # Auto-tracking: while ticked, the speed follows the slower of
         # the two interfaces and updates when either port's type
-        # changes. Typing a figure by hand unticks it, so a measured or
-        # contracted rate is never overwritten by a later port edit.
+        # changes. The field is locked while it's ticked. Unticking it
+        # unlocks the field and makes whatever figure it holds on OK the
+        # link's own, so a measured or contracted rate is never
+        # overwritten by a later port edit.
         self._derived = derived_speed_mbps
-        derived_text = _format_mbps(derived_speed_mbps) if derived_speed_mbps else "not available"
+        derived_text = (
+            "not available" if derived_speed_mbps is None else _format_mbps(derived_speed_mbps)
+        )
         self.auto_check = QCheckBox(f"Track interface speeds (currently {derived_text})")
         self.auto_check.setToolTip(
             "Keep bandwidth equal to the slower of the two connected "
             "interfaces, updating automatically if either port's type changes."
         )
-        self.auto_check.setEnabled(derived_speed_mbps is not None)
-        self.auto_check.setChecked(bool(link.bandwidth_auto) and derived_speed_mbps is not None)
+        # A tracking link with a port keeps its tick when the port's speed
+        # isn't known yet: OK after editing only the label must not turn
+        # tracking off, or the speed isn't filled in once the port gets a
+        # type (#197). The box stays enabled so the user can still untick
+        # it and type a figure; while it's ticked with no speed, the field
+        # reads "not set" and OK saves none, as the model's recompute
+        # would. A link with a figure of its own opens unticked instead, so
+        # OK keeps the figure rather than saving it as tracking for the next
+        # recompute to wipe. A link with no port has nothing to track.
+        has_speed = derived_speed_mbps is not None
+        keeps_tracking = (
+            bool(link.bandwidth_auto)
+            and bool(link.a_interface_id or link.b_interface_id)
+            and not link.bandwidth_mbps
+        )
+        self.auto_check.setEnabled(has_speed or keeps_tracking)
+        self.auto_check.setChecked(bool(link.bandwidth_auto) and (has_speed or keeps_tracking))
         self.auto_check.toggled.connect(self._on_auto_toggled)
         form.addRow("", self.auto_check)
 
-        # Manual entry is what clears the flag; wiring it here rather
-        # than in _set_mbps keeps programmatic updates from unticking.
-        self.bandwidth_spin.valueChanged.connect(self._on_bandwidth_typed)
         self._on_auto_toggled(self.auto_check.isChecked())
 
         layout.addLayout(form)
@@ -1498,20 +1840,15 @@ class LinkPropertiesDialog(QDialog):
         self.bandwidth_spin.setReadOnly(checked)
         self.bandwidth_spin.setEnabled(not checked)
         self.unit_combo.setEnabled(not checked)
-        if checked and self._derived:
-            self._set_mbps(self._derived)
-
-    def _on_bandwidth_typed(self, _value: float) -> None:
-        """A hand-typed figure means the user owns this number now."""
-        if self.auto_check.isChecked() and self.bandwidth_spin.isEnabled():
-            self.auto_check.setChecked(False)
+        if checked:
+            self._set_mbps(self._derived or 0)  # 0 shows "not set"
 
     def result_bandwidth_auto(self) -> bool:
         return self.auto_check.isChecked()
 
     def result_bandwidth(self) -> int | None:
-        if self.auto_check.isChecked() and self._derived:
-            return self._derived
+        if self.auto_check.isChecked():
+            return self._derived  # as the model's recompute would store it
         return self._current_mbps()  # 0 means "not set"
 
 

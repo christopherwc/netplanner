@@ -56,7 +56,8 @@ the app fails with *"could not load the Qt platform plugin"*, the `libxcb-*`
 packages listed there are missing.
 
 Your plans are stored in a local SQLite database at
-`~/.local/share/netplanner/plans.db`. You can also open and save portable
+`~/.local/share/netplanner/plans.db`; **File → Open saved plan…** opens
+one again. You can also open and save portable
 `.netplan` project files anywhere on disk (see
 [section 13](#13-saving-opening-and-sharing)).
 
@@ -71,9 +72,9 @@ The window has five areas:
 | Area | Where | What it does |
 |---|---|---|
 | **Menu bar** | Top | *File*, *Edit*, *View* and *Plan* menus. See the [reference](#15-reference-menus-mouse-and-keyboard). |
-| **Palette** | Left dock | Every tool: equipment to place, connection types to cable with, and annotations. |
+| **Palette** | Left dock | Every tool: equipment to place, connection types to cable with, and annotations. It scrolls when the window is too short to show them all. |
 | **Canvas** | Centre | The diagram itself. You place, move, cable and edit everything here. |
-| **Properties** | Right dock, top | Reserved for selection details. Today, device editing happens in the *Edit properties…* dialog. |
+| **Properties** | Right dock, top | Reserved for selection details. For now it says where editing lives: right-click a device → *Edit properties…*; right-click or double-click a cable, site or text box. |
 | **VLANs** | Right dock, bottom | A legend of every VLAN in the plan, with checkboxes to highlight one or more. |
 
 The window title shows the current plan name ("NetPlanner — Head Office").
@@ -97,7 +98,8 @@ active at a time:
   REX Sensor, Door Contact, Security Camera, Intrusion Alarm Panel, Fire
   Alarm Panel.
 - **Connections**: Copper / Ethernet, Fiber, Wireless, Serial, WAN. Each
-  button is coloured like the cable it draws.
+  button is coloured like the cable it draws, lightened or darkened as far
+  as the theme needs for the label to stay readable.
 - **Annotations**: Text box and Site.
 
 A tool **stays armed** after you use it, so you can drop five switches or
@@ -177,9 +179,10 @@ Sections [4](#4-working-with-devices) and
 
 ### Step 6: Check and export
 
-1. **Plan → Validate** checks for duplicate IPs and MACs, overlapping
+1. **Plan → Validate** checks for duplicate device names, IPs and MACs, overlapping
    subnets and unconnected devices.
 2. **File → Save** (`Ctrl+S`) stores the plan in your local database.
+   **File → Open saved plan…** (`Ctrl+O`) brings it back next time.
 3. **File → Export PDF…** produces a diagram you can hand to anyone.
 
 That's the whole loop. The rest of this guide goes deeper into each part,
@@ -220,7 +223,7 @@ compact glyph-and-name nodes:
 |---|---|
 | Select | Click a device, cable, site or text box. Drag on empty canvas to rubber-band select several items. |
 | Move | Drag a device. Cables follow, and site membership updates automatically. |
-| Rename | Double-click the device, or right-click → **Rename…** |
+| Rename | Double-click the device, or right-click → **Rename…**. A name another device already has (in any case) is refused. |
 | Edit everything else | Right-click → **Edit properties…** |
 | Delete | Select and press **Delete** (or **Backspace**), use **Edit → Delete selected**, or right-click → **Delete device**. |
 
@@ -341,7 +344,8 @@ Servers placed from a catalog template get a fourth **Hardware** tab:
   *Add component…* offers only NVMe drives for them.
 - **Network cards bring their ports with them.** Fitting the OCP NIC
   above added `OCP Port 1` and `OCP Port 2` to the server's interfaces,
-  ready to cable.
+  ready to cable. Removing the card asks whether to remove its ports too,
+  and names any of them that has a cable plugged in.
 - The hardware summary also appears on the server's card.
 
 ### Blade enclosures and compute nodes
@@ -385,7 +389,22 @@ The **Interfaces** tab lists every port on the device, one per row:
 | **VLAN(s)** | Access: a single ID such as `10`. Trunk: a comma-separated list such as `10,20,30`. |
 
 Use **Add interface** and **Remove selected** to change the port list.
+**Remove selected** asks first when a port has a cable plugged in: the cable stays in the
+plan without a port on this device, and *Plan → Validate* flags it.
 **Add module…** is covered in [section 5](#adding-modules).
+
+**OK** checks the table before closing. If a port's name has been
+cleared, or a VLAN(s) cell holds something that isn't a VLAN ID from 1
+to 4094 (or, for a trunk, a comma-separated list of them), the dialog
+stays open, names the row and the problem, and selects the first cell
+to fix. Ranges such as `10-20` aren't read: list the IDs. To delete a
+port, use
+**Remove selected**; clearing its name never deletes it. A row you
+added with **Add interface** and never named is simply left out.
+**Sync interfaces** and **Apply template…** make the same check first
+(the template picker doesn't open until the table passes),
+and also refuse a new row that has no name yet, so nothing you're
+partway through typing is lost.
 
 ### Speeds: maximum vs negotiated
 
@@ -448,12 +467,19 @@ Double-click a cable, or right-click it → **Edit link…**:
 - **Track interface speeds**: when ticked, the link's bandwidth follows its
   two ports and is always the slower of the two. If you later upgrade a port
   in *Edit properties…*, every attached link recomputes, and a single
-  **Ctrl+Z** undoes both. Typing a bandwidth by hand **unticks** tracking,
-  so a measured or contracted rate is never overwritten. Tick it again to
-  resume tracking.
+  **Ctrl+Z** undoes both. While it's ticked the bandwidth field is locked.
+  **Untick** it to type your own figure: once you press OK the link keeps
+  whatever the field holds, so a measured or contracted rate is never
+  overwritten. Tick it again to resume tracking. When neither port's speed
+  is known there's no figure to follow: a link that already tracks, has
+  a port and has no bandwidth of its own stays ticked, with the bandwidth
+  not set, and fills in once the port gets a type. Otherwise the box is
+  greyed out and the link keeps the bandwidth in the field.
 
 Deleting a cable (select it and press **Delete**, or right-click →
-**Delete link**) frees the ports at both ends for reuse.
+**Delete link**) asks first, naming the cable by its two ends
+(`sw1 Gig0/1 ↔ rtr1 Gig0/0`), and frees the ports at both ends for reuse.
+**Ctrl+Z** brings it back.
 
 ---
 
@@ -508,12 +534,17 @@ Open **Edit properties… → Configs**:
 
 | Button | Does |
 |---|---|
-| **Import config…** | Pick one or more files. The format is detected automatically: **Cisco IOS**, **MikroTik RouterOS**, **Ubiquiti**, or plain text. |
+| **Import config…** | Pick one or more files. The format is detected automatically: **Cisco IOS**, **MikroTik RouterOS**, **Ubiquiti** (EdgeOS and VyOS, in `set` commands or a brace-style `config.boot`), or plain text. Save configs as UTF-8 (UTF-16 or UTF-32 with a byte-order mark also work). A file that isn't text (an image or archive picked by mistake) is refused with *Import failed*, and so may text written in another encoding: save it as UTF-8 and import it again. |
 | **View** (or double-click) | Opens the read-only viewer. |
 | **Rename** | Changes the stored file name. |
+| **Format…** | Changes the format a file is read as, when the guess made at import is wrong. *Sync interfaces* parses by format, so a config stored as plain text syncs nothing until it's set to its vendor. |
 | **Save a copy…** | Writes the config back out to disk. |
 | **Remove** | Detaches it. |
 | **Sync interfaces from this…** | Fills in the Interfaces tab from the config, as described below. |
+
+Every button but **Import config…** acts on the selected file, and is
+greyed out while none is selected. After an import, rename or remove, the
+file you just worked with (or the one below a removed file) stays selected.
 
 The viewer shows line numbers and vendor-aware highlighting, and has a
 find box (press **Enter** for the next match):
@@ -545,7 +576,7 @@ Support by vendor:
 |---|---|---|
 | Cisco IOS | `ip address` | `switchport access vlan`, `switchport mode trunk` and `switchport trunk allowed vlan` (including ranges like `10-12,20` and `add`/`remove` lines; `except` is recognised but not applied) |
 | MikroTik RouterOS | `/ip address` | Bridge VLAN filtering (`/interface bridge vlan` tagged/untagged lists, or `pvid`), and `/interface vlan` sub-interfaces |
-| Ubiquiti / VyOS | Yes | Not synced |
+| Ubiquiti / VyOS | `set interfaces … address` commands (quoted, as VyOS exports them, or bare) and `address` lines in brace blocks, on ethernet, bonding, bridge, switch, wireless, WireGuard, tunnel, VTI, VXLAN and VyOS's other interface types with a static address (not PPPoE, WWAN or OpenVPN, whose `local-address` isn't read), directly inside an interface or its `vif` block (an `address` in any other nested block, such as `dhcpv6-options` or `vif-s`, is ignored) | Not synced |
 | Plain text | — | — |
 
 ---
@@ -644,6 +675,22 @@ highlight**, which makes it easy to hand someone a "just VLAN 30" diagram.
 
 Zoom is limited to 25%–400%. Use the scroll bars to pan.
 
+### Panels
+
+The **Palette**, **Properties** and **VLANs** panels are docks: drag one by its title
+bar to move it, drop it on another dock to share its space as a tab, or
+close it with its ✕. **View → Panels** lists all three, ticked while open
+(a dock tabbed behind another still counts as open); choose one to open or
+close it.
+
+### Full screen
+
+**View → Full Screen** (`F11`) fills the screen with the window, and
+choosing it again (or pressing `F11`) returns it to its previous size.
+The menu entry stays ticked while the window is full screen, however it
+got there. On macOS the shortcut is `Ctrl+Cmd+F`, and on Windows
+`Alt+Enter` works too.
+
 ### Auto layout
 
 **Plan → Auto layout** repositions every device, with one of three
@@ -694,11 +741,17 @@ white page.
 
 **Plan → Validate** checks the plan for common mistakes:
 
+- **Duplicate device names**, ignoring case and surrounding spaces. Renaming
+  or adding a device refuses a name another device has, but a plan saved
+  before that, or imported, can still hold two.
 - **Duplicate IP addresses**
 - **Duplicate MAC addresses**, usually a copy-paste error
 - **Overlapping subnets**, from the plan's address list (see below)
 - **Devices with no links**
 - **Trunk ports with no VLANs assigned**
+- **Links plugged into a port that no longer exists**, for example after
+  applying a template that dropped a cabled port. Delete the link and
+  draw it again to a port.
 - **Server hardware advice**, on servers placed from a catalog template:
   mixed CPU, DIMM or PSU models, memory population and speed, CPU power
   beyond the cooling limit, and a drive that fits no bay of the chassis
@@ -742,9 +795,18 @@ file show up here too.
 | **New plan** (`Ctrl+N`) | Starts an empty, untitled plan. |
 | **Rename plan…** | Sets the plan's name, which is also the export title. |
 | **Save** (`Ctrl+S`) | Saves to your local plan database (`~/.local/share/netplanner/plans.db`). |
+| **Open saved plan…** (`Ctrl+O`) | Lists the plans saved in your local plan database, by name, and opens the one you pick, replacing the current plan. Plans that share a name also show their id; hover over a row for the full name. With nothing saved yet, it says so. A saved plan that can't be read says why and leaves the current plan as it was. |
 | **Open project…** | Opens a `.netplan` file, replacing the current plan. If the file is a plan already saved in your plan database, NetPlanner asks first: **Yes** replaces the saved plan with the file, **No** imports it as a separate copy, **Cancel** leaves everything as it was. |
 | **Open Recent** | The last five projects you opened, most recent first. Files that have since been moved or deleted drop off the list; click one that went while the menu was open and it drops off too, with a note in the status bar. A file that is still there but won't open (corrupt, unreadable, or not a plan) says why, and offers to remove it from the list. |
 | **Export project…** | Writes the plan to a portable `.netplan` (JSON) file. |
+| **Quit** (`Ctrl+Q`) | Closes the window. |
+
+**Unsaved changes.** If the plan has changes you haven't saved, *New
+plan*, *Open saved plan…*, *Open project…*, *Open Recent* and closing
+the window ask first:
+**Save** saves them and goes on, **Discard** goes on without them, and
+**Cancel** leaves everything as it was. Undoing back to the last save
+counts as saved.
 
 A `.netplan` file contains **everything**: devices, ports, cables,
 sites, text boxes, underlays and attached configs.
@@ -784,13 +846,17 @@ Three tips:
 
 ### Menus
 
-**File**: New plan · Rename plan… · Save · Open project… · Open Recent ·
+**File**: New plan · Rename plan… · Save · Open saved plan… ·
+Open project… · Open Recent ·
 Export project… · Import underlay (PDF or image)… · Export PDF… ·
 Export PNG… · Quit
 
 **Edit**: Undo · Redo · Delete selected
 
 <img src="docs/images/edit-menu.png" alt="The Edit menu" width="320">
+
+**View**: Show device details · Zoom In · Zoom Out · Reset Zoom · Theme ▸ ·
+Panels ▸ (Palette, Properties, VLANs) · Full Screen
 
 **View** and **Plan**:
 
@@ -802,7 +868,7 @@ Export PNG… · Quit
 |---|---|---|
 | Click | Palette tool, then canvas | Place a device, template model, site or text box (the tool stays armed) |
 | Click, click | Connection tool, then two devices | Pick a free port on each and create a cable |
-| Double-click | Empty canvas (Select mode) | New generic device, after asking for a name |
+| Double-click | Empty canvas (Select mode) | New generic device, after asking for a name (one no other device has) |
 | Double-click | Device | Rename |
 | Double-click | Cable | Edit link |
 | Double-click | Site / text box | Edit site / text |
@@ -824,7 +890,9 @@ Export PNG… · Quit
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / Redo |
 | `Ctrl+N` | New plan |
 | `Ctrl+S` | Save |
+| `Ctrl+O` | Open saved plan |
 | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | Zoom in / out / reset |
+| `F11` | Full screen on / off |
 | `Ctrl+Q` | Quit |
 
 ---
@@ -845,17 +913,23 @@ Every port on that device already has a cable. Delete a cable, or add a
 port in **Edit properties… → Interfaces → Add interface**.
 
 **A link's speed didn't change when I upgraded a port.**
-That link has a hand-entered bandwidth, so *Track interface speeds* is
-unticked. Double-click the link and tick it again.
+That link keeps its own bandwidth: *Track interface speeds* was unticked
+when it was last edited. Double-click the link and tick it again.
 
 **"Add component" / "Add module" says the device isn't a catalog model.**
 Hardware and modules come from the template catalog. Use **Edit properties…
 → General → Apply template…** to match the device to a catalog model first.
 
 **Something went wrong and an error dialog appeared.**
-NetPlanner keeps running after a failed menu action. The dialog names the
-log file, which holds the full details. Include that file when reporting
-an issue.
+NetPlanner keeps running after a failed menu action. The dialog says what
+failed and names the log file, which holds the full details. Include that
+file when reporting an issue.
+
+For a failed database operation, the message names the operation, the
+plan, the database file and the reason, and the log adds the full error
+with the database statement but without its values. For a plan that
+can't be read back, the message names the field at fault and quotes at
+most a short piece of the stored value.
 
 ---
 
