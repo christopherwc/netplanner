@@ -621,10 +621,15 @@ and MikroTik `vlan-ids`):
 - A line matching `^/(\S.*)$` sets the current path to the rest of the
   line, lowercased, with each `/` read as a space and runs of spaces
   collapsed, so RouterOS v7's `/ip/address` is the same path as
-  `/ip address`. So the one-line form
-  `/ip address add interface=ether1 address=...` sets the path to
-  `ip address add interface=ether1 address=...`: that entry is lost,
-  and so are the `add` lines after it, until the next path line.
+  `/ip address`. Only a path line that starts at column 0 counts: an
+  indented one is the text of a script body and is skipped. A path
+  line whose menu words are followed by a command word (`add`, `set`,
+  `remove`, `print`, `enable`, `disable` and the like, after a space,
+  tab or v7's `/`) is a one-line command, as in
+  `/ip address add interface=ether1 address=...` or
+  `/ip/address/add ...`. It leaves the current path as it was, as on
+  the router; an `add` or `set` is read as that command in that menu,
+  unless the line chains another command with `;`.
 - Every other line is read only if it starts with `add` or `set`. This
   is a plain prefix test, so `addx ...` is read too.
 - Fields are `key=value` pairs, where a key starts where a word does;
@@ -636,7 +641,7 @@ and MikroTik `vlan-ids`):
   string: the `\` and the next line's indent are dropped and nothing is
   put in their place. Only an odd run of trailing backslashes
   continues; a comment never continues; a blank line, a comment or a
-  `/path` line ends a run; and a joined line stops growing at 64 KiB.
+  `/path` line at column 0 ends a run; and a joined line stops growing at 64 KiB.
 - Names are emitted once each, case kept, in the order first noted:
   - `ip address`: `interface=`, only when `address=` is present too
     and is a host address an interface can carry, by the same rule as
@@ -789,5 +794,5 @@ unless a decision is made to change them in both.
 | 11 | A Cisco TRUNK result with an empty list clears the port's trunk VLANs on sync. `switchport mode trunk` alone, `allowed vlan all`, `allowed vlan except` with no earlier list, and an `allowed vlan` list past the expansion budget with no earlier list all produce one. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
 | 12 | `interface range ...` yields a port named `range`. | [4.3](#43-names-the-parsers-produce) |
 | 13 | Fixed (#191, #242): a Cisco `secondary` address, or an address or mask rejected later in a block, used to replace the primary; such lines are now skipped. | [4.3](#43-names-the-parsers-produce) |
-| 14 | The MikroTik one-line form `/path add ...` loses that entry and the `add` lines after it. (Continuation lines are joined since #256.) | [4.3](#43-names-the-parsers-produce) |
+| 14 | Fixed (#255, #256): the MikroTik one-line form `/path add ...` used to lose that entry and the `add` lines after it, and continuation lines weren't joined. | [4.3](#43-names-the-parsers-produce) |
 | 15 | `mirror_interfaces` can write an IP or VLAN onto a terminal; only the dialog's OK step drops it. | [2.3](#23-what-the-flag-does-not-change) |

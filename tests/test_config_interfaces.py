@@ -1554,7 +1554,7 @@ def test_mikrotik_joined_line_stops_growing_at_the_cap():
     from netplanner.domain.config_interfaces import _MIKROTIK_MAX_JOINED, _mikrotik_lines
 
     content = "add x=1 \\\n" * (_MIKROTIK_MAX_JOINED // 4)
-    assert max(len(line) for line in _mikrotik_lines(content)) <= _MIKROTIK_MAX_JOINED
+    assert max(len(line) for line, _ in _mikrotik_lines(content)) <= _MIKROTIK_MAX_JOINED
 
 
 @pytest.mark.parametrize("line", [
@@ -1593,3 +1593,85 @@ def test_cisco_address_that_is_no_host_address_is_skipped(line):
 def test_cisco_host_addresses_are_kept(line, expected):
     config = f"interface GigabitEthernet0/1\n {line}\n!\n"
     assert [p.ip_address for p in parse_interfaces(config, ConfigFormat.CISCO_IOS)] == [expected]
+
+
+@pytest.mark.parametrize("line", [
+    "/ip address add address=192.0.2.1/24 interface=ether1",
+    "/ip/address add address=192.0.2.1/24 interface=ether1",
+    "/ip/address/add address=192.0.2.1/24 interface=ether1",
+    "/IP Address add address=192.0.2.1/24 interface=ether1",
+])
+def test_mikrotik_one_line_command_is_read_in_its_menu(line):
+    """#255: a one-line command runs in its menu without making it the
+    current one, so the entry is read and the lines after it stay under
+    the path before it."""
+    config = (
+        "/interface bridge port\nadd bridge=br0 interface=ether2 pvid=20\n"
+        f"{line}\n"
+        "add bridge=br0 interface=ether3 pvid=30\n"
+    )
+    parsed = {p.name: p for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+    assert parsed["ether1"].ip_address == "192.0.2.1/24"
+    assert parsed["ether3"].access_vlan == 30  # still under bridge port
+
+
+def test_mikrotik_menu_named_like_a_command_word_is_a_plain_path():
+    """Only a whole `add`/`set` word after the menu makes a command: a
+    menu such as /ip firewall address-list is still just a path."""
+    config = (
+        "/ip firewall address-list\nadd address=192.0.2.1 list=allow\n"
+        "/ip address\nadd address=192.0.2.1/24 interface=ether1\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.ip_address) for p in parsed] == [("ether1", "192.0.2.1/24")]
+
+
+@pytest.mark.parametrize("config, expected", [
+    # A one-line set in another menu, and one before any path line.
+    ("/interface vlan set [ find name=v10 ] interface=ether5 vlan-id=10\n",
+     {"ether5": ((10,), None)}),
+    ("/interface bridge port add bridge=br0 interface=ether6 pvid=60\n",
+     {"ether6": ((), 60)}),
+    # A tab before the command word.
+    ("/interface bridge port\tadd bridge=br0 interface=ether6 pvid=60\n",
+     {"ether6": ((), 60)}),
+    # A wrapped one-line command.
+    ("/interface bridge port add bridge=br0 \\\n    interface=ether6 pvid=60\n",
+     {"ether6": ((), 60)}),
+])
+def test_mikrotik_one_line_command_forms(config, expected):
+    parsed = {p.name: (p.trunk_vlans, p.access_vlan)
+              for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+    assert parsed == expected
+
+
+def test_mikrotik_other_one_line_verbs_keep_the_current_menu():
+    """remove, print and the like run in their menu too, so the lines
+    after them stay under the path before them; only add/set are read."""
+    config = (
+        "/interface bridge port\n"
+        "/ip address remove [ find ]\n"
+        '/ip address print where comment="a add b"\n'
+        "add bridge=br0 interface=ether3 pvid=30\n"
+    )
+    parsed = {p.name: p.access_vlan for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+    assert parsed == {"ether3": 30}
+
+
+@pytest.mark.parametrize("config", [
+    # A script body in braces.
+    "/system script\nadd name=x source={\n"
+    "    /ip address add address=192.0.2.9/24 interface=ether9\n}\n",
+    # A script body in a wrapped quoted string.
+    '/system script\nadd name=x source=":log info a;\\\n'
+    "    /ip address add address=192.0.2.9/24 interface=ether9;\\\n"
+    '    :log info b"\n',
+    # Commands chained with ";" on one line.
+    "/ip address add address=192.0.2.9/24 interface=ether1; "
+    "/interface vlan add interface=ether9 vlan-id=5 name=v5\n",
+])
+def test_mikrotik_script_text_and_chained_commands_are_not_config(config):
+    """#255: an indented /path line is script text, not config, and a
+    one-line command chained with ";" isn't read, so no port picks up
+    another command's fields."""
+    assert "ether9" not in {p.name for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
