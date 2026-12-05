@@ -63,7 +63,11 @@ def test_main_entry_point(app, monkeypatch, tmp_path):
 
 # ----------------------------------------------------------------- handlers
 def test_new_plan_and_title(window):
-    window._new_plan()
+    from PyQt6.QtWidgets import QMessageBox
+
+    with patch("netplanner.gui.main_window.PlainMessageBox.question",
+               return_value=QMessageBox.StandardButton.Discard):  # it has edits
+        window._new_plan()
     assert "Untitled plan" in window.windowTitle()
 
 

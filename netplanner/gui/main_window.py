@@ -10,7 +10,7 @@ import unicodedata
 import weakref
 from pathlib import Path
 
-from PyQt6.QtCore import QSettings, Qt
+from PyQt6.QtCore import QEvent, QSettings, Qt
 from PyQt6.QtGui import QAction, QActionGroup, QKeySequence
 from PyQt6.QtWidgets import (
     QApplication,
@@ -29,6 +29,7 @@ from .palette import EquipmentPalette
 from .panels import PropertiesPanel
 from .qtutil import PlainMessageBox, required, running_application, weak_call
 from .recent_files import add_recent_file, is_present, load_recent_files, remove_recent_file
+from .saved_plans_dialog import SavedPlanEntry, SavedPlansDialog
 from .theme import Theme, apply_theme, capture_system_defaults, load_saved_theme, save_theme
 from .underlay_import import UNDERLAY_FILTER, load_underlay
 from .vlan_panel import VlanPanel
@@ -39,6 +40,30 @@ logger = logging.getLogger(__name__)
 # reads any JSON in the right shape — so the filter offers it without
 # forcing it.
 PROJECT_FILTER = "NetPlanner projects (*.netplan);;All files (*)"
+
+
+def full_screen_shortcuts() -> list[QKeySequence]:
+    """Every key the platform binds to full screen, or F11 if it binds none.
+
+    All of them, not just the first: setShortcut(StandardKey) keeps only
+    one, which drops Alt+Enter on Windows. Some Linux desktops (KDE
+    without its platform theme) bind nothing at all, and the action
+    would then have no key, so F11 stands in.
+    """
+    keys = QKeySequence.keyBindings(QKeySequence.StandardKey.FullScreen)
+    return keys or [QKeySequence("F11")]
+
+
+def zoom_in_shortcuts() -> list[QKeySequence]:
+    """Ctrl+= first, then every key the platform binds to zoom in.
+
+    The standard ZoomIn binding is Ctrl++, which needs Shift on US-style
+    layouts, where = and + share a key; Ctrl+= is what the docs give.
+    It comes first because a menu shows only an action's first shortcut.
+    """
+    ctrl_equal = QKeySequence("Ctrl+=")
+    standard = QKeySequence.keyBindings(QKeySequence.StandardKey.ZoomIn)
+    return [ctrl_equal] + [k for k in standard if k != ctrl_equal]
 
 
 class MainWindow(QMainWindow):
@@ -91,6 +116,10 @@ class MainWindow(QMainWindow):
         ))
         file_menu.addSeparator()
         file_menu.addAction(self._action(
+            "Open sa&ved plan…", QKeySequence.StandardKey.Open,
+            self._weak_call("_open_saved_plan"),
+        ))
+        file_menu.addAction(self._action(
             "&Open project…", None, self._weak_call("_import_project")
         ))
         recent_menu = required(file_menu.addMenu("Open &Recent"), "Open Recent menu")
@@ -135,9 +164,9 @@ class MainWindow(QMainWindow):
         details_action.toggled.connect(self.canvas.set_show_details)
         view_menu.addAction(details_action)
         view_menu.addSeparator()
-        view_menu.addAction(
-            self._action("Zoom &In", QKeySequence.StandardKey.ZoomIn, self.canvas.zoom_in)
-        )
+        zoom_in = self._action("Zoom &In", None, self.canvas.zoom_in)
+        zoom_in.setShortcuts(zoom_in_shortcuts())
+        view_menu.addAction(zoom_in)
         view_menu.addAction(
             self._action("Zoom &Out", QKeySequence.StandardKey.ZoomOut, self.canvas.zoom_out)
         )
@@ -145,6 +174,20 @@ class MainWindow(QMainWindow):
             self._action("&Reset Zoom", QKeySequence("Ctrl+0"), self.canvas.reset_zoom)
         )
         self._build_theme_menu(view_menu)
+        # A closed dock has no other way back but Qt's right-click menu on
+        # the dock area, which nobody finds; without the Palette nothing
+        # can be placed (#170). Each dock's own toggle action stays in step
+        # with it however it's closed or reopened.
+        panels_menu = required(view_menu.addMenu("&Panels"), "Panels menu")
+        for dock in (self.palette_dock, self.properties_panel, self.vlan_panel):
+            panels_menu.addAction(dock.toggleViewAction())
+        view_menu.addSeparator()
+        self._full_screen_action = self._action(
+            "&Full Screen", None, self._weak_call("_toggle_full_screen")
+        )
+        self._full_screen_action.setShortcuts(full_screen_shortcuts())
+        self._full_screen_action.setCheckable(True)
+        view_menu.addAction(self._full_screen_action)
 
         plan_menu = required(bar.addMenu("&Plan"), "Plan menu")
         # The three layouts networkx offers, as the README lists them (#111).
@@ -267,6 +310,22 @@ class MainWindow(QMainWindow):
         save_theme(theme, self._settings)
         self._theme = theme
 
+    def _toggle_full_screen(self) -> None:
+        # XOR keeps the other state bits, so leaving full screen returns
+        # a maximized window to maximized rather than to its normal size.
+        self.setWindowState(self.windowState() ^ Qt.WindowState.WindowFullScreen)
+
+    def changeEvent(self, event: QEvent | None) -> None:
+        """Keep View → Full Screen ticked to match the real window state.
+
+        The window manager, or the action's own shortcut while the menu
+        is closed, can change it too, so the tick follows the window
+        rather than the action's last click.
+        """
+        super().changeEvent(event)
+        if event is not None and event.type() == QEvent.Type.WindowStateChange:
+            self._full_screen_action.setChecked(self.isFullScreen())
+
     def _populate_recent_menu(self) -> None:
         """Rebuild Open Recent right before it's shown, from the current
         saved list — connected to aboutToShow instead of maintained
@@ -295,8 +354,49 @@ class MainWindow(QMainWindow):
 
     # --------------------------------------------------------------- handlers
     def _new_plan(self) -> None:
+        if not self._confirm_discard():
+            return
         self.controller.new_plan()
         self._refresh_all()
+
+    def _confirm_discard(self) -> bool:
+        """Before the current plan is replaced or the window closes: True
+        to go on. With unsaved changes, asks to save them, discard them or
+        cancel (#139); saving first goes on only if the save succeeds."""
+        if not self.controller.has_unsaved_changes:
+            return True
+        answer = PlainMessageBox.question(
+            self, "Unsaved changes",
+            f"'{_shown_path(self.controller.plan.name)}' has changes that aren't saved.\n\n"
+            "Save them first?",
+            QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard
+            | QMessageBox.StandardButton.Cancel,
+        )
+        if answer == QMessageBox.StandardButton.Save:
+            self._save()  # raises if it fails, so nothing is replaced
+            return True
+        return answer == QMessageBox.StandardButton.Discard
+
+    def closeEvent(self, event) -> None:
+        """Closing the window (or File → Quit) asks first, as replacing the
+        plan does, when there are unsaved changes. Only a window on screen
+        asks: one never shown isn't one the user is closing."""
+        if not self.isVisible():
+            event.accept()
+            return
+        try:
+            go_on = self._confirm_discard()
+        except Exception:  # anything escaping closeEvent would abort the app
+            logger.exception("Saving before closing failed")
+            PlainMessageBox.critical(
+                self, "Not closed",
+                "The plan couldn't be saved, so the window stays open.",
+            )
+            go_on = False
+        if go_on:
+            event.accept()
+        else:
+            event.ignore()
 
     def _save(self) -> None:
         self.controller.save()
@@ -366,12 +466,46 @@ class MainWindow(QMainWindow):
 
     def _import_project(self) -> None:
         """Open a .netplan file, replacing the current plan."""
+        if not self._confirm_discard():
+            return
         path, _ = QFileDialog.getOpenFileName(
             self, "Open project", "", PROJECT_FILTER
         )
         if not path:
             return
         self._open_project_path(Path(path))
+
+    def _open_saved_plan(self) -> None:
+        """Open a plan stored in the local database (File → Save puts it
+        there), replacing the current plan (#202).
+
+        Asks about unsaved changes first, as Open project does, then
+        lists what is stored: answering Save may just have added the
+        current plan. A load that fails raises before the controller
+        replaces anything, so the guard reports it and the current plan
+        stays as it was."""
+        if not self._confirm_discard():
+            return
+        plans = self.controller.saved_plans()
+        if not plans:
+            PlainMessageBox.information(
+                self, "Open saved plan",
+                "There are no saved plans yet. File → Save stores the current plan.",
+            )
+            return
+        dialog = SavedPlansDialog(_saved_plan_entries(plans), self)
+        try:
+            if not dialog.exec():
+                return
+            plan_id = dialog.selected_plan_id()
+        finally:
+            dialog.deleteLater()
+        if plan_id is None:
+            return
+        self.controller.load(plan_id)
+        self._refresh_all()
+        required(self.statusBar(), "status bar").showMessage(
+            f"Opened '{_shortened(self.controller.plan.name, _PLAN_LABEL_MAX)}'", 5000)
 
     def _open_recent(self, path: Path) -> None:
         """Open an Open Recent entry. A file moved or deleted since the
@@ -381,6 +515,9 @@ class MainWindow(QMainWindow):
         is reported, with an offer to drop it, so it doesn't fail the
         same way on every click (#138)."""
         if is_present(path):
+            # Only a file that is there can replace the plan: ask then.
+            if not self._confirm_discard():
+                return
             try:
                 self._open_project_path(path)
                 return
@@ -565,6 +702,10 @@ _MARKS = frozenset({_TAB_MARK, _LINE_MARK, _CUT_MARK, "⟨", "⟩"})
 _COMBINING_RUN_MAX = 2
 # Long enough for a real path; a longer one is shortened in the middle.
 _MENU_LABEL_MAX = 120
+# A plan name in File → Open saved plan…; a longer one is shortened.
+_PLAN_LABEL_MAX = 80
+# The id shown beside plans that share a name; a longer one is shortened.
+_PLAN_ID_MAX = 40
 
 
 def _shown_pieces(text: str) -> list[str]:
@@ -599,13 +740,14 @@ def _shown_path(text: str) -> str:
     return "".join(_shown_pieces(text))
 
 
-def _menu_label(text: str) -> str:
-    """`text` as a menu label: shown as _shown_path does, shortened in
-    the middle when long (between marks, never inside one), and with "&"
-    doubled, which Qt would otherwise read as a shortcut (#129)."""
+def _shortened(text: str, limit: int = _MENU_LABEL_MAX) -> str:
+    """`text` shown as _shown_path does, on one line, and shortened in
+    the middle when longer than `limit` (between marks, never inside
+    one). For plain-text places such as list rows; a menu label needs
+    _menu_label."""
     pieces = _shown_pieces(text)
-    if sum(map(len, pieces)) > _MENU_LABEL_MAX:
-        budget = (_MENU_LABEL_MAX - 1) // 2
+    if sum(map(len, pieces)) > limit:
+        budget = (limit - 1) // 2
         head: list[str] = []
         while pieces and len("".join(head)) + len(pieces[0]) <= budget:
             head.append(pieces.pop(0))
@@ -613,7 +755,43 @@ def _menu_label(text: str) -> str:
         while pieces and len("".join(tail)) + len(pieces[-1]) <= budget:
             tail.insert(0, pieces.pop())
         pieces = [*head, _CUT_MARK, *tail]
-    return "".join(pieces).replace("&", "&&")
+    return "".join(pieces)
+
+
+def _menu_label(text: str) -> str:
+    """`text` as a menu label: shortened as _shortened does, with "&"
+    doubled, which Qt would otherwise read as a shortcut (#129)."""
+    return _shortened(text).replace("&", "&&")
+
+
+def _saved_plan_entries(plans: list[tuple[str, str]]) -> list[SavedPlanEntry]:
+    """The rows of File → Open saved plan…, sorted by name.
+
+    A name can come from an imported file, so it is shown as
+    _shortened shows it: plain, on one line, and not too long, with the
+    whole name in the tooltip. Two plans can show the same name (an
+    import kept as a copy, or two long names shortened alike), so those
+    rows also show the plan id, shown the same way, since an imported id
+    can be any text. Rows that still read the same are numbered, so no
+    two rows ever look alike.
+    """
+    ordered = sorted(plans, key=lambda p: (p[1].casefold(), p[1], p[0]))
+    names = [_shortened(name, _PLAN_LABEL_MAX) for _plan_id, name in ordered]
+    counts: dict[str, int] = {}
+    for label in names:
+        counts[label] = counts.get(label, 0) + 1
+    entries = []
+    seen: set[str] = set()
+    for (plan_id, name), label in zip(ordered, names, strict=True):
+        if counts[label] > 1:
+            label = f"{label}  (id {_shortened(plan_id, _PLAN_ID_MAX)})"
+        unique, number = label, 2
+        while unique in seen:
+            unique, number = f"{label} ({number})", number + 1
+        seen.add(unique)
+        tooltip = _plain_tooltip(f"{_shown_path(name)}\nid {_shown_path(plan_id)}")
+        entries.append(SavedPlanEntry(plan_id, unique, tooltip))
+    return entries
 
 
 def _plain_tooltip(text: str) -> str:

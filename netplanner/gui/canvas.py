@@ -13,14 +13,15 @@ Interaction model:
 
 from __future__ import annotations
 
-import contextlib
+import logging
 
-from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
+from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import (
     QBrush,
     QColor,
     QCursor,
     QFont,
+    QImageReader,
     QPainter,
     QPainterPath,
     QPainterPathStroker,
@@ -40,6 +41,7 @@ from PyQt6.QtWidgets import (
 from netplanner.app.controller import AppController
 from netplanner.domain.catalog import DeviceTemplate, find_template, nodes_for
 from netplanner.domain.entities import (
+    UNDERLAY_MAX_SIDE_PX,
     Device,
     DeviceType,
     Link,
@@ -58,6 +60,7 @@ from netplanner.export.geometry import (
 from netplanner.export.labels import one_line, site_title
 from netplanner.export.renderer import SITE_NOTES_MAX_LINES, wrap_site_notes
 from netplanner.export.styles import DIAGRAM_BG, link_style_for
+from netplanner.export.underlays import MAX_UNDERLAY_PIXELS
 from netplanner.gui.dialogs import (
     DevicePropertiesDialog,
     LinkPropertiesDialog,
@@ -72,6 +75,13 @@ from netplanner.gui.qtutil import PlainMessageBox, required
 # PDF/PNG exporters always agree on node geometry.
 NODE_W, NODE_H = 120, 60
 _CANCELLED = object()  # sentinel: user dismissed the interface picker
+
+logger = logging.getLogger(__name__)
+
+
+# The device right-click entry that opens DevicePropertiesDialog; the
+# Properties dock's hint names it, so both read from here.
+EDIT_PROPERTIES_LABEL = "Edit properties…"
 
 
 class DeviceItem(QGraphicsItem):
@@ -458,7 +468,7 @@ class DeviceItem(QGraphicsItem):
         """Right-click menu: rename or open the properties dialog."""
         menu = QMenu()
         rename_action = menu.addAction("Rename…")
-        props_action = menu.addAction("Edit properties…")
+        props_action = menu.addAction(EDIT_PROPERTIES_LABEL)
         node_action = (
             menu.addAction("Add node…")
             if self.device.device_type is DeviceType.ENCLOSURE else None
@@ -532,10 +542,10 @@ class DeviceItem(QGraphicsItem):
 
     def _rename(self) -> None:
         """Prompt for a new device name and apply it (undoable)."""
-        name, ok = QInputDialog.getText(
-            None, "Rename device", "Device name:", text=self.device.name
+        name = _ask_free_name(
+            self.controller, "Rename device", self.device.name, except_id=self.device.id
         )
-        if ok and name and name != self.device.name:
+        if name and name != self.device.name.strip():
             self.controller.rename_device(self.device.id, name)
             self.update()
 
@@ -764,6 +774,54 @@ class SiteItem(QGraphicsItem):
                 scene.rebuild()
 
 
+# What an underlay's placeholder says when its picture is not drawn.
+UNREADABLE = "could not be read"
+TOO_LARGE = "is too large to draw"
+
+
+def decode_underlay(underlay: Underlay) -> tuple[QPixmap, str]:
+    """The underlay's picture, and why it is not drawn ("" when it is).
+
+    The picture's dimensions are read from its header before anything
+    is decoded. It is left undecoded when either side is over
+    UNDERLAY_MAX_SIDE_PX, the side the importer scales pictures down
+    to, or when its pixel count is over MAX_UNDERLAY_PIXELS, the limit
+    the exporters refuse past. The importer never stores anything that
+    large, so only a hand-edited or damaged plan reaches that branch.
+    A picture whose size the header does not give is refused too, as
+    the importer refuses it. Either way the result is a null pixmap,
+    which UnderlayItem draws as a labelled placeholder rather than
+    failing the whole rebuild, and a warning in the log.
+    """
+    try:
+        data = underlay.image_png
+    except ValueError:  # binascii.Error: the stored text is not base64
+        data = b""
+    buffer = QBuffer()
+    buffer.setData(QByteArray(data))
+    buffer.open(QIODevice.OpenModeFlag.ReadOnly)
+    reader = QImageReader(buffer)
+    size = reader.size()  # header only; nothing decoded yet
+    if size.isValid() and (
+        max(size.width(), size.height()) > UNDERLAY_MAX_SIDE_PX
+        or size.width() * size.height() > MAX_UNDERLAY_PIXELS
+    ):
+        logger.warning(
+            "Underlay %r is %dx%d pixels, over the %dx%d limit; not drawn",
+            underlay.name, size.width(), size.height(),
+            UNDERLAY_MAX_SIDE_PX, UNDERLAY_MAX_SIDE_PX,
+        )
+        return QPixmap(), TOO_LARGE
+    if size.isValid():
+        image = reader.read()
+        if not image.isNull():
+            return QPixmap.fromImage(image), ""
+    logger.warning(
+        "Underlay %r could not be read (%s); not drawn", underlay.name, reader.errorString()
+    )
+    return QPixmap(), UNREADABLE
+
+
 class UnderlayItem(QGraphicsItem):
     """An imported floor plan or drawing, behind everything else.
 
@@ -779,10 +837,18 @@ class UnderlayItem(QGraphicsItem):
     GRIP = 18.0
     MIN_W = 80.0
 
-    def __init__(self, underlay: Underlay, pixmap: QPixmap, controller: AppController):
+    def __init__(
+        self,
+        underlay: Underlay,
+        pixmap: QPixmap,
+        controller: AppController,
+        problem: str = UNREADABLE,
+    ):
         super().__init__()
         self.underlay = underlay
         self.pixmap = pixmap
+        # What the placeholder says when the pixmap is null.
+        self.problem = problem or UNREADABLE
         self.controller = controller
         self.setPos(underlay.x, underlay.y)
         # Behind sites (-20), links (-1) and cards (0).
@@ -822,7 +888,7 @@ class UnderlayItem(QGraphicsItem):
             painter.drawRect(rect)
             painter.drawText(
                 rect, Qt.AlignmentFlag.AlignCenter,
-                f"Underlay '{one_line(self.underlay.name)}' could not be read",
+                f"Underlay '{one_line(self.underlay.name)}' {self.problem}",
             )
             return
         painter.save()
@@ -988,10 +1054,12 @@ class LinkItem(QGraphicsLineItem):
         if chosen is edit_action:
             self._edit()
         elif chosen is delete_action:
-            self.controller.delete_link(self.link)
+            # Through delete_items, like the Delete key and every other
+            # item's "Delete …" entry, so a cable is never removed without
+            # the same confirmation.
             scene = self.scene()
             if isinstance(scene, PlanScene):
-                scene.rebuild()
+                scene.delete_items([self])
         event.accept()
 
     def mouseDoubleClickEvent(self, event) -> None:
@@ -1184,11 +1252,12 @@ class PlanScene(QGraphicsScene):
         self._text_items: dict[str, TextBoxItem] = {}
         self._site_items: dict[str, SiteItem] = {}
         self._underlay_items: dict[str, UnderlayItem] = {}
-        # Decoded underlay pictures, by underlay id. rebuild() runs on
+        # Decoded underlay pictures, by underlay id, each with the reason
+        # it is not drawn ("" when it is). rebuild() runs on
         # every edit, and decoding a multi-megabyte PNG each time would
         # make placing a device lag; an underlay's picture never
         # changes once imported, so the id is a sufficient key.
-        self._pixmaps: dict[str, QPixmap] = {}
+        self._pixmaps: dict[str, tuple[QPixmap, str]] = {}
         # Everything update_links() draws and must remove again on the
         # next rebuild: the cables themselves plus their label and port
         # text. Typed as the base class because the list exists to be
@@ -1212,7 +1281,8 @@ class PlanScene(QGraphicsScene):
         # different plan loaded) so the cache can't outgrow the plan.
         self._pixmaps = {k: v for k, v in self._pixmaps.items() if k in underlays}
         for underlay in underlays.values():
-            underlay_item = UnderlayItem(underlay, self._pixmap_for(underlay), self.controller)
+            pixmap, problem = self._pixmap_for(underlay)
+            underlay_item = UnderlayItem(underlay, pixmap, self.controller, problem)
             self.addItem(underlay_item)
             self._underlay_items[underlay.id] = underlay_item
         for device in self.controller.plan.devices:
@@ -1234,21 +1304,17 @@ class PlanScene(QGraphicsScene):
         self.update_links()
         self.plan_changed.emit()
 
-    def _pixmap_for(self, underlay: Underlay) -> QPixmap:
+    def _pixmap_for(self, underlay: Underlay) -> tuple[QPixmap, str]:
         """The decoded picture for an underlay, decoded once per id.
 
-        A picture that will not decode (a hand-edited or damaged plan)
-        yields a null pixmap, which UnderlayItem draws as a labelled
-        placeholder rather than failing the whole rebuild.
+        See decode_underlay: a picture that is unreadable or too large
+        yields a null pixmap and the reason, which UnderlayItem shows.
         """
-        pixmap = self._pixmaps.get(underlay.id)
-        if pixmap is None:
-            pixmap = QPixmap()
-            # binascii.Error, a ValueError: the stored text is not base64.
-            with contextlib.suppress(ValueError):
-                pixmap.loadFromData(underlay.image_png)
-            self._pixmaps[underlay.id] = pixmap
-        return pixmap
+        decoded = self._pixmaps.get(underlay.id)
+        if decoded is None:
+            decoded = decode_underlay(underlay)
+            self._pixmaps[underlay.id] = decoded
+        return decoded
 
     def update_links(self) -> None:
         """Redraw links only (cheaper than rebuild; used while dragging).
@@ -1532,7 +1598,11 @@ class PlanScene(QGraphicsScene):
                 + ", ".join(i.device.name for i in devices)
             )
         if links:
-            summary.append(f"{len(links)} link(s)")
+            # Named, like devices are: between two devices with several
+            # parallel cables, the count alone can't say which one goes.
+            named = "; ".join(i._endpoint_summary() for i in links[:3])
+            more = f"; and {len(links) - 3} more" if len(links) > 3 else ""
+            summary.append(f"{len(links)} link(s) ({named}{more})")
         if texts:
             summary.append(f"{len(texts)} text box(es)")
         if sites:
@@ -1603,10 +1673,31 @@ class PlanScene(QGraphicsScene):
 
     def _add_device_with_prompt(self, pos: QPointF) -> None:
         """Double-click on empty canvas: name a new generic device."""
-        name, ok = QInputDialog.getText(None, "New device", "Device name:")
-        if ok and name:
+        name = _ask_free_name(self.controller, "New device", "")
+        if name:
             self.controller.add_device(name, DeviceType.OTHER, pos.x(), pos.y())
             self.rebuild()
+
+
+def _ask_free_name(
+    controller: AppController, title: str, text: str, except_id: str | None = None
+) -> str:
+    """Ask for a device name until it is one no other device has (#171),
+    or the prompt is cancelled. A refused name comes back in the prompt to
+    edit, not lost. Returns the name stripped, or "" when cancelled."""
+    while True:
+        typed, ok = QInputDialog.getText(None, title, "Device name:", text=text)
+        name = typed.strip()
+        if not ok or not name:
+            return ""
+        if not controller.device_name_taken(name, except_id=except_id):
+            return name
+        PlainMessageBox.warning(
+            None, "Name in use",
+            f"Another device is already named '{name}'. Device names must be "
+            "unique: cable labels, exports and configs refer to devices by name.",
+        )
+        text = typed
 
 
 ZOOM_STEP = 1.15

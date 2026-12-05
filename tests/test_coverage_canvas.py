@@ -277,6 +277,48 @@ def test_device_rename_cancelled(populated, scene):
     assert item.device.name != "zzz"
 
 
+@pytest.mark.parametrize("typed", ["rtr1", " RTR1 "])
+def test_device_rename_to_a_taken_name_is_refused_and_asked_again(populated, scene, typed):
+    """#171: another device is already rtr1 (case and spaces ignored). The
+    prompt comes back holding what was typed, and a free name then works."""
+    item = next(i for i in scene._device_items.values() if i.device.name == "sw1")
+    with patch(
+        f"{CANVAS_NS}.QInputDialog.getText", side_effect=[(typed, True), ("core", True)]
+    ) as ask, patch(f"{CANVAS_NS}.PlainMessageBox.warning") as warn:
+        item._rename()
+    assert "already named" in warn.call_args.args[2]
+    assert ask.call_args_list[1].kwargs["text"] == typed
+    assert item.device.name == "core"
+
+
+def test_device_rename_refused_then_cancelled_keeps_the_name(populated, scene):
+    item = next(i for i in scene._device_items.values() if i.device.name == "sw1")
+    with patch(
+        f"{CANVAS_NS}.QInputDialog.getText", side_effect=[("rtr1", True), ("rtr1", False)]
+    ), patch(f"{CANVAS_NS}.PlainMessageBox.warning"):
+        item._rename()
+    assert item.device.name == "sw1"
+
+
+def test_device_rename_trims_spaces_and_keeps_its_own_name_case_change(populated, scene):
+    item = next(i for i in scene._device_items.values() if i.device.name == "sw1")
+    with patch(f"{CANVAS_NS}.QInputDialog.getText", return_value=("  SW1  ", True)):
+        item._rename()
+    assert item.device.name == "SW1"
+
+
+def test_device_rename_ok_unchanged_does_not_trim_an_old_name(populated, scene):
+    """OK without an edit is no rename, even for a name saved with a
+    trailing space: no undo step, no unsaved change."""
+    item = next(i for i in scene._device_items.values() if i.device.name == "sw1")
+    item.device.name = "sw1 "
+    with patch(f"{CANVAS_NS}.QInputDialog.getText", return_value=("sw1 ", True)), patch.object(
+        populated, "rename_device"
+    ) as rename:
+        item._rename()
+    rename.assert_not_called()
+
+
 def test_device_context_menu_properties(populated, scene):
     item = next(iter(scene._device_items.values()))
     with patch.object(
@@ -471,14 +513,39 @@ def test_link_endpoint_summary_with_missing_device(populated, scene):
     link_item.link.a_device_id = original
 
 
-def test_link_context_menu_delete(populated, scene):
+@pytest.mark.parametrize(
+    ("answer", "removed"),
+    [(QMessageBox.StandardButton.Yes, 1), (QMessageBox.StandardButton.No, 0)],
+)
+def test_link_context_menu_delete_confirms(populated, scene, answer, removed):
+    """Delete link asks first, like the Delete key and every other item."""
     link_item = next(i for i in scene._link_items if isinstance(i, LinkItem))
     count = len(populated.plan.links)
     with patch.object(
         QMenu, "exec", lambda self, *a: pick_action(self, "Delete link")
-    ):
+    ), patch(f"{CANVAS_NS}.PlainMessageBox.question", return_value=answer) as asked:
         link_item.contextMenuEvent(ctx_event())
-    assert len(populated.plan.links) == count - 1
+    assert asked.call_count == 1
+    assert f"1 link(s) ({link_item._endpoint_summary()})" in asked.call_args.args[2]
+    assert len(populated.plan.links) == count - removed
+
+
+def test_delete_many_links_names_three_then_counts(populated, scene):
+    """More than three cables: the first three are named, the rest counted."""
+    a, b = populated.plan.devices[0], populated.plan.devices[1]
+    for _ in range(4):
+        populated.add_link(a.id, b.id, LinkType.ETHERNET)
+    scene.rebuild()
+    items = [i for i in scene._link_items if isinstance(i, LinkItem)]
+    assert len(items) > 3
+    with patch(
+        f"{CANVAS_NS}.PlainMessageBox.question", return_value=QMessageBox.StandardButton.No
+    ) as asked:
+        scene.delete_items(items)
+    text = asked.call_args.args[2]
+    assert f"{len(items)} link(s) (" in text
+    assert f"; and {len(items) - 3} more)" in text
+    assert text.count("↔") == 3
 
 
 def test_link_context_menu_edit_cancelled(populated, scene):
@@ -755,6 +822,16 @@ def test_double_click_empty_canvas_cancelled(populated, canvas, scene):
     with patch(f"{CANVAS_NS}.QInputDialog.getText", return_value=("", False)):
         QTest.mouseDClick(canvas.viewport(), LEFT, NO_MOD, vp(canvas, 950, 950))
     assert len(populated.plan.devices) == count
+
+
+def test_double_click_empty_canvas_refuses_a_taken_name(populated, canvas, scene):
+    count = len(populated.plan.devices)
+    with patch(
+        f"{CANVAS_NS}.QInputDialog.getText", side_effect=[("sw1", True), ("sw1", False)]
+    ), patch(f"{CANVAS_NS}.PlainMessageBox.warning") as warn:
+        QTest.mouseDClick(canvas.viewport(), LEFT, NO_MOD, vp(canvas, 900, 900))
+    assert len(populated.plan.devices) == count
+    warn.assert_called_once()
 
 
 # ---------------------------------------------------------------- misc scene

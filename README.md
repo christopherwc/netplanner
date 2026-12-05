@@ -16,6 +16,9 @@ virtualization, and an agentic AI assistant) is laid out in
 ![The NetPlanner main window with the sample Head Office plan](docs/images/main-window.png)
 
 The [User Guide](userguide.md) walks through every feature with screenshots.
+The [behaviour reference](docs/behaviour-reference.md) specifies the rules
+tests can't make obvious: speed negotiation, terminals, site membership and
+config-sync name matching.
 
 ## Features
 
@@ -273,10 +276,11 @@ The [User Guide](userguide.md) walks through every feature with screenshots.
   single Ctrl+Z that undoes the interface edit.
 
   Tracking is shown as a **Track interface speeds** checkbox in the link
-  dialog. Typing a bandwidth by hand unticks it, and from then on that
-  link keeps your figure no matter what happens to the ports — a
-  measured or contracted rate is real data and is never overwritten.
-  Re-tick the box to resume tracking.
+  dialog. While it's ticked the bandwidth field is locked to the derived
+  speed. Untick it (and type your own figure, if you like): from then on
+  that link keeps whatever figure the field held when you pressed OK, no
+  matter what happens to the ports — a measured or contracted rate is
+  real data and is never overwritten. Re-tick the box to resume tracking.
 - **Status tags** — every device is tagged **Active**, **Planned**, or
   **Broken**, changing how its whole card is painted (the device-type
   color scheme is always kept; statuses differ only in the stripe
@@ -298,7 +302,8 @@ The [User Guide](userguide.md) walks through every feature with screenshots.
 - **Configuration files** — attach real device configs to any device via
   *Edit properties…* → **Configs**. Import one or more files from disk;
   the vendor format is auto-detected (**Cisco IOS**, **MikroTik
-  RouterOS**, **Ubiquiti**, or plain text) and files are stored *inside*
+  RouterOS**, **Ubiquiti**, or plain text; **Format…** corrects a wrong
+  guess) and files are stored *inside*
   the plan, so a saved plan or exported `.netplan` carries its configs
   and stays readable on another machine. Double-click a file to open a
   read-only viewer with line numbers, find-as-you-type, and vendor-aware
@@ -379,11 +384,13 @@ The [User Guide](userguide.md) walks through every feature with screenshots.
   (*Edit → Delete selected* works too). Rubber-band select to remove
   several at once. Deleting a device also removes the cables attached
   to it — you're warned first, and a single undo brings the device and
-  all of its cabling back, interface assignments intact. Deleting a
-  cable frees the ports at both ends for reuse.
-- **Validation** — Plan → Validate flags duplicate IPs, duplicate MACs
+  all of its cabling back, interface assignments intact. Every way of
+  deleting asks first, and names the devices and cables it will remove.
+  Deleting a cable frees the ports at both ends for reuse.
+- **Validation** — Plan → Validate flags duplicate device names, duplicate IPs, duplicate MACs
   (typically a copy-paste typo), overlapping subnets (entered in
-  *Plan → Subnets…*), and devices with no links.
+  *Plan → Subnets…*), devices with no links, and cables whose port was
+  removed.
 
   <img src="docs/images/validation.png" alt="Validation reporting a duplicate IP" width="600">
 
@@ -398,6 +405,12 @@ The [User Guide](userguide.md) walks through every feature with screenshots.
   scaled into an unreadable extreme. Each step resets the view's
   transform rather than compounding it, so zooming in and back out
   returns to exactly where you started.
+- **Full screen** — *View → Full Screen* (`F11`; the platform's own
+  key elsewhere) toggles full screen, and its tick follows the window.
+  The palette scrolls rather than forcing the window taller than the
+  screen, so it fits a 768 px display.
+- **Panels** — *View → Panels* opens or closes the Palette, Properties
+  and VLANs docks, so a dock closed with its ✕ can always be brought back.
 - **Theme** — *View → Theme*: **System** (default — matches whatever
   your desktop hands the app, unchanged from before this existed),
   **Light**, or **Dark**. Light and Dark force a consistent palette via
@@ -413,8 +426,11 @@ The [User Guide](userguide.md) walks through every feature with screenshots.
   while the menu was open; the status bar says it was removed. One that
   is still there but won't open says why and offers to remove it.
 - **Persistence** — plans are saved to SQLite
-  (`~/.local/share/netplanner/plans.db`); portable `.netplan` JSON
-  import/export is also available.
+  (`~/.local/share/netplanner/plans.db`) with *File → Save*, and
+  reopened with *File → Open saved plan…* (`Ctrl+O`), which lists them
+  by name; portable `.netplan` JSON import/export is also available.
+  Replacing or closing a plan with unsaved changes asks to save,
+  discard or cancel first.
 - **Export** — one-click PDF (reportlab) and PNG (Pillow) that match the
   canvas exactly: same colors, line styles, fan-out, and port labels.
 
@@ -833,7 +849,11 @@ So:
   logs a warning and carries on rather than refusing to start.
 - **Project files are bounded on load** — 64 MiB, and nesting too deep
   for the parser is reported as a malformed file rather than crashing
-  the app. Attached configs are capped at 16 MiB. Any object in a plan
+  the app. Attached configs are capped at 16 MiB, and a file that isn't
+  text is refused at import: one that opens with an image, archive, PDF,
+  executable or database signature, or where over 40 % of the characters
+  are control characters or don't decode as UTF-8 (trailing padding
+  aside). UTF-16 and UTF-32 files with a byte-order mark are decoded. Any object in a plan
   (a device, port, link, config, VLAN, subnet, site, text box, underlay
   or server component) with a field of the wrong type or out of range
   (a coordinate written as text, a color that isn't `#rrggbb`, a VLAN
@@ -867,6 +887,7 @@ it.
 ## Project files
 
 - Database: `~/.local/share/netplanner/plans.db` (respects `XDG_DATA_HOME`)
+  (File → Save / Open saved plan…)
 - JSON projects: any path you choose, `.netplan` extension by convention
   (File → Export project… / Open project…)
 - Preferences: `~/.config/NetPlanner/NetPlanner.conf` — theme choice and
