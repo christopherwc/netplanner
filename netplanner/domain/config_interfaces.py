@@ -395,13 +395,29 @@ def _parse_vlan_ranges(raw: str, work: _Work) -> list[int] | None:
     return vlans
 
 
-def _is_ipv4_interface(value: str) -> bool:
-    """Whether `value` is an IPv4 address, optionally with a /prefix."""
+# A.B.C.D or A.B.C.D/N, N from 1 to 32 written plainly: VyOS and EdgeOS
+# never write a netmask, hostmask or zero-padded prefix after the slash,
+# though ipaddress would read them.
+_INTERFACE_ADDRESS_RE = re.compile(r"\d{1,3}(?:\.\d{1,3}){3}(?:/(?:[1-9]|[12]\d|3[0-2]))?")
+
+
+def _is_interface_address(value: str) -> bool:
+    """Whether `value` is an IPv4 host address an interface can carry:
+    A.B.C.D or A.B.C.D/N, not a network or broadcast address of its
+    prefix (below /31), and not unspecified, loopback, multicast,
+    reserved or the limited broadcast address."""
+    if not _INTERFACE_ADDRESS_RE.fullmatch(value):
+        return False
     try:
-        ipaddress.IPv4Interface(value)
+        iface = ipaddress.IPv4Interface(value)
     except ValueError:
         return False
-    return True
+    ip, net = iface.ip, iface.network
+    if ip.is_unspecified or ip.is_loopback or ip.is_multicast or ip.is_reserved:
+        return False
+    # Below /31 a prefix's first and last addresses are its network and
+    # broadcast addresses; a /31 or /32 has neither.
+    return not (net.prefixlen < 31 and ip in (net.network_address, net.broadcast_address))
 
 
 def _cidr_from_netmask(address: str, netmask: str) -> str | None:
@@ -559,11 +575,10 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
     by_name: dict[str, ParsedInterface] = {}
 
     def keep(name: str, address: str) -> None:
-        # The patterns take any run of digits, dots and slashes; only what
-        # ipaddress reads as an IPv4 address, with a prefix length if one
-        # is given, is kept (#180), so "10.0.0/24" or "10.0.0.1/33" never
-        # syncs onto a port.
-        if not _is_ipv4_interface(address):
+        # The patterns take any run of digits, dots and slashes; only a host
+        # address an interface can carry is kept (#180), so "10.0.0/24",
+        # "10.0.0.1/33" or "10.0.0.0/24" never syncs onto a port.
+        if not _is_interface_address(address):
             return
         if name in by_name or len(by_name) < MAX_INTERFACES:
             by_name[name] = ParsedInterface(name=name, ip_address=address)
