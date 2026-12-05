@@ -57,6 +57,59 @@ def test_setup_logging_survives_unwritable_dir(tmp_path):
     assert logger.handlers  # console handler still present
 
 
+def _close(logger):
+    for handler in list(logger.handlers):
+        logger.removeHandler(handler)
+        handler.close()
+
+
+def test_a_rotated_log_file_is_narrowed_to_its_owner(tmp_path):
+    """Rotation opens a fresh file under the umask; it is narrowed too."""
+    import os
+    import stat
+
+    from netplanner.log import setup_logging
+
+    logger = setup_logging(log_dir=tmp_path)
+    previous = os.umask(0o022)
+    try:
+        handler = next(h for h in logger.handlers if hasattr(h, "doRollover"))
+        handler.doRollover()
+    finally:
+        os.umask(previous)
+        _close(logger)
+    assert (tmp_path / "netplanner.log.1").exists()
+    assert stat.S_IMODE((tmp_path / "netplanner.log").stat().st_mode) == 0o600
+
+
+def test_a_log_file_not_made_private_is_noted_in_the_log(tmp_path, monkeypatch):
+    """The warnings from narrowing the log come before its file handler
+    exists, so they are repeated once it does."""
+    import os
+    from pathlib import Path
+
+    from netplanner.log import setup_logging
+
+    def refuse(self, mode):
+        raise PermissionError(1, "Operation not permitted")
+
+    monkeypatch.setattr(Path, "chmod", refuse)
+    previous = os.umask(0o022)  # the new log file is 0644, the directory 0700
+    try:
+        logger = setup_logging(log_dir=tmp_path / "logs")
+    finally:
+        os.umask(previous)
+    try:
+        for handler in logger.handlers:
+            handler.flush()
+        content = (tmp_path / "logs" / "netplanner.log").read_text()
+    finally:
+        _close(logger)
+    assert "Could not make" in content
+    assert "netplanner.log private" in content
+    assert "logs private" not in content  # the directory was private already
+
+
 def test_log_file_path_respects_env(tmp_path, monkeypatch):
     from netplanner.log import log_file_path
 

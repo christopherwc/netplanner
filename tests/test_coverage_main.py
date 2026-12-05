@@ -61,6 +61,113 @@ def test_main_entry_point(app, monkeypatch, tmp_path):
     fake_app.exec.assert_called_once()
 
 
+@pytest.fixture()
+def readable_umask():
+    """The usual 022 umask, so a new file is 0644 whatever the runner's
+    own umask is."""
+    previous = os.umask(0o022)
+    yield
+    os.umask(previous)
+
+
+def _refuse_chmod(monkeypatch):
+    from pathlib import Path
+
+    def refuse(self, mode):
+        raise PermissionError(1, "Operation not permitted")
+
+    monkeypatch.setattr(Path, "chmod", refuse)
+
+
+def _readable_files(*paths):
+    for path in paths:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("")
+        path.chmod(0o644)
+    return paths
+
+
+def test_main_tells_the_user_when_files_could_not_be_made_private(
+    app, monkeypatch, tmp_path, readable_umask
+):
+    """On a drive without file permissions every chmod fails; the user
+    hears about it once, after the window is up, and startup goes on."""
+    import PyQt6.QtWidgets as qtw
+
+    import netplanner.main as main_mod
+    from netplanner.gui.qtutil import PlainMessageBox
+
+    monkeypatch.setenv("NETPLANNER_LOG_DIR", str(tmp_path / "logs"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    _refuse_chmod(monkeypatch)
+    fake_app = MagicMock()
+    fake_app.exec.return_value = 0
+    monkeypatch.setattr(qtw, "QApplication", MagicMock(return_value=fake_app))
+    with patch.object(PlainMessageBox, "warning") as warning:
+        assert main_mod.main() == 0
+    warning.assert_called_once()
+    text = warning.call_args.args[2]
+    assert "couldn't make these files private" in text
+    assert "plans.db" in text
+    assert "netplanner.log" in text
+    fake_app.exec.assert_called_once()
+
+
+def test_main_closes_the_controller_if_the_notice_fails(app, monkeypatch, tmp_path):
+    import PyQt6.QtWidgets as qtw
+
+    import netplanner.main as main_mod
+
+    monkeypatch.setenv("NETPLANNER_LOG_DIR", str(tmp_path / "logs"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setattr(qtw, "QApplication", MagicMock(return_value=MagicMock()))
+    close = MagicMock()
+    monkeypatch.setattr(AppController, "close", close)
+    monkeypatch.setattr(MainWindow, "warn_files_not_private",
+                        MagicMock(side_effect=RuntimeError("notice failed")))
+    with pytest.raises(RuntimeError, match="notice failed"):
+        main_mod.main()
+    close.assert_called_once()
+
+
+def test_no_failed_chmod_means_no_notice(window):
+    with patch("netplanner.gui.main_window.PlainMessageBox.warning") as warning:
+        window.warn_files_not_private()
+    warning.assert_not_called()
+
+
+def test_the_notice_lists_the_path_and_shows_once(window, monkeypatch, tmp_path):
+    from netplanner.permissions import PRIVATE_FILE_MODE, restrict_to_owner
+
+    odd, later = _readable_files(
+        tmp_path / "data\u200bfolder" / "plans.db", tmp_path / "later.conf")
+    _refuse_chmod(monkeypatch)
+    restrict_to_owner(odd, PRIVATE_FILE_MODE)
+    with patch("netplanner.gui.main_window.PlainMessageBox.warning") as warning:
+        window.warn_files_not_private()
+        restrict_to_owner(later, PRIVATE_FILE_MODE)
+        window.warn_files_not_private()  # a later settings write: no repeat
+    warning.assert_called_once()
+    text = warning.call_args.args[2]
+    assert "data⟨U+200B⟩folder" in text  # shown escaped, as paths are elsewhere
+    assert "later.conf" not in text
+
+
+def test_the_notice_caps_the_list(window, monkeypatch, tmp_path):
+    from netplanner.permissions import PRIVATE_FILE_MODE, restrict_to_owner
+
+    files = _readable_files(*(tmp_path / f"file{n}" for n in range(7)))
+    _refuse_chmod(monkeypatch)
+    for path in files:
+        restrict_to_owner(path, PRIVATE_FILE_MODE)
+    with patch("netplanner.gui.main_window.PlainMessageBox.warning") as warning:
+        window.warn_files_not_private()
+    text = warning.call_args.args[2]
+    assert "file4" in text
+    assert "file5" not in text
+    assert "and 2 more" in text
+
+
 # ----------------------------------------------------------------- handlers
 def test_new_plan_and_title(window):
     from PyQt6.QtWidgets import QMessageBox
