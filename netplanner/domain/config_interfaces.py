@@ -216,7 +216,8 @@ _CISCO_PREFIXES: tuple[tuple[str, str], ...] = tuple(
 
 _CISCO_IFACE_RE = re.compile(r"^interface\s+(\S+)", re.IGNORECASE)
 _CISCO_IP_RE = re.compile(
-    r"^\s*ip address\s+(\d{1,3}(?:\.\d{1,3}){3})\s+(\d{1,3}(?:\.\d{1,3}){3})",
+    r"^\s*ip address\s+(\d{1,3}(?:\.\d{1,3}){3})\s+(\d{1,3}(?:\.\d{1,3}){3})"
+    r"(?=\s|$)(.*)$",
     re.IGNORECASE,
 )
 _CISCO_TRUNK_MODE_RE = re.compile(r"^\s*switchport mode trunk\b", re.IGNORECASE)
@@ -285,7 +286,14 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
             continue
         ip_match = _CISCO_IP_RE.match(line)
         if ip_match:
-            ip_address = _cidr_from_netmask(ip_match.group(1), ip_match.group(2))
+            # A secondary address is an extra one, not the port's own, and
+            # a line ipaddress or the netmask check rejects is a typo: in
+            # either case the address read so far stands (#191). A later
+            # primary replaces it, as re-entering one does on the device.
+            if "secondary" not in ip_match.group(3).lower().split():
+                ip_address = (
+                    _cidr_from_netmask(ip_match.group(1), ip_match.group(2)) or ip_address
+                )
             continue
         if _CISCO_TRUNK_MODE_RE.match(line):
             vlan_mode = VlanMode.TRUNK
@@ -422,10 +430,22 @@ def _is_interface_address(value: str) -> bool:
 
 
 def _cidr_from_netmask(address: str, netmask: str) -> str | None:
+    """`address` with `netmask` as a /prefix, or None.
+
+    Only a netmask counts: one or more leading 1 bits, then 0 bits
+    (255.255.255.0, /1 to /32). ipaddress would also read a wildcard
+    (host) mask such as 0.0.0.255 as /24, and 0.0.0.0 as /0, but IOS
+    never writes either on `ip address`, so such a line is a typo, not a
+    plausible address (#242).
+    """
     try:
+        mask = int(ipaddress.IPv4Address(netmask))
         network = ipaddress.IPv4Network(f"{address}/{netmask}", strict=False)
     except ValueError:
         return None
+    inverted = ~mask & 0xFFFFFFFF
+    if mask == 0 or inverted & (inverted + 1):
+        return None  # not ones then zeros: a wildcard mask, or all zeros
     return f"{address}/{network.prefixlen}"
 
 
