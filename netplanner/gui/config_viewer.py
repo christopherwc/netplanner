@@ -34,6 +34,7 @@ from PyQt6.QtWidgets import (
 
 from netplanner.domain.entities import ConfigFile, ConfigFormat
 from netplanner.gui.qtutil import mute, plain
+from netplanner.persistence.checks import TITLE_NAME_MAX, escaped
 
 # Colors chosen to match the card/link palette used elsewhere.
 COMMENT_COLOR = "#6a737d"
@@ -214,7 +215,9 @@ class ConfigViewerDialog(QDialog):
     def __init__(self, config: ConfigFile, device_name: str, parent=None):
         super().__init__(parent)
         self.config = config
-        self.setWindowTitle(f"{config.filename} — {device_name}")
+        # Both names on one line and cut short: either can come from a file.
+        self.setWindowTitle(f"{escaped(config.filename, TITLE_NAME_MAX)} — "
+                            f"{escaped(device_name, TITLE_NAME_MAX)}")
         self.resize(900, 640)
 
         layout = QVBoxLayout(self)

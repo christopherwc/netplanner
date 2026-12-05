@@ -202,7 +202,8 @@ def test_a_port_name_is_quoted_on_one_line_shortened(app, device):
     tab.table.item(0, COL_VLANS).setText("abc")
     (problem,) = tab.problems()
     assert "\n" not in problem.text
-    assert problem.text.startswith("Row 1 ('evil\\nRow 9: all fine xxx")
+    # Cut in the middle: the start and the end of the name both show.
+    assert problem.text.startswith("Row 1 ('evil\\nRow 9: all fi…xxx")
     assert len(problem.text) < 200
 
 

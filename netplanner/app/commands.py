@@ -31,6 +31,8 @@ logger = logging.getLogger(__name__)
 
 
 class Command(ABC):
+    # Logged by the stack. A name quoted in it goes through shown(), so
+    # it stays on one line and short: names have no length limit.
     description: str = ""
 
     @abstractmethod
@@ -95,7 +97,7 @@ class AddDeviceCommand(Command):
 
     def __init__(self, plan: NetworkPlan, device: Device):
         self.plan, self.device = plan, device
-        self.description = f"Add device '{device.name}'"
+        self.description = f"Add device {shown(device.name)}"
 
     def execute(self) -> None:
         self.plan.add_device(self.device)
@@ -190,7 +192,7 @@ class RenameDeviceCommand(Command):
         self.plan, self.device_id, self.new_name = plan, device_id, new_name
         device = plan.get_device(device_id)
         self.old_name = device.name if device else ""
-        self.description = f"Rename device to '{new_name}'"
+        self.description = f"Rename device to {shown(new_name)}"
 
     def execute(self) -> None:
         d = self.plan.get_device(self.device_id)
@@ -326,8 +328,8 @@ class EditDevicePropertiesCommand(Command):
         self.speeds_before = _follow_port_speeds(self.plan)
         if self.speeds_before:
             logger.debug(
-                "Interface edit on '%s' updated %d auto link speed(s)",
-                d.name, len(self.speeds_before),
+                "Interface edit on %s updated %d auto link speed(s)",
+                shown(d.name), len(self.speeds_before),
             )
 
     def undo(self) -> None:
@@ -346,8 +348,8 @@ class DeleteDeviceCommand(Command):
     def __init__(self, plan: NetworkPlan, device_id: str):
         self.plan = plan
         self.device = plan.get_device(device_id)
-        name = self.device.name if self.device else "device"
-        self.description = f"Delete device '{name}'"
+        name = shown(self.device.name) if self.device else "'device'"
+        self.description = f"Delete device {name}"
         # Deleting an enclosure leaves its compute nodes on the diagram,
         # unseated; undo puts each back in its bay.
         self.seated: list[tuple[Device, str]] = [
@@ -420,7 +422,7 @@ class AddTextBoxCommand(Command):
     def __init__(self, plan: NetworkPlan, textbox: TextBox):
         self.plan, self.textbox = plan, textbox
         preview = textbox.text.splitlines()[0][:24] if textbox.text else "empty"
-        self.description = f"Add text box '{preview}'"
+        self.description = f"Add text box {shown(preview)}"
 
     def execute(self) -> None:
         self.plan.add_textbox(self.textbox)
@@ -563,7 +565,7 @@ class AddSiteCommand(Command):
 
     def __init__(self, plan: NetworkPlan, site: Site):
         self.plan, self.site = plan, site
-        self.description = f"Add site '{site.name or 'untitled'}'"
+        self.description = f"Add site {shown(site.name or 'untitled')}"
 
     def execute(self) -> None:
         self.plan.add_site(self.site)
@@ -631,7 +633,7 @@ class DeleteSiteCommand(Command):
     def __init__(self, plan: NetworkPlan, site_id: str):
         self.plan = plan
         self.site = plan.get_site(site_id)
-        self.description = f"Delete site '{self.site.name}'" if self.site else "Delete site"
+        self.description = f"Delete site {shown(self.site.name)}" if self.site else "Delete site"
 
     def execute(self) -> None:
         if self.site:
@@ -653,7 +655,7 @@ class AddUnderlayCommand(Command):
 
     def __init__(self, plan: NetworkPlan, underlay: Underlay):
         self.plan, self.underlay = plan, underlay
-        self.description = f"Add underlay '{underlay.name or 'untitled'}'"
+        self.description = f"Add underlay {shown(underlay.name or 'untitled')}"
 
     def execute(self) -> None:
         self.plan.add_underlay(self.underlay)
@@ -743,7 +745,7 @@ class DeleteUnderlayCommand(Command):
         self.plan = plan
         self.underlay = plan.get_underlay(underlay_id)
         self.description = (
-            f"Delete underlay '{self.underlay.name}'" if self.underlay else "Delete underlay"
+            f"Delete underlay {shown(self.underlay.name)}" if self.underlay else "Delete underlay"
         )
 
     def execute(self) -> None:
@@ -769,7 +771,6 @@ class RenamePlanCommand(Command):
         self.plan = plan
         self.new_name = new_name
         self.old_name = plan.name
-        # Logged by the stack: a plan name has no length limit.
         self.description = f"Rename plan to {shown(new_name)}"
 
     def execute(self) -> None:

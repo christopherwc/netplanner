@@ -17,6 +17,7 @@ import warnings
 from PIL import Image
 
 from netplanner.domain.entities import UNDERLAY_MAX_SIDE_PX
+from netplanner.persistence.checks import CheckError
 
 from .renderer import UnderlayShape
 from .styles import DIAGRAM_BG
@@ -28,6 +29,16 @@ from .styles import DIAGRAM_BG
 MAX_UNDERLAY_PIXELS = UNDERLAY_MAX_SIDE_PX * UNDERLAY_MAX_SIDE_PX
 
 
+class UnderlayUnreadable(CheckError):
+    """A stored underlay picture the exporters can't draw.
+
+    A CheckError, so reason() quotes its message whole: NetPlanner
+    writes it, so the limit it names is never cut off. The exporters
+    report it as an unreadable underlay, not as a failure to write the
+    destination, though Pillow's own errors for it are OSErrors.
+    """
+
+
 def faded_underlay(shape: UnderlayShape, size: tuple[int, int] | None = None) -> Image.Image:
     """The underlay as an opaque RGB image, faded toward the page color.
 
@@ -36,25 +47,39 @@ def faded_underlay(shape: UnderlayShape, size: tuple[int, int] | None = None) ->
     (the PDF exporter lets reportlab do the scaling).
 
     Raises:
-        ValueError: the stored data is not valid base64, or the picture
-            is larger than an import could have produced.
-        PIL.UnidentifiedImageError: the bytes are not an image.
+        UnderlayUnreadable: the stored data is not valid base64 or not a
+            picture Pillow can decode, or the picture is larger than an
+            import could have produced.
     """
-    raw = base64.b64decode(shape.image_png_b64, validate=True)
-    # Pillow warns at its own, much larger, bomb threshold. The check
-    # below is the one that decides; the warning would only be noise —
-    # or, under a warnings-as-errors test run, a different exception
-    # than the one this function documents.
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", Image.DecompressionBombWarning)
-        source = Image.open(io.BytesIO(raw))
-    if (source.width * source.height > MAX_UNDERLAY_PIXELS
-            or max(source.width, source.height) > UNDERLAY_MAX_SIDE_PX):
-        raise ValueError(
-            f"underlay picture is {source.width}x{source.height} pixels, over the "
-            f"{UNDERLAY_MAX_SIDE_PX}x{UNDERLAY_MAX_SIDE_PX} limit"
-        )
-    picture = source.convert("RGBA")
+    try:
+        raw = base64.b64decode(shape.image_png_b64, validate=True)
+        # Pillow warns at its own, much larger, bomb threshold. The check
+        # below is the one that decides; the warning would only be noise —
+        # or, under a warnings-as-errors test run, a different exception
+        # than the one this function documents.
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+            source = Image.open(io.BytesIO(raw))
+            if (source.width * source.height > MAX_UNDERLAY_PIXELS
+                    or max(source.width, source.height) > UNDERLAY_MAX_SIDE_PX):
+                problem = (
+                    f"it is {source.width}x{source.height} pixels, over the "
+                    f"{UNDERLAY_MAX_SIDE_PX}x{UNDERLAY_MAX_SIDE_PX} limit"
+                )
+            else:
+                picture = source.convert("RGBA")  # decodes the pixels
+                problem = ""
+    except (ValueError, OSError, SyntaxError, EOFError, Image.DecompressionBombError) as exc:
+        # Not base64 (binascii.Error is a ValueError), not a picture
+        # (UnidentifiedImageError is an OSError), cut short or damaged:
+        # Pillow's decoders also raise SyntaxError for a corrupt file and
+        # EOFError for one that ends early. Named by its class only: the
+        # decoder's text is no help to the user.
+        problem = f"it could not be decoded ({type(exc).__name__})"
+    if problem:
+        # Raised outside the handler: nothing of the picture's data
+        # travels with the error.
+        raise UnderlayUnreadable(f"an underlay picture could not be drawn: {problem}")
     page = Image.new("RGBA", picture.size, DIAGRAM_BG)
     flattened = Image.alpha_composite(page, picture)
     faded = Image.blend(page, flattened, max(0.0, min(1.0, shape.opacity))).convert("RGB")

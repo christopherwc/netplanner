@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Sequence
 from dataclasses import replace
 from typing import ClassVar, NamedTuple, cast
 
@@ -81,7 +82,15 @@ from netplanner.export.styles import link_style_for
 from netplanner.gui.config_viewer import ConfigViewerDialog
 from netplanner.gui.hardware_tab import HardwareTab
 from netplanner.gui.qtutil import PlainMessageBox, mute, plain, required, weak_call
-from netplanner.persistence.checks import shown
+from netplanner.persistence.checks import (
+    TITLE_NAME_MAX,
+    escaped,
+    failure_frames,
+    failure_summary,
+    os_reason,
+    path_text,
+    shown,
+)
 from netplanner.persistence.repository import MAX_SPEED_MBPS
 
 logger = logging.getLogger(__name__)
@@ -128,6 +137,8 @@ VLAN_MIN, VLAN_MAX = 1, 4094  # valid 802.1Q VLAN ID range
 # of a list's bad entries it names before "and N more".
 _QUOTE_MAX = 40
 _PART_QUOTE_MAX = 16
+# How many ports a message names before "and N more".
+_PORTS_LISTED = 5
 _PARTS_LISTED = 3
 _VLAN_RANGE = re.compile(r"\d+\s*-\s*\d+")
 
@@ -145,12 +156,23 @@ class _RowProblem(NamedTuple):
 BANDWIDTH_UNITS = (("Mbps", 1), ("Gbps", 1000))
 
 
-def _cabled_ports_warning(names: list[str]) -> str:
+def _listed_ports(names: Sequence[str]) -> str:
+    """Port names for a sentence: bare, as port names read, but each
+    on one line and cut short, as a name loaded from a file can be
+    anything. The first few only, as the delete question lists
+    devices: a card can carry dozens of ports."""
+    listed = ", ".join(escaped(name, _QUOTE_MAX) for name in names[:_PORTS_LISTED])
+    if len(names) > _PORTS_LISTED:
+        listed += f", and {len(names) - _PORTS_LISTED} more"
+    return listed
+
+
+def _cabled_ports_warning(names: Sequence[str]) -> str:
     """'Gig0/1 has a cable plugged in. Removing it leaves …' for a
     question about removing ports that are cabled."""
     plural = len(names) != 1
     return (
-        f"{', '.join(names)} {'have cables' if plural else 'has a cable'} plugged in. "
+        f"{_listed_ports(names)} {'have cables' if plural else 'has a cable'} plugged in. "
         f"Removing {'them' if plural else 'it'} leaves the "
         f"cable{'s' if plural else ''} without a port on this device."
     )
@@ -290,7 +312,7 @@ class DevicePropertiesDialog(QDialog):
         # Ports with a cable in them: applying a template that drops one
         # asks first, since the cable would be left without a port.
         self._linked_ports = linked_ports if linked_ports is not None else set()
-        self.setWindowTitle(f"Properties — {device.name}")
+        self.setWindowTitle(f"Properties — {escaped(device.name, TITLE_NAME_MAX)}")
         self.resize(680, 440)
 
         layout = QVBoxLayout(self)
@@ -537,7 +559,7 @@ class DevicePropertiesDialog(QDialog):
         if host is None:
             reason = (
                 f"Modules can be added to a device placed from a template; "
-                f"\"{model or 'this device'}\" isn't a catalog model."
+                f"{shown(model or 'this device', _QUOTE_MAX)} isn't a catalog model."
             )
         elif not modules_for(host.manufacturer, host.model):
             reason = f"No network modules are listed for the {host.label}."
@@ -594,14 +616,18 @@ class DevicePropertiesDialog(QDialog):
         # This slot is wired straight to a signal, where an exception
         # escaping would end the app; the parsers aim never to raise, and
         # this keeps a slip in one to an error message.
+        filename = shown(config.filename, _QUOTE_MAX)
         try:
             parsed = parse_interfaces(config.content, config.config_format)
-        except Exception:
-            logger.exception("Parsing interfaces from '%s' failed", config.filename)
+        except Exception as exc:
+            # Logged short, with where it failed and the frames: a parser
+            # error's text can quote a line of the config in full.
+            logger.error("Parsing interfaces from %s failed: %s\n%s",
+                         filename, failure_summary(exc), failure_frames(exc))
             PlainMessageBox.warning(
                 self,
                 "Sync interfaces",
-                f"The interfaces in '{config.filename}' couldn't be read, so "
+                f"The interfaces in {filename} couldn't be read, so "
                 "nothing was changed.",
             )
             return
@@ -609,27 +635,32 @@ class DevicePropertiesDialog(QDialog):
             PlainMessageBox.information(
                 self,
                 "Sync interfaces",
-                f"No interface configuration was recognized in '{config.filename}'.",
+                f"No interface configuration was recognized in {filename}.",
             )
             return
         outcome = self._interfaces.apply_parsed_interfaces(parsed)
         touched, terminals = outcome.applied, outcome.terminals
         plural = "s" if touched != 1 else ""
-        message = f"Synced {touched} interface{plural} from '{config.filename}'."
+        message = f"Synced {touched} interface{plural} from {filename}."
         if terminals:
             # A terminal carries no IP or VLAN, so the config's values for
             # it are left out; say so rather than drop them silently.
             message += (
                 f"\n\nLeft {len(terminals)} terminal{'s' if len(terminals) != 1 else ''} "
-                f"unchanged: {', '.join(terminals)}."
+                f"unchanged: {_listed_ports(terminals)}."
             )
         if outcome.ambiguous:
             # Several ports share these names' match key and none is named
             # exactly so: which one is meant is the user's call (#187).
             count = len(outcome.ambiguous)
+            # Names from the config and the ports they could mean, each
+            # on one line and cut short, the first few sets only.
             lines = "\n".join(
-                f"  {name}: {', '.join(ports)}" for name, ports in outcome.ambiguous
+                f"  {escaped(name, _QUOTE_MAX)}: {_listed_ports(ports)}"
+                for name, ports in outcome.ambiguous[:_PORTS_LISTED]
             )
+            if count > _PORTS_LISTED:
+                lines += f"\n  and {count - _PORTS_LISTED} more"
             message += (
                 f"\n\nSkipped {count} interface{'s' if count != 1 else ''}, each matching "
                 f"more than one port:\n{lines}\nRename one of each set of ports exactly "
@@ -1512,9 +1543,13 @@ class _ConfigsTab(QWidget):
                 # ConfigImportError and logs the traceback; OSError stays
                 # in the tuple so this keeps working if a future caller
                 # path reads the file directly.
-                logger.warning("Config import skipped for %s: %s", path_str, exc)
+                # The picked path escaped, so a line break in a file's
+                # name can't split the log line; an OSError's own text,
+                # which repeats the path, given as its strerror.
+                why = os_reason(exc) if isinstance(exc, OSError) else str(exc)
+                logger.warning("Config import skipped for %s: %s", path_text(path_str), why)
                 PlainMessageBox.warning(
-                    self, "Import failed", f"Could not read {path_str}:\n\n{exc}"
+                    self, "Import failed", f"Could not read {path_text(path_str)}:\n\n{why}"
                 )
         # Select the last file imported, or keep the current row if none was.
         self._refresh_table(
@@ -1548,7 +1583,7 @@ class _ConfigsTab(QWidget):
         current = self._configs[index]
         formats = list(ConfigFormat)
         label, ok = QInputDialog.getItem(
-            self, "Config format", f"Read {current.filename} as:",
+            self, "Config format", f"Read {shown(current.filename, _QUOTE_MAX)} as:",
             [fmt.label for fmt in formats], formats.index(current.config_format), False,
         )
         if ok:
@@ -1567,8 +1602,16 @@ class _ConfigsTab(QWidget):
                 with open(path, "w", encoding="utf-8") as fh:
                     fh.write(cfg.content)
             except OSError as exc:
-                logger.exception("Config export failed writing %s", path)
-                PlainMessageBox.warning(self, "Save failed", f"Could not write {path}:\n\n{exc}")
+                # The save dialog offers the stored filename, so the path
+                # can carry it: shown escaped and cut short, and the
+                # error's own text, which repeats the path, left out.
+                shown_path = path_text(path)
+                why = os_reason(exc)
+                logger.error("Config export failed writing %s: %s\n%s",
+                             shown_path, failure_summary(exc, why), failure_frames(exc))
+                PlainMessageBox.warning(
+                    self, "Save failed", f"Could not write {shown_path}:\n\n{why}"
+                )
 
     def _remove_selected(self) -> None:
         index = self._selected_index()
@@ -1578,7 +1621,7 @@ class _ConfigsTab(QWidget):
         confirm = PlainMessageBox.question(
             self,
             "Remove config",
-            f"Remove '{cfg.filename}' from this device?\n\n"
+            f"Remove {shown(cfg.filename, _QUOTE_MAX)} from this device?\n\n"
             "The original file on disk is not affected.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
