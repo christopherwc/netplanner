@@ -1510,3 +1510,86 @@ def test_cisco_later_primary_replaces_the_address():
     )
     parsed = parse_interfaces(config, ConfigFormat.CISCO_IOS)
     assert [p.ip_address for p in parsed] == ["10.0.1.1/30"]
+
+
+def test_mikrotik_continuation_lines_are_joined():
+    """#256: /export wraps a long command with a trailing backslash, after
+    a "key=" or inside a quoted string; the backslash and the next
+    line's indent go and nothing replaces them, as RouterOS does."""
+    config = (
+        "/ip address\n"
+        "add address=192.0.2.1/24 comment=\"uplink to co\\\n"
+        "    re\" \\\n"
+        "    interface=\\\n"
+        "    ether1 network=192.0.2.0\n"
+        "/interface bridge vlan\n"
+        "add bridge=br0 tagged=\\\n    ether2,ether3 vlan-ids=\\\n    30\n"
+    )
+    parsed = {p.name: p for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+    assert parsed["ether1"].ip_address == "192.0.2.1/24"
+    assert parsed["ether2"].trunk_vlans == (30,)
+    assert parsed["ether3"].trunk_vlans == (30,)
+
+
+@pytest.mark.parametrize("config", [
+    # A comment never continues.
+    "# a note \\\n/ip address\nadd address=192.0.2.1/24 interface=ether1\n",
+    # A stray backslash doesn't swallow the next /path line.
+    "/interface vlan\nadd interface=ether9 vlan-id=5 \\\n"
+    "/ip address\nadd address=192.0.2.1/24 interface=ether1\n",
+    # An even run of backslashes is escaped, not a continuation.
+    "/ip address\nadd address=192.0.2.1/24 interface=ether1 comment=x\\\\\n"
+    "add address=192.0.2.9/24 interface=ether2\n",
+    # A dangling continuation at the end is still read.
+    "/ip address\nadd address=192.0.2.1/24 interface=ether1 \\\n",
+])
+def test_mikrotik_continuation_edges(config):
+    parsed = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.MIKROTIK)}
+    assert parsed["ether1"] == "192.0.2.1/24"
+
+
+def test_mikrotik_joined_line_stops_growing_at_the_cap():
+    """A run of continuations past the cap is cut there, so one logical
+    line can't hold a whole hostile file."""
+    from netplanner.domain.config_interfaces import _MIKROTIK_MAX_JOINED, _mikrotik_lines
+
+    content = "add x=1 \\\n" * (_MIKROTIK_MAX_JOINED // 4)
+    assert max(len(line) for line in _mikrotik_lines(content)) <= _MIKROTIK_MAX_JOINED
+
+
+@pytest.mark.parametrize("line", [
+    "ip address 10.0.0.0 255.255.255.0",  # network address
+    "ip address 10.0.0.255 255.255.255.0",  # broadcast address
+    "ip address 127.0.0.1 255.0.0.0",  # loopback
+    "ip address 224.0.0.1 255.255.255.0",  # multicast
+    "ip address 240.0.0.1 255.255.255.0",  # reserved
+    "ip address 255.255.255.255 255.255.255.255",  # limited broadcast
+    "ip address 0.1.2.3 255.0.0.0",  # "this network", 0.0.0.0/8
+    "ip address 0.0.0.1 255.255.255.252",
+])
+def test_cisco_address_that_is_no_host_address_is_skipped(line):
+    """#253: Cisco keeps only a host address an interface can carry, as
+    Ubiquiti and MikroTik do, and a skipped line leaves the primary."""
+    alone = f"interface GigabitEthernet0/1\n {line}\n!\n"
+    assert [p.ip_address for p in parse_interfaces(alone, ConfigFormat.CISCO_IOS)] == [None]
+    after = (
+        "interface GigabitEthernet0/1\n ip address 10.0.0.1 255.255.255.0\n"
+        f" {line}\n!\n"
+    )
+    assert [p.ip_address for p in parse_interfaces(after, ConfigFormat.CISCO_IOS)] == [
+        "10.0.0.1/24"]
+
+
+@pytest.mark.parametrize("line, expected", [
+    # Both ends of a /31 point-to-point link.
+    ("ip address 10.0.0.0 255.255.255.254", "10.0.0.0/31"),
+    ("ip address 10.0.0.1 255.255.255.254", "10.0.0.1/31"),
+    ("ip address 10.255.255.1 255.255.255.255", "10.255.255.1/32"),
+    # Private, link-local and shared address space all carry interfaces.
+    ("ip address 192.168.1.1 255.255.255.0", "192.168.1.1/24"),
+    ("ip address 169.254.1.1 255.255.0.0", "169.254.1.1/16"),
+    ("ip address 100.64.0.1 255.192.0.0", "100.64.0.1/10"),
+])
+def test_cisco_host_addresses_are_kept(line, expected):
+    config = f"interface GigabitEthernet0/1\n {line}\n!\n"
+    assert [p.ip_address for p in parse_interfaces(config, ConfigFormat.CISCO_IOS)] == [expected]

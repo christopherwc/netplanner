@@ -577,10 +577,15 @@ and MikroTik `vlan-ids`):
     digits, each ending at whitespace or the line's end: the result is
     `A/prefix`, from Python's
     `ipaddress.IPv4Network("A/M", strict=False)`. `M` must be a
-    netmask, leading 1 bits then 0 bits (`/1` to `/32`). A line whose
+    netmask, leading 1 bits then 0 bits (`/1` to `/32`), and `A/prefix`
+    a host address an interface can carry, by the same rule as for
+    Ubiquiti (not a network or broadcast address of a prefix shorter
+    than /31, and not in 0.0.0.0/8, loopback, multicast, reserved or
+    255.255.255.255). A line whose
     mask is a wildcard (host) mask such as `0.0.0.255`, or `0.0.0.0`,
     or whose address or mask Python rejects (leading zeros, as in
-    `010.0.0.2`), is skipped and leaves the address read so far, and so
+    `010.0.0.2`), or whose `A/prefix` isn't a host address, is skipped
+    and leaves the address read so far, and so
     is a line with the word `secondary` after the mask. A later valid
     primary line replaces the address.
   - `switchport mode trunk` sets TRUNK.
@@ -626,14 +631,18 @@ and MikroTik `vlan-ids`):
   any leading or trailing double quotes are stripped from a value,
   paired or not, and an unquoted value stops at `]`, so
   `[find interface=ether1]` reads `ether1`. A line ending in `\` is
-  not joined to the next one, so fields on a continuation line are
-  lost.
+  joined with the next one (and so on while each ends in `\`), as
+  `/export` wraps long commands after a `key=` or inside a quoted
+  string: the `\` and the next line's indent are dropped and nothing is
+  put in their place. Only an odd run of trailing backslashes
+  continues; a comment never continues; a blank line, a comment or a
+  `/path` line ends a run; and a joined line stops growing at 64 KiB.
 - Names are emitted once each, case kept, in the order first noted:
   - `ip address`: `interface=`, only when `address=` is present too
     and is a host address an interface can carry, by the same rule as
     for Ubiquiti below: `A.B.C.D` or `A.B.C.D/N` with `N` from 1 to 32
     written plainly, read by `ipaddress`, not the network or broadcast
-    address of a prefix shorter than /31, and not unspecified,
+    address of a prefix shorter than /31, and not in 0.0.0.0/8,
     loopback, multicast, reserved or 255.255.255.255. A skipped value
     doesn't add the name, use up an interface slot or set its position.
     The IP is the first kept `address=` added for that name, kept as
@@ -718,7 +727,7 @@ and MikroTik `vlan-ids`):
   `A.B.C.D/N` with `N` from 1 to 32 written plainly (no netmask,
   hostmask or zero-padded prefix), `ipaddress` reads it, and it is a
   host address: not the network or broadcast address of a prefix
-  shorter than /31, and not unspecified, loopback, multicast, reserved
+  shorter than /31, and not in 0.0.0.0/8, loopback, multicast, reserved
   or 255.255.255.255. A skipped value doesn't replace an address
   already kept.
 - Results are kept by name: the first address in the file for a name
@@ -780,5 +789,5 @@ unless a decision is made to change them in both.
 | 11 | A Cisco TRUNK result with an empty list clears the port's trunk VLANs on sync. `switchport mode trunk` alone, `allowed vlan all`, `allowed vlan except` with no earlier list, and an `allowed vlan` list past the expansion budget with no earlier list all produce one. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
 | 12 | `interface range ...` yields a port named `range`. | [4.3](#43-names-the-parsers-produce) |
 | 13 | Fixed (#191, #242): a Cisco `secondary` address, or an address or mask rejected later in a block, used to replace the primary; such lines are now skipped. | [4.3](#43-names-the-parsers-produce) |
-| 14 | MikroTik `\` continuation lines are not joined, and the one-line form `/path add ...` loses that entry and the `add` lines after it. | [4.3](#43-names-the-parsers-produce) |
+| 14 | The MikroTik one-line form `/path add ...` loses that entry and the `add` lines after it. (Continuation lines are joined since #256.) | [4.3](#43-names-the-parsers-produce) |
 | 15 | `mirror_interfaces` can write an IP or VLAN onto a terminal; only the dialog's OK step drops it. | [2.3](#23-what-the-flag-does-not-change) |

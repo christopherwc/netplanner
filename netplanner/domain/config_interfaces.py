@@ -287,8 +287,9 @@ def _parse_cisco(content: str) -> list[ParsedInterface]:
         ip_match = _CISCO_IP_RE.match(line)
         if ip_match:
             # A secondary address is an extra one, not the port's own, and
-            # a line ipaddress or the netmask check rejects is a typo: in
-            # either case the address read so far stands (#191). A later
+            # a line ipaddress, the netmask check or the host-address rule
+            # rejects is a typo: in either case the address read so far
+            # stands (#191, #253). A later
             # primary replaces it, as re-entering one does on the device.
             if "secondary" not in ip_match.group(3).lower().split():
                 ip_address = (
@@ -406,15 +407,21 @@ def _parse_vlan_ranges(raw: str, work: _Work) -> list[int] | None:
 # A.B.C.D or A.B.C.D/N, N from 1 to 32 written plainly: VyOS, EdgeOS and
 # RouterOS write interface addresses in CIDR form, never with a netmask,
 # hostmask or zero-padded prefix after the slash, though ipaddress would
-# read them. The Ubiquiti and MikroTik parsers both use this rule.
+# read them. The Ubiquiti and MikroTik parsers use this rule, and Cisco
+# applies the host-address part of it to the CIDR it builds (#253).
 _INTERFACE_ADDRESS_RE = re.compile(r"\d{1,3}(?:\.\d{1,3}){3}(?:/(?:[1-9]|[12]\d|3[0-2]))?")
+
+
+# 0.0.0.0/8, "this network": no interface carries an address in it.
+_THIS_NETWORK = ipaddress.IPv4Network("0.0.0.0/8")
 
 
 def _is_interface_address(value: str) -> bool:
     """Whether `value` is an IPv4 host address an interface can carry:
     A.B.C.D or A.B.C.D/N, not a network or broadcast address of its
-    prefix (below /31), and not unspecified, loopback, multicast,
-    reserved or the limited broadcast address."""
+    prefix (below /31), and not in 0.0.0.0/8 ("this network", which
+    takes in the unspecified address), loopback, multicast, reserved or
+    the limited broadcast address."""
     if not _INTERFACE_ADDRESS_RE.fullmatch(value):
         return False
     try:
@@ -422,7 +429,7 @@ def _is_interface_address(value: str) -> bool:
     except ValueError:
         return False
     ip, net = iface.ip, iface.network
-    if ip.is_unspecified or ip.is_loopback or ip.is_multicast or ip.is_reserved:
+    if ip in _THIS_NETWORK or ip.is_loopback or ip.is_multicast or ip.is_reserved:
         return False
     # Below /31 a prefix's first and last addresses are its network and
     # broadcast addresses; a /31 or /32 has neither.
@@ -436,7 +443,8 @@ def _cidr_from_netmask(address: str, netmask: str) -> str | None:
     (255.255.255.0, /1 to /32). ipaddress would also read a wildcard
     (host) mask such as 0.0.0.255 as /24, and 0.0.0.0 as /0, but IOS
     never writes either on `ip address`, so such a line is a typo, not a
-    plausible address (#242).
+    plausible address (#242). The result must also be a host address an
+    interface can carry (#253), or this returns None.
     """
     try:
         mask = int(ipaddress.IPv4Address(netmask))
@@ -446,7 +454,11 @@ def _cidr_from_netmask(address: str, netmask: str) -> str | None:
     inverted = ~mask & 0xFFFFFFFF
     if mask == 0 or inverted & (inverted + 1):
         return None  # not ones then zeros: a wildcard mask, or all zeros
-    return f"{address}/{network.prefixlen}"
+    cidr = f"{address}/{network.prefixlen}"
+    # A host address an interface can carry, by the rule the Ubiquiti and
+    # MikroTik parsers use (#253): not a network or broadcast address,
+    # loopback, multicast and so on.
+    return cidr if _is_interface_address(cidr) else None
 
 
 # -------------------------------------------------------------------- MikroTik
@@ -483,6 +495,50 @@ _MIKROTIK_PATH_RE = re.compile(r"^/(\S.*)$")
 _MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|[^\s\]]+)')
 
 
+# The longest command continuation lines are joined into (#256): far
+# past any real export's, and it bounds what one logical line can hold.
+_MIKROTIK_MAX_JOINED = 64 * 1024
+
+
+def _mikrotik_lines(content: str) -> Iterator[str]:
+    """The stripped lines of a RouterOS export, with continuations joined.
+
+    /export breaks a long command with a trailing "\\" and goes on, indented,
+    on the next line, after a "key=" or even inside a quoted string. As
+    RouterOS does, the backslash and the next line's indent are dropped and
+    nothing is put in their place (the export writes any space before the
+    "\\"), so a field on the continuation isn't lost (#256). Only an odd run
+    of trailing backslashes continues a line (an even run is escaped
+    backslashes); a comment never continues; a blank line, a comment or a
+    /path line ends a run; and a joined line stops growing at
+    _MIKROTIK_MAX_JOINED, so one logical line can't hold the whole file.
+    """
+    pending: list[str] = []
+    size = 0
+    for raw_line in _lines(content):
+        stripped = raw_line.strip()
+        if pending and (not stripped or stripped.startswith(("#", "/"))):
+            yield "".join(pending).strip()
+            pending, size = [], 0
+        body = (raw_line.lstrip() if pending else raw_line).rstrip()
+        backslashes = len(body) - len(body.rstrip("\\"))
+        if (
+            backslashes % 2 and not stripped.startswith("#")
+            and size + len(body) < _MIKROTIK_MAX_JOINED
+        ):
+            pending.append(body[:-1])
+            size += len(body)
+            continue
+        if pending:
+            pending.append(body)
+            yield "".join(pending).strip()
+            pending, size = [], 0
+            continue
+        yield stripped
+    if pending:
+        yield "".join(pending).strip()
+
+
 def _parse_mikrotik(content: str) -> list[ParsedInterface]:
     ip_by_name: dict[str, str] = {}
     trunk_vlans_by_name: dict[str, set[int]] = {}
@@ -501,8 +557,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
         return True
 
     current_path = ""
-    for raw_line in _lines(content):
-        line = raw_line.strip()
+    for line in _mikrotik_lines(content):
         if not line or line.startswith("#"):
             continue
         path_match = _MIKROTIK_PATH_RE.match(line)

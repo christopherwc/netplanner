@@ -1,0 +1,13 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "181a6017619744fabf656345f0818e6f",
+  "name": "Minimal",
+  "devices": [],
+  "links": [],
+  "subnets": [],
+  "vlans": [],
+  "sites": [],
+  "textboxes": [],
+  "underlays": []
+}
