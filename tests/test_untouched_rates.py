@@ -68,8 +68,9 @@ def test_a_typed_rate_replaces_the_stored_one(app):
     dialog.deleteLater()
 
 
-def test_ok_with_no_edits_leaves_a_tracking_link_alone(app):
-    """End to end: the auto link on a finely stated port keeps its speed."""
+def test_an_unedited_result_leaves_a_tracking_link_alone(app):
+    """End to end through the controller: the dialog's result, with no
+    edits, keeps the auto link on a finely stated port at its speed."""
     from netplanner.app.controller import AppController
     from netplanner.gui.dialogs import DevicePropertiesDialog
 
@@ -92,3 +93,31 @@ def test_ok_with_no_edits_leaves_a_tracking_link_alone(app):
     )
     dialog.deleteLater()
     assert controller.plan.get_link(link.id).bandwidth_mbps == FINE
+
+
+def test_retyping_the_shown_figure_is_an_edit(app):
+    """Typing "0" over a stored 0 is how a user marks it unknown."""
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtTest import QTest
+
+    from netplanner.gui.dialogs import COL_MAX_SPEED
+
+    dialog = _dialog(0)
+    edit = dialog._interfaces.table.cellWidget(0, COL_MAX_SPEED)
+    edit.selectAll()
+    QTest.keyClick(edit, Qt.Key.Key_0)
+    assert edit.text() == "0"
+    assert _rates(dialog) == [None]
+    dialog.deleteLater()
+
+
+def test_an_untouched_figure_read_in_another_unit_is_the_text(app):
+    """The stored figure only stands for the text in the unit it was
+    shown in; read in any other unit, the text is what counts."""
+    from netplanner.gui.dialogs import _SpeedEdit
+
+    edit = _SpeedEdit(FINE, MBPS)
+    assert edit.text() == "1.544444"
+    assert edit.mbps(MBPS) == FINE
+    assert edit.mbps(GBPS) == 1544.444
+    edit.deleteLater()
