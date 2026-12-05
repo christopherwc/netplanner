@@ -487,7 +487,9 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
             continue
         path_match = _MIKROTIK_PATH_RE.match(line)
         if path_match:
-            current_path = path_match.group(1).strip().lower()
+            # RouterOS v7 may write a path with slashes (/ip/address)
+            # rather than spaces; both mean the same menu (#250).
+            current_path = " ".join(path_match.group(1).lower().replace("/", " ").split())
             continue
         if not line.startswith(("add", "set")):
             continue

@@ -399,8 +399,12 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
     if _JUNOS_RE.search(head):
         return ConfigFormat.PLAIN_TEXT
 
-    # MikroTik exports open with "# <date> by RouterOS" and use /path commands.
-    if "routeros" in head or "/interface " in head or "/ip address add" in head:
+    # MikroTik exports open with "# <date> by RouterOS" and use /path commands,
+    # written with spaces or, in RouterOS v7, slashes (#250).
+    if (
+        "routeros" in head or "/interface " in head or "/ip address add" in head
+        or "/interface/" in head or "/ip/address" in head
+    ):
         return ConfigFormat.MIKROTIK
     # Cisco IOS uses ! comments plus these near-universal globals.
     if "version " in head and ("service timestamps" in head or "hostname " in head):

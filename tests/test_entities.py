@@ -2626,3 +2626,13 @@ def test_auto_names_skip_a_name_taken_in_another_case(tmp_path, monkeypatch):
         assert not ctl.device_name_taken("RTR1", except_id=ctl.plan.devices[0].id)
     finally:
         ctl.close()
+
+
+def test_mikrotik_slash_path_export_is_detected():
+    """#250: a v7 export written with /ip/address or /interface/... paths
+    is MikroTik, with or without the RouterOS header."""
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    for text in ("/ip/address\nadd address=192.0.2.1/24 interface=ether1\n",
+                 "/interface/bridge/port\nadd bridge=br0 interface=ether2\n"):
+        assert detect_config_format(text) is ConfigFormat.MIKROTIK
