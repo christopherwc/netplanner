@@ -248,7 +248,7 @@ Right-click a device → **Edit properties…** opens a tabbed dialog. The
 |---|---|
 | **Manufacturer / Device model** | Free text, such as `Cisco` / `C9300-48P`. Shown on the card's model line. |
 | **Apply template…** | Replaces the ports with a catalog model's real ones. See [section 5](#5-vendor-templates-modules-and-server-hardware). |
-| **Loopback IP** | A device-level address in CIDR form (`10.255.0.1/32`), not tied to any port. Highlighted on the card. |
+| **Loopback IP** | A device-level address in CIDR form (`10.255.0.1/32`), not tied to any port. Highlighted on the card. An address without a prefix reads as a `/32`; text that isn't an address is refused on OK. |
 | **Native VLAN** | Device-wide native or management VLAN, 1–4094. Defaults to **1**. |
 | **Status** | **Active**, **Planned** or **Broken**. See below. |
 | **Notes** | Free text shown at the bottom of the card. |
@@ -750,6 +750,8 @@ white page.
   or adding a device refuses a name another device has, but a plan saved
   before that, or imported, can still hold two.
 - **Duplicate IP addresses**
+- **IP addresses that can't be read**, on a port or as a device's loopback,
+  for example from a plan file or one saved before the dialogs checked them
 - **Duplicate MAC addresses**, usually a copy-paste error
 - **Overlapping subnets**, from the plan's address list (see below)
 - **Devices with no links**
