@@ -152,41 +152,94 @@ def mirror_interfaces(
 ) -> list[Interface]:
     """Apply parsed config values onto a copy of `existing`.
 
-    Matched by interface_match_key(). A parsed interface matching no
-    existing one becomes a new Interface, named exactly as the config
-    wrote it (not abbreviated) since there's no existing row to defer
-    to. Order is preserved: matched interfaces stay where they were,
-    unmatched parsed interfaces are appended in the order they were
-    parsed. A parsed interface matching a terminal leaves it as it is;
-    matched_terminals() names those for the caller to report.
+    Matched by interface_match_key(). Where several ports share a key, the
+    one named exactly as the config writes it (ignoring case) is the
+    match, or else the only one that isn't a terminal; with no such port
+    the match is ambiguous and the parsed interface is left out, as
+    sync_outcome() reports (#187). A parsed interface matching no existing
+    one becomes a new Interface, named exactly as the config wrote it (not
+    abbreviated) since there's no existing row to defer to. Order is
+    preserved: matched interfaces stay where they were, unmatched parsed
+    interfaces are appended in the order they were parsed. A parsed
+    interface matching a terminal leaves it as it is; sync_outcome() names
+    those for the caller to report.
     """
     result = [replace(iface, trunk_vlans=list(iface.trunk_vlans)) for iface in existing]
-    key_to_index = {interface_match_key(iface.name): i for i, iface in enumerate(result)}
+    matcher = _Matcher(result)
     for p in parsed:
-        key = interface_match_key(p.name)
-        index = key_to_index.get(key)
-        if index is None:
+        found = matcher.find(p.name)
+        if not found:
             new_iface = Interface(name=p.name)
             _apply_parsed(new_iface, p)
             result.append(new_iface)
-            key_to_index[key] = len(result) - 1
-        else:
-            _apply_parsed(result[index], p)
+            matcher.add(new_iface)
+        elif len(found) == 1:
+            _apply_parsed(found[0], p)
     return result
 
 
-def matched_terminals(existing: list[Interface], parsed: list[ParsedInterface]) -> list[str]:
-    """The names of the terminals in `existing` that a parsed interface
-    matches, once each in order: mirror_interfaces() leaves these as they
-    are (#193). Matched as mirror_interfaces() matches, the last
-    interface with a key winning."""
-    by_key = {interface_match_key(iface.name): iface for iface in existing}
-    names: list[str] = []
+@dataclass(frozen=True)
+class SyncOutcome:
+    """What mirror_interfaces() does with a parse: how many parsed
+    interfaces it applies (matched or added), the terminals it leaves as
+    they are (#193), and the parsed names it leaves out, each with the
+    ports it could mean, because those share its match key and none is
+    named exactly so (#187)."""
+
+    applied: int
+    terminals: tuple[str, ...]
+    ambiguous: tuple[tuple[str, tuple[str, ...]], ...]
+
+
+def sync_outcome(existing: list[Interface], parsed: list[ParsedInterface]) -> SyncOutcome:
+    """The SyncOutcome of mirror_interfaces(existing, parsed), each name
+    once in order."""
+    matcher = _Matcher(existing)
+    applied = 0
+    terminals: list[str] = []
+    ambiguous: dict[str, tuple[str, ...]] = {}
     for p in parsed:
-        iface = by_key.get(interface_match_key(p.name))
-        if iface is not None and iface.terminal and iface.name not in names:
-            names.append(iface.name)
-    return names
+        found = matcher.find(p.name)
+        if len(found) > 1:
+            ambiguous.setdefault(p.name, tuple(iface.name for iface in found))
+        elif found and found[0].terminal:
+            if found[0].name not in terminals:
+                terminals.append(found[0].name)
+        else:
+            applied += 1
+            if not found:  # added as a new port, as mirror_interfaces() does
+                matcher.add(Interface(name=p.name))
+    return SyncOutcome(applied, tuple(terminals), tuple(ambiguous.items()))
+
+
+class _Matcher:
+    """Finds the port a parsed name matches (#187)."""
+
+    def __init__(self, interfaces: list[Interface]) -> None:
+        self._by_key: dict[str, list[Interface]] = {}
+        for iface in interfaces:
+            self.add(iface)
+
+    def add(self, iface: Interface) -> None:
+        self._by_key.setdefault(interface_match_key(iface.name), []).append(iface)
+
+    def find(self, name: str) -> list[Interface]:
+        """The ports `name` could mean: none (no match), one (the match),
+        or several (ambiguous). Of several sharing its match key, the one
+        named exactly so (ignoring case) is the match, or else the one
+        that isn't a terminal, a terminal taking no values; with every
+        one a terminal, the first stands for them."""
+        candidates = self._by_key.get(interface_match_key(name), [])
+        if len(candidates) <= 1:
+            return candidates
+        wanted = name.strip().lower()
+        exact = [iface for iface in candidates if iface.name.strip().lower() == wanted]
+        if len(exact) == 1:
+            return exact
+        ports = [iface for iface in exact or candidates if not iface.terminal]
+        if not ports:
+            return candidates[:1]
+        return ports if len(ports) > 1 else ports[:1]
 
 
 def _apply_parsed(interface: Interface, parsed: ParsedInterface) -> None:
