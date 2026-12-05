@@ -133,6 +133,13 @@ def _check_overlapping_subnets(plan: NetworkPlan) -> list[Issue]:
     Same reasoning as the IP rule: a subnet is stored as typed, so the
     parse has to happen inside the check and a failure has to become an
     issue rather than an exception.
+
+    Two CIDR blocks either nest or don't touch, so a sweep in address
+    order finds every overlapping pair without comparing each subnet
+    with every other: the subnets still open at a block's start are a
+    chain of blocks holding it, and each one overlaps it. Pairs are
+    reported in plan order, earlier subnet first, as a pairwise scan
+    would list them.
     """
     issues = []
     parsed = []
@@ -143,12 +150,21 @@ def _check_overlapping_subnets(plan: NetworkPlan) -> list[Issue]:
             issues.append(
                 Issue(Severity.ERROR, f"Subnet {subnet.cidr!r} is not a valid network: {exc}")
             )
-    for i, (a, a_net) in enumerate(parsed):
-        for b, b_net in parsed[i + 1 :]:
-            if a_net.overlaps(b_net):
-                issues.append(
-                    Issue(Severity.ERROR, f"Subnets {a.cidr} and {b.cidr} overlap")
-                )
+    spans = sorted(
+        (int(net.network_address), -int(net.broadcast_address), index)
+        for index, (_, net) in enumerate(parsed)
+    )
+    open_spans: list[tuple[int, int]] = []  # (last address, index), outermost first
+    pairs = []
+    for start, neg_end, index in spans:
+        while open_spans and open_spans[-1][0] < start:
+            open_spans.pop()
+        pairs += [(min(index, other), max(index, other)) for _, other in open_spans]
+        open_spans.append((-neg_end, index))
+    for i, j in sorted(pairs):
+        issues.append(
+            Issue(Severity.ERROR, f"Subnets {parsed[i][0].cidr} and {parsed[j][0].cidr} overlap")
+        )
     return issues
 
 
@@ -370,10 +386,19 @@ def _check_server_hardware(plan: NetworkPlan) -> list[Issue]:
 
 def _check_enclosure_bays(plan: NetworkPlan) -> list[Issue]:
     """A compute node must sit in a real bay of an enclosure it fits,
-    alone. Enclosures placed without a template have no bays to check."""
+    alone. Enclosures placed without a template have no bays to check.
+
+    The nodes are grouped by enclosure in one pass, in plan order, as
+    plan.nodes_in lists them: asking nodes_in for each device would scan
+    the whole plan once per device.
+    """
     issues = []
+    seated: dict[str, list[Device]] = {}
+    for device in plan.devices:
+        if device.enclosure_id is not None:
+            seated.setdefault(device.enclosure_id, []).append(device)
     for enclosure in plan.devices:
-        nodes = plan.nodes_in(enclosure.id)
+        nodes = seated.get(enclosure.id)
         if not nodes:
             continue
         host = find_template(f"{enclosure.manufacturer}/{enclosure.device_model}")

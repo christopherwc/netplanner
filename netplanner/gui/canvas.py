@@ -14,6 +14,7 @@ Interaction model:
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable
 
 from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import (
@@ -104,6 +105,15 @@ class DeviceItem(QGraphicsItem):
         self.device = device
         self.controller = controller
         self.pending_source = False  # highlighted as first pick in connect mode
+        # The card's (width, height), worked out on first use. Qt asks for
+        # boundingRect several times per paint, and laying the card out
+        # each time made a large plan slow to draw. Every edit that can
+        # change the size ends in scene.rebuild(), which makes new items,
+        # so the size can't go stale. A rename or a VLAN filter changes
+        # only what is drawn: paint lays the card out afresh, and the
+        # change asks each card it shows on to repaint (_rename: the
+        # device and, for an enclosure, its seated nodes).
+        self._card_size: tuple[float, float] | None = None
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable)
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable)
         self.setPos(device.x, device.y)
@@ -122,8 +132,11 @@ class DeviceItem(QGraphicsItem):
     def boundingRect(self) -> QRectF:
         """Item bounds: sized from the card layout, or the compact node."""
         if self._details_on():
-            card = nodecard.build_card(self.device, plan=self.controller.plan)
-            return QRectF(-card.width / 2, -card.height / 2, card.width, card.height)
+            if self._card_size is None:
+                card = nodecard.build_card(self.device, plan=self.controller.plan)
+                self._card_size = (card.width, card.height)
+            width, height = self._card_size
+            return QRectF(-width / 2, -height / 2, width, height)
         return QRectF(-NODE_W / 2, -NODE_H / 2, NODE_W, NODE_H)
 
     # -------------------------------------------------------------- painting
@@ -548,6 +561,12 @@ class DeviceItem(QGraphicsItem):
         if name and name != self.device.name.strip():
             self.controller.rename_device(self.device.id, name)
             self.update()
+            # A seated node's card names its enclosure ("Bay 1 of ..."),
+            # so those cards are drawn again too.
+            scene = self.scene()
+            if isinstance(scene, PlanScene):
+                scene.repaint_devices(
+                    node.id for node in self.controller.plan.nodes_in(self.device.id))
 
     def mouseDoubleClickEvent(self, event) -> None:
         """Double-click a device in select mode: rename it."""
@@ -1550,6 +1569,12 @@ class PlanScene(QGraphicsScene):
         if chosen is None:
             return _CANCELLED
         return actions[chosen]
+
+    def repaint_devices(self, device_ids: Iterable[str]) -> None:
+        """Ask the cards of these devices to draw again; ids with no
+        card on the scene are skipped."""
+        for item in filter(None, map(self._device_items.get, device_ids)):
+            item.update()
 
     def set_vlan_filter(self, vlan_ids: set[int]) -> None:
         """Highlight the given VLANs, dimming everything else.
