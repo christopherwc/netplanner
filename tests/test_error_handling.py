@@ -919,6 +919,41 @@ def test_startup_failure_shows_a_dialog_instead_of_a_traceback(app, monkeypatch,
     fake_app.exec.assert_not_called()  # never reached the event loop
 
 
+def test_a_failed_startup_also_names_the_files_not_made_private(app, monkeypatch, tmp_path):
+    """The window that would show the notice never opens, so the startup
+    error carries it instead."""
+    import PyQt6.QtWidgets as qtw
+
+    import netplanner.main as main_mod
+    from netplanner.gui.qtutil import PlainMessageBox
+    from netplanner.permissions import PRIVATE_FILE_MODE, restrict_to_owner
+
+    monkeypatch.setenv("NETPLANNER_LOG_DIR", str(tmp_path / "logs"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setattr(sys, "excepthook", sys.excepthook)  # restored afterwards
+    readable = tmp_path / "plans\u200b.db"
+    readable.write_text("")
+    readable.chmod(0o644)
+
+    def refuse(self, mode):
+        raise PermissionError(1, "Operation not permitted")
+
+    monkeypatch.setattr(Path, "chmod", refuse)
+    restrict_to_owner(readable, PRIVATE_FILE_MODE)
+    monkeypatch.setattr(qtw, "QApplication", MagicMock(return_value=MagicMock()))
+    monkeypatch.setattr(
+        "netplanner.app.controller.AppController",
+        MagicMock(side_effect=PersistenceError("Could not open the database /nowhere")),
+    )
+    with patch.object(PlainMessageBox, "critical") as critical:
+        assert main_mod.main() == 1
+
+    text = critical.call_args.args[2]
+    assert "Could not open the database" in text
+    assert "couldn't make these files private" in text
+    assert "plans⟨U+200B⟩.db" in text  # escaped, as in the notice
+
+
 def test_unhandled_exception_is_logged_and_shown(app, caplog):
     """Qt aborts after this hook returns, so it is the only chance to speak."""
     import logging
