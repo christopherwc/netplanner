@@ -977,18 +977,61 @@ def test_trunk_memberships_stop_at_the_budget():
     assert sum(1 for p in ports if p.trunk_vlans) == full
 
 
-def test_nested_ubiquiti_blocks_name_the_interface_at_any_depth():
-    """The name in force is carried by each open block: unrelated blocks
-    around it change nothing, a vif adds its number, and closing a block
-    restores the name outside it."""
+def test_only_addresses_directly_in_an_interface_or_vif_block_count():
+    """The name is carried by each open block: an unrelated block closed
+    before an address changes nothing, a vif adds its number, an address
+    inside any other block is ignored, and closing a block restores the
+    name outside it."""
     config = "\n".join([
         "interfaces {", "    ethernet eth1 {", "        description {", "        }",
         "        address 10.0.1.1/24", "        vif 20 {", "            firewall {",
-        "                address 10.0.20.1/24", "            }", "        }",
+        "                address 10.0.21.1/24", "            }",
+        "            address 10.0.20.1/24", "        }",
         "        address 10.0.1.2/24", "    }", "}", "address 10.9.9.9/24",
     ])
     ports = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.UBIQUITI)}
     assert ports == {"eth1": "10.0.1.2/24", "eth1.20": "10.0.20.1/24"}
+
+
+def test_ubiquiti_address_in_a_dhcpv6_pd_block_is_not_the_interfaces():
+    """A prefix-delegation `address` (a host suffix, under
+    dhcpv6-options/pd/interface) belongs to neither the WAN interface
+    around it nor the LAN interface it names."""
+    config = "\n".join([
+        "interfaces {", "    ethernet eth0 {", "        address 203.0.113.2/30",
+        "        dhcpv6-options {", "            pd 0 {", "                interface eth1 {",
+        "                    address 1", "                }", "            }", "        }",
+        "    }", "}",
+    ])
+    ports = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.UBIQUITI)}
+    assert ports == {"eth0": "203.0.113.2/30"}
+
+
+def test_ubiquiti_qinq_vif_s_vif_c_address_does_not_overwrite_the_parent():
+    """vif-s / vif-c (QinQ) blocks aren't synced, so their address
+    leaves the parent interface's own one in place."""
+    config = "\n".join([
+        "interfaces {", "    ethernet eth0 {", "        address 192.0.2.1/24",
+        "        vif-s 100 {", "            vif-c 20 {", "                address 10.0.20.1/24",
+        "            }", "            address 10.0.100.1/24", "        }", "    }", "}",
+    ])
+    ports = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.UBIQUITI)}
+    assert ports == {"eth0": "192.0.2.1/24"}
+
+
+def test_ubiquiti_vif_counts_only_directly_inside_an_interface():
+    """A `vif N` block names a sub-interface only as a child of the
+    interface block itself, not inside another vif or an unrelated
+    block."""
+    config = "\n".join([
+        "interfaces {", "    ethernet eth0 {", "        vif 10 {", "            vif 20 {",
+        "                address 10.0.20.1/24", "            }", "            address 10.0.10.1/24",
+        "        }", "        firewall {", "            vif 30 {",
+        "                address 10.0.30.1/24", "            }", "        }", "    }",
+        "    vif 40 {", "        address 10.0.40.1/24", "    }", "}",
+    ])
+    ports = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.UBIQUITI)}
+    assert ports == {"eth0.10": "10.0.10.1/24"}
 
 
 def test_vlan_lists_stop_expanding_once_a_config_has_spent_its_budget():
@@ -1053,8 +1096,8 @@ def test_config_lines_split_exactly_as_splitlines(chunk, text):
 
 
 def test_ubiquiti_blocks_past_the_depth_limit_are_counted_not_kept():
-    """Real configs nest a few levels; blocks deeper than the limit keep
-    the name in force at the limit, and closing them returns to it."""
+    """Real configs nest a few levels; an address in blocks deeper than
+    the limit is ignored, and closing them returns to the name outside."""
     from netplanner.domain.config_interfaces import _UBIQUITI_MAX_DEPTH
 
     deep = _UBIQUITI_MAX_DEPTH + 5
@@ -1063,3 +1106,77 @@ def test_ubiquiti_blocks_past_the_depth_limit_are_counted_not_kept():
         + ["address 10.0.0.1/24"] + ["}"] * deep + ["address 10.0.0.2/24", "}", "}"])
     ports = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.UBIQUITI)}
     assert ports == {"eth1": "10.0.0.2/24"}
+
+
+def test_ubiquiti_address_past_the_depth_limit_is_not_the_interface_at_it():
+    """When the last kept block is an interface, a block past the limit
+    is still some other block, so an address inside it isn't credited."""
+    from netplanner.domain.config_interfaces import _UBIQUITI_MAX_DEPTH
+
+    config = "\n".join(
+        ["x {"] * (_UBIQUITI_MAX_DEPTH - 1)
+        + ["ethernet eth2 {", "pd 0 {", "address 1", "}", "address 10.0.2.1/24", "}"]
+        + ["}"] * (_UBIQUITI_MAX_DEPTH - 1))
+    ports = {p.name: p.ip_address for p in parse_interfaces(config, ConfigFormat.UBIQUITI)}
+    assert ports == {"eth2": "10.0.2.1/24"}
+
+
+def test_ubiquiti_vifs_of_an_interface_with_a_dot_in_its_name_still_count():
+    """A dot in an interface's own name doesn't make it a vif: the brace
+    form names eth0.5's vif 7 eth0.5.7, as the set form does."""
+    config = (
+        "interfaces {\n"
+        "    ethernet eth0.5 {\n"
+        "        vif 7 {\n"
+        "            address 10.5.7.1/24\n"
+        "        }\n"
+        "    }\n"
+        "}\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("eth0.5.7", "10.5.7.1/24")]
+
+
+@pytest.mark.parametrize("kind, name", [
+    ("bonding", "bond0"), ("wireguard", "wg0"), ("tunnel", "tun0"), ("vti", "vti1"),
+    ("dummy", "dum0"), ("pseudo-ethernet", "peth0"), ("ipv6-tunnel", "v6tun0"),
+    ("vxlan", "vxlan10"),
+])
+def test_ubiquiti_reads_every_vyos_interface_type(kind, name):
+    """#179: addresses on bonding, wireguard, tunnel and the other VyOS
+    interface types sync, in the set form and the brace form alike."""
+    set_form = f"set interfaces {kind} {name} address '10.0.0.1/24'\n"
+    brace_form = (
+        "interfaces {\n"
+        f"    {kind} {name} {{\n"
+        "        address 10.0.0.1/24\n"
+        "    }\n"
+        "}\n"
+    )
+    for config in (set_form, brace_form):
+        parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+        assert [(p.name, p.ip_address) for p in parsed] == [(name, "10.0.0.1/24")]
+
+
+def test_ubiquiti_bonding_vifs_sync():
+    """A bond's tagged sub-interfaces are named like an ethernet's."""
+    config = "set interfaces bonding bond0 vif 20 address '10.0.20.1/24'\n"
+    parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("bond0.20", "10.0.20.1/24")]
+
+
+def test_ubiquiti_edgeos_pppoe_block_names_no_interface():
+    """EdgeOS nests `pppoe 0 {` inside an ethernet block; it names no
+    interface "0", and the ethernet keeps its own address."""
+    config = (
+        "interfaces {\n"
+        "    ethernet eth0 {\n"
+        "        address 192.0.2.1/24\n"
+        "        pppoe 0 {\n"
+        "            address 198.51.100.9/32\n"
+        "        }\n"
+        "    }\n"
+        "}\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("eth0", "192.0.2.1/24")]

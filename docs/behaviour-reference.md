@@ -657,32 +657,39 @@ and MikroTik `vlan-ids`):
 
 **Ubiquiti EdgeOS/VyOS** (`_parse_ubiquiti`), IP addresses only:
 
+- The interface types are `bonding`, `bridge`, `dummy`, `ethernet`,
+  `geneve`, `ipv6-tunnel`, `l2tpv3`, `loopback`, `macsec`,
+  `pseudo-ethernet`, `switch`, `tunnel`, `virtual-ethernet`, `vti`,
+  `vxlan`, `wireguard` and `wireless`. Not `pppoe` (EdgeOS nests it
+  inside an ethernet block) or `wwan`, whose addresses are dynamic, nor
+  `openvpn`, whose address is a `local-address`.
 - Flat form, read first: a stripped line matching
-  `^set interfaces (ethernet|switch|bridge|loopback|wireless) NAME
-  [vif N] address A`, case-sensitive, gives `NAME` or `NAME.N` with
+  `^set interfaces TYPE NAME [vif N] address A`, with `TYPE` one of
+  the interface types, case-sensitive, gives `NAME` or `NAME.N` with
   address `A`. `A` may sit in a matching pair of single or double
   quotes (VyOS quotes it, EdgeOS doesn't); an unmatched quote makes the
   line not match. After `A` (and its closing quote) the line must end
   or go on with whitespace.
 - Brace form, read second, line by line after stripping:
   - A line ending in `{` opens a block. Its first word, lowercased, is
-    the keyword, and its second word is the identifier. Inside it,
-    the name in force is: the identifier, when the keyword is
-    `ethernet`, `switch`, `bridge`, `loopback` or `wireless` (any
-    case); the base interface name in force plus `.identifier`, when
-    the keyword is `vif` (a `vif` inside a `vif` replaces the outer
-    one rather than extending it); otherwise the outer block's name.
-    A block with no identifier sets nothing. The blocks needn't sit
+    the keyword, and its second word is the identifier. A block names
+    an interface only when it is: an interface block, whose keyword is
+    one of the interface types (any case), named by its identifier; or
+    a `vif` block directly inside an interface block, named by the interface plus `.identifier`. Every
+    other block names nothing, including a `vif` inside a `vif` and
+    blocks such as `dhcpv6-options`, `pd`, `vif-s` and `vif-c`; a block
+    with no identifier names nothing either. The blocks needn't sit
     inside `interfaces {`.
   - A line that is exactly `}` closes the innermost block; an extra
     one is ignored.
   - A line matching `^address\s+(['"]?)([\d./]+)\1;?$` (the address
-    bare or in a matching pair of quotes) inside a block with a name in
-    force gives that name with the address. At the top
-    level, or where no interface block encloses it, it is ignored.
+    bare or in a matching pair of quotes) directly inside a block that
+    names an interface gives that name with the address. Anywhere else
+    (at the top level, or in a block nested inside the interface's) it
+    is ignored.
   - Blocks opened when 64 are already open are counted, not stored:
-    lines inside them use the name in force at depth 64, and each
-    `}` closes a counted block before a stored one.
+    no `address` inside them is credited, and each `}` closes a counted
+    block before a stored one.
 - `A` is digits, dots and slashes only, so IPv6 addresses and
   `address dhcp` are ignored.
 - Results are kept by name: a later entry for a name replaces the

@@ -348,7 +348,8 @@ Servers placed from a catalog template get a fourth **Hardware** tab:
   *Add component…* offers only NVMe drives for them.
 - **Network cards bring their ports with them.** Fitting the OCP NIC
   above added `OCP Port 1` and `OCP Port 2` to the server's interfaces,
-  ready to cable.
+  ready to cable. Removing the card asks whether to remove its ports too,
+  and names any of them that has a cable plugged in.
 - The hardware summary also appears on the server's card.
 
 ### Blade enclosures and compute nodes
@@ -473,8 +474,11 @@ Double-click a cable, or right-click it → **Edit link…**:
   **Ctrl+Z** undoes both. While it's ticked the bandwidth field is locked.
   **Untick** it to type your own figure: once you press OK the link keeps
   whatever the field holds, so a measured or contracted rate is never
-  overwritten. Tick it again to resume tracking. The box is greyed out
-  when either port's speed is unknown.
+  overwritten. Tick it again to resume tracking. When neither port's speed
+  is known there's no figure to follow: a link that already tracks, has
+  a port and has no bandwidth of its own stays ticked, with the bandwidth
+  not set, and fills in once the port gets a type. Otherwise the box is
+  greyed out and the link keeps the bandwidth in the field.
 
 Deleting a cable (select it and press **Delete**, or right-click →
 **Delete link**) asks first, naming the cable by its two ends
@@ -576,7 +580,7 @@ Support by vendor:
 |---|---|---|
 | Cisco IOS | `ip address` | `switchport access vlan`, `switchport mode trunk` and `switchport trunk allowed vlan` (including ranges like `10-12,20` and `add`/`remove` lines; `except` is recognised but not applied) |
 | MikroTik RouterOS | `/ip address` | Bridge VLAN filtering (`/interface bridge vlan` tagged/untagged lists, or `pvid`), and `/interface vlan` sub-interfaces |
-| Ubiquiti / VyOS | `set interfaces … address` commands (quoted, as VyOS exports them, or bare) and `address` lines in brace blocks | Not synced |
+| Ubiquiti / VyOS | `set interfaces … address` commands (quoted, as VyOS exports them, or bare) and `address` lines in brace blocks, on ethernet, bonding, bridge, switch, wireless, WireGuard, tunnel, VTI, VXLAN and VyOS's other interface types with a static address (not PPPoE, WWAN or OpenVPN, whose `local-address` isn't read), directly inside an interface or its `vif` block (an `address` in any other nested block, such as `dhcpv6-options` or `vif-s`, is ignored) | Not synced |
 | Plain text | — | — |
 
 ---

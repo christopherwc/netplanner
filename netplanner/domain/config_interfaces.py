@@ -28,7 +28,14 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 
-from .entities import VLAN_ID_MAX, VLAN_ID_MIN, ConfigFormat, Interface, VlanMode
+from .entities import (
+    UBIQUITI_INTERFACE_TYPES,
+    VLAN_ID_MAX,
+    VLAN_ID_MIN,
+    ConfigFormat,
+    Interface,
+    VlanMode,
+)
 
 
 @dataclass(frozen=True)
@@ -523,16 +530,18 @@ def _split_port_list(raw: str) -> list[str]:
 # same configuration shown as nested brace blocks. Both are parsed;
 # whichever the file actually uses contributes results, the other
 # simply matches nothing.
+# The interface types, shared with format detection (see entities).
+_UBIQUITI_IFACE_TYPES = UBIQUITI_INTERFACE_TYPES
 # VyOS's "show configuration commands" quotes the address value
 # (address '192.0.2.1/24'); EdgeOS's doesn't. Either quote is accepted
 # around the address, but only a matching pair, so a stray quote never
 # becomes part of it. The rest of the line must be in the exported form.
 _UBIQUITI_SET_RE = re.compile(
-    r"^set interfaces (?:ethernet|switch|bridge|loopback|wireless) (\S+)"
+    rf"^set interfaces (?:{'|'.join(map(re.escape, _UBIQUITI_IFACE_TYPES))}) (\S+)"
     r"(?: vif (\d+))? address (['\"]?)([\d./]+)\3(?:\s|$)"
 )
 _UBIQUITI_ADDRESS_RE = re.compile(r"""^address\s+(['"]?)([\d./]+)\1;?$""")
-_UBIQUITI_IFACE_KEYWORDS = frozenset({"ethernet", "switch", "bridge", "loopback", "wireless"})
+_UBIQUITI_IFACE_KEYWORDS = frozenset(_UBIQUITI_IFACE_TYPES)
 # Real configs nest a few levels; past this, blocks are counted only.
 _UBIQUITI_MAX_DEPTH = 64
 
@@ -550,9 +559,11 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
             base, vif, _quote, address = match.groups()
             keep(f"{base}.{vif}" if vif else base, address)
 
-    # Each open block carries the (base, vif) in force inside it, worked
-    # out when it opens, so an `address` line costs the same at any depth.
-    stack: list[tuple[str | None, str | None]] = []
+    # Each open block carries the interface name an `address` line
+    # directly inside it belongs to, or None, and whether it is a vif,
+    # worked out when it opens, so an `address` line costs the same at
+    # any depth.
+    stack: list[tuple[str | None, bool]] = []
     deeper = 0  # blocks open past _UBIQUITI_MAX_DEPTH, counted, not stored
     for raw_line in _lines(content):
         line = raw_line.strip()
@@ -563,35 +574,41 @@ def _parse_ubiquiti(content: str) -> list[ParsedInterface]:
                 stack.pop()
             continue
         if line.endswith("{") and len(stack) >= _UBIQUITI_MAX_DEPTH:
-            deeper += 1  # inside, the name in force stays the deepest kept
+            deeper += 1  # inside, no address is credited to anything
             continue
         if line.endswith("{"):
             parts = line[:-1].split()
             keyword = parts[0].lower() if parts else ""
             ident = parts[1] if len(parts) >= 2 else None
-            stack.append(_ubiquiti_block_state(stack[-1] if stack else (None, None),
-                                               keyword, ident))
+            stack.append(_ubiquiti_block_name(stack[-1] if stack else (None, False),
+                                              keyword, ident))
             continue
         addr_match = _UBIQUITI_ADDRESS_RE.match(line)
-        if addr_match and stack:
-            base, vif = stack[-1]
-            if base is not None:
-                keep(f"{base}.{vif}" if vif else base, addr_match.group(2))
+        if addr_match and stack and not deeper and stack[-1][0] is not None:
+            keep(stack[-1][0], addr_match.group(2))
 
     return list(by_name.values())
 
 
-def _ubiquiti_block_state(outer: tuple[str | None, str | None], keyword: str,
-                          ident: str | None) -> tuple[str | None, str | None]:
-    """The (base, vif) in force inside a block opening with `keyword ident`.
+def _ubiquiti_block_name(outer: tuple[str | None, bool], keyword: str,
+                         ident: str | None) -> tuple[str | None, bool]:
+    """The interface an `address` line directly inside a block opening
+    with `keyword ident` belongs to, or None, and whether the block is a
+    vif.
 
-    Inside ("interfaces", -), ("ethernet", "eth1"), ("vif", "10") an
-    `address` line belongs to "eth1.10" — VyOS/EdgeOS's own naming for a
-    tagged VLAN sub-interface.
+    Only the interface block itself and its `vif N` blocks name one:
+    inside ("interfaces", -), ("ethernet", "eth1"), ("vif", "10") an
+    `address` line belongs to "eth1.10", VyOS/EdgeOS's own naming for a
+    tagged VLAN sub-interface. Any other block (dhcpv6-options, pd,
+    vif-s, firewall, ...) names none, so an `address` nested in it is
+    never credited to the interface around it. `outer` is what the
+    enclosing block gives; a vif counts only directly inside an
+    interface block, not inside another vif. The vif flag, not a dot in
+    the name, tells them apart: an interface may be named eth0.5.
     """
-    base, vif = outer
+    outer_name, outer_is_vif = outer
     if keyword in _UBIQUITI_IFACE_KEYWORDS and ident:
-        return ident, None
-    if keyword == "vif" and ident:
-        return base, ident
-    return base, vif
+        return ident, False
+    if keyword == "vif" and ident and outer_name is not None and not outer_is_vif:
+        return f"{outer_name}.{ident}", True
+    return None, False
