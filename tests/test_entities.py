@@ -1210,6 +1210,132 @@ def test_edgeos_detection_stays_fast_on_long_blank_runs():
     assert time.perf_counter() - start < 1.0
 
 
+def test_ubiquiti_detection_reads_unwrapped_brace_fragments():
+    """A brace fragment whose interface blocks open at column 0, with no
+    interfaces wrapper, is Ubiquiti when a block holds an address (#235),
+    and Sync interfaces then reads it."""
+    from netplanner.domain.config_interfaces import parse_interfaces
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    flat = "ethernet eth0 {\n    address 10.0.0.1/24\n}\n"
+    assert detect_config_format(flat) is ConfigFormat.UBIQUITI
+    with_vif = (
+        "ethernet eth0 {\n    description uplink\n    vif 10 {\n"
+        "        address 192.0.2.1/24\n    }\n}\n"
+    )
+    assert detect_config_format(with_vif) is ConfigFormat.UBIQUITI
+    parsed = parse_interfaces(with_vif, ConfigFormat.UBIQUITI)
+    assert [(p.name, p.ip_address) for p in parsed] == [("eth0.10", "192.0.2.1/24")]
+    # Other interface types, quoted addresses, ";" and CRLF line endings.
+    bond = "bonding bond0 {\n    address '198.51.100.1/24'\n}\n"
+    assert detect_config_format(bond) is ConfigFormat.UBIQUITI
+    wireguard = "wireguard wg0 {\r\n    address 10.1.0.1/24;\r\n}\r\n"
+    assert detect_config_format(wireguard) is ConfigFormat.UBIQUITI
+    # A first block without an address doesn't stop a later one counting,
+    # and an unclosed last block runs to the end of the text.
+    later = "bridge br0 {\n    stp\n}\nvti vti0 {\n    address 10.2.0.1/30\n"
+    assert detect_config_format(later) is ConfigFormat.UBIQUITI
+
+
+def test_unwrapped_brace_rule_skips_junos_and_plain_text():
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    # Junos names the interface, never a VyOS type keyword, wrapped or not.
+    junos = (
+        "ge-0/0/0 {\n    unit 0 {\n        family inet {\n"
+        "            address 192.0.2.1/24;\n        }\n    }\n}\n"
+    )
+    assert detect_config_format(junos) is ConfigFormat.PLAIN_TEXT
+    assert detect_config_format(
+        "interfaces {\n" + junos.replace("\n", "\n    ") + "}\n"
+    ) is ConfigFormat.PLAIN_TEXT
+    # Notes or code with such a line at column 0 but no address inside.
+    notes = "tunnel x {\n    ask the ISP about this\n}\n"
+    assert detect_config_format(notes) is ConfigFormat.PLAIN_TEXT
+    code = "switch (mode) {\n    case 1:\n        break;\n}\n"
+    assert detect_config_format(code) is ConfigFormat.PLAIN_TEXT
+    unclosed = "bridge foo {\n    some notes\n"
+    assert detect_config_format(unclosed) is ConfigFormat.PLAIN_TEXT
+    # An address outside every such block doesn't count.
+    outside = "bridge foo {\n}\n    address 10.0.0.1/24\n"
+    assert detect_config_format(outside) is ConfigFormat.PLAIN_TEXT
+
+
+def test_unwrapped_brace_detection_stays_linear():
+    """Many openers, closed or not, and a long line that only nearly opens
+    one, are each read once: no input makes detection quadratic."""
+    import time
+
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    big = 16 * 1024 * 1024
+    for text in ("ethernet eth0 {\n" * 200_000,
+                 "ethernet eth0 {\n    mtu 1500\n}\n" * 100_000,
+                 "ethernet " + " " * 4_000_000 + "x\n",
+                 "    address " + "1" * 4_000_000 + "x\n",
+                 # An opener, then a file's worth of lines: only the start
+                 # is parsed, so the size of the rest doesn't matter.
+                 "ethernet eth0 {\n" + "\n" * big,
+                 "ethernet eth0 {\n" + "    mtu 1500\n" * (big // 13)):
+        start = time.perf_counter()
+        assert detect_config_format(text) is ConfigFormat.PLAIN_TEXT
+        assert time.perf_counter() - start < 2.0
+
+
+def test_fragment_rule_reads_only_the_start_of_a_file():
+    """An address past the first 64 KiB isn't looked for by the fragment
+    rule; a full config.boot is caught by the earlier rules instead."""
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    late = "ethernet eth0 {\n" + "    mtu 1500\n" * 10_000 + "    address 192.0.2.1/24\n}\n"
+    assert detect_config_format(late) is ConfigFormat.PLAIN_TEXT
+    early = "ethernet eth0 {\n    address 192.0.2.1/24\n" + "    mtu 1500\n" * 10_000 + "}\n"
+    assert detect_config_format(early) is ConfigFormat.UBIQUITI
+
+
+@pytest.mark.parametrize("text", [
+    # A configure-mode "show interfaces" paste, each block one space in.
+    " ethernet eth0 {\n     address 192.0.2.1/24\n     hw-id 00:00:5e:00:53:01\n }\n"
+    " loopback lo {\n }\n[edit]\n",
+    # Blocks copied out of a config.boot with their indent, and a vif.
+    "    ethernet eth0 {\n        vif 10 {\n            address 192.0.2.1/24\n"
+    "        }\n    }\n",
+    # The keyword in another case, and an address line not indented.
+    "Ethernet eth0 {\naddress 192.0.2.1/24\n}\n",
+])
+def test_detection_reads_fragments_the_parser_reads(text):
+    """#235: detection asks the parser, so whatever indent or case the
+    parser reads, detection reads too."""
+    from netplanner.domain.config_interfaces import parse_interfaces
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    assert parse_interfaces(text, ConfigFormat.UBIQUITI)
+    assert detect_config_format(text) is ConfigFormat.UBIQUITI
+
+
+@pytest.mark.parametrize("text", [
+    # Addresses the parser doesn't credit to the interface.
+    "ethernet eth0 {\n    vif-s 100 {\n        vif-c 10 {\n"
+    "            address 192.0.2.1/24\n        }\n    }\n}\n",
+    "ethernet eth0 {\n    pppoe 0 {\n        address 192.0.2.9\n    }\n}\n",
+    "tunnel tun0 {\n    remote {\n        address 192.0.2.1\n    }\n}\n",
+    # An interface block with no address, then an address in a block that
+    # isn't an interface.
+    "bridge br0 {\n  stp\n  }\nnotes\nfoo {\n    address 192.0.2.1/24\n}\n",
+    # Values the parser rejects.
+    "switch (mode) {\n    address 5;\n}\n",
+    "tunnel x {\n    address ./.\n}\n",
+])
+def test_detection_ignores_fragments_the_parser_reads_nothing_from(text):
+    """#235: a block the parser takes no address from leaves the file
+    plain text, so Format isn't Ubiquiti with nothing to sync."""
+    from netplanner.domain.config_interfaces import parse_interfaces
+    from netplanner.domain.entities import ConfigFormat, detect_config_format
+
+    assert parse_interfaces(text, ConfigFormat.UBIQUITI) == []
+    assert detect_config_format(text) is ConfigFormat.PLAIN_TEXT
+
+
 def test_config_file_metadata():
     from netplanner.domain.entities import ConfigFile, ConfigFormat
 
