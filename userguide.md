@@ -539,7 +539,7 @@ Open **Edit properties… → Configs**:
 
 | Button | Does |
 |---|---|
-| **Import config…** | Pick one or more files. The format is detected automatically: **Cisco IOS**, **MikroTik RouterOS**, **Ubiquiti** (EdgeOS and VyOS, in `set` commands or a brace-style `config.boot`), or plain text. Save configs as UTF-8 (UTF-16 or UTF-32 with a byte-order mark also work). A file that isn't text (an image or archive picked by mistake) is refused with *Import failed*, and so may text written in another encoding: save it as UTF-8 and import it again. |
+| **Import config…** | Pick one or more files. The format is detected automatically: **Cisco IOS**, **MikroTik RouterOS**, **Ubiquiti** (EdgeOS and VyOS, in `set` commands, a brace-style `config.boot`, or a brace fragment of one that gives an interface a static IPv4 address), or plain text. Save configs as UTF-8 (UTF-16 or UTF-32 with a byte-order mark also work). A file that isn't text (an image or archive picked by mistake) is refused with *Import failed*, and so may text written in another encoding: save it as UTF-8 and import it again. |
 | **View** (or double-click) | Opens the read-only viewer. |
 | **Rename** | Changes the stored file name. |
 | **Format…** | Changes the format a file is read as, when the guess made at import is wrong. *Sync interfaces* parses by format, so a config stored as plain text syncs nothing until it's set to its vendor. |
@@ -581,7 +581,7 @@ Support by vendor:
 |---|---|---|
 | Cisco IOS | `ip address` | `switchport access vlan`, `switchport mode trunk` and `switchport trunk allowed vlan` (including ranges like `10-12,20` and `add`/`remove` lines; `except` is recognised but not applied) |
 | MikroTik RouterOS | `/ip address` | Bridge VLAN filtering (`/interface bridge vlan` tagged/untagged lists, or `pvid`), and `/interface vlan` sub-interfaces |
-| Ubiquiti / VyOS | `set interfaces … address` commands (quoted, as VyOS exports them, or bare) and `address` lines in brace blocks, on ethernet, bonding, bridge, switch, wireless, WireGuard, tunnel, VTI, VXLAN and VyOS's other interface types with a static address (not PPPoE, WWAN or OpenVPN, whose `local-address` isn't read), directly inside an interface or its `vif` block (an `address` in any other nested block, such as `dhcpv6-options` or `vif-s`, is ignored) | Not synced |
+| Ubiquiti / VyOS | `set interfaces … address` commands (quoted, as VyOS exports them, or bare) and `address` lines in brace blocks, on ethernet, bonding, bridge, switch, wireless, WireGuard, tunnel, VTI, VXLAN and VyOS's other interface types with a static address (not PPPoE, WWAN or OpenVPN, whose `local-address` isn't read), directly inside an interface or its `vif` block (an `address` in any other nested block, such as `dhcpv6-options` or `vif-s`, is ignored, and so is an interface block outside `interfaces {`, such as an IPsec peer's `tunnel`; a fragment with no `interfaces {` wrapper still counts its top-level interface blocks); an interface with several addresses syncs the first one in the file | Not synced |
 | Plain text | — | — |
 
 ---
@@ -961,10 +961,13 @@ failed and names the log file, which holds the full details. Include that
 file when reporting an issue.
 
 For a failed database operation, the message names the operation, the
-plan, the database file and the reason, and the log adds the full error
-with the database statement but without its values. For a plan that
-can't be read back, the message names the field at fault and quotes at
-most a short piece of the stored value.
+plan, the database file and a one-line reason, and the log records the
+same reason, where the operation failed and the code it ran through. For
+a plan that can't be read back, the message names the field at fault
+and quotes at most a short piece of the stored value. The log records
+the same short reason and where reading the plan failed. In both cases
+the log may quote a short, escaped fragment of the stored text, never
+the stored value in full.
 
 ---
 

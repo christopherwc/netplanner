@@ -36,7 +36,7 @@ from netplanner.errors import IdConflictError, PersistenceError
 from .checks import (
     MAX_COORD,
     STORED_KINDS,
-    brief,
+    CheckError,
     check_bool,
     check_choice,
     check_color,
@@ -46,6 +46,9 @@ from .checks import (
     check_position,
     check_text,
     check_unique_ids,
+    failure_frames,
+    failure_summary,
+    reason,
     require_list,
     require_object,
     shown,
@@ -94,14 +97,14 @@ class PlanRepository:
     def _describe(self, plan: NetworkPlan) -> str:
         """One-line description of a plan for log/error messages."""
         return (
-            f"plan '{plan.name}' (id={plan.id}, {len(plan.devices)} devices, "
+            f"plan {shown(plan.name)} (id={plan.id}, {len(plan.devices)} devices, "
             f"{len(plan.links)} links)"
         )
 
     def save(self, plan: NetworkPlan) -> None:
         """Persist a plan (upsert by id), with verbose failure context.
 
-        Failures are logged with the full traceback and re-raised as
+        Failures are logged short (see _log_failure) and re-raised as
         PersistenceError naming the plan and database path, so the
         error is diagnosable from the message alone.
         """
@@ -109,12 +112,13 @@ class PlanRepository:
         try:
             self._save_impl(plan)
         except (SQLAlchemyError, OSError) as exc:
-            logger.exception("Save failed for %s", self._describe(plan))
-            raise PersistenceError(
-                f"Could not save {self._describe(plan)} to {self.db_path}: "
-                f"{describe_failure(exc)}"
-            ) from exc
-        logger.debug("Save complete for plan id=%s", plan.id)
+            _log_failure(exc, "Save failed for %s", self._describe(plan))
+            message = (f"Could not save {self._describe(plan)} to {self.db_path}: "
+                       f"{describe_failure(exc)}")
+        else:
+            logger.debug("Save complete for plan id=%s", plan.id)
+            return
+        raise PersistenceError(message)  # outside the handler: see _log_failure
 
     def _save_impl(self, plan: NetworkPlan) -> None:
         """The actual upsert; separated so save() stays a guarded shell."""
@@ -125,7 +129,7 @@ class PlanRepository:
             taken = self._ids_owned_elsewhere(session, plan)
             if taken:
                 raise IdConflictError(
-                    f"Plan '{plan.name}' reuses {len(taken)} device or link id(s) another "
+                    f"Plan {shown(plan.name)} reuses {len(taken)} device or link id(s) another "
                     f"stored plan owns; saving would take them from it"
                 )
             row = session.get(PlanRow, plan.id) or PlanRow(id=plan.id)
@@ -158,9 +162,9 @@ class PlanRepository:
                 row = session.get(PlanRow, plan_id)
                 return row.name if row is not None else None
         except (SQLAlchemyError, OSError) as exc:
-            raise PersistenceError(
-                f"Could not read {self.db_path}: {describe_failure(exc)}"
-            ) from exc
+            _log_failure(exc, "Could not read plan id=%s from %s", plan_id, self.db_path)
+            message = f"Could not read {self.db_path}: {describe_failure(exc)}"
+        raise PersistenceError(message)  # outside the handler: see _log_failure
 
     @staticmethod
     def _ids_owned_elsewhere(session, plan: NetworkPlan) -> set[str]:
@@ -190,25 +194,25 @@ class PlanRepository:
         except PersistenceError:
             raise  # already contextual; don't double-wrap
         except (SQLAlchemyError, OSError) as exc:
-            logger.exception("Load failed for plan id=%s", plan_id)
-            raise PersistenceError(
-                f"Could not load plan id={plan_id} from {self.db_path}: "
-                f"{describe_failure(exc)}"
-            ) from exc
+            _log_failure(exc, "Load failed for plan id=%s", plan_id)
+            message = (f"Could not load plan id={plan_id} from {self.db_path}: "
+                       f"{describe_failure(exc)}")
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             # The row was read but could not be turned back into a plan:
             # a payload written by a newer build, an enum value this one
             # does not know, or a hand-edited database. Distinguished
             # from the failures above because the fix is different — the
             # database is reachable, the data in it is not usable.
-            logger.exception("Stored plan id=%s is malformed", plan_id)
-            raise PersistenceError(
-                f"Plan id={plan_id} in {self.db_path} is stored in a form this "
-                f"version cannot read (malformed or unknown field: "
-                f"{type(exc).__name__}: {brief(str(exc))})"
-            ) from exc
-        logger.debug("Loaded %s", self._describe(plan))
-        return plan
+            # Logged short: the error's own text can quote stored
+            # content in full (see failure_summary).
+            logger.error("Stored plan id=%s is malformed: %s\n%s",
+                         plan_id, failure_summary(exc), failure_frames(exc))
+            message = (f"Plan id={plan_id} in {self.db_path} is stored in a form this "
+                       f"version cannot read (malformed or unknown field: {reason(exc)})")
+        else:
+            logger.debug("Loaded %s", self._describe(plan))
+            return plan
+        raise PersistenceError(message)  # outside the handler: see _log_failure
 
     def _load_impl(self, plan_id: str) -> NetworkPlan:
         """The actual query + reconstruction behind load()."""
@@ -260,11 +264,10 @@ class PlanRepository:
                 return [(plan_id, name) for plan_id, name
                         in session.query(PlanRow.id, PlanRow.name).all()]
         except (SQLAlchemyError, OSError) as exc:
-            logger.exception("Could not list plans in %s", self.db_path)
-            raise PersistenceError(
-                f"Could not list stored plans in {self.db_path}: "
-                f"{describe_failure(exc)}"
-            ) from exc
+            _log_failure(exc, "Could not list plans in %s", self.db_path)
+            message = (f"Could not list stored plans in {self.db_path}: "
+                       f"{describe_failure(exc)}")
+        raise PersistenceError(message)  # outside the handler: see _log_failure
 
     def delete(self, plan_id: str) -> None:
         """Delete a stored plan; deleting a missing id is a no-op."""
@@ -276,11 +279,26 @@ class PlanRepository:
                     session.delete(row)
                     session.commit()
         except (SQLAlchemyError, OSError) as exc:
-            logger.exception("Delete failed for plan id=%s", plan_id)
-            raise PersistenceError(
-                f"Could not delete plan id={plan_id} from {self.db_path}: "
-                f"{describe_failure(exc)}"
-            ) from exc
+            _log_failure(exc, "Delete failed for plan id=%s", plan_id)
+            message = (f"Could not delete plan id={plan_id} from {self.db_path}: "
+                       f"{describe_failure(exc)}")
+        else:
+            return
+        raise PersistenceError(message)  # outside the handler: see _log_failure
+
+
+def _log_failure(exc: BaseException, what: str, *args: object) -> None:
+    """Log a failed database operation short: no error text in full.
+
+    The traceback's last line is the driver's own text, which can quote
+    a stored column in full. The log gets describe_failure's short form,
+    where it failed and the frames instead. The caller raises its
+    PersistenceError after leaving the except block, so the error has
+    no __context__: nothing that logs it later prints the original, and
+    nothing keeps the original's frames, and the data in them, alive.
+    """
+    logger.error(what + ": %s\n%s", *args,
+                 failure_summary(exc, describe_failure(exc)), failure_frames(exc))
 
 
 # ------------------------------------------------------------- serialization
@@ -371,7 +389,7 @@ def _component_from_dict(data: dict) -> Component:
     check_number("component", data, "cores", 0, _MAX_COUNT, integer=True, optional=True)
     ids = data.get("interface_ids", [])
     if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
-        raise ValueError(f"component field 'interface_ids' is not a list of ids: {shown(ids)}")
+        raise CheckError(f"component field 'interface_ids' is not a list of ids: {shown(ids)}")
     return Component(**data)
 
 

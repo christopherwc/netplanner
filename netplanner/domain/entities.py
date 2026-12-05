@@ -393,21 +393,27 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
     """
     head = "\n".join(text.splitlines()[:80]).lower()
 
-    # MikroTik exports open with "# <date> by RouterOS" and use /path commands.
-    if "routeros" in head or "/interface " in head or "/ip address add" in head:
+    # Junos is recognised before anything else, so neither the substring
+    # checks for other vendors nor the broad Ubiquiti rules below catch it
+    # (#232). NetPlanner has no Junos parser, so it is plain text.
+    if _JUNOS_RE.search(head):
+        return ConfigFormat.PLAIN_TEXT
+
+    # MikroTik exports open with "# <date> by RouterOS" and use /path lines,
+    # written with spaces or, in RouterOS v7, slashes (#250). Only a line
+    # that starts with such a path counts, so a URL holding "/interface/"
+    # in another vendor's description or in notes doesn't.
+    if "routeros" in head or _MIKROTIK_PATH_LINE_RE.search(head):
         return ConfigFormat.MIKROTIK
     # Cisco IOS uses ! comments plus these near-universal globals.
     if "version " in head and ("service timestamps" in head or "hostname " in head):
         return ConfigFormat.CISCO_IOS
     if "interface gigabitethernet" in head or "spanning-tree mode" in head:
         return ConfigFormat.CISCO_IOS
-    # UniFi/EdgeOS style: brace blocks or "set" commands. A set-command
+    # UniFi/EdgeOS/VyOS: brace blocks or "set" commands. A set-command
     # export may open with a comment or many other set lines, so its
     # "set interfaces <type> " lines count anywhere in the file, for any
-    # interface type the parser reads (#226). Junos set commands put the
-    # interface name there (ge-0/0/0, ae0, lo0, irb, vlan), never one of
-    # these types, though the bare "set " check above it still catches a
-    # Junos export that opens with "set version" (#232).
+    # interface type the parser reads (#226).
     if (
         "ubnt" in head or "edgeos" in head or head.startswith("set ")
         or _SET_INTERFACE_RE.search(text)
@@ -423,8 +429,13 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
     # ethernet eth0 or wireguard wg0. The search stops where that block
     # closes, so a later block elsewhere doesn't count. A Junos brace
     # config opens each interface with its name alone (ge-0/0/0 {), so
-    # this rule doesn't match it (the .cfg rule above can: #232).
-    tail = "\n".join(text.splitlines()[-5:]).lower()
+    # this rule doesn't match it. Trailing blank lines don't hide the
+    # footer. A brace fragment with no interfaces wrapper counts too when
+    # the Ubiquiti parser itself reads an interface address from it
+    # (#235), so detection and Sync interfaces agree on indentation, case
+    # and nesting: a bare "bridge foo {" or "switch (mode) {" in notes or
+    # code gives the parser nothing, and stays plain text.
+    tail = "\n".join(text.rstrip().splitlines()[-5:]).lower()
     if "vyatta-config-version" in tail or "vyos-config-version" in tail:
         return ConfigFormat.UBIQUITI
     interfaces = _BRACE_INTERFACES_RE.search(text)
@@ -433,12 +444,54 @@ def detect_config_format(text: str, filename: str = "") -> ConfigFormat:
         end = closing.start() if closing else len(text)
         if _BRACE_INTERFACE_RE.search(text, interfaces.end(), end):
             return ConfigFormat.UBIQUITI
+    if _ubiquiti_parser_reads_an_address(text):
+        return ConfigFormat.UBIQUITI
     return ConfigFormat.PLAIN_TEXT
 
 
+def _ubiquiti_parser_reads_an_address(text: str) -> bool:
+    """Whether the Ubiquiti parser reads an interface address from the
+    start of `text`. Only the first _FRAGMENT_SAMPLE characters are
+    looked at: a full config.boot is caught by the rules above, so this
+    one is for fragments, which are short, and detection runs on the GUI
+    thread for every imported file. A cheap check for an interface-type
+    block opener comes first, so ordinary text is never parsed."""
+    sample = text[:_FRAGMENT_SAMPLE]
+    if not _ANY_INTERFACE_OPENER_RE.search(sample):
+        return False
+    # Imported here: config_interfaces imports this module.
+    from netplanner.domain.config_interfaces import parse_interfaces
+
+    return any(p.ip_address for p in parse_interfaces(sample, ConfigFormat.UBIQUITI))
+
+
+# How much of a file the fragment rule parses (#235): far more than a
+# pasted fragment, and little enough to parse at once.
+_FRAGMENT_SAMPLE = 64 * 1024
+
+
+# A line opening with a MikroTik menu path the parser reads, spaced or
+# slashed: /interface ..., /ip address or /ip/address.
+_MIKROTIK_PATH_LINE_RE = re.compile(
+    r"^/(?:interface|ip[ /]address)(?:[ /\t]|\r?$)", re.MULTILINE
+)
 # [ \t], not \s: \s also matches newlines, and a run of blank lines then
 # made these searches quadratic on a file of up to 16 MiB.
 _BRACE_INTERFACES_RE = re.compile(r"^interfaces[ \t]*\{[ \t]*\r?$", re.MULTILINE)
+# A Junos export's own markers, in the lowercased head: its version line
+# in set form ("set version 21.4r3") or brace form ("version 21.4r3;",
+# possibly indented), the "## last commit:" or "## last changed:" header,
+# or a Junos interface name after "set interfaces" or opening a block
+# (ge-0/0/0, xe-1/0/2, ae0, lo0, irb, reth1, fxp0). VyOS and EdgeOS
+# interface names never hold a slash, and theirs follow a type keyword.
+# No other vendor's version line ends in ";", and Cisco's has none.
+_JUNOS_IFACE = r"(?:[a-z]{2,3}-\d+/\d+/\d+|ae\d+|lo\d+|irb|reth\d+|fxp\d+)"
+_JUNOS_RE = re.compile(
+    r"^(?:set version [0-9]|[ \t]*version [0-9][^;\n]*;[ \t]*\r?$"
+    r"|## last (?:commit|changed):"
+    rf"|set interfaces {_JUNOS_IFACE}[ .]|[ \t]*{_JUNOS_IFACE}[ \t]*\{{)",
+    re.MULTILINE,
+)
 # The line closing a top-level block: a "}" at the start of a line.
 _BRACE_TOP_CLOSE_RE = re.compile(r"^\}[ \t]*\r?$", re.MULTILINE)
 # The VyOS/EdgeOS interface types a static `address` can sit on: one list
@@ -459,6 +512,13 @@ _BRACE_INTERFACE_RE = re.compile(
 )
 _SET_INTERFACE_RE = re.compile(
     rf"^set interfaces (?:{_UBIQUITI_TYPE_ALT}) ", re.MULTILINE
+)
+# A "<type> NAME ... {" line at any indent and in any case, as the
+# Ubiquiti parser reads one: the gate before it is run on a fragment
+# (#235).
+_ANY_INTERFACE_OPENER_RE = re.compile(
+    rf"^[ \t]*(?:{_UBIQUITI_TYPE_ALT})[ \t][^\n{{}}]*\{{[ \t]*\r?$",
+    re.MULTILINE | re.IGNORECASE,
 )
 
 
