@@ -984,12 +984,17 @@ config files) are quoted the same way wherever they appear in the log,
 an undo step, a validation message, a question or a window title: on
 one line, and cut in the middle when long, so the start and the end
 both show and two long names that differ only at the end still read
-differently. Characters that would break up a line or move or hide text
-are shown as escapes such as `\n` or `‮`: control characters, line
-and paragraph separators, the bidi controls, and private-use or
-unassigned code points. Everything else, accents, emoji, the joiners
-in Persian names and every kind of space, shows as it is. A name that
-came from an imported file can't fill the screen or break up a log line.
+differently. Characters that would break up a line, or move, hide or
+join text without showing, are shown as escapes such as `\n` for a
+line break or `\x1b` for the escape character: control characters,
+line and paragraph separators, invisible format characters (the bidi
+controls, zero-width spaces, the byte order mark, the soft hyphen),
+and private-use or unassigned code points. Everything else, accents,
+emoji, the zero-width joiners in emoji and Persian names and every
+kind of space, shows as it is. Where a name is quoted with these
+escapes, a quote in it shows as `\'` and a backslash as `\\`, so the
+name can't seem to end early. A name that came from an imported file
+can't fill the screen or break up a log line.
 Ids, which an imported plan can set to anything, are quoted the same way.
 A file you pick (a config, a project, an underlay, an export) is named
 the same way: a path up to 200 characters shows whole, a longer one is
