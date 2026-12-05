@@ -158,33 +158,33 @@ figure changed, in link order.
 The link dialog (`LinkPropertiesDialog` in `netplanner/gui/dialogs.py`)
 is opened with the link's current derived speed:
 
-- The "Track interface speeds" box is enabled only when the derived
-  speed is not `None`, and starts ticked only when `bandwidth_auto` is
-  true **and** the derived speed is not `None`. Its label names the
-  derived speed, or says "not available" when that speed is `None` or
-  `0`.
+- The "Track interface speeds" box is enabled when the derived speed
+  is not `None`, or when the link is tracking (`bandwidth_auto` true),
+  has a port at either end, and has no figure of its own (#197). It
+  starts ticked when `bandwidth_auto` is true and the box is enabled.
+  Its label names the derived speed (`0` included), or says "not
+  available" when that speed is `None`.
 - The figure field opens on the stored `bandwidth_mbps` (`None` shows
-  as 0). When the box starts ticked and the derived speed is non-zero,
-  the field is then set to the derived speed instead. Either way, a
-  figure of 1000 or more is shown in Gbps with 2 decimals, anything
-  less in Mbps with none, the unit chosen from the figure shown. The field is capped at 400,000 Mbps
-  (400 Gbps).
-- `bandwidth_auto` on OK is whether the box is ticked. So accepting
-  the dialog on a link whose derived speed is `None` always stores
-  `bandwidth_auto = False`.
-- `bandwidth_mbps` on OK is the derived speed when the box is ticked
-  and the derived speed is truthy. Otherwise it is the field's figure
-  converted to Mbps and rounded, with `0` stored as `None`.
+  as "not set"). When the box starts ticked, the field shows the
+  derived speed instead (`None` as "not set"). A figure of 1000 or
+  more is shown in Gbps with 3 decimals, anything less in Mbps with
+  none, so any whole Mbps figure shows exactly. The field's range is
+  the loader's, up to 1,000,000,000 Mbps (#182).
+- `bandwidth_auto` on OK is whether the box is ticked.
+- `bandwidth_mbps` on OK is the derived speed when the box is ticked,
+  as the model's recompute would store it. Otherwise, when the box
+  started unticked and neither it nor the field has been touched, it
+  is the stored figure, kept exactly, `0` or a fraction included
+  (#182); switching the unit doesn't count as touching the field.
+  Otherwise it is the field's figure converted to Mbps and rounded,
+  with `0` stored as `None`.
 
-Because the field holds the figure in its own precision and range,
-OK on a hand-entered figure can change it: 1234 Mbps opens as
-1.23 Gbps and is stored as 1230, and 800000 is capped to 400000.
-
-A derived speed of `0` is a corner of these rules. The box is enabled
-and, on an auto link, ticked, but labelled "not available". The field
-isn't set from the derived speed, so it shows the stored figure, and
-OK stores that figure (`0` becomes `None`) with `bandwidth_auto` true.
-The next recompute then sets the link back to `0`.
+So OK with nothing changed keeps a figure of the link's own exactly.
+A tracking link is a different case: OK stores what tracking would.
+When the box opens ticked, OK stores the derived speed, which can
+differ from a stale stored figure, or `None`. When a tracking link
+with a stored figure has no derived speed, the box opens greyed and
+unticked (#197), so OK keeps the figure and turns tracking off.
 
 Pinned by `test_interface_speed.py::test_auto_tracking_links_follow_a_rate_change`,
 `test_interface_speed.py::test_a_hand_entered_link_speed_still_wins`,
@@ -195,9 +195,9 @@ Pinned by `test_interface_speed.py::test_auto_tracking_links_follow_a_rate_chang
 and `test_user_flows.py::test_a_port_speed_edit_carries_its_cable_and_undoes_once`.
 `test_entities.py::test_recomputed_speed_undoes_with_the_interface_edit`
 checks that undo reverts the speed, in a case where the restored figure
-and a re-derived one are the same. No test pins the link dialog
-clearing `bandwidth_auto` when the derived speed is `None`, the
-dialog's rounding and cap, or the derived-`0` case.
+and a re-derived one are the same. The link dialog's rules are pinned by the
+`test_link_dialog_*` tests in `test_coverage_dialogs.py`, among them
+`test_link_dialog_ok_keeps_a_hand_entered_figure`.
 `test_interface_speed.py::test_edit_interfaces_moves_auto_link_speeds_and_undo_restores_them`
 pins `edit_interfaces` recomputing, and restoring the exact figure on
 undo.
@@ -521,11 +521,20 @@ Applying a parsed interface (`_apply_parsed`):
 | `vlan_mode` is `None` | VLAN fields untouched |
 | `vlan_mode` ACCESS, `access_vlan` set | mode ACCESS and that access VLAN; trunk list kept |
 | `vlan_mode` ACCESS, `access_vlan` `None` | mode ACCESS; access VLAN and trunk list kept |
-| `vlan_mode` TRUNK | mode TRUNK; trunk list **replaced** by the parsed list, even when it is empty; access VLAN kept |
+| `vlan_mode` TRUNK, list stated | mode TRUNK; trunk list **replaced** by the parsed list, even when it is empty (`none`); access VLAN kept |
+| `vlan_mode` TRUNK, no list stated (`trunk_vlans_stated` False) | mode TRUNK; trunk list and access VLAN kept (#189) |
 
 Name, MAC, rate, cage, module, `subnet_id` and the `terminal` flag are
-never changed on a matched port. `subnet_id` stays as it was even when
-the IP is replaced by one in another subnet.
+never changed on a matched port by the merge itself. The properties
+dialog doesn't carry `subnet_id` either; instead, when a device's ports
+are committed (`AppController.edit_device_properties` or
+`edit_interfaces`), each port's assignment (the one it comes with, or
+else the one it had, matched by interface id) is kept while it has no
+IP or its address lies inside the subnet, and dropped when the address
+lies elsewhere or fails to parse, the subnet is gone, or the port is a
+terminal (#188). Only the address is compared, not the prefix length; a
+subnet whose CIDR doesn't parse can't be checked, so its ports keep it.
+A port that had no subnet isn't given one.
 
 Every unmatched parsed name becomes a port, including Cisco
 `Loopback0`, `Vlan10` and `Tunnel0`, and Ubiquiti `eth1.10`.
@@ -614,17 +623,22 @@ and MikroTik `vlan-ids`):
   - `switchport trunk allowed vlan` followed by whitespace, an
     optional keyword (`add`, `remove` or `except`, as a whole word)
     and a list, always sets TRUNK. Then:
-    - A bare list replaces the trunk list, in its written order
-      (de-duplicated, not sorted). An empty bare list clears it.
-    - `add` and `remove` merge with the list so far; from then on the
-      block's list is sorted when the block ends.
-    - `except` leaves the list as it is.
-    - An empty `add`, `remove` or `except` list changes no IDs, but
-      `add` and `remove` still switch the list to sorted: `30,10`
-      then an empty `add` gives `10, 30`.
+    - The block starts with no list stated (`trunk_vlans_stated`
+      False): IOS's default is every VLAN, which no list here
+      represents, and sync then leaves the port's own list (#189).
+    - A bare list naming at least one VLAN replaces the trunk list, in
+      its written order (de-duplicated, not sorted), and states it. A
+      bare list naming none (a typo, or only spaces) changes nothing.
+    - `none` states an empty list; `all` and `except` (every VLAN, or
+      all but some) clear it and leave none stated.
+    - `add` and `remove` merge with a stated list; from then on the
+      block's list is sorted when the block ends. With no list stated
+      they change nothing (every VLAN plus or minus a few is still no
+      finite list). An empty `add` or `remove` changes no IDs, but
+      still switches a stated list to sorted.
     - A list past the expansion budget, or any list once the budget
-      is spent, changes nothing, but the line still sets TRUNK. So
-      after that point an empty bare list no longer clears.
+      is spent, changes nothing, but the line still sets TRUNK; `all`,
+      `none` and `except` are read before the budget is consulted.
     - `switchport trunk allowed vlan` with nothing after it, not even
       a space, is not recognised.
   - `switchport access vlan N` (`N` matched by `\d+`) sets ACCESS, and
@@ -820,7 +834,7 @@ unless a decision is made to change them in both.
 | # | Behaviour | Section |
 |---|---|---|
 | 1 | Fixed (#197): accepting the link dialog on a link whose derived speed is `None` used to store `bandwidth_auto = False`, so the link stops tracking even if its ports gain rates later. | [1.4](#14-when-a-links-stored-speed-changes) |
-| 2 | Accepting the link dialog can change a hand-entered figure: 1000 Mbps or more is held to 2 decimals of a Gbps (1234 becomes 1230), and the field caps at 400,000 Mbps. | [1.4](#14-when-a-links-stored-speed-changes) |
+| 2 | Fixed (#182): accepting the link dialog used to change a hand-entered figure: 1000 Mbps or more was held to 2 decimals of a Gbps (1234 became 1230), and the field capped at 400,000 Mbps. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 3 | Fixed (#197): with a derived speed of `0`, the link dialog used to tick "Track interface speeds" but labels it "not available", and OK stores the field's figure with tracking on; the next recompute sets `0`. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 4 | Fixed (#183): `edit_interfaces` / `EditInterfacesCommand` used not to recompute auto link speeds; only the properties command did. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 5 | Fixed (#183): `AppController.add_link`'s docstring said the speed is derived "when both are known" (one known end is enough) and that nothing recomputes it behind the user's back, but `recompute_auto_link_speeds` does for auto links. | [1.4](#14-when-a-links-stored-speed-changes) |
@@ -828,8 +842,8 @@ unless a decision is made to change them in both.
 | 7 | Fixed (#185): template re-apply used to give two template ports with the same match key the same old port's id; the second now takes the next old port with that key, or a fresh id. No catalog template has such a pair. | [2.2](#22-what-the-flag-changes) |
 | 8 | The match key has no word boundary, so `TenGigE`, `GigE`, `FortyGigE` and `FiveGigE` names don't match their short forms. | [4.1](#41-the-match-key) |
 | 9 | Two existing ports with the same match key: only the later one is synced. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
-| 10 | Sync replaces a port's IP but leaves its `subnet_id`, which may then name a subnet the new IP isn't in. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
-| 11 | A Cisco TRUNK result with an empty list clears the port's trunk VLANs on sync. `switchport mode trunk` alone, `allowed vlan all`, `allowed vlan except` with no earlier list, and an `allowed vlan` list past the expansion budget with no earlier list all produce one. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
+| 10 | Fixed (#188): a device edit used to drop every port's `subnet_id` (the dialog doesn't carry it), and sync could leave one naming a subnet its new IP isn't in; a port now keeps its subnet exactly while its IP fits. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
+| 11 | Fixed (#189): a Cisco TRUNK result with no finite list (`switchport mode trunk` alone, `allowed vlan all` or `except`, `add`/`remove` with no list stated, or a list past the expansion budget) used to clear the port's trunk VLANs on sync; it now leaves them. `allowed vlan none` still clears them, and a list naming no VLAN changes nothing. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
 | 12 | Fixed (#190): `interface range ...` used to yield a port named `range`; its block is skipped. | [4.3](#43-names-the-parsers-produce) |
 | 13 | Fixed (#191, #242): a Cisco `secondary` address, or an address or mask rejected later in a block, used to replace the primary; such lines are now skipped. | [4.3](#43-names-the-parsers-produce) |
 | 14 | Fixed (#255, #256): the MikroTik one-line form `/path add ...` used to lose that entry and the `add` lines after it, and continuation lines weren't joined. | [4.3](#43-names-the-parsers-produce) |

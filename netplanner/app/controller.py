@@ -8,7 +8,9 @@ Qt out of the core layers.
 from __future__ import annotations
 
 import base64
+import ipaddress
 import logging
+from dataclasses import replace
 from pathlib import Path
 from pathlib import Path as _Path
 
@@ -69,7 +71,7 @@ from netplanner.export.pdf_exporter import export_pdf
 from netplanner.export.png_exporter import export_png
 from netplanner.persistence.checks import shown
 from netplanner.persistence.project_file import load_project, save_project
-from netplanner.persistence.repository import PlanRepository
+from netplanner.persistence.repository import PlanRepository, StoredPlan
 
 logger = logging.getLogger(__name__)
 
@@ -134,6 +136,53 @@ def _looks_binary(raw: bytes, text: str) -> bool:
         if ch == "\ufffd" or (ch < " " and ch not in _TEXT_CONTROLS) or ch == "\x7f"
     )
     return non_text > len(text) * MAX_NON_TEXT_SHARE
+
+
+
+def _carry_subnets(
+    old: list[Interface], new: list[Interface], subnets: dict[str, Subnet]
+) -> list[Interface]:
+    """`new`, each port keeping its subnet while its IP still fits (#188).
+
+    The properties dialog doesn't carry subnet_id, and config sync or a
+    hand edit can move a port's IP out of its subnet. So a port's
+    assignment, the one it comes with or else the one it had in `old`
+    (matched by interface id), is kept when the port has no IP or its
+    address lies in the subnet, and dropped when the address lies
+    elsewhere, the subnet is gone, or the port is a terminal, which takes
+    no IP. A subnet whose stored CIDR doesn't parse can't be checked, so
+    the assignment stands. Only the address is compared, not the prefix
+    length. A port that had no subnet isn't given one: subnets may
+    overlap, so choosing is the user's call.
+    """
+    old_by_id = {iface.id: iface for iface in old}
+    result: list[Interface] = []
+    for iface in new:
+        previous = old_by_id.get(iface.id)
+        subnet_id = iface.subnet_id or (previous.subnet_id if previous else None)
+        subnet = subnets.get(subnet_id) if subnet_id else None
+        keep = subnet is not None and not iface.terminal and _in_subnet(iface.ip_address, subnet)
+        wanted = subnet.id if keep and subnet is not None else None
+        if iface.subnet_id != wanted:
+            iface = replace(iface, subnet_id=wanted)
+        result.append(iface)
+    return result
+
+
+def _in_subnet(ip_address: str | None, subnet: Subnet) -> bool:
+    """Whether a port's IP (CIDR or bare, or none) fits `subnet`: no IP
+    contradicts nothing; one that doesn't parse or lies elsewhere does. A
+    subnet whose CIDR doesn't parse can't contradict it either."""
+    if not ip_address:
+        return True
+    try:
+        network = ipaddress.ip_network(subnet.cidr, strict=False)
+    except ValueError:
+        return True
+    try:
+        return ipaddress.ip_interface(ip_address).ip in network
+    except ValueError:
+        return False
 
 
 class AppController:
@@ -300,7 +349,11 @@ class AppController:
 
         Every auto-tracking link in the plan then follows its ports'
         rates, as after a properties edit; undo restores the figures.
+        Each port keeps its subnet while its IP fits, as there (#188).
         """
+        device = self.plan.get_device(device_id)
+        old = device.interfaces if device is not None else []
+        new_interfaces = _carry_subnets(old, new_interfaces, self.plan.subnets)
         self.commands.push(EditInterfacesCommand(self.plan, device_id, new_interfaces))
 
     def edit_device_properties(
@@ -319,6 +372,9 @@ class AppController:
         """Update model, loopback IP, notes, native VLAN, status, and
         interfaces as one undo step. `manufacturer` is left unchanged
         when not given."""
+        device = self.plan.get_device(device_id)
+        if device is not None:
+            new_interfaces = _carry_subnets(device.interfaces, new_interfaces, self.plan.subnets)
         self.commands.push(
             EditDevicePropertiesCommand(
                 self.plan, device_id, device_model, loopback_ip, notes,
@@ -646,8 +702,8 @@ class AppController:
         started (#139). Every edit goes through the command stack."""
         return self.commands.is_dirty
 
-    def saved_plans(self) -> list[tuple[str, str]]:
-        """(id, name) of every plan stored in the database, in no order."""
+    def saved_plans(self) -> list[StoredPlan]:
+        """Id, name and last-saved time of every stored plan, in no order."""
         return self.repository.list_plans()
 
     def load(self, plan_id: str) -> None:
