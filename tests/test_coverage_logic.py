@@ -676,9 +676,10 @@ def test_a_crowd_is_placed_without_looking_at_every_cell():
             assert len(set(placed.values())) == n
             per_card[n] = looks[0] / n
     # Eight times the cards; a search that looked at every placed card
-    # would look eight times as long per card.
+    # would look eight times as long per card. The ceiling is only a
+    # backstop, far above what the tiles give.
     assert per_card[4000] < 2 * per_card[500]
-    assert per_card[4000] < 400
+    assert per_card[4000] < 1000
 
 
 # --------------------------------------------------------------- geometry

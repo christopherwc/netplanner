@@ -13,6 +13,7 @@ from __future__ import annotations
 import heapq
 import logging
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 import networkx as nx
@@ -420,7 +421,7 @@ class _Grid:
     from costing a look at every taken cell around it.
     """
 
-    def __init__(self, cells=()) -> None:
+    def __init__(self, cells: Iterable[tuple[int, int]] = ()) -> None:
         self.cells: set[tuple[int, int]] = set()
         self.counts: list[dict[tuple[int, int], int]] = [{} for _ in _TILES]
         for cell in cells:
