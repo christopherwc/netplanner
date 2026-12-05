@@ -38,13 +38,15 @@ from netplanner.app.commands import (
 )
 from netplanner.app.controller import AppController
 from netplanner.app.validation import validate
-from netplanner.domain.catalog import find_template, nodes_for
+from netplanner.domain.catalog import find_template, load_catalog, nodes_for, optics
 from netplanner.domain.entities import (
     UNDERLAY_MAX_SIDE_PX,
+    Component,
     ConfigFile,
     Device,
     DeviceType,
     Interface,
+    Link,
     LinkType,
     Site,
     Subnet,
@@ -267,6 +269,64 @@ def test_link_and_enclosure_messages_quote_names_short():
     assert any("no longer has" in m for m in messages)
     for message in messages:
         _assert_short(message, 400)
+
+
+def _module(key: str):
+    found = optics.find_transceiver(key)
+    assert found is not None, key
+    return found.build()
+
+
+def _pair(name: str, a: Interface, b: Interface, **link_fields) -> NetworkPlan:
+    """Two devices named `name`, cabled port to port."""
+    plan = NetworkPlan()
+    da = Device(name=name, interfaces=[a])
+    db = Device(name=name, interfaces=[b])
+    plan.add_device(da)
+    plan.add_device(db)
+    plan.add_link(Link(da.id, db.id, a.id, b.id, **link_fields))
+    return plan
+
+
+@pytest.mark.parametrize(("ports", "link_fields", "expected"), [
+    ((("SFP+", "/100GBASE-SR4"), (None, None)), {}, "module fitted"),
+    (((None, "/10GBASE-LR"), (None, "/10GBASE-ER")), {}, "may not interoperate"),
+    (((None, "Cisco/SFP-H10GB-CU3M"), (None, "/10GBASE-SR")), {}, "drive different media"),
+    (((None, "/10GBASE-SR"), (None, "/10GBASE-SR")),
+     {"link_type": LinkType.FIBER, "cable": "os2"}, "but the cable is OS2"),
+    (((None, None), (None, None)),
+     {"link_type": LinkType.ETHERNET, "cable": "om4"}, "is drawn as"),
+])
+def test_optics_messages_quote_names_short(ports, link_fields, expected):
+    ends = [Interface(name=NAME, cage=cage, transceiver=_module(key) if key else None)
+            for cage, key in ports]
+    plan = _pair(NAME, *ends, **link_fields)
+    messages = [i.message for i in validate(plan)]
+    assert any(expected in m for m in messages), messages
+    for message in messages:
+        _assert_short(message, 400)
+
+
+def test_server_advice_quotes_the_server_name_short():
+    template = next(t for t in load_catalog() if t.hardware is not None)
+    controller = AppController(repository=MagicMock())
+    server = controller.add_device_from_template(template, 0, 0)
+    server.name = NAME
+    server.components = [Component(kind="cpu", model=NAME)]
+    with patch("netplanner.app.validation.compatibility_warnings",
+               return_value=[f"{NAME} is a drive; this chassis has no drive bays"]):
+        messages = [i.message for i in validate(controller.plan) if "Server" in i.message]
+    assert messages
+    for message in messages:
+        _assert_short(message, 400)
+
+
+def test_a_typed_network_is_quoted_short_in_the_subnets_refusal():
+    from netplanner.gui.subnets_dialog import _cidr_problem
+
+    for cidr in (NAME, NAME + "/24"):
+        _assert_short(_cidr_problem(cidr), 300)
+    assert _cidr_problem("10.0.2.0") == "'10.0.2.0' needs a prefix length, such as 10.0.2.0/24"
 
 
 # -------------------------------------------------------------- exporters

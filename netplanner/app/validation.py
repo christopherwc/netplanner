@@ -333,8 +333,9 @@ def _check_ends_match(
     different rates are fine: they negotiate down.
     """
     (a_dev, a_if, a_phy), (b_dev, b_if, b_phy) = a, b
-    where = (f"{shown(a_if.name)} on {shown(a_dev.name)} and "
-             f"{shown(b_if.name)} on {shown(b_dev.name)}")
+    # Four names in one message: each cut shorter than usual.
+    where = (f"{shown(a_if.name, _VALUE_MAX)} on {shown(a_dev.name, _VALUE_MAX)} and "
+             f"{shown(b_if.name, _VALUE_MAX)} on {shown(b_dev.name, _VALUE_MAX)}")
     if a_phy.media != b_phy.media:
         return [
             Issue(
