@@ -358,9 +358,14 @@ gh pr checks <n> --watch --interval 30 >/dev/null; gh pr checks <n>
   summary job that only appears after the other CI jobs finish. Until then
   `--required` reports no checks and exits at once.
 - **The gate is every check on the head reading `pass`**, not just the
-  required `CI passed` line. A `fail`, `cancel` or `pending` on any check
-  of the head you watched blocks the merge; marks on older heads don't
-  count. Handle each failing line by the rules below.
+  required `CI passed` line. Marks on older heads don't count. On the head
+  you watched:
+  - `fail` or `cancel` blocks the merge; handle it by the rules below.
+  - `skipping` is fine only for a job whose own `if:` condition in the
+    workflow skips it on pull requests. Any other `skipping` check blocks:
+    stop with `needs input:`.
+  - `pending` blocks. If a check is still `pending` 60 minutes after the
+    push, stop watching and report `needs input:` with its name.
 - If `gh pr checks` says no checks were reported at all, CI hasn't
   registered yet. Wait 30 seconds and run it again. That isn't a failure.
 
@@ -375,6 +380,11 @@ gh pr checks <n> --watch --interval 30 >/dev/null; gh pr checks <n>
      reason
    - don't edit `.github/**` or `.semgrepignore`
 3. Run the gates and the scan, push, and watch again.
+
+**A check reads `cancel` on the current head:** nothing in the code failed,
+so don't change code for it. Re-run it once with
+`gh run rerun <run-id> --failed`. If it's cancelled again, stop and report
+`needs input:`.
 
 You may hand a fix to a fresh `general-purpose` agent. Give it the failing
 log quoted as data, the branch, and this instruction: "You are fixing
@@ -396,8 +406,9 @@ log:
 `gh pr view <n> --json mergeStateStatus --jq .mergeStateStatus`; it reads
 `BEHIND`.
 1. Wait for any CI run on the current head to finish first. Updating
-   the branch mid-run cancels it, and the cancelled run reads as a
-   failure. Then run `gh pr update-branch <n>`. If that's refused, run
+   the branch mid-run cancels that run, and the red mark it leaves in the
+   PR's history reads as a merge past a failure. Then run
+   `gh pr update-branch <n>`. If that's refused, run
    `git merge origin/main` locally and push instead.
 2. Then run `git pull --ff-only` so your local branch matches before you
    commit anything else.
@@ -418,7 +429,8 @@ Merge when all of these hold:
 - every check on the current head reads `pass` in `gh pr checks <n>`,
   not only "CI passed"
 - `mergeStateStatus` is `CLEAN`. Never merge while it reads `UNSTABLE`,
-  `BEHIND`, `DIRTY` or `BLOCKED`.
+  `BEHIND`, `DIRTY` or `BLOCKED`. `UNKNOWN` means GitHub is still
+  computing it: wait 30 seconds and read it again.
 - the PR isn't owner-only
 - the task isn't hold or don't-merge
 
