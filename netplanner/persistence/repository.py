@@ -37,6 +37,7 @@ from .checks import (
     MAX_COORD,
     STORED_KINDS,
     CheckError,
+    check_all_text,
     check_bool,
     check_choice,
     check_color,
@@ -49,6 +50,7 @@ from .checks import (
     failure_frames,
     failure_summary,
     reason,
+    require_list,
     require_object,
     shown,
 )
@@ -223,14 +225,15 @@ class PlanRepository:
                 )
             plan = NetworkPlan(name=row.name, plan_id=row.id)
             # Rows written before the meta column existed store NULL.
-            meta = row.meta or {}
+            meta = require_object("stored plan's meta",
+                                  {} if row.meta is None else row.meta)
             # Devices and links are rebuilt from the id in each row's
             # payload, not the row's key, so those are checked as well as
             # the lists kept in meta.
             check_unique_ids("devices", [d_row.payload for d_row in row.devices])
             check_unique_ids("links", [l_row.payload for l_row in row.links])
             for key, what in STORED_KINDS:
-                check_unique_ids(what, meta.get(key, []))
+                check_unique_ids(what, require_list("plan", meta, key))
             for meta_subnet in meta.get("subnets", []):
                 plan.add_subnet(_subnet_from_dict(meta_subnet))
             for meta_vlan in meta.get("vlans", []):
@@ -247,6 +250,13 @@ class PlanRepository:
                 plan.add_device(_device_from_dict(d_row.payload))
             for l_row in _in_order(row.links, meta.get("link_order")):
                 plan.add_link(_link_from_dict(l_row.payload))
+            # Every key and string must be valid Unicode text, as in a
+            # .netplan file (see strict_object), so a plan that loads can
+            # be exported and opened again. Checked last, so a field the
+            # checks above cover is named by them.
+            check_all_text("the stored plan", [row.name, meta,
+                                               *(d_row.payload for d_row in row.devices),
+                                               *(l_row.payload for l_row in row.links)])
             return plan
 
     def list_plans(self) -> list[tuple[str, str]]:
@@ -322,7 +332,7 @@ def _device_to_dict(d: Device, *, include_local_paths: bool = True) -> dict:
     ConfigFile.source_path records where a config was imported from, so
     the dialog can show it and a re-import can find it again. That is
     useful in the local database and wrong in a file meant to be sent to
-    someone: "/home/chris/clients/acme-bank/core-sw.cfg" describes the
+    someone: "/home/you/clients/acme-bank/core-sw.cfg" describes the
     sender's filesystem and their client list, neither of which is part
     of the network being documented. Callers that export set
     include_local_paths=False.
@@ -355,11 +365,13 @@ def _device_from_dict(data: dict) -> Device:
     check_number("device", data, "native_vlan", VLAN_ID_MIN, VLAN_ID_MAX, integer=True)
     data["device_type"] = check_choice("device", data, "device_type", DeviceType)
     data["status"] = check_choice("device", data, "status", DeviceStatus, "active")
-    data["interfaces"] = [_interface_from_dict(i) for i in data.get("interfaces", [])]
+    data["interfaces"] = [_interface_from_dict(i)
+                          for i in require_list("device", data, "interfaces")]
     # Plans saved before config attachments existed simply have none.
-    data["configs"] = [_config_from_dict(c) for c in data.get("configs", [])]
+    data["configs"] = [_config_from_dict(c) for c in require_list("device", data, "configs")]
     # Likewise components (CPUs, RAM, drives...): absent before servers had them.
-    data["components"] = [_component_from_dict(c) for c in data.get("components", [])]
+    data["components"] = [_component_from_dict(c)
+                          for c in require_list("device", data, "components")]
     return Device(**data)
 
 
@@ -401,6 +413,10 @@ def _site_from_dict(data: object) -> Site:
     return Site(**data)
 
 
+# Far past the dialog's 48 point; the size divides the wrap width.
+_MAX_FONT_SIZE = 1000
+
+
 def _textbox_from_dict(data: object) -> TextBox:
     """Rebuild a TextBox, refusing fields of the wrong type or out of range.
 
@@ -411,7 +427,7 @@ def _textbox_from_dict(data: object) -> TextBox:
     check_text("text box", data, "text", "id")
     check_position("text box", data, "x", "y")
     check_number("text box", data, "width", 0, MAX_COORD)
-    check_number("text box", data, "font_size", 1, 1000)
+    check_number("text box", data, "font_size", 1, _MAX_FONT_SIZE)
     check_bool("text box", data, "bold")
     check_color("text box", data)
     return TextBox(**data)
@@ -501,6 +517,10 @@ def _interface_from_dict(data: dict) -> Interface:
     check_bool("port", data, "terminal")
     check_number("port", data, "access_vlan", VLAN_ID_MIN, VLAN_ID_MAX, integer=True)
     check_number_list("port", data, "trunk_vlans", VLAN_ID_MIN, VLAN_ID_MAX, integer=True)
+    # The legacy rate fields are checked whether or not they are used,
+    # so a file is either well formed or not, whatever else it holds.
+    check_text("port", data, "interface_type")
+    check_number("port", data, "speed_mbps_override", 0, _MAX_SPEED_MBPS, optional=True)
     # Plans written before the rate became a field of its own carried it
     # as "speed_mbps_override": a figure only for ports the media class
     # did not cover, with everything else falling back to that class.
@@ -541,13 +561,18 @@ _MAX_SPEED_MBPS = 1_000_000_000
 _MAX_LENGTH_M = 1_000_000
 
 
+# Far past any optical band (1675 nm is the top of the U band).
+_MAX_WAVELENGTH_NM = 100_000
+
+
 def _transceiver_from_dict(data: object) -> Transceiver:
     """Rebuild the module fitted in a port, refusing fields of the wrong type."""
     data = require_object("module", data)
     check_text("module", data, "model", "standard", "form", "media",
                "manufacturer", "connector")
     check_number("module", data, "rate_mbps", 0, _MAX_SPEED_MBPS, integer=True)
-    check_number("module", data, "wavelength_nm", 0, 100_000, integer=True, optional=True)
+    check_number("module", data, "wavelength_nm", 0, _MAX_WAVELENGTH_NM, integer=True,
+                 optional=True)
     check_number_map("module", data, "reach_m", 0, _MAX_LENGTH_M)
     return Transceiver(**data)
 
