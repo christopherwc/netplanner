@@ -567,6 +567,12 @@ access and trunk membership, then applies them to the Interfaces tab:
 
 - Interfaces are matched by name, and full names match NetPlanner's short
   forms: `GigabitEthernet0/1` in the config matches `Gig0/1` on the card.
+  If two ports on the card would both match (say `Gi0/1` and `Gig0/1`
+  for the config's `GigabitEthernet0/1`), the one named exactly as the
+  config writes it, ignoring case, is synced. If neither is, the
+  interface is skipped and the message names it and both ports: rename
+  one of them as the config does, or remove the extra one, and sync
+  again. A terminal never takes the values, so it doesn't count here.
 - An interface the config doesn't mention is left alone. One the config
   mentions that the device lacks is added.
 - **MAC addresses and speeds are never touched.**

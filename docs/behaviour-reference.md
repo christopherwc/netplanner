@@ -504,11 +504,16 @@ and `test_templates.py::test_template_port_names_match_how_a_running_config_name
 
 1. Copy every existing interface (same id, own copy of `trunk_vlans`).
    The inputs are not mutated.
-2. Build a map from match key to index. When two existing ports have
-   the same key, the **later** one wins, and the earlier one is never
-   updated.
+2. Group the ports by match key.
 3. For each parsed interface, in parsed order:
-   - If its key is in the map, apply it to that port.
+   - If one port has its key, apply it to that port.
+   - If several do, apply it to the one whose name equals the parsed
+     name ignoring case and surrounding spaces; failing that, to the
+     only one of them (or of all of them, when none is so named) that
+     isn't a terminal. When every one is a terminal, it is a terminal
+     match. Otherwise the match is ambiguous: the entry is left out and
+     no port changes, and `sync_outcome` lists it with the ports it
+     could mean (#187).
    - Otherwise append `Interface(name=parsed.name)`, named exactly as
      the config wrote it, with the `Interface` defaults (1000 Mbps,
      ACCESS, VLAN 1, the zero MAC, a new id, not a terminal). Apply
@@ -823,7 +828,14 @@ tests in `test_config_interfaces.py`, and there by
    "interface" for N = 1 and "interfaces" otherwise. N is the number of
    parsed entries applied, whether they matched a port or were added;
    an entry matching a terminal isn't counted, and the message goes on
-   "Left K terminal(s) unchanged: <names>." when there are any.
+   "Left K terminal(s) unchanged: <names>." when there are any. An
+   ambiguous entry isn't counted either, and the message goes on
+   "Skipped K interface(s), each matching more than one port:", one
+   "  <name>: <port>, <port>" line per entry, then "Rename one of each
+   set of ports exactly as the config names it, or remove the extra
+   port, then sync again." (#187).
+   The counts and names come from `sync_outcome`, which resolves
+   matches exactly as `mirror_interfaces` does.
 
 The change lives only in the dialog until OK, so it is part of the
 dialog's single undo step, and Cancel discards it. Sync writes no IP or
@@ -846,7 +858,7 @@ unless a decision is made to change them in both.
 | 6 | Fixed (#184): `peer_speeds_for` used to resolve the far port plan-wide, `derived_link_speed` only on the link's device. Both now use `interface_for`. | [1.5](#15-peer-speeds-in-the-interfaces-editor) |
 | 7 | Fixed (#185): template re-apply used to give two template ports with the same match key the same old port's id; the second now takes the next old port with that key, or a fresh id. No catalog template has such a pair. | [2.2](#22-what-the-flag-changes) |
 | 8 | Fixed (#186): the match key had no word boundary, so `TenGigE`, `GigE`, `FortyGigE` and `FiveGigE` names didn't match their short forms; those spellings and the `-Gig` abbreviations are now variants, a variant must end where the name's type ends, and a space after the type is dropped. | [4.1](#41-the-match-key) |
-| 9 | Two existing ports with the same match key: only the later one is synced. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
+| 9 | Fixed (#187): of two existing ports with the same match key, only the later one used to be synced. Now the one named exactly as the config writes it (ignoring case), or else the only one that isn't a terminal, is synced; otherwise the entry is skipped and the Sync message names it with its ports. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 10 | Fixed (#188): a device edit used to drop every port's `subnet_id` (the dialog doesn't carry it), and sync could leave one naming a subnet its new IP isn't in; a port now keeps its subnet exactly while its IP fits. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 11 | Fixed (#189): a Cisco TRUNK result with no finite list (`switchport mode trunk` alone, `allowed vlan all` or `except`, `add`/`remove` with no list stated, or a list past the expansion budget) used to clear the port's trunk VLANs on sync; it now leaves them. `allowed vlan none` still clears them, and a list naming no VLAN changes nothing. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports), [4.3](#43-names-the-parsers-produce) |
 | 12 | Fixed (#190): `interface range ...` used to yield a port named `range`; its block is skipped. | [4.3](#43-names-the-parsers-produce) |

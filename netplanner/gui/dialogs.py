@@ -46,10 +46,10 @@ from netplanner.domain.catalog import (
 from netplanner.domain.catalog.hardware import Part
 from netplanner.domain.config_interfaces import (
     ParsedInterface,
-    interface_match_key,
-    matched_terminals,
+    SyncOutcome,
     mirror_interfaces,
     parse_interfaces,
+    sync_outcome,
 )
 from netplanner.domain.entities import (
     DEFAULT_MAX_SPEED_MBPS,
@@ -596,7 +596,8 @@ class DevicePropertiesDialog(QDialog):
                 f"No interface configuration was recognized in '{config.filename}'.",
             )
             return
-        touched, terminals = self._interfaces.apply_parsed_interfaces(parsed)
+        outcome = self._interfaces.apply_parsed_interfaces(parsed)
+        touched, terminals = outcome.applied, outcome.terminals
         plural = "s" if touched != 1 else ""
         message = f"Synced {touched} interface{plural} from '{config.filename}'."
         if terminals:
@@ -605,6 +606,18 @@ class DevicePropertiesDialog(QDialog):
             message += (
                 f"\n\nLeft {len(terminals)} terminal{'s' if len(terminals) != 1 else ''} "
                 f"unchanged: {', '.join(terminals)}."
+            )
+        if outcome.ambiguous:
+            # Several ports share these names' match key and none is named
+            # exactly so: which one is meant is the user's call (#187).
+            count = len(outcome.ambiguous)
+            lines = "\n".join(
+                f"  {name}: {', '.join(ports)}" for name, ports in outcome.ambiguous
+            )
+            message += (
+                f"\n\nSkipped {count} interface{'s' if count != 1 else ''}, each matching "
+                f"more than one port:\n{lines}\nRename one of each set of ports exactly "
+                "as the config names it, or remove the extra port, then sync again."
             )
         PlainMessageBox.information(self, "Sync interfaces", message)
 
@@ -1179,7 +1192,7 @@ class _InterfacesTab(QWidget):
                 ))
         return found
 
-    def apply_parsed_interfaces(self, parsed: list[ParsedInterface]) -> tuple[int, list[str]]:
+    def apply_parsed_interfaces(self, parsed: list[ParsedInterface]) -> SyncOutcome:
         """Merge parsed config values into the table (Sync from the
         Configs tab): a matching row's IP/VLAN cells are overwritten,
         an unmatched parsed interface becomes a new row, and a matching
@@ -1187,19 +1200,14 @@ class _InterfacesTab(QWidget):
         result_interfaces() + mirror_interfaces() rather than patching
         cells in place, so this stays in lockstep with the exact same
         matching and merge rules a headless caller gets from
-        config_interfaces directly. Returns how many parsed interfaces
-        were applied (matched or added), and the names of the terminals
-        left unchanged.
+        config_interfaces directly. Returns its SyncOutcome: how many
+        parsed interfaces were applied (matched or added), the terminals
+        left unchanged, and the names left out as ambiguous (#187).
         """
         current = self.result_interfaces()
-        skipped = matched_terminals(current, parsed)
-        by_key = {interface_match_key(i.name): i for i in current}
-        applied = sum(
-            1 for p in parsed
-            if not (by_key.get(interface_match_key(p.name)) or Interface(name="")).terminal
-        )
+        outcome = sync_outcome(current, parsed)
         self.load_interfaces(mirror_interfaces(current, parsed))
-        return applied, skipped
+        return outcome
 
     def remove_interfaces(self, ids: set[str]) -> None:
         """Drop the rows of these interface ids (a removed NIC card's ports)."""
