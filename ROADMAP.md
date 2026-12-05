@@ -91,7 +91,8 @@ To keep the roadmap honest, here is the baseline it starts from:
   vendor is detected automatically and the viewer is read-only.
   Interfaces can be synced from a config for **Cisco IOS**, **MikroTik
   RouterOS** and **Ubiquiti/VyOS**.
-- **Validation**: duplicate device names, duplicate IPs, duplicate MACs,
+- **Validation**: duplicate device names, duplicate IPs, unreadable IPs and
+  loopbacks, duplicate MACs,
   overlapping subnets, isolated devices and empty trunks.
 - **Persistence and export**: plans in SQLite through SQLAlchemy
   (created with `create_all`, with no migration path), the equipment
