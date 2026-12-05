@@ -304,9 +304,11 @@ for a matched network port:
   (`optics.fits`).
 - `subnet_id` is not carried over: every port the merge returns has
   none.
-- The old ports are looked up by key and not used up, so two template
-  ports with the same match key both take the same old id. (No catalog
-  template has such a pair today.)
+- Each old port is used up by the first template port that matches it:
+  if two template ports share a match key, the second takes a fresh id
+  rather than the same old one (since #185). No catalog template has
+  such a pair, and `test_templates.py::test_no_template_has_two_ports_with_one_match_key`
+  keeps it that way.
 - Old ports with no matching template port are dropped.
 
 Pinned by `test_security_devices.py::test_vlan_filter_dims_field_wired_devices_and_terminals`,
@@ -782,7 +784,7 @@ unless a decision is made to change them in both.
 | 4 | `edit_interfaces` / `EditInterfacesCommand` doesn't recompute auto link speeds; only the properties command does. The GUI uses the properties command. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 5 | `AppController.add_link`'s docstring says the speed is derived "when both are known" (one known end is enough) and that nothing recomputes it behind the user's back, but `recompute_auto_link_speeds` does for auto links. | [1.4](#14-when-a-links-stored-speed-changes) |
 | 6 | `peer_speeds_for` resolves the far port plan-wide, `derived_link_speed` only on the link's device. | [1.5](#15-peer-speeds-in-the-interfaces-editor) |
-| 7 | Template re-apply: two template ports with the same match key would both take the same old port's id. No catalog template has such a pair today. | [2.2](#22-what-the-flag-changes) |
+| 7 | Fixed (#185): template re-apply used to give two template ports with the same match key the same old port's id; the second now gets a fresh one. No catalog template has such a pair. | [2.2](#22-what-the-flag-changes) |
 | 8 | The match key has no word boundary, so `TenGigE`, `GigE`, `FortyGigE` and `FiveGigE` names don't match their short forms. | [4.1](#41-the-match-key) |
 | 9 | Two existing ports with the same match key: only the later one is synced. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 10 | Sync replaces a port's IP but leaves its `subnet_id`, which may then name a subnet the new IP isn't in. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
