@@ -255,10 +255,12 @@ class AppController:
         Interface ids are optional: links can exist without port
         assignments, e.g. quick sketches or imported plans.
 
-        Bandwidth is derived from the two ports when both are known —
-        the slower end wins, since that is what the link actually
-        carries. It is only a starting value: the link dialog can
-        override it, and nothing recomputes it behind the user's back.
+        Bandwidth is derived from the two ports' rates: the slower end
+        wins when both are known, since that is what the link actually
+        carries, and one known end is enough on its own. The link tracks
+        its ports (bandwidth_auto), so a later edit to either port's
+        rate recomputes it; the link dialog can set a figure by hand,
+        which stops the tracking.
         """
         link = Link(
             a_device_id=a_device_id,
@@ -535,8 +537,8 @@ class AppController:
     ) -> int | None:
         """Speed a link would run at, from its two interfaces' line rates."""
         return negotiated_speed_mbps(
-            self._interface(a_device_id, a_interface_id),
-            self._interface(b_device_id, b_interface_id),
+            self.plan.interface_for(a_device_id, a_interface_id),
+            self.plan.interface_for(b_device_id, b_interface_id),
         )
 
     def link_derived_speed(self, link: Link) -> int | None:
@@ -545,15 +547,6 @@ class AppController:
             link.a_device_id, link.a_interface_id,
             link.b_device_id, link.b_interface_id,
         )
-
-    def _interface(self, device_id: str, interface_id: str | None):
-        """Resolve a (device, interface) id pair to the Interface object."""
-        if not interface_id:
-            return None
-        device = self.plan.get_device(device_id)
-        if device is None:
-            return None
-        return next((i for i in device.interfaces if i.id == interface_id), None)
 
     def edit_link(
         self,
