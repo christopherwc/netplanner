@@ -761,6 +761,17 @@ white page.
 - **Links plugged into a port that no longer exists**, for example after
   applying a template that dropped a cabled port. Delete the link and
   draw it again to a port.
+- **Modules that don't fit their cage**, such as a QSFP module in an SFP
+  port (a warning: some platforms take a module their cage wasn't built
+  for)
+- **Cables and modules that can't work together on a link**: two ends
+  that drive different media or use different optical standards, or a
+  cable that doesn't suit the module in a port it is plugged into
+- **Links drawn in the wrong line style**, an Ethernet line run in fiber
+  or the reverse (for information only)
+- **Compute nodes that don't sit properly in an enclosure**: a bay the
+  enclosure doesn't have, a node that doesn't fit it, or two nodes in one
+  bay
 - **Server hardware advice**, on servers placed from a catalog template:
   mixed CPU, DIMM or PSU models, memory population and speed, CPU power
   beyond the cooling limit, and a drive that fits no bay of the chassis
