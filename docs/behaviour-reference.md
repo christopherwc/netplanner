@@ -19,8 +19,11 @@ rather than an accident.
 Conventions used below:
 
 - Rates are in Mbps. `None` means "unknown" and is never the same as
-  `0`. The app writes whole numbers, but a loaded plan can carry
-  floats: the loader accepts any number from 0 to 1,000,000,000 for a
+  `0`. A port's or link's rate may be fractional (a T1 is 1.544, an E1
+  2.048): the editors keep a typed rate to the kilobit and store a
+  whole figure as an int, so whole-rate plans save unchanged
+  (`normalize_mbps` in `netplanner/domain/entities.py`, since #272 and
+  #275). The loader accepts any number from 0 to 1,000,000,000 for a
   port's `max_speed_mbps` and a link's `bandwidth_mbps`, while a
   transceiver's `rate_mbps` must be an integer in that range
   (`netplanner/persistence/repository.py`).
@@ -167,8 +170,9 @@ is opened with the link's current derived speed:
 - The figure field opens on the stored `bandwidth_mbps` (`None` shows
   as "not set"). When the box starts ticked, the field shows the
   derived speed instead (`None` as "not set"). A figure of 1000 or
-  more is shown in Gbps with 3 decimals, anything less in Mbps with
-  none, so any whole Mbps figure shows exactly. The field's range is
+  more is shown in Gbps with 6 decimals, anything less in Mbps with 3,
+  trailing zeros dropped, so any figure kept to the kilobit shows
+  exactly (a T1 reads `1.544 Mbps`). The field's range is
   the loader's, up to 1,000,000,000 Mbps (#182).
 - `bandwidth_auto` on OK is whether the box is ticked.
 - `bandwidth_mbps` on OK is the derived speed when the box is ticked,
@@ -176,8 +180,9 @@ is opened with the link's current derived speed:
   started unticked and neither it nor the field has been touched, it
   is the stored figure, kept exactly, `0` or a fraction included
   (#182); switching the unit doesn't count as touching the field.
-  Otherwise it is the field's figure converted to Mbps and rounded,
-  with `0` stored as `None`.
+  Otherwise it is the field's figure converted to Mbps and kept to
+  the kilobit (`normalize_mbps`), with a figure rounding to `0` stored
+  as `None`.
 
 So OK with nothing changed keeps a figure of the link's own exactly.
 A tracking link is a different case: OK stores what tracking would.

@@ -114,7 +114,7 @@ class Part:
     form: str = ""  # drives: the bay form factor they need ("2.5in", "E3.S", "3.5in")
     slot_kinds: tuple[str, ...] = ()  # positional parts: slot kinds they fit
     # NIC: (name with {slot}/{n}, count, Mbps, cage form or None)
-    ports: tuple[tuple[str, int, int | None, str | None], ...] = ()
+    ports: tuple[tuple[str, int, float | None, str | None], ...] = ()
 
     @classmethod
     def parse(cls, data: dict) -> Part:

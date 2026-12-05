@@ -89,7 +89,27 @@ class DeviceStatus(Enum):
         }[self]
 
 
-def best_unit_for(mbps: int) -> int:
+# Rates are kept to the kilobit: enough for a T1 (1.544 Mbps) or an E1
+# (2.048), and coarse enough that converting a figure between Mbps and
+# Gbps never leaves floating-point noise behind.
+SPEED_DECIMALS = 3
+
+
+def normalize_mbps(value: float) -> float | None:
+    """A rate as it should be stored: to the kilobit, or None for unset.
+
+    A whole figure comes back as an int, so 1000 is saved as 1000 rather
+    than 1000.0 and plan files don't change for whole-number ports. A
+    figure that rounds to zero, or is negative, is unset: no port runs
+    at nothing.
+    """
+    rounded = round(value, SPEED_DECIMALS)
+    if rounded <= 0:
+        return None
+    return int(rounded) if rounded.is_integer() else rounded
+
+
+def best_unit_for(mbps: float) -> int:
     """The unit a figure reads best in: gigabits once it reaches 1000.
 
     One rule, used by the formatter and by the Speed column's unit
@@ -98,13 +118,18 @@ def best_unit_for(mbps: int) -> int:
     return GBPS if mbps >= GBPS else MBPS
 
 
-def format_speed_value(mbps: int, unit: int) -> str:
-    """Just the number, as it should read in `unit`."""
-    value = mbps / unit
-    return f"{value:g}"
+def format_speed_value(mbps: float, unit: int) -> str:
+    """Just the number, as it should read in `unit`.
+
+    Fixed-point with trailing zeros dropped, never exponent notation: a
+    64 kbps channel in Gbps reads 0.000064, which the speed field can
+    take back, where 6.4e-05 is text it would refuse.
+    """
+    text = f"{mbps / unit:.{SPEED_DECIMALS + 3}f}".rstrip("0").rstrip(".")
+    return text or "0"
 
 
-def format_speed_mbps(mbps: int) -> str:
+def format_speed_mbps(mbps: float) -> str:
     """Render a Mbps figure in whichever unit reads better."""
     unit = best_unit_for(mbps)
     return f"{format_speed_value(mbps, unit)} {'Gbps' if unit == GBPS else 'Mbps'}"
@@ -126,7 +151,7 @@ DEFAULT_MAX_SPEED_MBPS = 1_000
 VLAN_ID_MIN, VLAN_ID_MAX = 1, 4094
 
 
-def negotiated_speed_mbps(a: Interface | None, b: Interface | None) -> int | None:
+def negotiated_speed_mbps(a: Interface | None, b: Interface | None) -> float | None:
     """The usable rate of a link between two interfaces: the slower end.
 
     A 10G port patched into a 1G port runs at 1G, so a link's throughput
@@ -142,7 +167,7 @@ def negotiated_speed_mbps(a: Interface | None, b: Interface | None) -> int | Non
     )
 
 
-def negotiate_rates(a_mbps: int | None, b_mbps: int | None) -> int | None:
+def negotiate_rates(a_mbps: float | None, b_mbps: float | None) -> float | None:
     """The negotiation rule itself, over two bare rates.
 
     Separated so the interfaces table can show what a port will
@@ -616,11 +641,12 @@ class Interface:
     access_vlan: int = 1  # VLAN carried untagged when vlan_mode is ACCESS
     trunk_vlans: list[int] = field(default_factory=list)  # tagged VLANs when TRUNK
     # The fastest this port can run, in Mbps. A port's whole physical
-    # specification: a 2.5G access port, a 200 Mbps licensed radio and a
-    # rate-limited handoff each say what they are, in a figure. None
+    # specification: a 2.5G access port, a 200 Mbps licensed radio, a
+    # T1 at 1.544 and a rate-limited handoff each say what they are, in
+    # a figure, to the kilobit (normalize_mbps). None
     # means the rate is unknown — a radio nobody has measured yet — and
     # is carried as unknown rather than guessed.
-    max_speed_mbps: int | None = DEFAULT_MAX_SPEED_MBPS
+    max_speed_mbps: float | None = DEFAULT_MAX_SPEED_MBPS
     # A terminal rather than a network port: field wiring (a reader
     # bus, a dry-contact input, an alarm zone) or a serial console. It
     # has no IP, MAC or VLAN, so cards, the VLAN legend and the editor
@@ -634,7 +660,7 @@ class Interface:
     id: str = field(default_factory=new_id)
 
     @property
-    def speed_mbps(self) -> int | None:
+    def speed_mbps(self) -> float | None:
         """The port's own rate, before the far end has any say.
 
         A module slower than its cage caps it: a 1G SFP in a 10G SFP+
@@ -839,7 +865,7 @@ class Link:
     a_interface_id: str | None = None
     b_interface_id: str | None = None
     link_type: LinkType = LinkType.ETHERNET
-    bandwidth_mbps: int | None = None
+    bandwidth_mbps: float | None = None
     # True while the speed is derived from the two interfaces' line
     # rates, so it can follow a port upgrade. Cleared as soon as the
     # user types a figure themselves: a measured or contracted rate is

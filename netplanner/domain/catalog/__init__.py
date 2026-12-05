@@ -84,7 +84,7 @@ class PortSpec:
     """One port as a template states it."""
 
     name: str
-    speed: int | None  # Mbps; None for a console or a radio
+    speed: float | None  # Mbps, may be fractional (T1 1.544); None for a console or a radio
     role: str = "data"
     form: str | None = None  # the cage: "RJ45", "SFP+"; None when unstated
     optic: str | None = None  # IEEE type of built-in optics, e.g. "10GBASE-SR"
