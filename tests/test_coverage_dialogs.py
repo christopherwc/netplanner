@@ -935,11 +935,44 @@ def test_link_dialog_ticking_tracking_drops_the_kept_figure(app):
     dialog.deleteLater()
 
 
-def test_link_dialog_range_matches_what_a_plan_may_hold():
-    from netplanner.gui.dialogs import LINK_SPEED_MAX_MBPS
-    from netplanner.persistence.repository import _MAX_SPEED_MBPS
+def test_link_dialog_takes_any_figure_a_plan_may_hold(app):
+    from netplanner.persistence.repository import MAX_SPEED_MBPS
 
-    assert LINK_SPEED_MAX_MBPS == _MAX_SPEED_MBPS
+    dialog = LinkPropertiesDialog(Link(a_device_id="a", b_device_id="b", bandwidth_auto=False))
+    dialog.unit_combo.setCurrentIndex(1)
+    dialog.bandwidth_spin.setValue(MAX_SPEED_MBPS / 1000)
+    assert dialog.result_bandwidth() == MAX_SPEED_MBPS
+    dialog.deleteLater()
+
+
+def test_link_dialog_typing_the_shown_figure_stores_it(app):
+    """The field shows 1500.25 as 1.500 Gbps; typing 1.5 means 1500,
+    and a cleared field means "not set", though each looks unchanged."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False,
+                bandwidth_mbps=1500.25)  # type: ignore[arg-type]
+    dialog = LinkPropertiesDialog(link)
+    dialog.bandwidth_spin.setValue(1.6)
+    dialog.bandwidth_spin.setValue(1.5)
+    assert dialog.result_bandwidth() == 1500
+    dialog.deleteLater()
+
+    small = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False,
+                 bandwidth_mbps=0.4)  # type: ignore[arg-type]
+    dialog = LinkPropertiesDialog(small)
+    assert dialog.bandwidth_spin.value() == 0  # "not set"
+    assert dialog.result_bandwidth() == 0.4  # untouched, kept
+    dialog.bandwidth_spin.setValue(5)
+    dialog.bandwidth_spin.setValue(0)
+    assert dialog.result_bandwidth() is None
+    dialog.deleteLater()
+
+
+def test_link_dialog_ok_keeps_a_stored_zero(app):
+    """A stored 0 is the link's own figure: OK with nothing changed keeps it."""
+    link = Link(a_device_id="a", b_device_id="b", bandwidth_auto=False, bandwidth_mbps=0)
+    dialog = LinkPropertiesDialog(link)
+    assert dialog.result_bandwidth() == 0
+    dialog.deleteLater()
 
 
 def test_link_dialog_fiber_preselected(app):

@@ -173,12 +173,18 @@ is opened with the link's current derived speed:
 - `bandwidth_auto` on OK is whether the box is ticked.
 - `bandwidth_mbps` on OK is the derived speed when the box is ticked,
   as the model's recompute would store it. Otherwise, when the box
-  started unticked, was never ticked, and the field shows what it
-  opened with (in the same unit), it is the stored figure, kept
-  exactly (#182). Otherwise it is the field's figure converted to
-  Mbps and rounded, with `0` stored as `None`.
+  started unticked and neither it nor the field has been touched, it
+  is the stored figure, kept exactly, `0` or a fraction included
+  (#182); switching the unit doesn't count as touching the field.
+  Otherwise it is the field's figure converted to Mbps and rounded,
+  with `0` stored as `None`.
 
-So OK with nothing changed leaves the link as it was.
+So OK with nothing changed keeps a figure of the link's own exactly.
+A tracking link is a different case: OK stores what tracking would.
+When the box opens ticked, OK stores the derived speed, which can
+differ from a stale stored figure, or `None`. When a tracking link
+with a stored figure has no derived speed, the box opens greyed and
+unticked (#197), so OK keeps the figure and turns tracking off.
 
 Pinned by `test_interface_speed.py::test_auto_tracking_links_follow_a_rate_change`,
 `test_interface_speed.py::test_a_hand_entered_link_speed_still_wins`,
