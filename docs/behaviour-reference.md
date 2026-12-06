@@ -749,37 +749,38 @@ and MikroTik `vlan-ids`):
     chains another command and is left alone. A line's own fields are
     read with its `[ ... ]` groups taken out, so the
     `place-before=[ find ... ]` of an `add` isn't the add's own.
-  - `add` puts an entry on its `interface=` (the last on the line) when
-    the port has none, or its entry was removed or moved away; a port
-    that has an entry keeps it, as the router refuses a second one.
-    The entry is enabled unless the line's `disabled=` is `yes` or
-    `true`.
-  - A positional `set`, `set` and a number (`set 0 interface=ether2
-    ...`), puts an entry on its `interface=` likewise, or updates the
-    one there, and changes the state only when it states `disabled=`.
+  - `add` puts a fresh entry on its `interface=` (the last on the
+    line): enabled unless the line's `disabled=` is `yes` or `true`,
+    with the line's `bridge=` and `pvid`. If the parser still has an
+    entry on that port, it is replaced: the router refuses a second
+    entry for a port, so that one was removed or moved away, perhaps by
+    a line the parser had to leave alone (`remove [ find ]`); an
+    `/export` never adds a port twice.
+  - A positional `set` (`set 0 ...`) is left alone: the parser can't
+    tell which entry its number means.
   - Any other `set`, and every `enable`, `disable` and `remove`, needs a
     selector: `[ ... ]` or `numbers=[ ... ]` right after the command
     word, ending at the first `]` outside a quoted value (a `\"` in a
-    value doesn't end it). The selector may hold only `key=value`
-    fields, and the words `find`, `where` and `and`: exactly one
-    `interface=`, naming a port whose entry exists, and at most a
-    `disabled=` (`yes` or `true` matching a disabled entry, `no` or
-    `false` an enabled one) and a `bridge=` (matching the entry's
-    `bridge=`, as last set). Any other field, an `or`, `||` or `!`, a
-    bare flag such as `disabled`, or a selector that never closes, may
-    choose entries the parser can't tell apart, so the line changes
-    nothing.
+    value doesn't end it). The selector must be `find`, an optional
+    `where`, then `key=value` fields joined by an optional `and`. It
+    must hold exactly one `interface=`, naming a port whose entry
+    exists, and at most one `disabled=` (`yes` or `true` matching a
+    disabled entry, `no` or `false` an enabled one) and one `bridge=`
+    (matching the entry's `bridge=`, as last set), and no other field.
+    After it, a `set` may hold only `key=value` fields, and an `enable`,
+    `disable` or `remove` nothing. Any other selector (an `or`, `||` or
+    `!`, a bare flag such as `disabled`, a dangling `and`, one that
+    never closes) may choose entries the parser can't tell apart, or
+    isn't a command the router runs, so the line changes nothing.
   - Then `enable` and `disable` set the state, and `remove` takes the
     entry away. A `set` changes the state only through a `disabled=`
     after the selector. If it gives another `interface=`, the entry
-    moves there with its state, `bridge` and `pvid`, unless that port
-    already has an entry, in which case the whole line changes nothing.
-  - An entry put on a port again after a remove or a move starts
-    afresh: enabled, with no `bridge` or `pvid`.
+    moves there with its state, `bridge` and `pvid`, and as for an
+    `add`, replaces any entry the parser still has on that port.
   - A `pvid` on an `add` or `set` is kept with the entry whatever its
     state, so an entry added disabled and enabled later takes it.
   - At most 1024 ports have entries, removed or disabled ones included;
-    a line that would add another changes nothing.
+    an `add` or move that would need another changes nothing.
   - A port whose entry ends disabled, removed or moved away isn't in
     the bridge: it takes no `pvid` and none of the `bridge vlan` lines'
     tagged or untagged VLANs, and is left out unless `ip address` or
