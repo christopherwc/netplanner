@@ -1,0 +1,9 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "The link between 'te1' on 'sw-a' and 'te2' on 'sw-b' joins a 10GBASE-SR end to a 10GBASE-LR end, which drive different media",
+      "severity": "warning"
+    }
+  ]
+}

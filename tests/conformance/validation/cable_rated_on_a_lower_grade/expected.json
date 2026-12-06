@@ -1,0 +1,14 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "Interface 'fo2' on 'sw-a' is QDD-400G-SR8-S (400GBASE-SR8), rated for 100 m over OM5 wideband multimode (50/125), but the run is 120 m",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "Interface 'fo4' on 'sw-b' is QDD-400G-SR8-S (400GBASE-SR8), rated for 100 m over OM5 wideband multimode (50/125), but the run is 120 m",
+      "severity": "warning"
+    }
+  ]
+}

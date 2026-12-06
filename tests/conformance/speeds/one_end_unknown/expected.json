@@ -1,0 +1,16 @@
+{
+  "links": [
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": 1000,
+      "derived_mbps": 1000,
+      "id": "lnk-1"
+    },
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": 450,
+      "derived_mbps": 450,
+      "id": "lnk-2"
+    }
+  ]
+}

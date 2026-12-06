@@ -1,0 +1,9 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "Interface 'eth0' on 'sw-a' has an unreadable IP address: '192.0.2.256/24'",
+      "severity": "error"
+    }
+  ]
+}

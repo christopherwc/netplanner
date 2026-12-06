@@ -1,0 +1,9 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-b",
+      "message": "Duplicate MAC 02:00:00:00:00:0A on 'sw-b' (also on 'sw-a')",
+      "severity": "warning"
+    }
+  ]
+}

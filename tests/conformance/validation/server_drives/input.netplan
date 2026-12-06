@@ -1,0 +1,173 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "validation-server-drives",
+  "name": "validation-server-drives",
+  "devices": [
+    {
+      "name": "srv-1",
+      "device_type": "server",
+      "site_id": null,
+      "interfaces": [],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "ThinkSystem SR630 V4 (10x 2.5in)",
+      "manufacturer": "Lenovo",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [
+        {
+          "kind": "drive",
+          "model": "Drive-E1",
+          "quantity": 1,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": null,
+          "cores": null,
+          "form": "E1.S",
+          "interface_ids": [],
+          "id": "srv1-d1"
+        },
+        {
+          "kind": "drive",
+          "model": "Drive-NoForm",
+          "quantity": 1,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": null,
+          "cores": null,
+          "form": "",
+          "interface_ids": [],
+          "id": "srv1-d2"
+        },
+        {
+          "kind": "drive",
+          "model": "Drive-OK",
+          "quantity": 1,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": null,
+          "cores": null,
+          "form": "2.5in",
+          "interface_ids": [],
+          "id": "srv1-d3"
+        }
+      ],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-srv1"
+    },
+    {
+      "name": "srv-2",
+      "device_type": "server",
+      "site_id": null,
+      "interfaces": [],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "Synergy 480 Gen12 (4 SFF NVMe)",
+      "manufacturer": "HPE",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [
+        {
+          "kind": "drive",
+          "model": "SATA SSD",
+          "quantity": 1,
+          "slot": "",
+          "detail": "960 GB SATA",
+          "capacity_gb": null,
+          "cores": null,
+          "form": "2.5in",
+          "interface_ids": [],
+          "id": "srv2-d1"
+        },
+        {
+          "kind": "drive",
+          "model": "Fast SSD",
+          "quantity": 1,
+          "slot": "",
+          "detail": "3.84 TB NVMe",
+          "capacity_gb": null,
+          "cores": null,
+          "form": "2.5in",
+          "interface_ids": [],
+          "id": "srv2-d2"
+        }
+      ],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-srv2"
+    },
+    {
+      "name": "srv-3",
+      "device_type": "server",
+      "site_id": null,
+      "interfaces": [],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "Synergy 480 Gen12 (drive-less)",
+      "manufacturer": "HPE",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [
+        {
+          "kind": "drive",
+          "model": "Boot SSD",
+          "quantity": 1,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": null,
+          "cores": null,
+          "form": "2.5in",
+          "interface_ids": [],
+          "id": "srv3-d1"
+        }
+      ],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-srv3"
+    }
+  ],
+  "links": [
+    {
+      "a_device_id": "dev-srv1",
+      "b_device_id": "dev-srv2",
+      "a_interface_id": null,
+      "b_interface_id": null,
+      "link_type": "ethernet",
+      "bandwidth_mbps": null,
+      "bandwidth_auto": true,
+      "label": "",
+      "cable": null,
+      "length_m": null,
+      "id": "lnk-1"
+    },
+    {
+      "a_device_id": "dev-srv2",
+      "b_device_id": "dev-srv3",
+      "a_interface_id": null,
+      "b_interface_id": null,
+      "link_type": "ethernet",
+      "bandwidth_mbps": null,
+      "bandwidth_auto": true,
+      "label": "",
+      "cable": null,
+      "length_m": null,
+      "id": "lnk-2"
+    }
+  ],
+  "subnets": [],
+  "vlans": [],
+  "sites": [],
+  "textboxes": [],
+  "underlays": []
+}

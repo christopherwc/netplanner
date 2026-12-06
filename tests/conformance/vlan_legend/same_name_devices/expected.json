@@ -1,0 +1,28 @@
+{
+  "known_difference": "device_names lists each name once, so two devices that share a name count as one device, while native_on lists both: VLAN 1 reads as one device with the native VLAN on two. A port should count devices, not names.",
+  "vlans": [
+    {
+      "access_interfaces": 0,
+      "device_names": [
+        "sw-a"
+      ],
+      "name": "",
+      "native_on": [
+        "sw-a",
+        "sw-a"
+      ],
+      "trunk_interfaces": 0,
+      "vlan_id": 1
+    },
+    {
+      "access_interfaces": 2,
+      "device_names": [
+        "sw-a"
+      ],
+      "name": "",
+      "native_on": [],
+      "trunk_interfaces": 0,
+      "vlan_id": 10
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "vlans": [
+    {
+      "access_interfaces": 0,
+      "device_names": [
+        "sw-b"
+      ],
+      "name": "",
+      "native_on": [
+        "sw-b"
+      ],
+      "trunk_interfaces": 0,
+      "vlan_id": 1
+    },
+    {
+      "access_interfaces": 2,
+      "device_names": [
+        "sw-a",
+        "sw-b"
+      ],
+      "name": "",
+      "native_on": [
+        "sw-a"
+      ],
+      "trunk_interfaces": 1,
+      "vlan_id": 5
+    }
+  ]
+}

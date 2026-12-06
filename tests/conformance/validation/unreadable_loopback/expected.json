@@ -1,0 +1,9 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "Loopback IP on 'sw-a' is unreadable: '203.0.113.300/32'",
+      "severity": "error"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-b",
+      "message": "Duplicate IP 192.0.2.10 on 'sw-b' (also on 'sw-a')",
+      "severity": "error"
+    }
+  ]
+}

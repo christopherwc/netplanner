@@ -1,0 +1,29 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-n2",
+      "message": "'node-2' in Bay 1 of 'enc-1' shares the bay with 'node-1'",
+      "severity": "error"
+    },
+    {
+      "device_id": "dev-n3",
+      "message": "'node-3' in Bay 42 of 'enc-1': the Supermicro SBE-610J has no such bay",
+      "severity": "error"
+    },
+    {
+      "device_id": "dev-n4",
+      "message": "'node-4' in Bay 2 of 'enc-1': the Lenovo ThinkSystem SD535 V3 (Standard Air Cooled) isn't listed for this enclosure",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-n5",
+      "message": "'node-5' in no bay of 'enc-1': the Supermicro SBE-610J has no such bay",
+      "severity": "error"
+    },
+    {
+      "device_id": "dev-n7",
+      "message": "'node-7' in no bay of 'box-1' shares the bay with 'node-6'",
+      "severity": "error"
+    }
+  ]
+}

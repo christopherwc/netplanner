@@ -1,0 +1,14 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-srv1",
+      "message": "Server 'srv-1': Xeon 6 6511P is a 1-socket-only processor; fit just one",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-srv2",
+      "message": "Server 'srv-2': Xeon Gold 6530 is 270 W; this configuration cools at most 250 W",
+      "severity": "warning"
+    }
+  ]
+}

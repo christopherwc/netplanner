@@ -1,0 +1,19 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "Interface 'te1' on 'sw-a' is 10GBASE-SR, rated for 400 m over OM4 multimode (50/125, laser-optimized), but the run is 450.5 m",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "Interface 'ge1' on 'sw-b' is 1000BASE-T, which needs twisted-pair copper, but the cable is OM4 multimode (50/125, laser-optimized)",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-a",
+      "message": "The link between 'te1' on 'sw-a' and 'ge1' on 'sw-b' joins a 10GBASE-SR end to a 1000BASE-T end, which drive different media",
+      "severity": "warning"
+    }
+  ]
+}

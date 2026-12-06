@@ -1,0 +1,28 @@
+{
+  "links": [
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": 1.544,
+      "derived_mbps": 1.544,
+      "id": "lnk-1"
+    },
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": 2.048,
+      "derived_mbps": 2.048,
+      "id": "lnk-2"
+    },
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": 1.544,
+      "derived_mbps": 1.544,
+      "id": "lnk-3"
+    },
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": 0.064,
+      "derived_mbps": 0.064,
+      "id": "lnk-4"
+    }
+  ]
+}

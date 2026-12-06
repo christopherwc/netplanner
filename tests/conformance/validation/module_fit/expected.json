@@ -1,0 +1,9 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "Interface 'te1' on 'sw-a' is a SFP+ port, but has a QSFP28 module fitted (100GBASE-SR4)",
+      "severity": "warning"
+    }
+  ]
+}

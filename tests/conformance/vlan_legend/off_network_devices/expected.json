@@ -1,0 +1,16 @@
+{
+  "vlans": [
+    {
+      "access_interfaces": 0,
+      "device_names": [
+        "box-1"
+      ],
+      "name": "",
+      "native_on": [
+        "box-1"
+      ],
+      "trunk_interfaces": 0,
+      "vlan_id": 89
+    }
+  ]
+}

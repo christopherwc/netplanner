@@ -1,0 +1,9 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-c",
+      "message": "Device 'ap-1' has no links",
+      "severity": "warning"
+    }
+  ]
+}

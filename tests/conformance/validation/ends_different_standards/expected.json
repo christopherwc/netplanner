@@ -1,0 +1,9 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "The link between 'te1' on 'sw-a' and 'gi1' on 'sw-b' has 10GBASE-SR at one end and 1000BASE-SX at the other, which may not interoperate",
+      "severity": "warning"
+    }
+  ]
+}
