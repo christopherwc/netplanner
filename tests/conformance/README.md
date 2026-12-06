@@ -7,10 +7,11 @@ gives for it. A reimplementation (the Phase 2 Go app, see
 every `input.netplan` and computes every `expected.json`. Reading the
 files needs no Python.
 
-The rules behind the results are written out in
-[docs/behaviour-reference.md](../../docs/behaviour-reference.md). The
-`.netplan` format is specified by
-`netplanner/schemas/netplan-v1.schema.json`.
+The rules behind the speeds and VLAN legend results are written out in
+[docs/behaviour-reference.md](../../docs/behaviour-reference.md)
+(sections 1 and 2). The validation rules are stated in this README's
+[`validation`](#validation) section. The `.netplan` format is specified
+by `netplanner/schemas/netplan-v1.schema.json`.
 
 ## Layout
 
@@ -18,17 +19,21 @@ The rules behind the results are written out in
 tests/conformance/
   README.md          this specification
   generate.py        the case definitions; writes every file below
-  .gitattributes     keeps every file here at \n line ends
+  __init__.py        makes generate.py importable by the runner
+  .gitattributes     keeps text here at \n line ends; PNG and PDF binary
   <area>/<case>/
     input.netplan    the plan
     expected.json    the result for <area>
 ```
 
-`<area>` is one of the areas below. `<case>` is a lower-case name with
-underscores that says what the case is about. Every case directory
+The four root files are required, and no other file may sit beside
+them. `<area>` is one of the areas below. `<case>` is a lower-case name
+with underscores that says what the case is about. Every case directory
 holds exactly those two files, and no other directory may appear under
-`tests/conformance/`: `tests/test_conformance.py` fails on an unknown
-area or a missing file.
+`tests/conformance/` except `__pycache__`, which Python creates when
+the runner imports `generate.py` and which is ignored.
+`tests/test_conformance.py` fails on an unknown area, a missing or
+extra file.
 
 Areas in this corpus:
 
@@ -135,6 +140,67 @@ text. The templates below say what is fixed and what varies; the runner
 checks that every recorded message matches one, and that every template
 is recorded by some case.
 
+### Rules
+
+What each rule checks, as `netplanner/app/validation.py` does it today.
+"Stripped" means Python's `str.strip()`, which removes all Unicode
+whitespace (a no-break space and an em space included), not only ASCII
+spaces.
+
+1. **Duplicate device names** (warning). Names are compared by
+   `device_name_key`: Unicode NFKC normalisation, then stripped, then
+   `casefold()`. So `SW-A`, `sw-a`, fullwidth `sw-a` and a padded
+   `sw-a` all clash. A name whose key is empty (blank, or only
+   whitespace) is skipped. Every device in a group of two or more gets
+   an issue quoting its own name as stored, with the group's size.
+2. **Duplicate and unreadable IPs.** A port's IP is stripped; an empty
+   one is skipped. One that `ip_interface` can't read is an error. The
+   others, and each device's readable loopback, are compared by
+   address, without the prefix length. An address seen before is an
+   error naming where it was first seen, except: two loopbacks are a
+   **warning** (an anycast address may be shared on purpose), and a
+   loopback that repeats a port of its own device is no issue. An
+   unreadable loopback is left to rule 3.
+3. **Unreadable loopbacks** (error). A loopback is stripped; an empty
+   one is skipped.
+4. **Unreadable and duplicate MACs** (warning). A MAC is stripped and
+   upper-cased; an empty one, and the all-zero placeholder in any
+   readable form, are skipped. One that isn't a MAC is reported. A
+   readable MAC is compared by its twelve digits, an unreadable one by
+   its text, and a repeat names the device where it was first seen.
+5. **Isolated devices** (warning): a device with no links.
+6. **Invalid and overlapping subnets** (error). A subnet is read with
+   `IPv4Network`, strictly; one that can't be read is an error. Every
+   pair of valid subnets that share an address is an error, identical
+   subnets included.
+7. **Empty trunks** (warning): a port in trunk mode with no VLANs,
+   whether or not it is a terminal.
+8. **Module fit** (warning): a fitted module whose form the port's cage
+   doesn't take, by the cage table. A port with no cage, or a cage the
+   table doesn't list, takes any module.
+9. **Link ports** (error): a link end that names a port id its own
+   device doesn't have. An end with no port id is not checked.
+10. **Link media.** An end's PHY is its fitted module, or for an `RJ45`
+    port without one, the built-in BASE-T PHY of the port's rate; an
+    end with neither, or with no port, is skipped. With a cable from the
+    media table, each known end is checked (warning): the cable's class
+    must be the PHY's media, the PHY must state a reach on that grade or
+    a lower one of the same class, and the length, when given, must not
+    exceed it. When both ends are known (warning): different media, or
+    for media other than copper, different standards. Finally (info): a
+    link drawn as `ethernet` or `fiber` whose cable is the other line
+    style. The two-ends and drawn-media issues name the link's A device.
+11. **Server hardware** (warning): for a device with components whose
+    `manufacturer/device_model` is a catalog template with hardware, the
+    advice `compatibility_warnings` gives
+    (`netplanner/domain/catalog/hardware.py`).
+12. **Enclosure bays.** Nodes are grouped by `enclosure_id`, for each
+    enclosure that is a device in the plan. Bays compare as stored, so
+    two nodes with an empty bay share it (error). When the enclosure
+    has a catalog template: a bay it doesn't list, an empty bay
+    included, is an error, and a node whose own template doesn't list
+    the enclosure's model in its `fits` is a warning.
+
 ### Order
 
 `validate` runs its twelve rules in this order and lists each rule's
@@ -221,8 +287,8 @@ after this one says. Everything else is literal.
 | `{cable}` | the cable's label from the media table (`OM4 multimode (50/125, laser-optimized)`) |
 | `{reach}`, `{length}` | metres, in Python's `{:g}` format (see Python formats) |
 | `{link_type}` | the link's line style as stored: `ethernet` or `fiber` |
-| `{bay}` | the node's bay as stored, escaped and cut to 40, or `no bay` when it is blank |
-| `{template}` | the catalog template's label (`Supermicro SBE-610J`) |
+| `{bay}` | the node's bay as stored, escaped and cut to 40; `no bay` only when it is the empty string (a bay of `' '` prints the space) |
+| `{template}` | in `has no such bay`, the enclosure's catalog template label (`Supermicro SBE-610J`); in `isn't listed for this enclosure`, the node's own template label (`Lenovo ThinkSystem SD535 V3 (Standard Air Cooled)`) |
 
 In rule 10's two link-ends messages (`The link between {port} on
 {name} and ...`), each name is quoted with a 40-character limit, and
@@ -234,29 +300,21 @@ characters.
 ### Quoting
 
 A quoted name is written as Python's `shown()` writes it
-(`netplanner/persistence/checks.py`):
+(`netplanner/persistence/checks.py`): in single quotes, with a `'`
+inside written `\'` and a `\` written `\\`. `shown()` also escapes
+control, format and other invisible characters, and cuts a long result
+in the middle with an ellipsis. An unquoted value (`{mac}`, `{bay}`,
+`{cage}` and the like) goes through the same escaping and cut, without
+the quotes.
 
-- in single quotes;
-- a `'` inside written `\'`, and a `\` written `\\`;
-- control characters, format characters (such as U+202E, but not the
-  joiners U+200C and U+200D), line and paragraph separators,
-  surrogates, private-use and unassigned code points, and
-  blank-looking fillers written as Python escapes (`\n`, `\x1b`,
-  `\u202e`); a combining mark is escaped too when it comes first,
-  after `/`, `\` or `'`, after an escaped character, or past the
-  fourth in a row;
-- when the result would be longer than 80 characters (40 for a stored
-  value such as an IP), cut in the middle with `…`, never inside an
-  escape, the start and the end kept.
-
-An unquoted value (`{mac}`, `{bay}`, `{cage}` and the like) is escaped
-the same way, without the quotes or the `\'` and `\\` escapes, and cut
-in the middle to its limit.
-
-Every name and value in this corpus is plain printable ASCII without
-quotes or backslashes, and well short of the limits, so its quoted form
-is just the text in single quotes. The escapes and cuts are specified
-here but not yet pinned by a case.
+This README does not specify those escapes and cuts, and the corpus
+avoids them: every name and value here is free of quotes, backslashes,
+control and format characters, and well short of the limits (80
+characters for a name, 40 for a stored value, 160 for a cable problem
+or server advice), so its quoted form is the text as stored in single
+quotes. The one non-ASCII case, `duplicate_device_names_normalised`,
+uses fullwidth letters, a no-break space and an em space, which
+`shown()` leaves as they are.
 
 ### Python formats
 
@@ -305,6 +363,10 @@ a loopback that repeats its own device's port
 (`lnk-1` in `cable_rated_on_a_lower_grade`). `duplicate_device_names`,
 `subnets_invalid_and_overlapping`, `link_media_order` and
 `enclosure_bays` pin the order within their rule.
+`duplicate_device_names_normalised` pins rule 1's name key: NFKC,
+Unicode whitespace stripped, case folded, blank keys skipped. Its
+non-ASCII names are written as `\u` escapes in both JSON files, so
+the files themselves are ASCII.
 
 ## `speeds`
 

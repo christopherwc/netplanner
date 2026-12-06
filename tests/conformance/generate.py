@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import shutil
 import sys
+import tempfile
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from itertools import pairwise
@@ -156,6 +157,19 @@ def v_duplicate_device_names() -> NetworkPlan:
         device("dev-a", "sw-a"), device("dev-b", "rtr-1"), device("dev-c", " SW-A"),
         device("dev-d", "RTR-1"), device("dev-e", "sw-c"), device("dev-f", "sw-a"),
         device("dev-g", ""), device("dev-h", ""),
+    ])
+
+
+def v_duplicate_device_names_normalised() -> NetworkPlan:
+    # The name key is NFKC, then strip() (all Unicode whitespace), then
+    # casefold. Fullwidth "sw-a" (written as escapes, so this source stays
+    # ASCII) and a name padded with a no-break space and an em space all
+    # key to "sw-a". Names that are only whitespace key to "" and are
+    # skipped. The message quotes each name as stored.
+    return chain("validation-duplicate-device-names-normalised", [
+        device("dev-a", "SW-A"), device("dev-b", "sw-a"),
+        device("dev-c", "\uff53\uff57-\uff41"), device("dev-d", "\u00a0sw-a\u2003"),
+        device("dev-e", "   "), device("dev-f", "\u3000"),
     ])
 
 
@@ -846,6 +860,7 @@ AREAS: dict[str, tuple[Callable[[NetworkPlan], dict], dict[str, Case]]] = {
     "validation": (validation_result, {
         "clean": v_clean,
         "duplicate_device_names": v_duplicate_device_names,
+        "duplicate_device_names_normalised": v_duplicate_device_names_normalised,
         "duplicate_ip_ports": v_duplicate_ip_ports,
         "duplicate_ip_loopback_and_port": v_duplicate_ip_loopback_and_port,
         "duplicate_ip_shared_loopbacks": v_duplicate_ip_shared_loopbacks,
@@ -1010,10 +1025,16 @@ MESSAGE_TEMPLATES: tuple[tuple[int, str], ...] = (
 
 def main() -> None:
     root = Path(__file__).resolve().parent
-    # Start each area afresh, so a case removed from AREAS leaves no files behind.
-    for area in AREAS:
-        shutil.rmtree(root / area, ignore_errors=True)
-    build(root)
+    # Build everything first, beside the areas so the moves stay on one
+    # file system. Only once the whole build has succeeded is each area
+    # replaced, so a failing case leaves the committed files as they
+    # were, and a case removed from AREAS leaves no files behind.
+    with tempfile.TemporaryDirectory(dir=root, prefix=".build-") as tmp:
+        build(Path(tmp))
+        for area in AREAS:
+            if (root / area).exists():
+                shutil.rmtree(root / area)
+            (Path(tmp) / area).replace(root / area)
     count = sum(len(cases) for _, cases in AREAS.values())
     sys.stdout.write(f"Wrote {count} cases under {root.name}/\n")
 
