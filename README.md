@@ -83,7 +83,8 @@ config-sync name matching.
   A module's ports are ordinary interfaces afterwards; remove them like
   any others. The same button fits Secure Firewall network modules
   (`Ethernet2/1`…, NM-2/NM-3), Catalyst 8200/8300 NIMs and cellular
-  PIMs (`GigabitEthernet0/1/0`, `Cellular0/2/0`), the Catalyst 8300's
+  PIMs (`GigabitEthernet0/1/0`, `Cellular0/2/0`; `Cellular0/3/0` on a
+  2RU Catalyst 8300, whose second NIM slot is `0/2`), the Catalyst 8300's
   C-SM-16P4M2X switch module (`GigabitEthernet1/0/0`…), and builds out modular
   chassis: place a Catalyst 9404R/9407R/9410R or 9606R, then add a
   supervisor and line cards; each kind is only offered the slots that
