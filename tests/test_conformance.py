@@ -296,7 +296,7 @@ def test_committed_files_are_what_the_generator_writes(tmp_path):
 # channel differs by more than PNG_THRESHOLD, and at most
 # PNG_MAX_FRACTION of the pixels may differ. Both are measured, not
 # guessed: the exports are byte-identical run to run, across hash seeds
-# and on Python 3.12 and 3.13 with the libraries in uv.lock.
+# and on Python 3.12, 3.13 and 3.14 with the libraries in uv.lock.
 PNG_THRESHOLD = 0
 PNG_MAX_FRACTION = 0.0
 
@@ -590,8 +590,8 @@ def test_the_export_goldens_carry_nothing_local():
         # invariant mode's fixed date, not the time it was written
         assert b"/CreationDate (D:20000101000000+00'00')" in data, case.name
         # The home directories of Linux, macOS and Windows, a temporary
-        # directory, and the agent's state, spelt in pieces so the repo's
-        # own scan for local paths doesn't match this list.
+        # directory, and the agent's state, spelt in pieces so a scan of
+        # the diff for local paths doesn't match this list.
         for local in (b"/" + b"home/", b"/Users/", b"\\Users\\", b"." + b"claude", b"/tmp/"):
             assert local not in data, (case.name, local)
         with Image.open(case / generate.EXPECTED_PNG) as image:

@@ -695,10 +695,10 @@ differs when any of its channels differs by more than the threshold,
 and the share of pixels that differ must not pass the cap. The
 tolerance is a threshold of 0 and a cap of 0: every pixel the same. It
 is measured, not guessed: the exports are byte-identical run to run,
-across hash seeds, and on Python 3.12 and 3.13, with the Pillow and
-FreeType in `uv.lock`. On a failure the message gives the number of
-differing pixels, the largest channel difference and the box around
-them.
+across hash seeds, and on Python 3.12, 3.13 and 3.14, with the Pillow
+pinned in `uv.lock` and the FreeType its wheel bundles. On a failure
+the message gives the number of differing pixels, the largest channel
+difference and the box around them.
 
 The PNG depends on the libraries pinned in `uv.lock`: text is Pillow's
 built-in default font (`ImageFont.load_default()`, rendered by FreeType
