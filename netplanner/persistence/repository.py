@@ -526,7 +526,7 @@ def _interface_from_dict(data: dict) -> Interface:
     """Rebuild an Interface, tolerating pre-MAC, pre-type, and pre-VLAN payloads.
 
     Fields of the wrong type or out of range are refused, as for the
-    other plan objects (see persistence/checks.py).
+    other plan objects (see netplanner/checks.py).
     """
     data = require_object("port", data)
     check_text("port", data, "name", "id",

@@ -20,7 +20,8 @@ sits beside the layers rather than in one of them, and imports nothing
 from netplanner at run time and nothing beyond the standard library:
 the domain layer and persistence both depend on it, and it depends on
 neither (#288; tests/test_layering.py holds it to that).
-netplanner.persistence.checks re-exports it for older imports.
+netplanner.persistence.checks is an alias for it, and both addresses
+stay supported.
 """
 from __future__ import annotations
 
