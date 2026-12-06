@@ -1,0 +1,3 @@
+# The root .gitignore keeps databases out of the repo. These are the
+# synthetic plans.db samples, kept on purpose: see README.md.
+!*.db

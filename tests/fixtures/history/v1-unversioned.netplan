@@ -1,0 +1,62 @@
+{
+  "format": "netplan",
+  "id": "00000000000000000000000000000001",
+  "name": "Unversioned lab",
+  "devices": [
+    {
+      "name": "lab-rtr",
+      "device_type": "router",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "ip_address": "203.0.113.1/24",
+          "subnet_id": null,
+          "id": "00050000000000000000000000000001"
+        }
+      ],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "id": "00040000000000000000000000000001"
+    },
+    {
+      "name": "lab-host",
+      "device_type": "server",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "ip_address": "203.0.113.10/24",
+          "subnet_id": null,
+          "id": "00050000000000000000000000000002"
+        }
+      ],
+      "x": 200.0,
+      "y": 0.0,
+      "notes": "",
+      "id": "00040000000000000000000000000002"
+    }
+  ],
+  "links": [
+    {
+      "a_device_id": "00040000000000000000000000000001",
+      "b_device_id": "00040000000000000000000000000002",
+      "a_interface_id": "00050000000000000000000000000001",
+      "b_interface_id": "00050000000000000000000000000002",
+      "link_type": "ethernet",
+      "bandwidth_mbps": null,
+      "label": "lab",
+      "id": "00060000000000000000000000000001"
+    }
+  ],
+  "subnets": [],
+  "vlans": [
+    {
+      "vlan_id": 1,
+      "name": "default",
+      "id": "00010000000000000000000000000001"
+    }
+  ],
+  "sites": []
+}
