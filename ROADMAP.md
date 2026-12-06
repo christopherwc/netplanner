@@ -284,7 +284,7 @@ precise target.
       kept in the test suite forever: `tests/fixtures/history/`, with a
       file for each shape the `.netplan` format has had, a database from
       before and after `plans.saved_at`, and a digest manifest the tests
-      check ([#NNN](https://github.com/christopherwc/netplanner/pull/NNN))
+      check ([#327](https://github.com/christopherwc/netplanner/pull/327))
 - [ ] Fuzz the `.netplan` and config parsers in CI. Crashing inputs join
       the corpus.
 - [x] A written behaviour reference for the rules that tests can't make
