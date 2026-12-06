@@ -161,7 +161,7 @@
       "configs": [
         {
           "filename": "sw-a.cfg",
-          "content": "version 15.2\nhostname sw-a\n ip address 192.0.2.99 255.255.255.0\n!\ninterface range GigabitEthernet1/0/1 - 4\n switchport access vlan 30\n!\nint ran Gi1/0/5 - 6\n switchport access vlan 31\n!\ninterface Ethernet1/1, Ethernet1/3\n switchport access vlan 32\n!\ninterface Ethernet1/2-4\n switchport access vlan 33\n!\ninterface GigabitEthernet1/0/7\n description to host-1\n ip address 192.0.2.7 255.255.255.0\n!\n ip address 192.0.2.77 255.255.255.0\ninterface GigabitEthernet1/0/8\n ethernet cfm\n  mep domain d1\n !\n ip  address 192.0.2.80 255.255.255.0\n ipv4 address 192.0.2.8 255.255.255.0\n switchport  mode trunk\n shutdown\n!\ninterface\n ip address 192.0.2.90 255.255.255.0\n!\nend\n",
+          "content": "version 15.2\nhostname sw-a\n ip address 192.0.2.99 255.255.255.0\n!\ninterface range GigabitEthernet1/0/1 - 4\n switchport access vlan 30\n!\nint ran Gi1/0/5 - 6\n switchport access vlan 31\n!\ninterface Ethernet1/1, Ethernet1/3\n switchport access vlan 32\n!\ninterface Ethernet1/2-4\n switchport access vlan 33\n!\ninterface GigabitEthernet1/0/7\n description to host-1\n ip address 192.0.2.7 255.255.255.0\n!\n ip address 192.0.2.77 255.255.255.0\ninterface GigabitEthernet1/0/8\n ethernet cfm\n  mep domain d1\n !\n ipv4 address 192.0.2.8 255.255.255.0\n ip  address 192.0.2.80 255.255.255.0\n switchport  mode trunk\n shutdown\n!\ninterface\n ip address 192.0.2.90 255.255.255.0\n!\nend\n",
           "config_format": "cisco_ios",
           "source_path": null,
           "id": "cfg-1"

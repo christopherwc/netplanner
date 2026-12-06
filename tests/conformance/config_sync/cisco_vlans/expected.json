@@ -219,11 +219,25 @@
         30
       ],
       "vlan_mode": "trunk"
+    },
+    {
+      "access_vlan": 7,
+      "cage": null,
+      "id": "if-14",
+      "ip_address": null,
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "Gi1/0/14",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
     }
   ],
   "outcome": {
     "ambiguous": [],
-    "applied": 13,
+    "applied": 14,
     "terminals": []
   },
   "parsed": [
@@ -350,6 +364,14 @@
       ],
       "trunk_vlans_stated": true,
       "vlan_mode": "trunk"
+    },
+    {
+      "access_vlan": null,
+      "ip_address": null,
+      "name": "GigabitEthernet1/0/14",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
     }
   ]
 }

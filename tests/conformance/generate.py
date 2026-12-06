@@ -957,8 +957,10 @@ interface GigabitEthernet1/0/12
 interface GigabitEthernet1/0/13
  switchport trunk allowed vlan 30,10
  switchport trunk allowed vlan add
- switchport trunk allowed vlan
  switchport mode trunk
+!
+interface GigabitEthernet1/0/14
+ switchport trunk allowed vlan
 !
 end
 """
@@ -980,6 +982,7 @@ def c_vlans() -> NetworkPlan:
         port("if-11", "Gi1/0/11", access_vlan=7),
         trunk("if-12", "Gi1/0/12", 300),
         port("if-13", "Gi1/0/13"),
+        port("if-14", "Gi1/0/14", access_vlan=7),
         device_type=DeviceType.SWITCH,
     )
 
@@ -1053,6 +1056,12 @@ interface TwentyFiveGigabitEthernet1/0/2
 interface Gigabit0/9
  ip address 203.0.113.45 255.255.255.252
 !
+interface TwoGigabitEthernet1/0/3
+ ip address 203.0.113.49 255.255.255.252
+!
+interface FiftyGigabitEthernet1/0/4
+ ip address 203.0.113.53 255.255.255.252
+!
 end
 """
 
@@ -1086,6 +1095,8 @@ def c_name_forms() -> NetworkPlan:
         port("if-21", "Tw1/0/2", max_speed_mbps=2_500),
         # The config's Gigabit0/9 isn't a Gi name: a letter follows "gig".
         port("if-22", "Gi0/9"),
+        port("if-23", "Tw1/0/3", max_speed_mbps=2_500),
+        port("if-24", "Fif1/0/4", max_speed_mbps=50_000),
     )
 
 
@@ -1110,6 +1121,12 @@ interface Gi0/5
 interface Gi0/6
  ip address 192.0.2.25 255.255.255.252
 !
+interface GigabitEthernet0/8
+ ip address 192.0.2.29 255.255.255.252
+!
+interface Gi0/10
+ ip address 192.0.2.33 255.255.255.252
+!
 interface GigabitEthernet0/1
  ip address 192.0.2.21 255.255.255.252
 !
@@ -1133,6 +1150,13 @@ def c_shared_keys() -> NetworkPlan:
         port("if-9", "Gi0/5"), port("if-10", "GI0/5"), port("if-11", "Gig0/5"),
         # Two are named so, and only one of those isn't a terminal: that one.
         port("if-12", "Gig0/6"), terminal("if-13", "Gi0/6"), port("if-14", "GI0/6"),
+        # None is named so, and two of three aren't terminals: ambiguous
+        # between those two; the terminal isn't listed.
+        terminal("if-15", "Gi0/8"), port("if-16", "Gig0/8"), port("if-17", "GigE0/8"),
+        # Three are named so, ignoring case, one a terminal: ambiguous
+        # between the other two; the terminal and Gig0/10 aren't listed.
+        port("if-18", "Gig0/10"), terminal("if-19", "Gi0/10"), port("if-20", "GI0/10"),
+        port("if-21", "gi0/10"),
     )
 
 
@@ -1254,8 +1278,8 @@ interface GigabitEthernet1/0/8
  ethernet cfm
   mep domain d1
  !
- ip  address 192.0.2.80 255.255.255.0
  ipv4 address 192.0.2.8 255.255.255.0
+ ip  address 192.0.2.80 255.255.255.0
  switchport  mode trunk
  shutdown
 !
@@ -1301,6 +1325,10 @@ set interfaces ethernet eth2 speed 1000
 set interfaces loopback lo address '192.0.2.250/32'
 set interfaces Ethernet eth2 address '192.0.2.10/24'
 set interfaces openvpn vtun0 local-address 198.51.100.5 subnet-mask 255.255.255.252
+set interfaces openvpn vtun1 local-address 198.51.100.13
+set interfaces openvpn vtun2 local-address 198.51.100.17 subnet-mask 0.0.0.3
+set interfaces openvpn vtun3 mode server
+set interfaces openvpn vtun3 server subnet 198.51.100.32/27
 set system host-name rtr-1
 """
 
@@ -1312,6 +1340,9 @@ def u_set_form() -> NetworkPlan:
         port("if-2", "eth1", access_vlan=30),
         port("if-3", "eth2", ip_address="192.0.2.66/24"),
         port("if-4", "vtun0", max_speed_mbps=None),
+        port("if-5", "vtun1", max_speed_mbps=None),
+        port("if-6", "vtun2", max_speed_mbps=None),
+        port("if-7", "vtun3", max_speed_mbps=None),
     )
 
 
@@ -1322,6 +1353,9 @@ firewall {
 }
 interfaces {
     ethernet eth0 {
+        vif-s 100 {
+            address 203.0.113.250/24
+        }
         address 192.0.2.1/24
         description "to sw-a"
         duplex auto
@@ -1334,10 +1368,10 @@ interfaces {
             }
         }
         vif 20 {
-            address 203.0.113.1/24
             vif 30 {
                 address 203.0.113.129/25
             }
+            address 203.0.113.1/24
         }
     }
     ethernet eth1 {
@@ -1349,9 +1383,13 @@ interfaces {
         address '198.51.100.1/24'
         address 198.51.100.2/24
     }
+    ethernet eth4 {
+        address 192.0.2.40/24;
+    }
     loopback lo {
     }
     openvpn vtun0 {
+        address 203.0.113.200/24
         local-address 198.51.100.9 {
             subnet-mask 255.255.255.252
         }
@@ -1374,11 +1412,12 @@ def u_brace_form() -> NetworkPlan:
         "config-sync-ubiquiti-brace-form", "rtr-1", ConfigFormat.UBIQUITI,
         UBIQUITI_BRACE_FORM,
         port("if-1", "eth0"), port("if-2", "eth1", ip_address="192.0.2.66/24"),
-        port("if-3", "eth2"), port("if-4", "eth3"),
+        port("if-3", "eth2"), port("if-4", "eth3"), port("if-5", "eth4"),
     )
 
 
 UBIQUITI_MIXED_FORMS = """\
+set interfaces ethernet eth2 address dhcp
 set interfaces ethernet eth0 address '192.0.2.1/24'
 interfaces {
     ethernet eth0 {
@@ -1389,15 +1428,18 @@ interfaces {
     }
 }
 set interfaces ethernet eth1 address '198.51.100.2/24'
+set interfaces ethernet eth2 address '203.0.113.5/24'
 """
 
 
 def u_mixed_forms() -> NetworkPlan:
     # Set lines and brace blocks in one file: the first address in the
-    # file wins, whichever form it is in.
+    # file wins, whichever form it is in. eth2 is parsed last: names are
+    # in the order each first keeps an address, and dhcp keeps none.
     return synced(
         "config-sync-ubiquiti-mixed-forms", "rtr-1", ConfigFormat.UBIQUITI,
         UBIQUITI_MIXED_FORMS, port("if-1", "eth0"), port("if-2", "eth1"),
+        port("if-3", "eth2"),
     )
 
 
@@ -1443,7 +1485,18 @@ add address=198.51.100.0/24 interface=ether2
 add address=198.51.100.2/255.255.255.0 interface=ether2
 add address=198.51.100.3/24 comment="lab \\
     segment" interface=ether2
-set 0 address=192.0.2.9/24
+set [ find interface=ether12 ] address=192.0.2.9/24
+remove [ find address=192.0.2.80/24 interface=ether7 ]
+add address=192.0.2.81/24 disabled=true interface=ether7
+addx address=192.0.2.90/24 interface=ether8
+add address=192.0.2.100/24 comment=x\\\\
+    interface=ether9
+add address=192.0.2.110/24 \\
+# continued by a comment
+    interface=ether10
+add address=192.0.2.120/24 \\
+
+    interface=ether11
 add address=203.0.113.1/24 interface=\\
     ether3
 /ip/address/add address=203.0.113.129/25 interface=ether4
@@ -1460,7 +1513,7 @@ add gateway=192.0.2.254
 def m_addresses() -> NetworkPlan:
     return synced(
         "config-sync-mikrotik-addresses", "rtr-1", ConfigFormat.MIKROTIK, MIKROTIK_ADDRESSES,
-        *(port(f"if-{n}", f"ether{n}") for n in range(1, 7)),
+        *(port(f"if-{n}", f"ether{n}") for n in range(1, 13)),
     )
 
 

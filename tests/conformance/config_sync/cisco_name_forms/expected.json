@@ -311,6 +311,34 @@
     {
       "access_vlan": 1,
       "cage": null,
+      "id": "if-23",
+      "ip_address": "203.0.113.49/30",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 2500,
+      "name": "Tw1/0/3",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-24",
+      "ip_address": "203.0.113.53/30",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 50000,
+      "name": "Fif1/0/4",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
       "id": null,
       "ip_address": "198.51.100.17/30",
       "mac_address": "00:00:00:00:00:00",
@@ -353,7 +381,7 @@
   ],
   "outcome": {
     "ambiguous": [],
-    "applied": 22,
+    "applied": 24,
     "terminals": []
   },
   "parsed": [
@@ -529,6 +557,22 @@
       "access_vlan": null,
       "ip_address": "203.0.113.45/30",
       "name": "Gigabit0/9",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "203.0.113.49/30",
+      "name": "TwoGigabitEthernet1/0/3",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "203.0.113.53/30",
+      "name": "FiftyGigabitEthernet1/0/4",
       "trunk_vlans": [],
       "trunk_vlans_stated": true,
       "vlan_mode": null

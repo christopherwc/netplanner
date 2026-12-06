@@ -62,6 +62,48 @@
     {
       "access_vlan": 1,
       "cage": null,
+      "id": "if-5",
+      "ip_address": "198.51.100.13",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": null,
+      "name": "vtun1",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-6",
+      "ip_address": null,
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": null,
+      "name": "vtun2",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-7",
+      "ip_address": null,
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": null,
+      "name": "vtun3",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
       "id": null,
       "ip_address": "203.0.113.1/24",
       "mac_address": "00:00:00:00:00:00",
@@ -90,7 +132,7 @@
   ],
   "outcome": {
     "ambiguous": [],
-    "applied": 5,
+    "applied": 6,
     "terminals": []
   },
   "parsed": [
@@ -130,6 +172,14 @@
       "access_vlan": null,
       "ip_address": "198.51.100.5/30",
       "name": "vtun0",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "198.51.100.13",
+      "name": "vtun1",
       "trunk_vlans": [],
       "trunk_vlans_stated": true,
       "vlan_mode": null

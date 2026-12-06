@@ -316,6 +316,34 @@
           "cage": null,
           "transceiver": null,
           "id": "if-22"
+        },
+        {
+          "name": "Tw1/0/3",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 2500,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-23"
+        },
+        {
+          "name": "Fif1/0/4",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 50000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-24"
         }
       ],
       "x": 0.0,
@@ -329,7 +357,7 @@
       "configs": [
         {
           "filename": "rtr-1.cfg",
-          "content": "hostname rtr-1\n!\ninterface GigabitEthernet0/0\n ip address 192.0.2.1 255.255.255.252\n!\nint Gi 0/1\n ip address 192.0.2.5 255.255.255.252\n!\ninterface gigabitethernet0/2\n ip address 192.0.2.9 255.255.255.252\n!\ninterface TenGigabitEthernet1/1\n ip address 192.0.2.13 255.255.255.252\n!\ninterface TenGigE0/0/0/1\n ipv4 address 198.51.100.1 255.255.255.252\n!\ninterface HundredGigE0/0/0/2\n ipv4 address 198.51.100.5 255.255.255.252\n!\ninterface preconfigure TwentyFiveGigE0/0/0/3\n ipv4 address 198.51.100.9 255.255.255.252\n!\ninterface Bundle-Ether10\n ipv4 address 198.51.100.13 255.255.255.252\n!\ninterface MgmtEth0/RP0/CPU0/0\n ipv4 address 203.0.113.10 255.255.255.0\n!\ninterface FiftyGigE0/0/0/4\n ipv4 address 198.51.100.17 255.255.255.252\n!\ninterface Vlan 10\n ip address 203.0.113.129 255.255.255.128\n!\ninterface FastEthernet0/0\n ip address 203.0.113.1 255.255.255.252\n!\ninterface Port-channel1\n ip address 203.0.113.5 255.255.255.252\n!\ninterface FortyGigE1/1\n ip address 203.0.113.9 255.255.255.252\n!\ninterface TwoHundredGigE0/0/0/5\n ipv4 address 203.0.113.13 255.255.255.252\n!\ninterface FourHundredGigE0/0/0/6\n ipv4 address 203.0.113.17 255.255.255.252\n!\ninterface FiveGigabitEthernet1/0/1\n ip address 203.0.113.21 255.255.255.252\n!\ninterface Ethernet1/1\n ip address 203.0.113.25 255.255.255.252\n!\ninterface Loopback0\n ip address 203.0.113.33 255.255.255.255\n!\ninterface Tunnel0\n ip address 203.0.113.37 255.255.255.252\n!\ninterface TwentyFiveGigabitEthernet1/0/2\n ip address 203.0.113.41 255.255.255.252\n!\ninterface Gigabit0/9\n ip address 203.0.113.45 255.255.255.252\n!\nend\n",
+          "content": "hostname rtr-1\n!\ninterface GigabitEthernet0/0\n ip address 192.0.2.1 255.255.255.252\n!\nint Gi 0/1\n ip address 192.0.2.5 255.255.255.252\n!\ninterface gigabitethernet0/2\n ip address 192.0.2.9 255.255.255.252\n!\ninterface TenGigabitEthernet1/1\n ip address 192.0.2.13 255.255.255.252\n!\ninterface TenGigE0/0/0/1\n ipv4 address 198.51.100.1 255.255.255.252\n!\ninterface HundredGigE0/0/0/2\n ipv4 address 198.51.100.5 255.255.255.252\n!\ninterface preconfigure TwentyFiveGigE0/0/0/3\n ipv4 address 198.51.100.9 255.255.255.252\n!\ninterface Bundle-Ether10\n ipv4 address 198.51.100.13 255.255.255.252\n!\ninterface MgmtEth0/RP0/CPU0/0\n ipv4 address 203.0.113.10 255.255.255.0\n!\ninterface FiftyGigE0/0/0/4\n ipv4 address 198.51.100.17 255.255.255.252\n!\ninterface Vlan 10\n ip address 203.0.113.129 255.255.255.128\n!\ninterface FastEthernet0/0\n ip address 203.0.113.1 255.255.255.252\n!\ninterface Port-channel1\n ip address 203.0.113.5 255.255.255.252\n!\ninterface FortyGigE1/1\n ip address 203.0.113.9 255.255.255.252\n!\ninterface TwoHundredGigE0/0/0/5\n ipv4 address 203.0.113.13 255.255.255.252\n!\ninterface FourHundredGigE0/0/0/6\n ipv4 address 203.0.113.17 255.255.255.252\n!\ninterface FiveGigabitEthernet1/0/1\n ip address 203.0.113.21 255.255.255.252\n!\ninterface Ethernet1/1\n ip address 203.0.113.25 255.255.255.252\n!\ninterface Loopback0\n ip address 203.0.113.33 255.255.255.255\n!\ninterface Tunnel0\n ip address 203.0.113.37 255.255.255.252\n!\ninterface TwentyFiveGigabitEthernet1/0/2\n ip address 203.0.113.41 255.255.255.252\n!\ninterface Gigabit0/9\n ip address 203.0.113.45 255.255.255.252\n!\ninterface TwoGigabitEthernet1/0/3\n ip address 203.0.113.49 255.255.255.252\n!\ninterface FiftyGigabitEthernet1/0/4\n ip address 203.0.113.53 255.255.255.252\n!\nend\n",
           "config_format": "cisco_ios",
           "source_path": null,
           "id": "cfg-1"
