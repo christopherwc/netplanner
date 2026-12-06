@@ -273,9 +273,10 @@ precise target.
   - golden PNG/PDF exports, with an image-diff tolerance
 
   All five are in, under `tests/conformance/`, whose README specifies
-  the files: validation issues, negotiated link speeds, VLAN legends,
+  the files: validation issues, negotiated link speeds and VLAN legends
+  ([#314](https://github.com/christopherwc/netplanner/pull/314)),
   config sync for each vendor format, with synthetic configs
-  ([#314](https://github.com/christopherwc/netplanner/pull/314)), and
+  ([#317](https://github.com/christopherwc/netplanner/pull/317)), and
   golden PNG and PDF exports. The PNGs are compared pixel by pixel with
   a measured tolerance, the PDFs by their pages' drawing operators ([#NNN](https://github.com/christopherwc/netplanner/pull/NNN)).
 - [ ] A fixture per `.netplan` version and a sample `plans.db` from each
