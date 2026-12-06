@@ -278,7 +278,7 @@ precise target.
   config sync for each vendor format, with synthetic configs
   ([#317](https://github.com/christopherwc/netplanner/pull/317)), and
   golden PNG and PDF exports. The PNGs are compared pixel by pixel with
-  a measured tolerance, the PDFs by their pages' drawing operators ([#NNN](https://github.com/christopherwc/netplanner/pull/NNN)).
+  a measured tolerance, the PDFs by their pages' drawing operators ([#324](https://github.com/christopherwc/netplanner/pull/324)).
 - [ ] A fixture per `.netplan` version and a sample `plans.db` from each
       release, kept in the test suite forever.
 - [ ] Fuzz the `.netplan` and config parsers in CI. Crashing inputs join
