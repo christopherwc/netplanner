@@ -117,6 +117,13 @@ class CommandStack:
         """Record that the plan as it stands now is saved."""
         self._clean = self._top()
 
+    @property
+    def state(self) -> int:
+        """A token for the plan's state as the stack stands: it is the
+        same again only when the same command is back on top, so a caller
+        can tell whether anything changed since it last looked (#159)."""
+        return self._top()
+
     def _top(self) -> int:
         return self._undo[-1].serial if self._undo else 0
 

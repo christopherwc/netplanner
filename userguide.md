@@ -851,7 +851,13 @@ plan*, *Open saved plan…*, *Open project…*, *Open Recent* and closing
 the window ask first:
 **Save** saves them and goes on, **Discard** goes on without them, and
 **Cancel** leaves everything as it was. Undoing back to the last save
-counts as saved. Pressing OK in a dialog without changing anything, or
+counts as saved. Logging out of the desktop or shutting down asks the
+same question when your desktop lets apps ask; **Cancel** then asks the
+desktop to stop the logout, though a forced shutdown may go ahead
+anyway. When it doesn't let apps ask, NetPlanner saves the plan rather
+than lose the changes; so it does when the desktop saves its session
+without ending it. Desktops without a session manager, which includes
+many Wayland ones, don't tell apps about a logout at all. Pressing OK in a dialog without changing anything, or
 pressing and releasing a resize handle in place, is no change: it adds
 no undo step and doesn't count as unsaved.
 
