@@ -27,8 +27,7 @@ from dataclasses import dataclass
 from functools import cache
 from importlib.resources import files
 
-from netplanner.domain.entities import Interface, Link, LinkType, Transceiver
-from netplanner.persistence.checks import (
+from netplanner.checks import (
     MAX_LENGTH_M,
     MAX_SPEED_MBPS,
     MAX_WAVELENGTH_NM,
@@ -49,6 +48,7 @@ from netplanner.persistence.checks import (
     require_list,
     shown,
 )
+from netplanner.domain.entities import Interface, Link, LinkType, Transceiver
 
 OPTICS_FILE = "optics.json"
 # The keys each object in optics.json may hold, and those it must; any

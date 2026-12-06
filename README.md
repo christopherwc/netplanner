@@ -463,6 +463,13 @@ Five layers, strictly downward dependencies (GUI never leaks into core):
 | Domain | `netplanner/domain/` | Entities, networkx plan model, interface templates, layout |
 | Export | `netplanner/export/` | Shared renderer + geometry, PDF and PNG exporters, style tables |
 | Persistence | `netplanner/persistence/` | SQLAlchemy repository, SQLite schema, `.netplan` files |
+| Shared checks | `netplanner/checks.py` | Field checks and bounds used by both the catalog loader and the plan loaders |
+
+`netplanner/checks.py` sits beside the layers rather than in one: the
+domain's equipment catalog and persistence both check their JSON with
+it, so it imports nothing from `netplanner` at run time.
+`tests/test_layering.py` holds it to that, and holds the domain to no
+imports from persistence, export, the application layer or the GUI.
 
 `export/styles.py` and `export/geometry.py` are shared by the canvas and
 both exporters, which is what keeps on-screen and exported output
