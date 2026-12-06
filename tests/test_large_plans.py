@@ -134,9 +134,10 @@ def test_vlan_legend_lists_devices_without_rescanning_the_list():
     _Name.compared = 0
     (usage,) = plan_vlan_usage(plan)
     assert _Name.compared < 10_000
-    assert usage.device_names == [f"d{i}" for i in range(3000)]
-    assert usage.native_on == [*(f"d{i}" for i in range(3000)), "d0"]
-    assert (usage.access_interfaces, usage.device_count) == (3001, 3000)
+    # The last device shares d0's name but is a device of its own (#312).
+    assert usage.device_names == [*(f"d{i}" for i in range(3000)), "d0"]
+    assert usage.native_on == usage.device_names
+    assert (usage.access_interfaces, usage.device_count) == (3001, 3001)
 
 
 def _counting_devices():
