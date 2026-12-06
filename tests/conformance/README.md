@@ -111,7 +111,7 @@ A case may carry two more top-level fields in its `expected.json`:
 
 ```json
 "known_difference": "<what is odd about the recorded result>",
-"issue": 312
+"issue": 316
 ```
 
 They mark a result that is a quirk tracked by the GitHub issue named
@@ -120,9 +120,9 @@ once, when that issue is decided. Until then the recorded result is
 today's, and a port must match it like any other. The two fields always
 come together and are not part of the area's result.
 
-| Case | Issue |
-|---|---|
-| `vlan_legend/same_name_devices` | #312 |
+No case carries them now: the last three, #312, #315 and #316, were
+fixed and their cases regenerated. A new one is listed here as a row
+`` | `<area>/<case>` | #<issue> | `` under a `| Case | Issue |` header.
 
 ## `validation`
 
@@ -426,7 +426,7 @@ loaded plan, and are not in this area.
 | `access_interfaces` | integer | ports carrying it untagged |
 | `trunk_interfaces` | integer | trunk ports allowing it |
 | `native_on` | array of strings | names of the devices whose native VLAN it is, in plan order, one per device |
-| `device_names` | array of strings | names of the devices that touch it, in plan order, each name once |
+| `device_names` | array of strings | names of the devices that touch it, in plan order, one per device (two devices that share a name are both listed) |
 
 These are the fields of `VlanUsage`. The legend's colour, label and
 summary are derived from them (`netplanner/export/vlans.py`) and are not

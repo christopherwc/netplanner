@@ -815,18 +815,11 @@ def l_device_listed_once() -> NetworkPlan:
 
 
 def l_same_name_devices() -> NetworkPlan:
-    # Two devices that share a name.
+    # Two devices that share a name: each is listed, in both lists (#312).
     return plan_of("vlan-legend-same-name-devices", [
         device("dev-a", "sw-a", port("if-a1", "ge1", access_vlan=10)),
         device("dev-b", "sw-a", port("if-b1", "ge1", access_vlan=10)),
     ])
-
-
-SAME_NAME_DEVICES = (
-    "device_names lists each name once, so two devices that share a name "
-    "count as one device, while native_on lists each of them: VLAN 1 reads "
-    "as one device with the native VLAN on two."
-)
 
 
 # -------------------------------------------------------------- config sync
@@ -1743,7 +1736,7 @@ AREAS: dict[str, tuple[Callable[[NetworkPlan], dict], dict[str, Case]]] = {
         "terminals": l_terminals,
         "off_network_devices": l_off_network_devices,
         "device_listed_once": l_device_listed_once,
-        "same_name_devices": Known(l_same_name_devices, 312, SAME_NAME_DEVICES),
+        "same_name_devices": l_same_name_devices,
     }),
     "config_sync": (config_sync_result, {
         "cisco_addresses": c_addresses,
