@@ -224,9 +224,9 @@ def test_a_project_file_larger_than_the_limit_is_refused(tmp_path):
 
 
 def test_a_deeply_nested_project_file_is_refused_not_crashed(tmp_path):
-    """json.loads recurses once per level and raises RecursionError,
-    which is a RuntimeError — it would travel straight past the handlers
-    for malformed files and out through the UI as a crash."""
+    """json.loads recurses once per level; its RecursionError, a
+    RuntimeError, would travel past the handlers for malformed files and
+    out through the UI as a crash. The depth is checked before parsing."""
     nested = tmp_path / "deep.netplan"
     nested.write_text(
         '{"format":"netplan","name":"x","devices":' + "[" * 200_000 + "]" * 200_000 + "}"
@@ -234,6 +234,50 @@ def test_a_deeply_nested_project_file_is_refused_not_crashed(tmp_path):
 
     with pytest.raises(PersistenceError, match="nested too deeply"):
         load_project(nested)
+
+
+def _nested_plan(depth):
+    """A plan whose open meta object holds arrays nested so that the
+    file nests `depth` deep, the top-level object counted as one."""
+    inner = "[" * (depth - 2) + "]" * (depth - 2)
+    return '{"format":"netplan","name":"x","devices":[],"meta":{"x":' + inner + "}}"
+
+
+def test_nesting_is_checked_before_the_parser_sees_it(tmp_path, monkeypatch):
+    """One level past the limit is refused without json.loads running,
+    so the outcome doesn't depend on the interpreter's stack."""
+    from netplanner.persistence import project_file
+    from netplanner.persistence.checks import MAX_JSON_DEPTH
+
+    deep = tmp_path / "deep.netplan"
+    deep.write_text(_nested_plan(MAX_JSON_DEPTH + 1))
+    parsed = []
+    monkeypatch.setattr(project_file.json, "loads", lambda *a, **k: parsed.append(a))
+
+    with pytest.raises(PersistenceError, match=r"nested too deeply to parse \(more than 100"):
+        load_project(deep)
+    assert parsed == []
+
+
+def test_a_plan_nested_to_the_limit_opens(tmp_path):
+    from netplanner.persistence.checks import MAX_JSON_DEPTH
+
+    plan = tmp_path / "at-limit.netplan"
+    plan.write_text(_nested_plan(MAX_JSON_DEPTH))
+    assert load_project(plan).name == "x"
+
+
+def test_unclosed_brackets_are_refused_as_a_malformed_file(tmp_path):
+    """Unclosed brackets past the limit are refused for their depth;
+    a few are refused as JSON that doesn't parse."""
+    many = tmp_path / "many.netplan"
+    many.write_text('{"devices":' + "[" * 100_000)
+    with pytest.raises(PersistenceError, match="nested too deeply"):
+        load_project(many)
+    few = tmp_path / "few.netplan"
+    few.write_text('{"devices":' + "[" * 5)
+    with pytest.raises(PersistenceError, match="not valid JSON"):
+        load_project(few)
 
 
 def test_an_oversized_config_is_refused_before_it_is_read(tmp_path):
