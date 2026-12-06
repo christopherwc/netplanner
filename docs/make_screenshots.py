@@ -16,7 +16,7 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
-from PyQt6.QtCore import QPointF, QSettings, Qt, QTimer
+from PyQt6.QtCore import QPoint, QPointF, QSettings, Qt, QTimer
 from PyQt6.QtWidgets import QApplication
 
 from netplanner.app.controller import AppController
@@ -329,6 +329,13 @@ def grab_popup_during(trigger, delay=250):
 
 
 def composite(base, overlay, at, name):
+    # A menu that would run past the canvas opens to the left of (or
+    # above) the click, as Qt opens one at a screen edge, so the shot
+    # stays the canvas's size rather than padded beside it (#301).
+    if at.x() + overlay.width() > base.width() and at.x() >= overlay.width():
+        at = QPoint(at.x() - overlay.width(), at.y())
+    if at.y() + overlay.height() > base.height() and at.y() >= overlay.height():
+        at = QPoint(at.x(), at.y() - overlay.height())
     w = max(base.width(), at.x() + overlay.width())
     h = max(base.height(), at.y() + overlay.height())
     canvas = QPixmap(w, h)
