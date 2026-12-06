@@ -246,35 +246,54 @@ def _check_overlapping_subnets(plan: NetworkPlan) -> list[Issue]:
 
 
 def _check_duplicate_macs(plan: NetworkPlan) -> list[Issue]:
-    """Flag MAC addresses appearing on more than one interface.
+    """Flag MAC addresses appearing on more than one interface, and ones
+    that aren't MAC addresses.
 
     Auto-generated MACs are effectively unique; duplicates typically mean
     a user typo while editing, so they are worth surfacing. The default
     placeholder MAC (all zeros, see domain.entities.blank_mac) is
     excluded: it means "not yet assigned," not a real collision, and
     every freshly created interface starts with it.
-    """
-    from netplanner.domain.entities import blank_mac
 
-    placeholder = blank_mac().upper()
+    The MAC field is free text, and Device properties refuses one it
+    can't read only since #305; one from a plan file or an older save is
+    reported here. It is still compared, by its text: the same text twice
+    is still a copy-paste slip worth naming. A readable MAC is compared by
+    its digits, so one address written two ways is still a duplicate, and
+    the placeholder is skipped in any of its forms.
+    """
+    from netplanner.domain.entities import blank_mac, mac_digits
+
+    placeholder = mac_digits(blank_mac())
     seen: dict[str, str] = {}  # normalized mac -> device name
     issues = []
     for device in plan.devices:
         for iface in device.interfaces:
             mac = iface.mac_address.strip().upper()
-            if not mac or mac == placeholder:
+            digits = mac_digits(mac)
+            if not mac or digits == placeholder:
                 continue
-            if mac in seen:
+            if digits is None:
+                issues.append(
+                    Issue(
+                        Severity.WARNING,
+                        f"Interface {shown(iface.name)} on {shown(device.name)} has an "
+                        f"unreadable MAC address: {shown(iface.mac_address, _VALUE_MAX)}",
+                        device_id=device.id,
+                    )
+                )
+            key = digits or mac
+            if key in seen:
                 issues.append(
                     Issue(
                         Severity.WARNING,
                         f"Duplicate MAC {escaped(mac, _VALUE_MAX)} on {shown(device.name)} "
-                        f"(also on {shown(seen[mac])})",
+                        f"(also on {shown(seen[key])})",
                         device_id=device.id,
                     )
                 )
             else:
-                seen[mac] = device.name
+                seen[key] = device.name
     return issues
 
 
