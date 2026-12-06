@@ -21,4 +21,7 @@
 **/.mypy_cache/
 **/.ruff_cache/
 **/*.db
+# ...except the synthetic plans.db samples the format history tests read
+# (tests/fixtures/history/README.md); the image runs those tests.
+!tests/fixtures/history/plans-*.db
 **/*.log
