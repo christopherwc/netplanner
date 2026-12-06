@@ -159,7 +159,8 @@ config-sync name matching.
 - **MAC addresses** — every interface starts with an all-zeros placeholder
   MAC (`00:00:00:00:00:00`), editable per-port in the Interfaces tab when
   documenting real hardware. Colon, dash, dotted and bare forms are all
-  accepted, and OK refuses text that isn't a MAC address. Plans saved
+  accepted, and OK refuses text that isn't a MAC address
+  ([#311](https://github.com/christopherwc/netplanner/pull/311)). Plans saved
   before this feature load fine; missing MACs get the same placeholder on load.
 - **Device properties** — right-click a device → *Edit properties…* →
   **General** tab for:
