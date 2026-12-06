@@ -253,11 +253,21 @@ def build_plan(c, *, underlay=False):
             "sec_site": sec_site, "tb": tb}
 
 
-def make_window(*, underlay=False, plan=True, size=(1500, 950)):
+# The committed set's window size. The palette once held the window to
+# this height; it scrolls now, so the size is set outright (#199).
+WINDOW_SIZE = (1500, 1197)
+
+
+def make_window(*, underlay=False, plan=True, size=WINDOW_SIZE):
     repo = PlanRepository(db_path=TMP / f"plans-{os.urandom(4).hex()}.db")
     c = AppController(repo)
     objs = build_plan(c, underlay=underlay) if plan else {}
     w = MainWindow(c, settings=SETTINGS)
+    # A throwaway plan: closing it never asks to save (#139), as nobody
+    # is here to answer a headless question.
+    if not hasattr(MainWindow, "_confirm_discard"):
+        raise SystemExit("MainWindow._confirm_discard is gone: closing would hang")
+    w._confirm_discard = lambda: True  # type: ignore[method-assign]
     w.resize(*size)
     w.show()
     w._refresh_all()
@@ -424,7 +434,7 @@ if want("compact-view"):
     flush()
 
 if want("props-general"):
-    props_dialog(c, o["fw"], 0, "props-general", size=(700, 500))
+    props_dialog(c, o["fw"], 0, "props-general", size=(753, 500))  # its least width
 
 if want("props-interfaces"):
     props_dialog(c, o["sw"], 1, "props-interfaces", size=(1150, 560))
