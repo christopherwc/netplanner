@@ -37,6 +37,7 @@ from typing import Any
 import pytest
 from hypothesis import HealthCheck, given, settings
 
+from netplanner import checks
 from netplanner.domain.catalog.optics import transceivers_for
 from netplanner.domain.entities import (
     VLAN_ID_MAX,
@@ -60,7 +61,7 @@ from netplanner.domain.entities import (
 )
 from netplanner.domain.model import NetworkPlan
 from netplanner.errors import PersistenceError, ProjectFileError
-from netplanner.persistence import checks, repository
+from netplanner.persistence import repository
 from netplanner.persistence.checks import (
     MAX_CAPACITY_GB,
     MAX_COORD,

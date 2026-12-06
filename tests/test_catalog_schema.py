@@ -36,6 +36,20 @@ from typing import Any, get_type_hints
 import pytest
 
 import netplanner.domain.catalog as catalog
+from netplanner.checks import (
+    DATE_PATTERN,
+    MAX_CAPACITY_GB,
+    MAX_COUNT,
+    MAX_JSON_DEPTH,
+    MAX_LENGTH_M,
+    MAX_SPEED_MBPS,
+    MAX_WAVELENGTH_NM,
+    NOT_BLANK_PATTERN,
+    CheckError,
+    check_depth,
+    check_keys,
+    parse_json,
+)
 from netplanner.domain.catalog import (
     FAMILY_KEYS,
     FAMILY_REQUIRED,
@@ -88,20 +102,6 @@ from netplanner.domain.entities import (
     LinkType,
 )
 from netplanner.domain.model import NetworkPlan
-from netplanner.persistence.checks import (
-    DATE_PATTERN,
-    MAX_CAPACITY_GB,
-    MAX_COUNT,
-    MAX_JSON_DEPTH,
-    MAX_LENGTH_M,
-    MAX_SPEED_MBPS,
-    MAX_WAVELENGTH_NM,
-    NOT_BLANK_PATTERN,
-    CheckError,
-    check_depth,
-    check_keys,
-    parse_json,
-)
 from netplanner.persistence.project_file import load_project, save_project
 from tests.schema_check import check_schema, validate
 

@@ -32,9 +32,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from netplanner.domain.catalog import optics
-from netplanner.domain.entities import COMPONENT_KINDS, Component, Interface, sized_model
-from netplanner.persistence.checks import (
+from netplanner.checks import (
     MAX_CAPACITY_GB,
     MAX_COUNT,
     MAX_SPEED_MBPS,
@@ -50,6 +48,8 @@ from netplanner.persistence.checks import (
     require_list,
     shown,
 )
+from netplanner.domain.catalog import optics
+from netplanner.domain.entities import COMPONENT_KINDS, Component, Interface, sized_model
 
 CAPACITY_KINDS = {"cpu": "cpu", "memory": "dimm", "psu": "psu", "drive": "bay"}
 POSITIONAL_KINDS = ("controller", "boot", "nic", "gpu")
