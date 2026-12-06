@@ -578,7 +578,9 @@ Every unmatched parsed name becomes a port, including Cisco
 Pinned by the `test_mirror_*` tests in `test_config_interfaces.py`,
 `test_config_interfaces.py::test_end_to_end_cisco_config_mirrors_onto_default_router_ports`
 and `test_config_interfaces.py::test_syncing_through_the_real_controller_is_a_single_undoable_step`.
-No test pins the duplicate-key case.
+The conformance cases `config_sync/cisco_shared_keys` (ports that
+share a match key) and `config_sync/cisco_new_ports` (a name the config
+gives twice) pin the duplicate-key cases.
 
 ### 4.3 Names the parsers produce
 
