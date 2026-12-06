@@ -122,7 +122,6 @@ come together and are not part of the area's result.
 
 | Case | Issue |
 |---|---|
-| `config_sync/cisco_exact_names_all_terminals` | #315 |
 | `config_sync/mikrotik_disabled_entries` | #316 |
 
 ## `validation`
@@ -561,7 +560,8 @@ Per vendor, the cases cover the rules of behaviour reference 4.1 to
   exact name, by the only network port among all of them or among the
   exactly named ones, as a terminal match, or ambiguous.
   `cisco_exact_names_all_terminals`: the exactly named ports are all
-  terminals (#315). `cisco_terminals`, `cisco_new_ports` (loopbacks, SVIs,
+  terminals, a terminal match that leaves the network port sharing the
+  key alone (#315). `cisco_terminals`, `cisco_new_ports` (loopbacks, SVIs,
   tunnels, sub-interfaces, a name given twice), `cisco_skipped_lines`
   (range and list blocks, lines outside a block, a `!` at column 0 and
   an indented one, a doubled space where the line would otherwise win) and `cisco_nothing_recognised`.

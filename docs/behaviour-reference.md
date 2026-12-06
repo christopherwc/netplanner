@@ -534,12 +534,15 @@ and `test_templates.py::test_template_port_names_match_how_a_running_config_name
 3. For each parsed interface, in parsed order:
    - If one port has its key, apply it to that port.
    - If several do, apply it to the one whose name equals the parsed
-     name ignoring case and surrounding spaces; failing that, to the
-     only one of them (or of all of them, when none is so named) that
-     isn't a terminal. When every one is a terminal, it is a terminal
-     match. Otherwise the match is ambiguous: the entry is left out and
-     no port changes, and `sync_outcome` lists it with the ports it
-     could mean (#187).
+     name ignoring case and surrounding spaces. Failing that, take the
+     ports that count: the exactly named ones when two or more are, or
+     else all the ports with the key. Apply it to the only one of those
+     that isn't a terminal. When every one of those is a terminal, it is
+     a terminal match on the first of them, which changes nothing; a
+     port the config doesn't name never takes its values (#315).
+     Otherwise the match is ambiguous: the entry is left out and no
+     port changes, and `sync_outcome` lists it with the ports it could
+     mean (#187).
    - Otherwise append `Interface(name=parsed.name)`, named exactly as
      the config wrote it, with the `Interface` defaults (1000 Mbps,
      ACCESS, VLAN 1, the zero MAC, a new id, not a terminal). Apply
@@ -579,8 +582,11 @@ Pinned by the `test_mirror_*` tests in `test_config_interfaces.py`,
 `test_config_interfaces.py::test_end_to_end_cisco_config_mirrors_onto_default_router_ports`
 and `test_config_interfaces.py::test_syncing_through_the_real_controller_is_a_single_undoable_step`.
 The conformance cases `config_sync/cisco_shared_keys` (ports that
-share a match key) and `config_sync/cisco_new_ports` (a name the config
-gives twice) pin the duplicate-key cases.
+share a match key), `config_sync/cisco_exact_names_all_terminals`
+(exactly named ports that are all terminals, #315) and
+`config_sync/cisco_new_ports` (a name the config gives twice) pin the
+duplicate-key cases, as does
+`test_config_interfaces.py::test_exactly_named_terminals_leave_a_port_the_config_doesnt_name_alone`.
 
 ### 4.3 Names the parsers produce
 
@@ -908,5 +914,5 @@ unless a decision is made to change them in both.
 | 14 | Fixed (#255, #256): the MikroTik one-line form `/path add ...` used to lose that entry and the `add` lines after it, and continuation lines weren't joined. | [4.3](#43-names-the-parsers-produce) |
 | 15 | Fixed (#193): `mirror_interfaces` used to write an IP or VLAN onto a terminal, which only the dialog's OK step dropped; a matched terminal is now left as it is. | [2.3](#23-what-the-flag-does-not-change) |
 | 16 | Fixed (#312): `plan_vlan_usage` used to list each device *name* once in a VLAN's `device_names` but append to `native_on` once per device, so two devices that share a name counted as one device with the native VLAN on two. Both now list each device once, so they count as two. The conformance case `vlan_legend/same_name_devices` records it. | [2.2](#22-what-the-flag-changes) |
-| 17 | Open (#315): of ports sharing a match key, when two or more are named exactly as the config writes it (ignoring case) and those are all terminals, `mirror_interfaces` applies the entry to the first port with that key, which may be a network port the config doesn't name, rather than treating it as a terminal match. Pinned by the conformance case `config_sync/cisco_exact_names_all_terminals`. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
+| 17 | Fixed (#315): of ports sharing a match key, when two or more were named exactly as the config writes it (ignoring case) and those were all terminals, `mirror_interfaces` used to apply the entry to the first port with that key, which could be a network port the config doesn't name; it is now a terminal match that changes nothing. Pinned by the conformance case `config_sync/cisco_exact_names_all_terminals`. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
 | 18 | Open (#316): the MikroTik parser skips a disabled `/ip address` entry (#249) but reads disabled `/interface bridge port`, `/interface bridge vlan` and `/interface vlan` entries as if enabled. Pinned by the conformance case `config_sync/mikrotik_disabled_entries`. | [4.3](#43-names-the-parsers-produce) |
