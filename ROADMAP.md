@@ -272,9 +272,10 @@ precise target.
   - VLAN legends
   - golden PNG/PDF exports, with an image-diff tolerance
 
-  Validation issues, negotiated link speeds and VLAN legends are in,
-  under `tests/conformance/`, whose README specifies the files.
-  Config sync and the golden exports remain
+  Validation issues, negotiated link speeds, VLAN legends and config
+  sync are in, under `tests/conformance/`, whose README specifies the
+  files. Config sync covers each vendor format, with synthetic configs.
+  The golden exports remain
   ([#314](https://github.com/christopherwc/netplanner/pull/314)).
 - [ ] A fixture per `.netplan` version and a sample `plans.db` from each
       release, kept in the test suite forever.
