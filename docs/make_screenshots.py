@@ -7,9 +7,10 @@ Naming one or more shots (e.g. ``main-window``) renders only those;
 Uses a temp database and temp QSettings so nothing touches the user's data.
 
 It ends by counting the shots it wrote against those it was asked for,
-and exits non-zero naming any missing. A run that dies early (a crash
-in Qt, #307) also exits non-zero: check the exit status, and run it
-again, before copying the shots anywhere.
+and exits non-zero naming any missing or any it couldn't save. A run
+that dies early (a crash in Qt, #307) also exits non-zero, after
+overwriting only some shots. So render into a scratch directory and
+copy the shots into docs/images only after a run that exits 0.
 """
 from __future__ import annotations
 
@@ -315,14 +316,23 @@ def items_rect(w, devices):
 
 
 def wrote(name):
+    if name not in SHOTS:
+        raise SystemExit(f"{name} is not in SHOTS: add it there")
     WRITTEN.add(name)
     print("wrote", name)
 
 
+def save_pixmap(pix, name):
+    # QPixmap.save reports failure (a null grab, an unwritable folder)
+    # only by returning False, which would count a shot never written.
+    if not pix.save(str(OUT / f"{name}.png")):
+        raise SystemExit(f"could not save {name}.png")
+    wrote(name)
+
+
 def save(widget, name):
     flush()
-    widget.grab().save(str(OUT / f"{name}.png"))
-    wrote(name)
+    save_pixmap(widget.grab(), name)
 
 
 def trim(path, margin=24):
@@ -340,20 +350,27 @@ def save_canvas(w, name):
     save(w.canvas.viewport(), name)
 
 
-def grab_popup_during(trigger, delay=250):
-    """Run a blocking call (menu.exec / dialog.exec) and grab its popup."""
+def grab_popup_during(trigger, delay=250, tries=20):
+    """Run a blocking call (menu.exec / dialog.exec) and grab its popup.
+
+    Looks for the popup every `delay` ms, up to `tries` times, so one
+    that opens late is still grabbed and closed rather than left open
+    with the script waiting on it.
+    """
     out = {}
 
-    def grab():
+    def grab(left=tries):
         pop = QApplication.activePopupWidget() or QApplication.activeModalWidget()
         if pop is not None:
             flush()
             out["pix"] = pop.grab()
             pop.close()
+        elif left > 1:
+            QTimer.singleShot(delay, lambda: grab(left - 1))
     QTimer.singleShot(delay, grab)
     trigger()
     if "pix" not in out:
-        raise SystemExit(f"no popup or dialog appeared within {delay} ms to grab")
+        raise SystemExit("no popup or dialog was open to grab")
     return out["pix"]
 
 
@@ -384,8 +401,7 @@ def composite(base, overlay, at, name, *, inward=False):
     p.setPen(Qt.GlobalColor.gray)
     p.drawRect(at.x(), at.y(), overlay.width() - 1, overlay.height() - 1)
     p.end()
-    canvas.save(str(OUT / f"{name}.png"))
-    wrote(name)
+    save_pixmap(canvas, name)
 
 
 def context_menu_shot(w, item, name, scene_pt=None):
@@ -545,8 +561,7 @@ if want("textbox-dialog"):
 
 if want("validation"):
     pix = grab_popup_during(w._validate)
-    pix.save(str(OUT / "validation.png"))
-    wrote("validation")
+    save_pixmap(pix, "validation")
 
 if want("menus") or ONLY & MENUS:
     bar = w.menuBar()
@@ -647,6 +662,10 @@ if want("dark-theme"):
 
 missing = EXPECTED - WRITTEN
 print(f"wrote {len(EXPECTED & WRITTEN)} of {len(EXPECTED)} shots")
+if WRITTEN - EXPECTED:
+    # Some shots come in sets (the four menus; empty-window with
+    # first-link; the underlay pair), so a partial run writes these too.
+    print(f"also wrote: {', '.join(sorted(WRITTEN - EXPECTED))}")
 if missing:
     raise SystemExit(f"not written: {', '.join(sorted(missing))}")
 
