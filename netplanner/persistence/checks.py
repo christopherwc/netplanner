@@ -455,8 +455,11 @@ def check_keys(what: str, data: object, allowed: Collection[str],
 # json module runs out of stack, or on whether it does at all (3.14's
 # no longer fails on unclosed brackets).
 MAX_JSON_DEPTH = 100
-# A JSON string, escapes included, or a bracket outside one.
-_JSON_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[\[\]{}]', re.S)
+# A JSON string, escapes included, or a bracket outside one. A string
+# left open runs to the end of the text: matched there once, rather than
+# retried from every later quote (quadratic), and its brackets are not
+# counted, so json.loads reports the open string.
+_JSON_TOKEN = re.compile(r'"(?:[^"\\]+|\\.)*"?|[\[\]{}]', re.S)
 
 
 class NestedTooDeep(CheckError):

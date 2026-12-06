@@ -280,6 +280,28 @@ def test_unclosed_brackets_are_refused_as_a_malformed_file(tmp_path):
         load_project(few)
 
 
+@pytest.mark.parametrize("unclosed", ['"' + '\\"' * 200_000, '"\\' * 200_000])
+def test_the_depth_check_reads_an_unclosed_string_in_one_pass(unclosed):
+    """A string that never closes is read once to the end of the text,
+    not again from every later quote: 400 KB like this took minutes."""
+    import time
+
+    from netplanner.persistence.checks import check_depth
+
+    started = time.perf_counter()
+    check_depth('{"a":' + unclosed)
+    assert time.perf_counter() - started < 2
+
+
+def test_a_file_cut_off_inside_a_string_is_reported_as_such(tmp_path):
+    """Brackets in a string left open, as in a cut-off config, are text,
+    not nesting: the user is told the string is unterminated."""
+    cut = tmp_path / "cut.netplan"
+    cut.write_text('{"devices":[{"config":"' + "{" * 150)
+    with pytest.raises(PersistenceError, match="Unterminated string"):
+        load_project(cut)
+
+
 def test_an_oversized_config_is_refused_before_it_is_read(tmp_path):
     """Config content is held in memory and copied into every undo
     snapshot, so the ceiling sits close to what a real running-config

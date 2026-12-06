@@ -874,8 +874,8 @@ So:
   on rather than refusing to start.
 - **Project files are bounded on load** — 64 MiB, and nesting more
   than 100 deep is refused before parsing, as a malformed file, rather
-  than crashing the app. Attached configs are capped at 16 MiB, and a file that isn't
-  text is refused at import: one that opens with an image, archive, PDF,
+  than crashing the app. Attached configs are capped at 16 MiB, and a
+  file that isn't text is refused at import: one that opens with an image, archive, PDF,
   executable or database signature, or where over 40 % of the characters
   are control characters or don't decode as UTF-8 (trailing padding
   aside). UTF-16 and UTF-32 files with a byte-order mark are decoded. Any object in a plan
