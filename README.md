@@ -692,7 +692,8 @@ format has had and a `plans.db` sample from before and after each
 schema change, each written by the build of its day and never edited.
 `tests/test_format_history.py` opens each one (the databases always as
 a copy) and checks what comes back, and fails if a fixture changes, or
-if the format version moves or a column is added without a new one.
+if the format version moves, the saver's output changes or a column is
+added without a new one.
 Its README lists them and says how to add one.
 
 `tests/test_round_trip.py` checks the round-trip guarantee with
