@@ -1180,14 +1180,6 @@ def c_exact_names_all_terminals() -> NetworkPlan:
     )
 
 
-EXACT_NAMES_ALL_TERMINALS = (
-    "Both ports named as the config names it are terminals, so by behaviour "
-    "reference 4.2 this is a terminal match that changes nothing; instead the "
-    "first port sharing the key, Gig0/7, a network port the config doesn't "
-    "name, takes the address."
-)
-
-
 CISCO_TERMINALS = """\
 hostname rtr-1
 !
@@ -1758,8 +1750,7 @@ AREAS: dict[str, tuple[Callable[[NetworkPlan], dict], dict[str, Case]]] = {
         "cisco_vlans": c_vlans,
         "cisco_name_forms": c_name_forms,
         "cisco_shared_keys": c_shared_keys,
-        "cisco_exact_names_all_terminals": Known(c_exact_names_all_terminals, 315,
-                                                 EXACT_NAMES_ALL_TERMINALS),
+        "cisco_exact_names_all_terminals": c_exact_names_all_terminals,
         "cisco_terminals": c_terminals,
         "cisco_new_ports": c_new_ports,
         "cisco_skipped_lines": c_skipped_lines,

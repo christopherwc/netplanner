@@ -154,11 +154,14 @@ def mirror_interfaces(
 
     Matched by interface_match_key(). Where several ports share a key, the
     one named exactly as the config writes it (ignoring case) is the
-    match, or else the only one that isn't a terminal; with no such port
-    the match is ambiguous and the parsed interface is left out, as
-    sync_outcome() reports (#187). A parsed interface matching no existing
-    one becomes a new Interface, named exactly as the config wrote it (not
-    abbreviated) since there's no existing row to defer to. Order is
+    match. Otherwise only the exactly named ports count when two or more
+    are, else all of them: the only one of those that isn't a terminal is
+    the match; if all are terminals, it is a terminal match and nothing
+    changes (#315); if several aren't, the match is ambiguous and the
+    parsed interface is left out, as sync_outcome() reports (#187). A
+    parsed interface matching no existing one becomes a new Interface,
+    named exactly as the config wrote it (not abbreviated) since there's
+    no existing row to defer to. Order is
     preserved: matched interfaces stay where they were, unmatched parsed
     interfaces are appended in the order they were parsed. A parsed
     interface matching a terminal leaves it as it is; sync_outcome() names
@@ -183,8 +186,8 @@ class SyncOutcome:
     """What mirror_interfaces() does with a parse: how many parsed
     interfaces it applies (matched or added), the terminals it leaves as
     they are (#193), and the parsed names it leaves out, each with the
-    ports it could mean, because those share its match key and none is
-    named exactly so (#187)."""
+    ports it could mean: two or more network ports that share its match
+    key, none of them the single port named exactly so (#187)."""
 
     applied: int
     terminals: tuple[str, ...]
@@ -228,7 +231,9 @@ class _Matcher:
         or several (ambiguous). Of several sharing its match key, the one
         named exactly so (ignoring case) is the match, or else the one
         that isn't a terminal, a terminal taking no values; with every
-        one a terminal, the first stands for them."""
+        one a terminal, the first stands for them. When two or more are
+        named exactly, only those count: a port the config doesn't name
+        never takes its values (#315)."""
         candidates = self._by_key.get(interface_match_key(name), [])
         if len(candidates) <= 1:
             return candidates
@@ -236,9 +241,10 @@ class _Matcher:
         exact = [iface for iface in candidates if iface.name.strip().lower() == wanted]
         if len(exact) == 1:
             return exact
-        ports = [iface for iface in exact or candidates if not iface.terminal]
+        named = exact or candidates
+        ports = [iface for iface in named if not iface.terminal]
         if not ports:
-            return candidates[:1]
+            return named[:1]
         return ports if len(ports) > 1 else ports[:1]
 
 
