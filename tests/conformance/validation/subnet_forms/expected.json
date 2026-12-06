@@ -1,0 +1,14 @@
+{
+  "issues": [
+    {
+      "device_id": null,
+      "message": "Subnets 198.51.100.0/255.255.255.0 and 198.51.100.0/0.0.0.127 overlap",
+      "severity": "error"
+    },
+    {
+      "device_id": null,
+      "message": "Subnets 198.51.100.0/255.255.255.0 and 198.51.100.200 overlap",
+      "severity": "error"
+    }
+  ]
+}

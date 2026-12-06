@@ -1,0 +1,128 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "validation-ends-different-standards",
+  "name": "validation-ends-different-standards",
+  "devices": [
+    {
+      "name": "sw-a",
+      "device_type": "other",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "te1",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 10000,
+          "terminal": false,
+          "cage": "SFP+",
+          "transceiver": {
+            "model": "10GBASE-SR",
+            "standard": "10GBASE-SR",
+            "form": "SFP+",
+            "rate_mbps": 10000,
+            "media": "mmf",
+            "manufacturer": "",
+            "connector": "LC duplex",
+            "wavelength_nm": 850,
+            "reach_m": {
+              "om1": 33,
+              "om2": 82,
+              "om3": 300,
+              "om4": 400,
+              "om5": 400
+            }
+          },
+          "id": "if-te1"
+        }
+      ],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-a"
+    },
+    {
+      "name": "sw-b",
+      "device_type": "other",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "gi1",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": "SFP",
+          "transceiver": {
+            "model": "1000BASE-SX",
+            "standard": "1000BASE-SX",
+            "form": "SFP",
+            "rate_mbps": 1000,
+            "media": "mmf",
+            "manufacturer": "",
+            "connector": "LC duplex",
+            "wavelength_nm": 850,
+            "reach_m": {
+              "om1": 275,
+              "om2": 550,
+              "om3": 550,
+              "om4": 550,
+              "om5": 550
+            }
+          },
+          "id": "if-gi1"
+        }
+      ],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-b"
+    }
+  ],
+  "links": [
+    {
+      "a_device_id": "dev-a",
+      "b_device_id": "dev-b",
+      "a_interface_id": "if-te1",
+      "b_interface_id": "if-gi1",
+      "link_type": "fiber",
+      "bandwidth_mbps": null,
+      "bandwidth_auto": true,
+      "label": "",
+      "cable": "om3",
+      "length_m": 100,
+      "id": "lnk-1"
+    }
+  ],
+  "subnets": [],
+  "vlans": [],
+  "sites": [],
+  "textboxes": [],
+  "underlays": []
+}

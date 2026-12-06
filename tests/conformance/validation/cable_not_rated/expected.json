@@ -1,0 +1,14 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "Interface 'tw1' on 'sw-a' is 25GBASE-SR, which is not rated for OM2 multimode (50/125)",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "Interface 'tw2' on 'sw-b' is 25GBASE-SR, which is not rated for OM2 multimode (50/125)",
+      "severity": "warning"
+    }
+  ]
+}

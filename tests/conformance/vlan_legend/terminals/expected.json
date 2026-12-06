@@ -1,0 +1,16 @@
+{
+  "vlans": [
+    {
+      "access_interfaces": 1,
+      "device_names": [
+        "panel-1"
+      ],
+      "name": "",
+      "native_on": [
+        "panel-1"
+      ],
+      "trunk_interfaces": 0,
+      "vlan_id": 30
+    }
+  ]
+}

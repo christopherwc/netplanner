@@ -1,0 +1,34 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "Interface 'a1' on 'sw-a' is 10GBASE-SR, rated for 300 m over OM3 multimode (50/125, laser-optimized), but the run is 1e+06 m",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "Interface 'b1' on 'sw-b' is 10GBASE-SR, rated for 300 m over OM3 multimode (50/125, laser-optimized), but the run is 1e+06 m",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-a",
+      "message": "Interface 'a2' on 'sw-a' is 10GBASE-SR, rated for 300 m over OM3 multimode (50/125, laser-optimized), but the run is 123457 m",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "Interface 'b2' on 'sw-b' is 10GBASE-SR, rated for 300 m over OM3 multimode (50/125, laser-optimized), but the run is 123457 m",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-a",
+      "message": "Interface 'a3' on 'sw-a' is 10GBASE-SR, rated for 300 m over OM3 multimode (50/125, laser-optimized), but the run is 300.25 m",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "Interface 'b3' on 'sw-b' is 10GBASE-SR, rated for 300 m over OM3 multimode (50/125, laser-optimized), but the run is 300.25 m",
+      "severity": "warning"
+    }
+  ]
+}

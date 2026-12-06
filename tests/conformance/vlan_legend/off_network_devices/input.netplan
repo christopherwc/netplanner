@@ -1,0 +1,67 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "vlan-legend-off-network-devices",
+  "name": "vlan-legend-off-network-devices",
+  "devices": [
+    {
+      "name": "reader-1",
+      "device_type": "card_reader",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "wiegand",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": null,
+          "terminal": true,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-r1"
+        }
+      ],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 88,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-r"
+    },
+    {
+      "name": "box-1",
+      "device_type": "other",
+      "site_id": null,
+      "interfaces": [],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 89,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-x"
+    }
+  ],
+  "links": [],
+  "subnets": [],
+  "vlans": [],
+  "sites": [],
+  "textboxes": [],
+  "underlays": []
+}

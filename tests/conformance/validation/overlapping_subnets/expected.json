@@ -1,0 +1,34 @@
+{
+  "issues": [
+    {
+      "device_id": null,
+      "message": "Subnets 198.51.100.0/25 and 198.51.100.0/24 overlap",
+      "severity": "error"
+    },
+    {
+      "device_id": null,
+      "message": "Subnets 198.51.100.0/25 and 198.51.100.64/26 overlap",
+      "severity": "error"
+    },
+    {
+      "device_id": null,
+      "message": "Subnets 198.51.100.0/25 and 198.51.100.0/24 overlap",
+      "severity": "error"
+    },
+    {
+      "device_id": null,
+      "message": "Subnets 198.51.100.0/24 and 198.51.100.64/26 overlap",
+      "severity": "error"
+    },
+    {
+      "device_id": null,
+      "message": "Subnets 198.51.100.0/24 and 198.51.100.0/24 overlap",
+      "severity": "error"
+    },
+    {
+      "device_id": null,
+      "message": "Subnets 198.51.100.64/26 and 198.51.100.0/24 overlap",
+      "severity": "error"
+    }
+  ]
+}

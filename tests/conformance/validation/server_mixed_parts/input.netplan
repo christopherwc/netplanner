@@ -1,0 +1,139 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "validation-server-mixed-parts",
+  "name": "validation-server-mixed-parts",
+  "devices": [
+    {
+      "name": "srv-1",
+      "device_type": "server",
+      "site_id": null,
+      "interfaces": [],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "ThinkSystem SR630 V4 (10x 2.5in)",
+      "manufacturer": "Lenovo",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [
+        {
+          "kind": "cpu",
+          "model": "Xeon 6 6503P",
+          "quantity": 1,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": null,
+          "cores": null,
+          "form": "",
+          "interface_ids": [],
+          "id": "srv-cpu1"
+        },
+        {
+          "kind": "cpu",
+          "model": "Xeon 6 6505P",
+          "quantity": 1,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": null,
+          "cores": null,
+          "form": "",
+          "interface_ids": [],
+          "id": "srv-cpu2"
+        },
+        {
+          "kind": "memory",
+          "model": "32 GB DDR5-6400 RDIMM",
+          "quantity": 8,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": 32,
+          "cores": null,
+          "form": "",
+          "interface_ids": [],
+          "id": "srv-mem1"
+        },
+        {
+          "kind": "memory",
+          "model": "64 GB DDR5-6400 RDIMM",
+          "quantity": 8,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": 64,
+          "cores": null,
+          "form": "",
+          "interface_ids": [],
+          "id": "srv-mem2"
+        },
+        {
+          "kind": "psu",
+          "model": "PSU-A",
+          "quantity": 1,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": null,
+          "cores": null,
+          "form": "",
+          "interface_ids": [],
+          "id": "srv-psu1"
+        },
+        {
+          "kind": "psu",
+          "model": "PSU-B",
+          "quantity": 1,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": null,
+          "cores": null,
+          "form": "",
+          "interface_ids": [],
+          "id": "srv-psu2"
+        }
+      ],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-srv"
+    },
+    {
+      "name": "sw-a",
+      "device_type": "other",
+      "site_id": null,
+      "interfaces": [],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-sw"
+    }
+  ],
+  "links": [
+    {
+      "a_device_id": "dev-srv",
+      "b_device_id": "dev-sw",
+      "a_interface_id": null,
+      "b_interface_id": null,
+      "link_type": "ethernet",
+      "bandwidth_mbps": null,
+      "bandwidth_auto": true,
+      "label": "",
+      "cable": null,
+      "length_m": null,
+      "id": "lnk-1"
+    }
+  ],
+  "subnets": [],
+  "vlans": [],
+  "sites": [],
+  "textboxes": [],
+  "underlays": []
+}

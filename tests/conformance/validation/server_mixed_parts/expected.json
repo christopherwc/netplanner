@@ -1,0 +1,19 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-srv",
+      "message": "Server 'srv-1': processors differ; every socket needs the same CPU model",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-srv",
+      "message": "Server 'srv-1': DIMMs differ; mixing memory types or sizes is unsupported or slower",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-srv",
+      "message": "Server 'srv-1': power supplies differ; redundant PSUs must be the same model",
+      "severity": "warning"
+    }
+  ]
+}

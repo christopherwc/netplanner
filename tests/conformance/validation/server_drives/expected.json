@@ -1,0 +1,24 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-srv1",
+      "message": "Server 'srv-1': Drive-E1 is a E1.S drive; this chassis has no E1.S bay",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-srv1",
+      "message": "Server 'srv-1': Drive-NoForm has no drive form, so it isn't counted against the 2.5in bays; remove it and add the drive from the catalog",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-srv2",
+      "message": "Server 'srv-2': SATA SSD isn't an NVMe drive; this chassis's 2.5in bays take NVMe only",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-srv3",
+      "message": "Server 'srv-3': Boot SSD is a drive; this chassis has no drive bays",
+      "severity": "warning"
+    }
+  ]
+}

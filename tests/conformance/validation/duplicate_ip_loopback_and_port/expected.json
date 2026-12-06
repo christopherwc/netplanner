@@ -1,0 +1,9 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-b",
+      "message": "Duplicate IP 198.51.100.1 on the loopback of 'sw-b' (also on 'sw-a')",
+      "severity": "error"
+    }
+  ]
+}

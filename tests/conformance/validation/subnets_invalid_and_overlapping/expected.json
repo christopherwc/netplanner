@@ -1,0 +1,24 @@
+{
+  "issues": [
+    {
+      "device_id": null,
+      "message": "Subnet '192.0.2.0/24x' is not a valid network: '24x' is not a valid netmask",
+      "severity": "error"
+    },
+    {
+      "device_id": null,
+      "message": "Subnet '192.0.02.0/24' is not a valid network: Leading zeros are not permitted in '02' in '192.0.02.0'",
+      "severity": "error"
+    },
+    {
+      "device_id": null,
+      "message": "Subnets 203.0.113.0/25 and 203.0.113.0/24 overlap",
+      "severity": "error"
+    },
+    {
+      "device_id": null,
+      "message": "Subnets 203.0.113.0/24 and 203.0.113.128/25 overlap",
+      "severity": "error"
+    }
+  ]
+}

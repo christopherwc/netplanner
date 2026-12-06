@@ -1,0 +1,14 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "The link between 'sw-a' and 'sw-b' is plugged into a port 'sw-a' no longer has; delete the link and draw it again to a port",
+      "severity": "error"
+    },
+    {
+      "device_id": "dev-a",
+      "message": "The link between 'sw-a' and 'sw-b' is plugged into a port 'sw-a' no longer has; delete the link and draw it again to a port",
+      "severity": "error"
+    }
+  ]
+}

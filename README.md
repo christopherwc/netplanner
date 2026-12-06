@@ -676,6 +676,15 @@ the user sees, such as the device, its card, or a single undo step. Only
 what would wait for a person is stubbed: a modal's `exec`, a message
 box, a file chooser, the catalog picker's choice.
 
+`tests/conformance/` is the conformance corpus: input `.netplan` files
+and the validation issues, link speeds and VLAN legend each one gives,
+as plain JSON a reimplementation can check itself against. Its README
+specifies the files. The cases are defined in
+`tests/conformance/generate.py`; after changing one, regenerate with
+`uv run python tests/conformance/generate.py` and commit the result.
+`tests/test_conformance.py` fails if the files and the definitions
+disagree.
+
 `tests/test_round_trip.py` checks the round-trip guarantee with
 [Hypothesis](https://hypothesis.readthedocs.io). It generates plans with
 every kind of device and edited ports, transceivers, configs, hardware,

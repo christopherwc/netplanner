@@ -1,0 +1,59 @@
+{
+  "vlans": [
+    {
+      "access_interfaces": 0,
+      "device_names": [
+        "sw-a",
+        "host-1"
+      ],
+      "name": "",
+      "native_on": [
+        "sw-a",
+        "host-1"
+      ],
+      "trunk_interfaces": 0,
+      "vlan_id": 1
+    },
+    {
+      "access_interfaces": 2,
+      "device_names": [
+        "sw-a"
+      ],
+      "name": "",
+      "native_on": [],
+      "trunk_interfaces": 1,
+      "vlan_id": 10
+    },
+    {
+      "access_interfaces": 1,
+      "device_names": [
+        "sw-a"
+      ],
+      "name": "",
+      "native_on": [],
+      "trunk_interfaces": 1,
+      "vlan_id": 20
+    },
+    {
+      "access_interfaces": 1,
+      "device_names": [
+        "sw-a",
+        "host-1"
+      ],
+      "name": "",
+      "native_on": [],
+      "trunk_interfaces": 1,
+      "vlan_id": 30
+    },
+    {
+      "access_interfaces": 1,
+      "device_names": [
+        "host-1"
+      ],
+      "name": "",
+      "native_on": [],
+      "trunk_interfaces": 0,
+      "vlan_id": 40
+    }
+  ]
+}

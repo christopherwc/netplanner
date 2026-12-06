@@ -1,0 +1,41 @@
+{
+  "vlans": [
+    {
+      "access_interfaces": 0,
+      "device_names": [
+        "rtr-1"
+      ],
+      "name": "",
+      "native_on": [
+        "rtr-1"
+      ],
+      "trunk_interfaces": 0,
+      "vlan_id": 1
+    },
+    {
+      "access_interfaces": 2,
+      "device_names": [
+        "sw-b",
+        "rtr-1"
+      ],
+      "name": "",
+      "native_on": [],
+      "trunk_interfaces": 0,
+      "vlan_id": 10
+    },
+    {
+      "access_interfaces": 1,
+      "device_names": [
+        "sw-a",
+        "sw-b"
+      ],
+      "name": "",
+      "native_on": [
+        "sw-a",
+        "sw-b"
+      ],
+      "trunk_interfaces": 0,
+      "vlan_id": 99
+    }
+  ]
+}

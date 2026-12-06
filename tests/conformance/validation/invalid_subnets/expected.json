@@ -1,0 +1,19 @@
+{
+  "issues": [
+    {
+      "device_id": null,
+      "message": "Subnet '192.0.2.1/24' is not a valid network: 192.0.2.1/24 has host bits set",
+      "severity": "error"
+    },
+    {
+      "device_id": null,
+      "message": "Subnet '192.0.2.0/33' is not a valid network: '33' is not a valid netmask",
+      "severity": "error"
+    },
+    {
+      "device_id": null,
+      "message": "Subnet '2001:db8::/64' is not a valid network: Expected 4 octets in '2001:db8::'",
+      "severity": "error"
+    }
+  ]
+}

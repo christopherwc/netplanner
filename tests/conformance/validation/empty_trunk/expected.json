@@ -1,0 +1,9 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "Interface 'uplink' on 'sw-a' is a trunk with no VLANs assigned",
+      "severity": "warning"
+    }
+  ]
+}

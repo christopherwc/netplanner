@@ -1,0 +1,14 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "A link from 'sw-a' is drawn as ethernet but its cable is OM4 multimode (50/125, laser-optimized)",
+      "severity": "info"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "A link from 'sw-b' is drawn as fiber but its cable is Cat6",
+      "severity": "info"
+    }
+  ]
+}

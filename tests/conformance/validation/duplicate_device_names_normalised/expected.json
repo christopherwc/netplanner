@@ -1,0 +1,24 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "Device name 'SW-A' is shared by 4 devices",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "Device name 'sw-a' is shared by 4 devices",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-c",
+      "message": "Device name '\uff53\uff57-\uff41' is shared by 4 devices",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-d",
+      "message": "Device name '\u00a0sw-a\u2003' is shared by 4 devices",
+      "severity": "warning"
+    }
+  ]
+}

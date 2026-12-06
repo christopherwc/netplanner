@@ -1,0 +1,19 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "Interface 'te1' on 'sw-a' is 10GBASE-SR, which needs multimode fiber, but the cable is Cat6A",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "Interface 'te2' on 'sw-b' is 10GBASE-SR, which needs multimode fiber, but the cable is Cat6A",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-a",
+      "message": "A link from 'sw-a' is drawn as fiber but its cable is Cat6A",
+      "severity": "info"
+    }
+  ]
+}
