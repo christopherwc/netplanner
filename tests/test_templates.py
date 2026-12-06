@@ -699,6 +699,12 @@ def test_c8300_2ru_has_two_nim_slots_and_its_pim_after_them():
         assert free_slots(two_ru, ports + nim, "nim") == ["0/2"]
         pim = _module("P-5GS6-GL").build_interfaces("0/3")
         assert [p.name for p in pim] == ["Cellular0/3/0"]
+        # A PIM fills only its own slot; a NIM in the second slot only that.
+        assert free_slots(two_ru, ports + pim, "pim") == []
+        assert free_slots(two_ru, ports + pim, "nim") == ["0/1", "0/2"]
+        in_second = _module("C-NIM-4X").build_interfaces("0/2")
+        assert free_slots(two_ru, ports + in_second, "nim") == ["0/1"]
+        assert free_slots(two_ru, ports + in_second, "pim") == ["0/3"]
     for model in ("C8300-1N1S-4T2X", "C8300-1N1S-6T"):
         one_ru = find_template(f"Cisco/{model}")
         assert free_slots(one_ru, one_ru.build_interfaces(), "nim") == ["0/1"]
