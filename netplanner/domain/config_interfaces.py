@@ -154,9 +154,11 @@ def mirror_interfaces(
 
     Matched by interface_match_key(). Where several ports share a key, the
     one named exactly as the config writes it (ignoring case) is the
-    match, or else the only one that isn't a terminal; with no such port
-    the match is ambiguous and the parsed interface is left out, as
-    sync_outcome() reports (#187). A parsed interface matching no existing
+    match. Otherwise only the exactly named ports count when two or more
+    are, else all of them: the only one of those that isn't a terminal is
+    the match; if all are terminals, it is a terminal match and nothing
+    changes (#315); if several aren't, the match is ambiguous and the
+    parsed interface is left out, as sync_outcome() reports (#187). A parsed interface matching no existing
     one becomes a new Interface, named exactly as the config wrote it (not
     abbreviated) since there's no existing row to defer to. Order is
     preserved: matched interfaces stay where they were, unmatched parsed
@@ -183,8 +185,8 @@ class SyncOutcome:
     """What mirror_interfaces() does with a parse: how many parsed
     interfaces it applies (matched or added), the terminals it leaves as
     they are (#193), and the parsed names it leaves out, each with the
-    ports it could mean, because those share its match key and none is
-    named exactly so (#187)."""
+    ports it could mean: two or more network ports that share its match
+    key, none of them the single port named exactly so (#187)."""
 
     applied: int
     terminals: tuple[str, ...]
