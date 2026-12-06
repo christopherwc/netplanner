@@ -123,7 +123,6 @@ come together and are not part of the area's result.
 | Case | Issue |
 |---|---|
 | `vlan_legend/same_name_devices` | #312 |
-| `config_sync/mikrotik_disabled_entries` | #316 |
 
 ## `validation`
 
@@ -587,7 +586,8 @@ Per vendor, the cases cover the rules of behaviour reference 4.1 to
   quoted values), `mikrotik_vlans` (`pvid`, `tagged` and `untagged` with
   ranges, VLAN interfaces, invalid IDs and their precedence, a
   `[ find ... ]` selector), `mikrotik_name_matching` and
-  `mikrotik_disabled_entries` (#316).
+  `mikrotik_disabled_entries` (a disabled entry on every path, none
+  of which changes a port, #316).
 - **Plain text.** `text`: a Cisco config attached as plain text parses
   nothing.
 

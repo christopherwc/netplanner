@@ -1478,6 +1478,30 @@ def test_mikrotik_set_lines_on_ip_address_are_not_read(line):
 
 
 @pytest.mark.parametrize("flag", ["yes", "true"])
+def test_mikrotik_disabled_entries_on_every_path_add_nothing(flag):
+    """#316: a disabled bridge port, bridge VLAN or VLAN interface isn't
+    in effect either, so it adds no VLAN and no name; an enabled entry
+    after it, or one marked disabled=no, is read as usual."""
+    config = (
+        "/interface bridge port\n"
+        f"add bridge=bridge1 disabled={flag} interface=ether1 pvid=10\n"
+        f"set [ find interface=ether6 ] disabled={flag}\n"
+        "add bridge=bridge1 disabled=no interface=ether7 pvid=70\n"
+        "/interface bridge vlan\n"
+        f"add bridge=bridge1 disabled={flag} tagged=ether2 vlan-ids=20\n"
+        f"add bridge=bridge1 disabled={flag} untagged=ether3 vlan-ids=30\n"
+        "add bridge=bridge1 tagged=ether2 vlan-ids=21\n"
+        "/interface vlan\n"
+        f"add disabled={flag} interface=ether4 name=vlan40 vlan-id=40\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.vlan_mode, p.access_vlan, p.trunk_vlans) for p in parsed] == [
+        ("ether7", VlanMode.ACCESS, 70, ()),
+        ("ether2", VlanMode.TRUNK, None, (21,)),
+    ]
+
+
+@pytest.mark.parametrize("flag", ["yes", "true"])
 def test_mikrotik_disabled_entries_are_skipped(flag):
     """#249: an entry the router isn't using doesn't sync, and doesn't
     block the active one after it."""

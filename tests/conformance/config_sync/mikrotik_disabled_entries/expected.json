@@ -1,7 +1,7 @@
 {
   "interfaces": [
     {
-      "access_vlan": 10,
+      "access_vlan": 1,
       "cage": null,
       "id": "if-1",
       "ip_address": null,
@@ -25,13 +25,11 @@
       "subnet_id": null,
       "terminal": false,
       "transceiver": null,
-      "trunk_vlans": [
-        20
-      ],
-      "vlan_mode": "trunk"
+      "trunk_vlans": [],
+      "vlan_mode": "access"
     },
     {
-      "access_vlan": 30,
+      "access_vlan": 1,
       "cage": null,
       "id": "if-3",
       "ip_address": null,
@@ -55,10 +53,8 @@
       "subnet_id": null,
       "terminal": false,
       "transceiver": null,
-      "trunk_vlans": [
-        40
-      ],
-      "vlan_mode": "trunk"
+      "trunk_vlans": [],
+      "vlan_mode": "access"
     },
     {
       "access_vlan": 1,
@@ -75,49 +71,6 @@
       "vlan_mode": "access"
     }
   ],
-  "issue": 316,
-  "known_difference": "A disabled /ip address entry is skipped (#249), but disabled bridge port, bridge VLAN and VLAN interface entries are read as if enabled: ether1 takes the pvid, ether2 and ether4 become trunks and ether3 takes an access VLAN.",
-  "outcome": {
-    "ambiguous": [],
-    "applied": 4,
-    "terminals": []
-  },
-  "parsed": [
-    {
-      "access_vlan": 10,
-      "ip_address": null,
-      "name": "ether1",
-      "trunk_vlans": [],
-      "trunk_vlans_stated": true,
-      "vlan_mode": "access"
-    },
-    {
-      "access_vlan": null,
-      "ip_address": null,
-      "name": "ether2",
-      "trunk_vlans": [
-        20
-      ],
-      "trunk_vlans_stated": true,
-      "vlan_mode": "trunk"
-    },
-    {
-      "access_vlan": 30,
-      "ip_address": null,
-      "name": "ether3",
-      "trunk_vlans": [],
-      "trunk_vlans_stated": true,
-      "vlan_mode": "access"
-    },
-    {
-      "access_vlan": null,
-      "ip_address": null,
-      "name": "ether4",
-      "trunk_vlans": [
-        40
-      ],
-      "trunk_vlans_stated": true,
-      "vlan_mode": "trunk"
-    }
-  ]
+  "outcome": null,
+  "parsed": []
 }

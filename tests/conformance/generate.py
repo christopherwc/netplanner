@@ -1588,19 +1588,14 @@ add address=192.0.2.1/24 disabled=yes interface=ether5
 
 
 def m_disabled_entries() -> NetworkPlan:
+    # A disabled entry on every path the parser reads: none changes a
+    # port (#249, #316).
     return synced(
         "config-sync-mikrotik-disabled-entries", "sw-a", ConfigFormat.MIKROTIK,
         MIKROTIK_DISABLED_ENTRIES,
         *(port(f"if-{n}", f"ether{n}") for n in range(1, 6)),
         device_type=DeviceType.SWITCH,
     )
-
-
-DISABLED_ENTRIES = (
-    "A disabled /ip address entry is skipped (#249), but disabled bridge port, "
-    "bridge VLAN and VLAN interface entries are read as if enabled: ether1 takes "
-    "the pvid, ether2 and ether4 become trunks and ether3 takes an access VLAN."
-)
 
 
 def t_plain_text() -> NetworkPlan:
@@ -1762,7 +1757,7 @@ AREAS: dict[str, tuple[Callable[[NetworkPlan], dict], dict[str, Case]]] = {
         "mikrotik_addresses": m_addresses,
         "mikrotik_vlans": m_vlans,
         "mikrotik_name_matching": m_name_matching,
-        "mikrotik_disabled_entries": Known(m_disabled_entries, 316, DISABLED_ENTRIES),
+        "mikrotik_disabled_entries": m_disabled_entries,
         "text": t_plain_text,
     }),
 }

@@ -760,6 +760,11 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
         if not line.startswith(("add", "set")):
             continue
         fields = {k: v.strip('"') for k, v in _MIKROTIK_KV_RE.findall(line)}
+        # A disabled entry isn't in effect on the router, so it adds
+        # nothing on any path: no address (#249), and no bridge port,
+        # bridge VLAN or VLAN interface either, not even a name (#316).
+        if fields.get("disabled") in ("yes", "true"):
+            continue
 
         if path == "ip address":
             # Only `add` lines are read here (#246). A `set` edits entries
@@ -771,11 +776,11 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
             name, address = fields.get("interface"), fields.get("address")
             # Only a host address an interface can carry, as for Ubiquiti
             # (#241): "address=10.0.0/24" or a network address is skipped,
-            # and doesn't add the interface on its own. A disabled entry
-            # isn't in use (#249). An interface with several addresses keeps
-            # the first one added, as the Ubiquiti parser does (#246).
+            # and doesn't add the interface on its own. An interface with
+            # several addresses keeps the first one added, as the Ubiquiti
+            # parser does (#246).
             if (
-                name and address and fields.get("disabled") not in ("yes", "true")
+                name and address
                 and _is_interface_address(address) and note(name)
                 and name not in ip_by_name
             ):
