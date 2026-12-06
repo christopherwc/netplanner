@@ -1623,20 +1623,28 @@ disable [ find interface=ether2 ]
 set [ find interface=ether3 ] disabled=yes
 enable [ find interface=ether3 ]
 set [ find disabled=no interface=ether4 ] pvid=44
+set [ find disabled=yes interface=ether4 ] pvid=45
+add bridge=bridge1 interface=ether5 pvid=50
+set [ find interface=ether5 ] interface=ether6
+add bridge=bridge1 interface=ether7 pvid=70
+remove [ find interface=ether7 ]
+set [ find comment="a]" interface=ether1 ] pvid=11
 /interface vlan
 add interface=ether2 name=vlan60 vlan-id=60
 """
 
 
 def m_entry_state() -> NetworkPlan:
-    # Later set, enable and disable lines change a bridge port's state,
+    # Later set, enable, disable and remove lines change a bridge port,
     # and the last one counts (#322): ether1 is enabled with its pvid,
-    # ether2 leaves the bridge but keeps its VLAN interface, ether3 is
-    # back in it, and ether4's selector filter changes only its pvid.
+    # changed by a selector holding a quoted "]"; ether2 leaves the
+    # bridge but keeps its VLAN interface; ether3 is back in it; ether4's
+    # selector filters let only the matching set through; ether5's entry
+    # moves to ether6; ether7's is removed.
     return synced(
         "config-sync-mikrotik-entry-state", "sw-a", ConfigFormat.MIKROTIK,
         MIKROTIK_ENTRY_STATE,
-        *(port(f"if-{n}", f"ether{n}") for n in range(1, 5)),
+        *(port(f"if-{n}", f"ether{n}") for n in range(1, 8)),
         device_type=DeviceType.SWITCH,
     )
 

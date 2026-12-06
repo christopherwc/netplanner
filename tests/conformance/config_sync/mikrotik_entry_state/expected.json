@@ -1,7 +1,7 @@
 {
   "interfaces": [
     {
-      "access_vlan": 10,
+      "access_vlan": 11,
       "cage": null,
       "id": "if-1",
       "ip_address": null,
@@ -59,11 +59,53 @@
       "transceiver": null,
       "trunk_vlans": [],
       "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-5",
+      "ip_address": null,
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "ether5",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 50,
+      "cage": null,
+      "id": "if-6",
+      "ip_address": null,
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "ether6",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-7",
+      "ip_address": null,
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "ether7",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
     }
   ],
   "outcome": {
     "ambiguous": [],
-    "applied": 4,
+    "applied": 5,
     "terminals": []
   },
   "parsed": [
@@ -96,9 +138,17 @@
       "vlan_mode": "access"
     },
     {
-      "access_vlan": 10,
+      "access_vlan": 11,
       "ip_address": null,
       "name": "ether1",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 50,
+      "ip_address": null,
+      "name": "ether6",
       "trunk_vlans": [],
       "trunk_vlans_stated": true,
       "vlan_mode": "access"

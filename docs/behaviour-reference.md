@@ -741,27 +741,42 @@ and MikroTik `vlan-ids`):
   counts, one inside a `[ find ... ]` selector included. Each such line
   is read on its own: a later `set`, `enable` or `disable` of it isn't
   followed, and `enable` and `disable` lines on these paths are ignored.
-- On `interface bridge port`, an entry is named by its one `interface=`
-  (the last one on the line), and the script's last word on it counts
-  (#322):
-  - `add` makes the entry, or updates the one already made, enabled
-    unless its `disabled=` is `yes` or `true`.
-  - `set` with that `interface=` makes or updates it too, but changes
-    its state only when a `disabled=` follows the `[ ... ]` selector; a
-    `disabled=` inside the selector is a filter and changes nothing. A
-    `set` with no `interface=` (`set 0 ...`, `set [ find ] ...`) is
-    ignored.
-  - `enable` and `disable` with that `interface=` change the state of
-    an entry already made, and are otherwise ignored.
+- On `interface bridge port`, each port has at most one entry, and the
+  script's last word on it counts (#322). `add`, `set`, `enable`,
+  `disable` and `remove` are read:
+  - `add` puts an entry on its `interface=` (the last on the line):
+    a new one, a fresh one if the port's entry was removed or moved
+    away (its `pvid` forgotten), or else the one already there.
+    The entry is enabled unless the line's `disabled=` is `yes` or
+    `true`.
+  - `set` with no selector (`set 0 interface=ether2 ...`) does the same
+    for its `interface=`, but changes the state only when it states
+    `disabled=`.
+  - Any other `set`, and every `enable`, `disable` and `remove`, needs a
+    selector: `[ ... ]` or `numbers=[ ... ]` right after the command
+    word, ending at the first `]` outside a quoted value (a `\"` in a
+    value doesn't end it). The selector must hold exactly one
+    `interface=` field and no word `or`, and name a port whose entry
+    exists; a `disabled=` in it is a filter, `yes` or `true` matching a
+    disabled entry and anything else an enabled one. A line whose
+    selector fails any of these, or never closes, changes nothing.
+  - Then `enable` and `disable` set the state, and `remove` takes the
+    entry away. A `set` changes the state only through a `disabled=`
+    after the selector. If it gives another `interface=`, the entry
+    moves there with its state and `pvid`, unless that port already
+    has an entry, in which case the line changes nothing.
   - A `pvid` on an `add` or `set` is kept with the entry whatever its
     state, so an entry added disabled and enabled later takes it.
-  - At most 1024 entries are kept, disabled ones included; a line that
-    would make another is ignored.
-  - A port whose entry ends disabled isn't in the bridge: it takes no
-    `pvid` and none of the `bridge vlan` lines' tagged or untagged VLANs,
-    and is left out unless `ip address` or `interface vlan` names it.
-    A port with no bridge port entry at all keeps its `bridge vlan`
-    memberships, as before.
+  - At most 1024 ports have entries, removed or disabled ones included;
+    a line that would add another changes nothing.
+  - A port whose entry ends disabled, removed or moved away isn't in
+    the bridge: it takes no `pvid` and none of the `bridge vlan` lines'
+    tagged or untagged VLANs, and is left out unless `ip address` or
+    `interface vlan` names it. A port that never had an entry keeps its
+    `bridge vlan` memberships, as before. A port left out still holds
+    the slot and the VLAN budget its earlier lines took.
+  - Sync merges only the ports the parse gives, so a port left out
+    keeps whatever it already had in the plan.
 - Names are emitted once each, case kept, in the order first noted:
   - `ip address`: `interface=`, only when `address=` is present too
     and is a host address an interface can carry, by the same rule as
@@ -777,8 +792,9 @@ and MikroTik `vlan-ids`):
     table, and an `/export` lists every address as an `add`.
     `remove` lines aren't read either.
   - `interface bridge port`: `interface=`, with or without a `pvid`,
-    noted when a line leaves its entry enabled. A port is then emitted
-    only if its entry ends enabled, or another path names it.
+    noted when a line leaves its entry in the bridge. A port is then
+    emitted only if its entry ends in the bridge, or `ip address` or
+    `interface vlan` names it.
   - `interface bridge vlan`: each entry of `tagged=`, then each entry
     of `untagged=` (comma lists, empty entries skipped). If the line's
     `vlan-ids` list is past the expansion budget, or the budget is

@@ -597,9 +597,10 @@ Per vendor, the cases cover the rules of behaviour reference 4.1 to
   `mikrotik_disabled_entries` (a disabled entry on every path, none
   of which changes a port, beside enabled ones, `disabled=no` and a
   comment with an escaped quote, #316) and `mikrotik_entry_state`
-  (later `set`, `enable` and `disable` lines on bridge ports, the last
-  one counting, and a port out of the bridge losing its bridge VLANs
-  but keeping a VLAN interface, #322).
+  (later `set`, `enable`, `disable` and `remove` lines on bridge ports,
+  the last one counting, selector filters, a quoted `]` in a selector,
+  an entry moved to another port, and a port out of the bridge losing
+  its bridge VLANs but keeping a VLAN interface, #322).
 - **Plain text.** `text`: a Cisco config attached as plain text parses
   nothing.
 

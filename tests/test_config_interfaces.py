@@ -2168,9 +2168,9 @@ def test_mikrotik_a_bridge_port_disabled_later_is_out_of_the_bridge(disable):
 
 
 def test_mikrotik_bridge_port_state_changes_that_change_nothing():
-    """A set that doesn't touch disabled= keeps the state, its selector's
-    disabled= is a filter, not a change; enable or disable for a port no
-    entry names, and enable or disable on other paths, are ignored."""
+    """A set that doesn't touch disabled= keeps the state; a set, enable
+    or disable selecting a port no entry names matches nothing; enable
+    and disable on other paths are ignored."""
     config = (
         "/interface bridge port\n"
         "add bridge=bridge1 disabled=yes interface=ether1 pvid=10\n"
@@ -2190,7 +2190,7 @@ def test_mikrotik_bridge_port_state_changes_that_change_nothing():
     )
     parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
     assert [(p.name, p.access_vlan, p.trunk_vlans, p.ip_address) for p in parsed] == [
-        ("ether2", 22, (), None), ("ether5", 55, (), None), ("ether6", None, (), "192.0.2.1/24")]
+        ("ether2", 22, (), None), ("ether6", None, (), "192.0.2.1/24")]
     # ether1 stays disabled, so enabling it later counts its bridge VLAN
     # too, in the place the bridge VLAN line first noted it.
     later = config + "/interface bridge port\nenable [ find interface=ether1 ]\n"
@@ -2225,3 +2225,93 @@ def test_mikrotik_names_past_the_interface_cap_add_nothing():
     names = [p.name for p in parse_interfaces(config, ConfigFormat.MIKROTIK)]
     assert len(names) == MAX_INTERFACES
     assert not {"extra1", "extra2", "extra3"} & set(names)
+
+
+_PORTS = (
+    "/interface bridge port\n"
+    "add bridge=bridge1 interface=ether1 pvid=10\n"
+    "add bridge=bridge1 interface=ether2 pvid=20\n"
+)
+
+
+@pytest.mark.parametrize(("line", "expected"), [
+    # The selector's disabled= is a filter the entry must match.
+    ("set [ find disabled=yes interface=ether1 ] pvid=5", 10),
+    ("set [ find disabled=no interface=ether1 ] pvid=5", 5),
+    # A "]" inside a quoted value doesn't end the selector, nor does an
+    # escaped quote end the value.
+    ('set [ find comment="x]" disabled=yes interface=ether1 ] pvid=5', 10),
+    ('set [ find comment="a\\"]" interface=ether1 ] pvid=6', 6),
+    # The explicit numbers= form.
+    ("set numbers=[find interface=ether1 disabled=yes] pvid=8", 10),
+    ("set numbers=[find interface=ether1] pvid=8", 8),
+    # A selector that may choose several entries, names none, or never
+    # closes, is ignored.
+    ("set [ find where interface=ether1 or interface=ether2 ] pvid=5", 10),
+    ("set [ find interface=ether1 interface=ether2 ] pvid=5", 10),
+    ("set [ find ] pvid=5", 10),
+    ("set [ find interface=ether1 pvid=5", 10),
+    ("set numbers=0 pvid=5", 10),
+    # A selector for a port no entry names matches nothing.
+    ("set [ find interface=ether9 ] pvid=5", 10),
+])
+def test_mikrotik_bridge_port_selectors(line, expected):
+    """#322: a set changes the one entry its selector picks out, and only
+    when the selector's filters match it."""
+    parsed = parse_interfaces(_PORTS + line + "\n", ConfigFormat.MIKROTIK)
+    assert [(p.name, p.access_vlan) for p in parsed] == [("ether1", expected), ("ether2", 20)]
+
+
+def test_mikrotik_a_set_with_no_entry_doesnt_hide_bridge_vlans():
+    """A set or disable selecting a port no entry names matches nothing, so
+    the port keeps its bridge VLAN membership."""
+    config = (
+        "/interface bridge vlan\nadd bridge=bridge1 tagged=ether5 vlan-ids=30\n"
+        "/interface bridge port\nset [ find interface=ether5 ] disabled=yes\n"
+        "disable [ find interface=ether5 ]\nremove [ find interface=ether5 ]\n"
+    )
+    assert _mikrotik_vlans(config) == [("ether5", VlanMode.TRUNK, None, (30,))]
+
+
+def test_mikrotik_a_removed_bridge_port_is_out_until_added_again():
+    """#322: remove takes the port out of the bridge, and a set or enable
+    then matches nothing; adding it again starts a new entry."""
+    config = (
+        _PORTS
+        + "/interface bridge vlan\nadd bridge=bridge1 tagged=ether1 vlan-ids=30\n"
+        + "/interface bridge port\nremove [ find interface=ether1 ]\n"
+        + "enable [ find interface=ether1 ]\nset [ find interface=ether1 ] pvid=7\n"
+    )
+    assert _mikrotik_vlans(config) == [("ether2", VlanMode.ACCESS, 20, ())]
+    again = config + "add bridge=bridge1 interface=ether1\n"
+    assert _mikrotik_vlans(again)[0] == ("ether1", VlanMode.TRUNK, None, (30,))
+    assert _mikrotik_vlans(config + "add bridge=bridge1 interface=ether1\n"
+                           "/interface bridge vlan\nremove 0\n")[0][3] == (30,)
+
+
+def test_mikrotik_a_set_can_move_a_bridge_port_to_another_interface():
+    """#322: `set [ find interface=A ] interface=B` moves the entry, with
+    its state and pvid, so A leaves the bridge; moving onto a port that
+    already has an entry is refused, as on the router."""
+    moved = _PORTS + "set [ find interface=ether1 ] interface=ether5\n"
+    assert _mikrotik_vlans(moved) == [
+        ("ether2", VlanMode.ACCESS, 20, ()), ("ether5", VlanMode.ACCESS, 10, ())]
+    refused = _PORTS + "set [ find interface=ether1 ] interface=ether2 pvid=9\n"
+    assert _mikrotik_vlans(refused) == [
+        ("ether1", VlanMode.ACCESS, 10, ()), ("ether2", VlanMode.ACCESS, 20, ())]
+    # A port whose entry was moved away can take one again.
+    back = moved + "set [ find interface=ether5 ] interface=ether1\n"
+    assert _mikrotik_vlans(back) == [
+        ("ether1", VlanMode.ACCESS, 10, ()), ("ether2", VlanMode.ACCESS, 20, ())]
+    # A set naming its own interface again isn't a move.
+    same = _PORTS + "set [ find interface=ether1 ] interface=ether1 pvid=3\n"
+    assert _mikrotik_vlans(same)[0] == ("ether1", VlanMode.ACCESS, 3, ())
+
+
+def test_mikrotik_a_bridge_port_move_past_the_entry_cap_is_refused():
+    from netplanner.domain.config_interfaces import MAX_INTERFACES
+
+    entries = "".join(f"add disabled=yes interface=off{i}\n" for i in range(MAX_INTERFACES - 1))
+    config = ("/interface bridge port\n" + entries + "add interface=ether1 pvid=10\n"
+              "set [ find interface=ether1 ] interface=ether5\n")
+    assert _mikrotik_vlans(config) == [("ether1", VlanMode.ACCESS, 10, ())]

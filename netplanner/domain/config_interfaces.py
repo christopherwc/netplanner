@@ -618,9 +618,10 @@ def _cidr_from_netmask(address: str, netmask: str) -> str | None:
 
 # -------------------------------------------------------------------- MikroTik
 # RouterOS export scripts set a "current path" with a `/path` line and
-# then list `add`/`set` commands under it until the next `/path` line —
-# so tracking the most recent `/...` line is enough context to know
-# what an `add`/`set` command is even talking about.
+# then list commands under it until the next `/path` line — so tracking
+# the most recent `/...` line is enough context to know what a command
+# is even talking about. `add` and `set` are read on every path, and
+# `enable`, `disable` and `remove` on /interface bridge port (#322).
 #
 # VLAN membership comes from whichever of two independent, commonly
 # used RouterOS features the config actually has:
@@ -645,19 +646,20 @@ def _cidr_from_netmask(address: str, netmask: str) -> str | None:
 _MIKROTIK_PATH_RE = re.compile(r"^/(\S.*)$")
 # The command word that turns a path line into a one-line command (#255):
 # a whole word right after the menu's own words, set off by a space, tab
-# or v7's "/". Only add and set are read; the others leave the current
-# menu as it was, as any one-line command does on the router.
+# or v7's "/". Only the commands in _MIKROTIK_VERBS are read; the others
+# leave the current menu as it was, as any one-line command does on the
+# router.
 _MIKROTIK_ONE_LINE_RE = re.compile(
     r"^((?:[\w-]+[ \t/]+)*?)"
     r"(add|set|remove|print|enable|disable|unset|move|export|edit|comment"
     r"|reset|get|find|monitor)(?=\s|$)"
 )
-# The `[ find ... ]` selector a set, enable or disable starts with: its
-# fields choose the entry, and only the fields after it change it (#322).
-_MIKROTIK_SELECTOR_RE = re.compile(r"^(?:set|enable|disable)\s*\[[^\]]*\]")
-# The commands read, by a plain prefix test; enable and disable only on
-# /interface bridge port, where an entry is named by one interface.
-_MIKROTIK_VERBS = ("add", "set", "enable", "disable")
+# The commands read, by a plain prefix test; enable, disable and remove
+# only on /interface bridge port, where an entry is named by one
+# interface (#322).
+_MIKROTIK_VERBS = ("add", "set", "enable", "disable", "remove")
+# "or" as a word in a selector: it may choose several entries.
+_MIKROTIK_OR_RE = re.compile(r"(?<![\w-])or(?![\w-])")
 # A key starts only where a word does, so a long run of word characters
 # with no "=" is scanned once rather than again from each of its letters.
 # An unquoted value stops at "]", so `[find interface=ether1]` reads
@@ -721,11 +723,75 @@ def _mikrotik_lines(content: str) -> Iterator[tuple[str, bool]]:
 
 class _BridgePort:
     """One /interface bridge port entry as the script leaves it (#322):
-    whether it is enabled, and its pvid."""
+    whether it exists (an `add` made it and no `remove` or move took it
+    away), whether it is enabled, and its pvid."""
 
     def __init__(self) -> None:
+        self.exists = True
         self.enabled = True
         self.pvid: int | None = None
+
+    @property
+    def in_bridge(self) -> bool:
+        return self.exists and self.enabled
+
+
+def _mikrotik_selector(line: str, verb: str) -> tuple[str, str] | None:
+    """Split `verb [ find ... ] rest` (or `verb numbers=[ ... ] rest`)
+    into the selector's text and the rest, or None when the line has no
+    selector. A "]" inside a quoted value doesn't end the selector, and
+    one that never closes selects nothing: ("", "")."""
+    i = len(verb)
+    while i < len(line) and line[i] in " \t":
+        i += 1
+    if line.startswith("numbers=", i):
+        i += len("numbers=")
+    if not line.startswith("[", i):
+        return None
+    j, quoted = i + 1, False
+    while j < len(line):
+        ch = line[j]
+        if quoted and ch == "\\":
+            j += 1  # the escaped character can't close the quote
+        elif ch == '"':
+            quoted = not quoted
+        elif ch == "]" and not quoted:
+            return line[i + 1:j], line[j + 1:]
+        j += 1
+    return "", ""
+
+
+def _kv(text: str) -> dict[str, str]:
+    """A MikroTik line's key=value fields, the last of a key counting."""
+    return {k: v.strip('"') for k, v in _MIKROTIK_KV_RE.findall(text)}
+
+
+def _bridge_port_target(
+    line: str, verb: str, fields: dict[str, str], ports: dict[str, _BridgePort]
+) -> tuple[str | None, dict[str, str], bool]:
+    """The interface a bridge port line is about, the fields it changes,
+    and whether the line puts an entry on that interface (making one if
+    need be). An `add`, or a `set` with no selector (`set 0 ...`), puts
+    one on its interface=. Any other command must select an existing
+    entry by exactly one interface= in its `[ find ... ]`, with no "or";
+    a disabled= there is a filter the entry must match. Otherwise the
+    line is about nothing: (None, {}, False)."""
+    split = None if verb == "add" else _mikrotik_selector(line, verb)
+    if split is None:
+        name = fields.get("interface") if verb in ("add", "set") else None
+        return (name, fields, True) if name else (None, {}, False)
+    selector, rest = split
+    pairs = _MIKROTIK_KV_RE.findall(selector)
+    names = [v.strip('"') for k, v in pairs if k == "interface"]
+    if len(names) != 1 or _MIKROTIK_OR_RE.search(selector):
+        return None, {}, False
+    port = ports.get(names[0])
+    if port is None or not port.exists:
+        return None, {}, False  # the selector matches nothing on the router
+    wanted = _kv(selector).get("disabled")
+    if wanted is not None and (wanted in ("yes", "true")) == port.enabled:
+        return None, {}, False
+    return names[0], _kv(rest), False
 
 
 def _parse_mikrotik(content: str) -> list[ParsedInterface]:
@@ -789,36 +855,57 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
 
         if path == "interface bridge port":
             # A bridge port is named by its one interface=, so a later
-            # set, enable or disable for that interface changes the same
-            # entry, and the script's last word on it counts (#322).
-            name = fields.get("interface")
-            port = bridge_ports.get(name) if name else None
-            if (name and port is None and verb in ("add", "set")
-                    and len(bridge_ports) < MAX_INTERFACES):
-                port = bridge_ports[name] = _BridgePort()
-            if name is None or port is None:
+            # set, enable, disable or remove that selects that interface
+            # changes the same entry, and the script's last word on it
+            # counts (#322).
+            name, changed, puts = _bridge_port_target(line, verb, fields, bridge_ports)
+            if name is None:
                 continue
-            if verb in ("enable", "disable"):
-                port.enabled = verb == "enable"
-            else:
-                selector = _MIKROTIK_SELECTOR_RE.match(line)
-                changed = fields if selector is None else {
-                    k: v.strip('"')
-                    for k, v in _MIKROTIK_KV_RE.findall(line[selector.end():])
-                }
-                # An add is enabled unless it says otherwise; a set
-                # changes the state only when it sets disabled= itself,
-                # not when its selector filters on it.
+            if puts:
+                found = bridge_ports.get(name)
+                if found is None:
+                    if len(bridge_ports) >= MAX_INTERFACES:
+                        continue
+                    found = bridge_ports[name] = _BridgePort()
+                elif not found.exists:  # added again after a remove
+                    found.exists, found.pvid = True, None
+                port = found
+                # An add is enabled unless it says otherwise; a set keeps
+                # the state unless it sets disabled= itself.
                 if verb == "add" or "disabled" in changed:
                     port.enabled = changed.get("disabled") not in ("yes", "true")
+            elif verb == "remove":
+                port = bridge_ports[name]
+                port.exists = False
+            elif verb in ("enable", "disable"):
+                port = bridge_ports[name]
+                port.enabled = verb == "enable"
+            else:
+                port = bridge_ports[name]
+                if "disabled" in changed:
+                    port.enabled = changed["disabled"] not in ("yes", "true")
+                moved = changed.get("interface")
+                if moved and moved != name:
+                    # The entry moves to another port, which leaves this
+                    # one out of the bridge; a port that already has an
+                    # entry can't take a second, so the line is refused.
+                    target = bridge_ports.get(moved)
+                    if (target is not None and target.exists) or (
+                            target is None and len(bridge_ports) >= MAX_INTERFACES):
+                        continue
+                    new = bridge_ports[moved] = _BridgePort()
+                    new.enabled, new.pvid = port.enabled, port.pvid
+                    port.exists = False
+                    name, port = moved, new
+            if verb in ("add", "set"):
                 pvid = changed.get("pvid")
                 pvid_number = _vlan_number(pvid) if pvid and pvid.isdigit() else None
                 if pvid_number is not None:
                     port.pvid = pvid_number
             # Bridge membership alone is worth recording, like a Cisco
-            # `interface X` stanza with nothing else in it, but only once
-            # the entry is enabled.
-            if port.enabled:
+            # `interface X` stanza with nothing else in it, but only
+            # while the entry is in the bridge.
+            if port.in_bridge:
                 note(name)
             continue
         # Any other disabled entry isn't in effect on the router, so it
@@ -875,9 +962,9 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
         # A port whose bridge port entry ends disabled isn't in the
         # bridge, so the bridge's VLANs and its pvid don't reach it, and
         # it is left out unless another path names it (#322).
-        port = bridge_ports.get(name)
-        bridged = port is None or port.enabled
-        if not (name in named_directly or (bridged and (port or name in named_by_bridge_vlan))):
+        entry = bridge_ports.get(name)
+        bridged = entry is None or entry.in_bridge
+        if not (name in named_directly or (bridged and (entry or name in named_by_bridge_vlan))):
             continue
         trunk_vlans = set(vlan_trunk_by_name.get(name, ()))
         if bridged:
@@ -886,8 +973,8 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
             vlan_mode, access_vlan = VlanMode.TRUNK, None
         elif bridged and name in access_vlan_by_name:
             vlan_mode, access_vlan = VlanMode.ACCESS, access_vlan_by_name[name]
-        elif port is not None and port.enabled and port.pvid is not None:
-            vlan_mode, access_vlan = VlanMode.ACCESS, port.pvid
+        elif entry is not None and entry.in_bridge and entry.pvid is not None:
+            vlan_mode, access_vlan = VlanMode.ACCESS, entry.pvid
         else:
             vlan_mode, access_vlan = None, None
         result.append(
