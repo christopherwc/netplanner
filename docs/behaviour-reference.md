@@ -722,8 +722,10 @@ and MikroTik `vlan-ids`):
 - Every other line is read only if it starts with `add` or `set`. This
   is a plain prefix test, so `addx ...` is read too.
 - Fields are `key=value` pairs, where a key starts where a word does;
-  any leading or trailing double quotes are stripped from a value,
-  paired or not, and an unquoted value stops at `]`, so
+  a quoted value runs to its closing `"`, past any `\` escape, so
+  `comment="say \"hi\" disabled=yes"` is one field (#316); any
+  leading or trailing double quotes are stripped from a value, paired
+  or not, and an unquoted value stops at `]`, so
   `[find interface=ether1]` reads `ether1`. A line ending in `\` is
   joined with the next one (and so on while each ends in `\`), as
   `/export` wraps long commands after a `key=` or inside a quoted
@@ -731,6 +733,15 @@ and MikroTik `vlan-ids`):
   put in their place. Only an odd run of trailing backslashes
   continues; a comment never continues; a blank line, a comment or a
   `/path` line at column 0 ends a run; and a joined line stops growing at 64 KiB.
+- A line whose `disabled=` field is `yes` or `true`, after the quotes
+  are stripped and compared exactly, adds nothing on any path: no
+  address (#249), and no name, pvid or VLAN membership either (#316),
+  as a disabled entry isn't in effect on the router. When a line has
+  several `disabled=` fields, the last one counts, one inside a
+  `[ find ... ]` selector included. Each line is read on its own: a
+  later `set`, `enable` or `disable` that changes an earlier entry's
+  state isn't followed, and VLANs on an enabled `bridge vlan` line
+  still count for a port whose `bridge port` entry is disabled.
 - Names are emitted once each, case kept, in the order first noted:
   - `ip address`: `interface=`, only when `address=` is present too
     and is a host address an interface can carry, by the same rule as
@@ -740,8 +751,7 @@ and MikroTik `vlan-ids`):
     loopback, multicast, reserved or 255.255.255.255. A skipped value
     doesn't add the name, use up an interface slot or set its position.
     The IP is the first kept `address=` added for that name, kept as
-    written; a later `add` for it is ignored, as for Ubiquiti, and so
-    is an entry with `disabled=yes` or `disabled=true`. Only `add`
+    written; a later `add` for it is ignored, as for Ubiquiti. Only `add`
     lines are read on this path: a `set` edits entries chosen by
     position or filter, which can't be resolved without the router's
     table, and an `/export` lists every address as an `add`.
@@ -915,4 +925,4 @@ unless a decision is made to change them in both.
 | 15 | Fixed (#193): `mirror_interfaces` used to write an IP or VLAN onto a terminal, which only the dialog's OK step dropped; a matched terminal is now left as it is. | [2.3](#23-what-the-flag-does-not-change) |
 | 16 | Fixed (#312): `plan_vlan_usage` used to list each device *name* once in a VLAN's `device_names` but append to `native_on` once per device, so two devices that share a name counted as one device with the native VLAN on two. Both now list each device once, so they count as two. The conformance case `vlan_legend/same_name_devices` records it. | [2.2](#22-what-the-flag-changes) |
 | 17 | Fixed (#315): of ports sharing a match key, when two or more were named exactly as the config writes it (ignoring case) and those were all terminals, `mirror_interfaces` used to apply the entry to the first port with that key, which could be a network port the config doesn't name; it is now a terminal match that changes nothing. Pinned by the conformance case `config_sync/cisco_exact_names_all_terminals`. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
-| 18 | Open (#316): the MikroTik parser skips a disabled `/ip address` entry (#249) but reads disabled `/interface bridge port`, `/interface bridge vlan` and `/interface vlan` entries as if enabled. Pinned by the conformance case `config_sync/mikrotik_disabled_entries`. | [4.3](#43-names-the-parsers-produce) |
+| 18 | Fixed (#316): the MikroTik parser used to skip a disabled `/ip address` entry (#249) but read disabled `/interface bridge port`, `/interface bridge vlan` and `/interface vlan` entries as if enabled. A disabled entry on any path now adds nothing. The conformance case `config_sync/mikrotik_disabled_entries` records it. | [4.3](#43-names-the-parsers-produce) |
