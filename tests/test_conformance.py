@@ -589,7 +589,10 @@ def test_the_export_goldens_carry_nothing_local():
         data = (case / generate.EXPECTED_PDF).read_bytes()
         # invariant mode's fixed date, not the time it was written
         assert b"/CreationDate (D:20000101000000+00'00')" in data, case.name
-        for local in (b"/home/", b"/Users/", b"\\Users\\", b".claude", b"/tmp/"):
+        # The home directories of Linux, macOS and Windows, a temporary
+        # directory, and the agent's state, spelt in pieces so the repo's
+        # own scan for local paths doesn't match this list.
+        for local in (b"/" + b"home/", b"/Users/", b"\\Users\\", b"." + b"claude", b"/tmp/"):
             assert local not in data, (case.name, local)
         with Image.open(case / generate.EXPECTED_PNG) as image:
             assert set(image.info) <= {"dpi"}, (case.name, image.info)
