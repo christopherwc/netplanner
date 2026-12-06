@@ -263,7 +263,7 @@ precise target.
       `catalog-parts-v1` and `catalog-optics-v1` for `parts.json` and
       `optics.json`, checked against the catalog loader by the tests
       ([#287](https://github.com/christopherwc/netplanner/pull/287))
-- [ ] **Conformance corpus**: a directory of language-neutral fixtures
+- [x] **Conformance corpus**: a directory of language-neutral fixtures
       (input `.netplan` files and the expected result for each).
       Coverage:
   - validation issues
@@ -272,11 +272,12 @@ precise target.
   - VLAN legends
   - golden PNG/PDF exports, with an image-diff tolerance
 
-  Validation issues, negotiated link speeds, VLAN legends and config
-  sync are in, under `tests/conformance/`, whose README specifies the
-  files. Config sync covers each vendor format, with synthetic configs.
-  The golden exports remain
-  ([#314](https://github.com/christopherwc/netplanner/pull/314)).
+  All five are in, under `tests/conformance/`, whose README specifies
+  the files: validation issues, negotiated link speeds, VLAN legends,
+  config sync for each vendor format, with synthetic configs
+  ([#314](https://github.com/christopherwc/netplanner/pull/314)), and
+  golden PNG and PDF exports. The PNGs are compared pixel by pixel with
+  a measured tolerance, the PDFs by their pages' drawing operators ([#NNN](https://github.com/christopherwc/netplanner/pull/NNN)).
 - [ ] A fixture per `.netplan` version and a sample `plans.db` from each
       release, kept in the test suite forever.
 - [ ] Fuzz the `.netplan` and config parsers in CI. Crashing inputs join
