@@ -69,8 +69,83 @@
       "transceiver": null,
       "trunk_vlans": [],
       "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-6",
+      "ip_address": null,
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "ether6",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [
+        61
+      ],
+      "vlan_mode": "trunk"
+    },
+    {
+      "access_vlan": 70,
+      "cage": null,
+      "id": "if-7",
+      "ip_address": null,
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "ether7",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-8",
+      "ip_address": "192.0.2.9/24",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "ether8",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
     }
   ],
-  "outcome": null,
-  "parsed": []
+  "outcome": {
+    "ambiguous": [],
+    "applied": 3,
+    "terminals": []
+  },
+  "parsed": [
+    {
+      "access_vlan": null,
+      "ip_address": null,
+      "name": "ether6",
+      "trunk_vlans": [
+        61
+      ],
+      "trunk_vlans_stated": true,
+      "vlan_mode": "trunk"
+    },
+    {
+      "access_vlan": 70,
+      "ip_address": null,
+      "name": "ether7",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "192.0.2.9/24",
+      "name": "ether8",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    }
+  ]
 }

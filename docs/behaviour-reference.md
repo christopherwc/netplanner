@@ -722,8 +722,10 @@ and MikroTik `vlan-ids`):
 - Every other line is read only if it starts with `add` or `set`. This
   is a plain prefix test, so `addx ...` is read too.
 - Fields are `key=value` pairs, where a key starts where a word does;
-  any leading or trailing double quotes are stripped from a value,
-  paired or not, and an unquoted value stops at `]`, so
+  a quoted value runs to its closing `"`, past any `\` escape, so
+  `comment="say \"hi\" disabled=yes"` is one field (#316); any
+  leading or trailing double quotes are stripped from a value, paired
+  or not, and an unquoted value stops at `]`, so
   `[find interface=ether1]` reads `ether1`. A line ending in `\` is
   joined with the next one (and so on while each ends in `\`), as
   `/export` wraps long commands after a `key=` or inside a quoted
@@ -731,6 +733,15 @@ and MikroTik `vlan-ids`):
   put in their place. Only an odd run of trailing backslashes
   continues; a comment never continues; a blank line, a comment or a
   `/path` line at column 0 ends a run; and a joined line stops growing at 64 KiB.
+- A line whose `disabled=` field is `yes` or `true`, after the quotes
+  are stripped and compared exactly, adds nothing on any path: no
+  address (#249), and no name, pvid or VLAN membership either (#316),
+  as a disabled entry isn't in effect on the router. When a line has
+  several `disabled=` fields, the last one counts, one inside a
+  `[ find ... ]` selector included. Each line is read on its own: a
+  later `set`, `enable` or `disable` that changes an earlier entry's
+  state isn't followed, and VLANs on an enabled `bridge vlan` line
+  still count for a port whose `bridge port` entry is disabled.
 - Names are emitted once each, case kept, in the order first noted:
   - `ip address`: `interface=`, only when `address=` is present too
     and is a host address an interface can carry, by the same rule as
@@ -745,9 +756,6 @@ and MikroTik `vlan-ids`):
     position or filter, which can't be resolved without the router's
     table, and an `/export` lists every address as an `add`.
     `remove` lines aren't read either.
-  - On every path, a line with `disabled=yes` or `disabled=true` isn't
-    in effect on the router and adds nothing: no address (#249), and
-    no name, pvid or VLAN membership either (#316).
   - `interface bridge port`: `interface=`, with or without a `pvid`.
   - `interface bridge vlan`: each entry of `tagged=`, then each entry
     of `untagged=` (comma lists, empty entries skipped). If the line's

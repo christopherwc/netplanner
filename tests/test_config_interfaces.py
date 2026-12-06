@@ -1501,6 +1501,20 @@ def test_mikrotik_disabled_entries_on_every_path_add_nothing(flag):
     ]
 
 
+def test_mikrotik_an_escaped_quote_keeps_a_comment_one_value():
+    """A comment holding an escaped quote is one value, so text after
+    the escape, here "disabled=yes", isn't read as a field (#316)."""
+    config = (
+        "/interface bridge port\n"
+        'add bridge=bridge1 comment="say \\"hi\\" disabled=yes ok" interface=ether1 pvid=10\n'
+        "/ip address\n"
+        'add address=192.0.2.1/24 comment="a \\"b\\" disabled=yes" interface=ether2\n'
+    )
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.access_vlan, p.ip_address) for p in parsed] == [
+        ("ether1", 10, None), ("ether2", None, "192.0.2.1/24")]
+
+
 @pytest.mark.parametrize("flag", ["yes", "true"])
 def test_mikrotik_disabled_entries_are_skipped(flag):
     """#249: an entry the router isn't using doesn't sync, and doesn't

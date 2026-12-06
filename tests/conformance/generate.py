@@ -1577,23 +1577,28 @@ def m_name_matching() -> NetworkPlan:
 MIKROTIK_DISABLED_ENTRIES = """\
 /interface bridge port
 add bridge=bridge1 disabled=yes interface=ether1 pvid=10
+add bridge=bridge1 disabled=no interface=ether6 pvid=60
+add bridge=bridge1 comment="a \\"b\\" disabled=yes" interface=ether7 pvid=70
 /interface bridge vlan
 add bridge=bridge1 disabled=yes tagged=ether2 vlan-ids=20
-add bridge=bridge1 disabled=yes untagged=ether3 vlan-ids=30
+add bridge=bridge1 disabled=true untagged=ether3 vlan-ids=30
+add bridge=bridge1 tagged=ether6 vlan-ids=61
 /interface vlan
 add disabled=yes interface=ether4 name=vlan40 vlan-id=40
 /ip address
 add address=192.0.2.1/24 disabled=yes interface=ether5
+add address=192.0.2.9/24 interface=ether8
 """
 
 
 def m_disabled_entries() -> NetworkPlan:
-    # A disabled entry on every path the parser reads: none changes a
-    # port (#249, #316).
+    # A disabled entry on every path the parser reads changes no port
+    # (#249, #316); enabled neighbours, disabled=no and a comment with an
+    # escaped quote still do.
     return synced(
         "config-sync-mikrotik-disabled-entries", "sw-a", ConfigFormat.MIKROTIK,
         MIKROTIK_DISABLED_ENTRIES,
-        *(port(f"if-{n}", f"ether{n}") for n in range(1, 6)),
+        *(port(f"if-{n}", f"ether{n}") for n in range(1, 9)),
         device_type=DeviceType.SWITCH,
     )
 

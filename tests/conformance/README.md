@@ -587,7 +587,8 @@ Per vendor, the cases cover the rules of behaviour reference 4.1 to
   ranges, VLAN interfaces, invalid IDs and their precedence, a
   `[ find ... ]` selector), `mikrotik_name_matching` and
   `mikrotik_disabled_entries` (a disabled entry on every path, none
-  of which changes a port, #316).
+  of which changes a port, beside enabled ones, `disabled=no` and a
+  comment with an escaped quote, #316).
 - **Plain text.** `text`: a Cisco config attached as plain text parses
   nothing.
 
