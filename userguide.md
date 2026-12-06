@@ -1095,8 +1095,14 @@ the system's reason, such as "Permission denied".
 ---
 
 *The screenshots are generated headlessly from the real application with a
-sample plan. To refresh them after UI changes, run:*
+sample plan. To refresh them after UI changes, render them into a scratch
+folder and copy them into `docs/images` only if the run exits 0 (it names
+any shot it didn't write):*
 
 ```bash
-QT_QPA_PLATFORM=offscreen uv run python docs/make_screenshots.py docs/images
+QT_QPA_PLATFORM=offscreen uv run python docs/make_screenshots.py /tmp/shots \
+  && cp /tmp/shots/*.png docs/images/
 ```
+
+*Name shots after the folder to render only those (`menus` stands for the
+four menu-bar shots).*
