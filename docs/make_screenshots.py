@@ -2,8 +2,15 @@
 
 Run from the repository root:
     QT_QPA_PLATFORM=offscreen uv run python docs/make_screenshots.py docs/images [name ...]
-Naming one or more shots (e.g. ``main-window``) renders only those.
+Naming one or more shots (e.g. ``main-window``) renders only those;
+``menus`` stands for the four menu-bar shots.
 Uses a temp database and temp QSettings so nothing touches the user's data.
+
+It ends by counting the shots it wrote against those it was asked for,
+and exits non-zero naming any missing or any it couldn't save. A run
+that dies early (a crash in Qt, #307) also exits non-zero, after
+overwriting only some shots. So render into a scratch directory and
+copy the shots into docs/images only after a run that exits 0.
 """
 from __future__ import annotations
 
@@ -32,6 +39,22 @@ from netplanner.persistence.repository import PlanRepository
 
 OUT = Path(sys.argv[1])
 ONLY = set(sys.argv[2:])
+# Every shot this script writes, one PNG each (#307).
+SHOTS = frozenset({
+    "add-component", "add-module", "auto-layout", "card-closeup", "compact-view",
+    "config-viewer", "dark-theme", "device-context-menu", "edit-menu", "empty-window",
+    "enclosure", "export-png", "file-menu", "first-link", "link-context-menu",
+    "link-dialog", "main-window", "node-picker", "palette", "plan-menu", "port-picker",
+    "props-configs", "props-general", "props-hardware", "props-interfaces",
+    "props-terminals", "security-devices", "site-dialog", "status-tags",
+    "template-picker", "textbox-dialog", "underlay-context-menu", "underlay",
+    "validation", "view-menu", "vlan-highlight",
+})
+MENUS = frozenset({"file-menu", "edit-menu", "view-menu", "plan-menu"})
+if ONLY - SHOTS - {"menus"}:
+    raise SystemExit(f"no such shot: {', '.join(sorted(ONLY - SHOTS - {'menus'}))}")
+EXPECTED = (ONLY - {"menus"}) | (MENUS if "menus" in ONLY else set()) if ONLY else set(SHOTS)
+WRITTEN: set[str] = set()
 OUT.mkdir(parents=True, exist_ok=True)
 TMP = Path(tempfile.mkdtemp(prefix="np-shots-"))
 
@@ -292,10 +315,24 @@ def items_rect(w, devices):
     return r
 
 
+def wrote(name):
+    if name not in SHOTS:
+        raise SystemExit(f"{name} is not in SHOTS: add it there")
+    WRITTEN.add(name)
+    print("wrote", name)
+
+
+def save_pixmap(pix, name):
+    # QPixmap.save reports failure (a null grab, an unwritable folder)
+    # only by returning False, which would count a shot never written.
+    if not pix.save(str(OUT / f"{name}.png")):
+        raise SystemExit(f"could not save {name}.png")
+    wrote(name)
+
+
 def save(widget, name):
     flush()
-    widget.grab().save(str(OUT / f"{name}.png"))
-    print("wrote", name)
+    save_pixmap(widget.grab(), name)
 
 
 def trim(path, margin=24):
@@ -313,19 +350,28 @@ def save_canvas(w, name):
     save(w.canvas.viewport(), name)
 
 
-def grab_popup_during(trigger, delay=250):
-    """Run a blocking call (menu.exec / dialog.exec) and grab its popup."""
+def grab_popup_during(trigger, delay=250, tries=20):
+    """Run a blocking call (menu.exec / dialog.exec) and grab its popup.
+
+    Looks for the popup every `delay` ms, up to `tries` times, so one
+    that opens late is still grabbed and closed rather than left open
+    with the script waiting on it.
+    """
     out = {}
 
-    def grab():
+    def grab(left=tries):
         pop = QApplication.activePopupWidget() or QApplication.activeModalWidget()
         if pop is not None:
             flush()
             out["pix"] = pop.grab()
             pop.close()
+        elif left > 1:
+            QTimer.singleShot(delay, lambda: grab(left - 1))
     QTimer.singleShot(delay, grab)
     trigger()
-    return out.get("pix")
+    if "pix" not in out:
+        raise SystemExit("no popup or dialog was open to grab")
+    return out["pix"]
 
 
 def _inward(click, size, room):
@@ -355,8 +401,7 @@ def composite(base, overlay, at, name, *, inward=False):
     p.setPen(Qt.GlobalColor.gray)
     p.drawRect(at.x(), at.y(), overlay.width() - 1, overlay.height() - 1)
     p.end()
-    canvas.save(str(OUT / f"{name}.png"))
-    print("wrote", name)
+    save_pixmap(canvas, name)
 
 
 def context_menu_shot(w, item, name, scene_pt=None):
@@ -516,10 +561,9 @@ if want("textbox-dialog"):
 
 if want("validation"):
     pix = grab_popup_during(w._validate)
-    pix.save(str(OUT / "validation.png"))
-    print("wrote validation")
+    save_pixmap(pix, "validation")
 
-if want("menus") or ONLY & {"file-menu", "edit-menu", "view-menu", "plan-menu"}:
+if want("menus") or ONLY & MENUS:
     bar = w.menuBar()
     base = w.grab()
     for name, title in (("file-menu", "&File"), ("edit-menu", "&Edit"),
@@ -537,7 +581,7 @@ if want("export-png"):
     img = Image.open(path)
     img.thumbnail((1600, 1600))
     img.save(OUT / "export-png.png", optimize=True)
-    print("wrote export-png")
+    wrote("export-png")
 
 if want("empty-window") or want("first-link"):
     w2, c2, _ = make_window(plan=False)
@@ -615,3 +659,13 @@ if want("dark-theme"):
     fit(w)
     save(w, "dark-theme")
     w._set_theme(Theme.LIGHT)
+
+missing = EXPECTED - WRITTEN
+print(f"wrote {len(EXPECTED & WRITTEN)} of {len(EXPECTED)} shots")
+if WRITTEN - EXPECTED:
+    # Some shots come in sets (the four menus; empty-window with
+    # first-link; the underlay pair), so a partial run writes these too.
+    print(f"also wrote: {', '.join(sorted(WRITTEN - EXPECTED))}")
+if missing:
+    raise SystemExit(f"not written: {', '.join(sorted(missing))}")
+
