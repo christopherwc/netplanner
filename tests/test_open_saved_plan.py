@@ -228,7 +228,7 @@ def test_rows_are_sorted_plain_one_line_and_shortened():
         _row("id-c", long_name),
     ])
     assert [e.plan_id for e in entries] == ["id-a", "id-b", "id-c"]
-    assert entries[0].label == "Alpha <b>&amp;</b>↵second line"  # no markup, no mnemonic
+    assert entries[0].label == "Alpha <b>&amp;</b>\\nsecond line"  # no markup, no mnemonic
     assert "\n" not in entries[0].label
     assert len(entries[2].label) <= _PLAN_LABEL_MAX
     assert "…" in entries[2].label
@@ -273,7 +273,7 @@ def test_an_id_shown_beside_a_name_cannot_split_or_reorder_the_row():
     entries = _saved_plan_entries([_row("evil\n\u202eid", "Same"), _row("plain", "Same")])
     label = entries[0].label
     assert "\n" not in label and "\u202e" not in label
-    assert label == "Same  (id evil↵⟨U+202E⟩id)"
+    assert label == "Same  (id evil\\n\\u202eid)"
 
 
 def test_long_names_that_shorten_alike_are_told_apart():
@@ -409,3 +409,21 @@ def test_a_damaged_row_does_not_hide_the_list(tmp_path):
             [(good, "Good"), (bad, "Damaged")])
     finally:
         controller.close()
+
+
+def test_names_that_differ_only_by_an_unusual_space_are_told_apart():
+    """A no-break or wide space shows as typed, so a name that differs
+    from another only by one would read the same: those rows show their
+    ids too (#215, #271)."""
+    from netplanner.gui.main_window import _saved_plan_entries
+
+    entries = _saved_plan_entries([
+        _row("id-a", "Core"), _row("id-b", "Core\u00a0"), _row("id-c", "Co\u3000re"),
+        _row("id-d", "Edge"),
+    ])
+    labels = {e.plan_id: e.label for e in entries}
+    assert labels["id-a"] == "Core  (id id-a)"
+    assert labels["id-b"] == "Core\u00a0  (id id-b)"
+    assert labels["id-c"] == "Co\u3000re  (id id-c)"
+    assert labels["id-d"] == "Edge"
+
