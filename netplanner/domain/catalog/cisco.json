@@ -2524,8 +2524,8 @@
   {
    "family": "Catalyst 8300 Edge",
    "device_type": "router",
-   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html ; SM slots: https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html, one service module per chassis: https://www.cisco.com/c/en/us/td/docs/routers/cloud_edge/c8300/hardware_installation/b-catalyst-8300-series-edge-platforms-hig/m_c_sm.html",
-   "checked": "2026-11-27",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html ; SM slots: https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html, one service module per chassis: https://www.cisco.com/c/en/us/td/docs/routers/cloud_edge/c8300/hardware_installation/b-catalyst-8300-series-edge-platforms-hig/m_c_sm.html ; 2RU NIM and PIM subslots INFERRED, not confirmed (#109): no Cisco source gives them. The hardware installation guide (b-catalyst-8300-series-edge-platforms-hig.pdf, Slots, Subslots-Bay, Ports, and Interfaces) numbers slots and bays left to right, reserves slot 0 for integrated ports and NIMs, and labels the 2RU rear panel NIM Slot 1, NIM Slot 2, PIM Slot 1; read in that order they are 0/1, 0/2 and 0/3. Only 0/1 is confirmed, by the show platform example from a C8300-2N2S-4T2X in https://www.cisco.com/c/en/us/td/docs/routers/cloud_edge/c8300/Interface_Module_HIG/b-installing-the-cisco-nim-4x-8m-8t-module.html. 1RU models: NIM 0/1, PIM 0/2.",
+   "checked": "2026-12-05",
    "common_ports": [
     {
      "name": "Console (RJ-45)",
@@ -2541,7 +2541,7 @@
    "models": [
     {
      "model": "C8300-2N2S-4T2X",
-     "summary": "2x 10G + 4x 1G, 2 SM + 2 NIM + 1 PIM slots, 2RU, no out-of-band mgmt port (Cisco FAQ)",
+     "summary": "2x 10G + 4x 1G, 2 SM + 2 NIM + 1 PIM slots, 2RU, no out-of-band mgmt port (Cisco FAQ); NIM 2 at 0/2 and PIM at 0/3 inferred, unconfirmed",
      "ports": [
       {
        "name": "TenGigabitEthernet0/0/{n}",
@@ -2558,14 +2558,15 @@
      ],
      "module_slots": [
       "0/1:nim",
-      "0/2:pim",
+      "0/2:nim",
+      "0/3:pim",
       "1/0:sm",
       "2/0:sm"
      ]
     },
     {
      "model": "C8300-2N2S-6T",
-     "summary": "6x 1G, 2 SM + 2 NIM + 1 PIM slots, 2RU, no out-of-band mgmt port (Cisco FAQ)",
+     "summary": "6x 1G, 2 SM + 2 NIM + 1 PIM slots, 2RU, no out-of-band mgmt port (Cisco FAQ); NIM 2 at 0/2 and PIM at 0/3 inferred, unconfirmed",
      "ports": [
       {
        "name": "GigabitEthernet0/0/{n}",
@@ -2576,7 +2577,8 @@
      ],
      "module_slots": [
       "0/1:nim",
-      "0/2:pim",
+      "0/2:nim",
+      "0/3:pim",
       "1/0:sm",
       "2/0:sm"
      ]
