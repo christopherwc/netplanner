@@ -1628,7 +1628,8 @@ add bridge=bridge1 interface=ether5 pvid=50
 set [ find interface=ether5 ] interface=ether6
 add bridge=bridge1 interface=ether7 pvid=70
 remove [ find interface=ether7 ]
-set [ find comment="a]" interface=ether1 ] pvid=11
+set [ find comment="a]" interface=ether1 ] pvid=12
+set [ find bridge="bridge1" interface=ether1 ] pvid=11
 /interface vlan
 add interface=ether2 name=vlan60 vlan-id=60
 """
@@ -1636,8 +1637,9 @@ add interface=ether2 name=vlan60 vlan-id=60
 
 def m_entry_state() -> NetworkPlan:
     # Later set, enable, disable and remove lines change a bridge port,
-    # and the last one counts (#322): ether1 is enabled with its pvid,
-    # changed by a selector holding a quoted "]"; ether2 leaves the
+    # and the last one counts (#322): ether1 is enabled, and its pvid is
+    # changed by a selector its bridge matches, not by one filtering on a
+    # comment (holding a quoted "]"), which is left alone; ether2 leaves the
     # bridge but keeps its VLAN interface; ether3 is back in it; ether4's
     # selector filters let only the matching set through; ether5's entry
     # moves to ether6; ether7's is removed.

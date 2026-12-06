@@ -658,8 +658,14 @@ _MIKROTIK_ONE_LINE_RE = re.compile(
 # only on /interface bridge port, where an entry is named by one
 # interface (#322).
 _MIKROTIK_VERBS = ("add", "set", "enable", "disable", "remove")
-# "or" as a word in a selector: it may choose several entries.
-_MIKROTIK_OR_RE = re.compile(r"(?<![\w-])or(?![\w-])")
+# The words a selector may hold beside its key=value fields: anything
+# else (an "or", "||", "!", a bare flag such as `disabled`) could choose
+# entries this parser can't tell apart, so the line is left alone.
+_MIKROTIK_SELECTOR_WORDS = frozenset({"find", "where", "and"})
+# The filters a bridge port selector may hold, all of which are checked.
+_MIKROTIK_BRIDGE_PORT_FILTERS = frozenset({"interface", "disabled", "bridge"})
+# A positional set, `set 0 ...`: the entry is chosen by its number.
+_MIKROTIK_POSITIONAL_RE = re.compile(r"set\s+\d+(?=\s|$)")
 # A key starts only where a word does, so a long run of word characters
 # with no "=" is scanned once rather than again from each of its letters.
 # An unquoted value stops at "]", so `[find interface=ether1]` reads
@@ -724,11 +730,12 @@ def _mikrotik_lines(content: str) -> Iterator[tuple[str, bool]]:
 class _BridgePort:
     """One /interface bridge port entry as the script leaves it (#322):
     whether it exists (an `add` made it and no `remove` or move took it
-    away), whether it is enabled, and its pvid."""
+    away), whether it is enabled, its bridge and its pvid."""
 
     def __init__(self) -> None:
         self.exists = True
         self.enabled = True
+        self.bridge: str | None = None
         self.pvid: int | None = None
 
     @property
@@ -766,32 +773,85 @@ def _kv(text: str) -> dict[str, str]:
     return {k: v.strip('"') for k, v in _MIKROTIK_KV_RE.findall(text)}
 
 
+def _top_level(text: str) -> tuple[str, bool]:
+    """`text` without its `[ ... ]` groups, which are selectors of other
+    entries (`place-before=[ find ... ]`) rather than its own fields, and
+    whether a ";" outside quotes and brackets chains another command."""
+    kept: list[str] = []
+    depth, quoted, chained, i = 0, False, False, 0
+    while i < len(text):
+        ch = text[i]
+        if quoted and ch == "\\":
+            if depth == 0:
+                kept.append(text[i:i + 2])
+            i += 2  # the escaped character can't close the quote
+            continue
+        if ch == '"':
+            quoted = not quoted
+        elif not quoted and ch == "[":
+            depth += 1
+        elif not quoted and ch == "]" and depth:
+            depth -= 1
+            i += 1
+            continue
+        elif not quoted and ch == ";" and depth == 0:
+            chained = True
+        if depth == 0:
+            kept.append(ch)
+        i += 1
+    return "".join(kept), chained
+
+
 def _bridge_port_target(
-    line: str, verb: str, fields: dict[str, str], ports: dict[str, _BridgePort]
+    line: str, verb: str, ports: dict[str, _BridgePort]
 ) -> tuple[str | None, dict[str, str], bool]:
     """The interface a bridge port line is about, the fields it changes,
     and whether the line puts an entry on that interface (making one if
-    need be). An `add`, or a `set` with no selector (`set 0 ...`), puts
-    one on its interface=. Any other command must select an existing
-    entry by exactly one interface= in its `[ find ... ]`, with no "or";
-    a disabled= there is a filter the entry must match. Otherwise the
-    line is about nothing: (None, {}, False)."""
-    split = None if verb == "add" else _mikrotik_selector(line, verb)
+    need be). The line is about nothing, (None, {}, False), unless:
+
+    - it is an `add` for a port with no entry, or a positional set
+      (`set 0 ...`), each putting one on its interface=;
+    - or its `[ find ... ]` or `numbers=[ ... ]` selector, right after
+      the command word, holds only key=value fields joined by `find`,
+      `where` or `and`: exactly one interface=, naming a port whose
+      entry exists, and at most a disabled= and a bridge= the entry
+      matches.
+
+    A line chained to another with ";" is about nothing too."""
+    top, chained = _top_level(line)
+    if chained:
+        return None, {}, False
+    if verb == "add" or (verb == "set" and _MIKROTIK_POSITIONAL_RE.match(line)):
+        changed = _kv(top)
+        name = changed.get("interface")
+        port = ports.get(name) if name else None
+        # The router refuses a second entry for a port.
+        if not name or (verb == "add" and port is not None and port.exists):
+            return None, {}, False
+        return name, changed, True
+    split = _mikrotik_selector(line, verb)
     if split is None:
-        name = fields.get("interface") if verb in ("add", "set") else None
-        return (name, fields, True) if name else (None, {}, False)
+        return None, {}, False
     selector, rest = split
     pairs = _MIKROTIK_KV_RE.findall(selector)
-    names = [v.strip('"') for k, v in pairs if k == "interface"]
-    if len(names) != 1 or _MIKROTIK_OR_RE.search(selector):
+    keys = [k for k, _ in pairs]
+    words = _MIKROTIK_KV_RE.sub(" ", selector).split()
+    if (keys.count("interface") != 1 or not set(keys) <= _MIKROTIK_BRIDGE_PORT_FILTERS
+            or not set(words) <= _MIKROTIK_SELECTOR_WORDS):
         return None, {}, False
-    port = ports.get(names[0])
+    filters = _kv(selector)
+    name = filters["interface"]
+    port = ports.get(name)
     if port is None or not port.exists:
         return None, {}, False  # the selector matches nothing on the router
-    wanted = _kv(selector).get("disabled")
-    if wanted is not None and (wanted in ("yes", "true")) == port.enabled:
+    wanted = filters.get("disabled")
+    if wanted is not None and (
+            wanted not in ("yes", "true", "no", "false")
+            or (wanted in ("yes", "true")) == port.enabled):
         return None, {}, False
-    return names[0], _kv(rest), False
+    if "bridge" in filters and filters["bridge"] != port.bridge:
+        return None, {}, False
+    return name, _kv(_top_level(rest)[0]), False
 
 
 def _parse_mikrotik(content: str) -> list[ParsedInterface]:
@@ -841,7 +901,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
             if not command:
                 current_path = menu
                 continue
-            # Only add, set, enable and disable are read; a ";" chains
+            # Only the commands in _MIKROTIK_VERBS are read; a ";" chains
             # another command onto the line, whose fields can't be told
             # from this one's.
             text = rest[command.start(2):].strip()
@@ -858,7 +918,7 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
             # set, enable, disable or remove that selects that interface
             # changes the same entry, and the script's last word on it
             # counts (#322).
-            name, changed, puts = _bridge_port_target(line, verb, fields, bridge_ports)
+            name, changed, puts = _bridge_port_target(line, verb, bridge_ports)
             if name is None:
                 continue
             if puts:
@@ -867,8 +927,9 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
                     if len(bridge_ports) >= MAX_INTERFACES:
                         continue
                     found = bridge_ports[name] = _BridgePort()
-                elif not found.exists:  # added again after a remove
-                    found.exists, found.pvid = True, None
+                elif not found.exists:  # a fresh entry after a remove or move
+                    found.exists, found.enabled = True, True
+                    found.bridge, found.pvid = None, None
                 port = found
                 # An add is enabled unless it says otherwise; a set keeps
                 # the state unless it sets disabled= itself.
@@ -882,22 +943,25 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
                 port.enabled = verb == "enable"
             else:
                 port = bridge_ports[name]
-                if "disabled" in changed:
-                    port.enabled = changed["disabled"] not in ("yes", "true")
                 moved = changed.get("interface")
                 if moved and moved != name:
                     # The entry moves to another port, which leaves this
                     # one out of the bridge; a port that already has an
-                    # entry can't take a second, so the line is refused.
+                    # entry can't take a second, so the whole line is
+                    # refused, its other changes included.
                     target = bridge_ports.get(moved)
                     if (target is not None and target.exists) or (
                             target is None and len(bridge_ports) >= MAX_INTERFACES):
                         continue
                     new = bridge_ports[moved] = _BridgePort()
-                    new.enabled, new.pvid = port.enabled, port.pvid
+                    new.enabled, new.bridge, new.pvid = port.enabled, port.bridge, port.pvid
                     port.exists = False
                     name, port = moved, new
+                if "disabled" in changed:
+                    port.enabled = changed["disabled"] not in ("yes", "true")
             if verb in ("add", "set"):
+                if "bridge" in changed:
+                    port.bridge = changed["bridge"]
                 pvid = changed.get("pvid")
                 pvid_number = _vlan_number(pvid) if pvid and pvid.isdigit() else None
                 if pvid_number is not None:

@@ -2240,8 +2240,26 @@ _PORTS = (
     ("set [ find disabled=no interface=ether1 ] pvid=5", 5),
     # A "]" inside a quoted value doesn't end the selector, nor does an
     # escaped quote end the value.
-    ('set [ find comment="x]" disabled=yes interface=ether1 ] pvid=5', 10),
-    ('set [ find comment="a\\"]" interface=ether1 ] pvid=6', 6),
+    ('set [ find bridge="x]" interface=ether1 ] pvid=5', 10),
+    ('set [ find bridge="bridge1" interface="ether1" ] pvid=6', 6),
+    ('set [ find bridge="a\\"]" disabled=yes interface=ether1 ] pvid=5', 10),
+    # The bridge= filter must match too.
+    ("set [ find bridge=bridge2 interface=ether1 ] pvid=5", 10),
+    ("set [ find where bridge=bridge1 and interface=ether1 ] pvid=7", 7),
+    # Anything but checked key=value filters may choose other entries, so
+    # the line is left alone: another key, "or", "||", "!", a bare flag,
+    # a disabled= that isn't yes, true, no or false.
+    ('set [ find comment="x" interface=ether1 ] pvid=5', 10),
+    ('set [ find comment="red or blue" interface=ether1 ] pvid=5', 10),
+    ("set [ find interface=ether1 || disabled=yes ] pvid=5", 10),
+    ("set [ find !(interface=ether1) ] pvid=5", 10),
+    ("set [ find disabled interface=ether1 ] pvid=5", 10),
+    ("set [ find !disabled interface=ether1 ] pvid=5", 10),
+    ("set [ find disabled=maybe interface=ether1 ] pvid=5", 10),
+    # A selector that isn't right after the command word, or a line
+    # chained to another with ";", is left alone too.
+    ("set pvid=5 numbers=[ find interface=ether1 ]", 10),
+    ("set [ find interface=ether1 ] pvid=5; set [ find interface=ether2 ] pvid=6", 10),
     # The explicit numbers= form.
     ("set numbers=[find interface=ether1 disabled=yes] pvid=8", 10),
     ("set numbers=[find interface=ether1] pvid=8", 8),
@@ -2252,6 +2270,9 @@ _PORTS = (
     ("set [ find ] pvid=5", 10),
     ("set [ find interface=ether1 pvid=5", 10),
     ("set numbers=0 pvid=5", 10),
+    ("set 0 pvid=5", 10),
+    # A positional set naming a port updates its entry.
+    ("set 0 interface=ether1 pvid=4", 4),
     # A selector for a port no entry names matches nothing.
     ("set [ find interface=ether9 ] pvid=5", 10),
 ])
@@ -2306,6 +2327,49 @@ def test_mikrotik_a_set_can_move_a_bridge_port_to_another_interface():
     # A set naming its own interface again isn't a move.
     same = _PORTS + "set [ find interface=ether1 ] interface=ether1 pvid=3\n"
     assert _mikrotik_vlans(same)[0] == ("ether1", VlanMode.ACCESS, 3, ())
+
+
+def test_mikrotik_a_refused_move_changes_nothing_else():
+    """A set moving an entry onto a port that has one is refused whole,
+    its disabled= included."""
+    config = _PORTS + "set [ find interface=ether1 ] interface=ether2 disabled=yes\n"
+    assert _mikrotik_vlans(config) == [
+        ("ether1", VlanMode.ACCESS, 10, ()), ("ether2", VlanMode.ACCESS, 20, ())]
+
+
+def test_mikrotik_a_fresh_bridge_port_entry_starts_enabled():
+    """An entry put on a port again after a remove or a move starts
+    afresh: enabled, with no bridge or pvid."""
+    for away in ("remove [ find interface=ether1 ]",
+                 "set [ find interface=ether1 ] interface=ether5"):
+        config = (
+            "/interface bridge port\n"
+            "add bridge=bridge1 disabled=yes interface=ether1 pvid=10\n"
+            f"{away}\nset 0 interface=ether1 pvid=5\n"
+        )
+        assert ("ether1", VlanMode.ACCESS, 5, ()) in _mikrotik_vlans(config)
+        assert _mikrotik_vlans(config + "set [ find bridge=bridge1 interface=ether1 ] pvid=6\n"
+                               ) == _mikrotik_vlans(config)
+
+
+def test_mikrotik_a_second_add_for_a_bridge_port_changes_nothing():
+    """The router refuses a second entry for a port, so it keeps the
+    first, disabled or not."""
+    config = (_PORTS + "disable [ find interface=ether1 ]\n"
+              "add bridge=bridge1 interface=ether1 pvid=9\n")
+    assert _mikrotik_vlans(config) == [("ether2", VlanMode.ACCESS, 20, ())]
+
+
+def test_mikrotik_bracketed_values_in_an_add_are_not_its_fields():
+    """place-before=[ find ... ] selects another entry; its fields aren't
+    the add's own, so the add keeps its interface= and disabled=."""
+    config = (
+        "/interface bridge port\n"
+        "add bridge=bridge1 disabled=yes interface=ether1 pvid=10\n"
+        "add bridge=bridge1 interface=ether3 place-before=[ find interface=ether1 disabled=no ]\n"
+        "add bridge=bridge1 interface=ether4; add bridge=bridge1 interface=ether5\n"
+    )
+    assert _mikrotik_vlans(config) == [("ether3", None, None, ())]
 
 
 def test_mikrotik_a_bridge_port_move_past_the_entry_cap_is_refused():
