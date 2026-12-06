@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from enum import Enum
 from ipaddress import ip_interface
 
-from netplanner.domain.catalog import find_template, misplaced_ports, optics
+from netplanner.domain.catalog import find_template, optics, stale_module_ports
 from netplanner.domain.catalog.hardware import compatibility_warnings
 from netplanner.domain.entities import (
     Device,
@@ -345,34 +345,42 @@ def _check_module_fit(plan: NetworkPlan) -> list[Issue]:
 
 
 def _module_kind(kind: str) -> str:
-    """A slot kind as the message names it: NIM, PIM and SM in capitals."""
+    """A slot kind as a message names it: NIM, PIM, SM and ICM in capitals."""
     return {"linecard": "line card"}.get(kind, kind.upper() if len(kind) <= 3 else kind)
 
 
 def _check_module_slots(plan: NetworkPlan) -> list[Issue]:
-    """Flag a module's port left in a slot that takes another kind (#319).
+    """Flag a module's ports left in a slot the catalog has given another
+    kind since the plan was saved (#319).
 
-    The catalog can give a slot a different kind after a plan is saved:
-    the C8300 2RU models' subslot 0/2 was the PIM slot and is now their
-    second NIM slot (#109). The old PIM's port then sits in a NIM slot,
-    and Add module reads that slot as full and the PIM slot as free. A
-    warning, as the port still works on the canvas; removing it and
-    fitting the module again puts it where the catalog says.
+    The C8300 2RU models' subslot 0/2 was their PIM slot and is now their
+    second NIM slot (#109). A device saved with a PIM there keeps its
+    port, and Add module reads 0/2 as holding a NIM and the new PIM slot
+    as free. One warning per slot, as the ports go together: removing
+    them and fitting the module again puts it where the catalog says.
     """
     issues = []
     for device in plan.devices:
         if not device.device_model:
             continue
         host = find_template(f"{device.manufacturer}/{device.device_model}")
-        if host is None or not host.module_slots:
+        if host is None:
             continue
-        for iface, slot, kind in misplaced_ports(host, device.interfaces):
+        for former, ports in stale_module_ports(host, device.interfaces):
+            kind = _module_kind(former.kind)
+            now = next(s for s in host.module_slots if s.id == former.id)
+            moved = [s.id for s in host.module_slots if s.kind == former.kind]
+            names = ", ".join(shown(p.name) for p in ports[:3])
+            if len(ports) > 3:
+                names += f" and {len(ports) - 3} more"
+            where = f"; its {kind} slot is {', '.join(moved)}" if moved else ""
+            port, them = ("port", "it") if len(ports) == 1 else ("ports", "them")
             issues.append(Issue(
                 Severity.WARNING,
-                f"Interface {shown(iface.name)} on {shown(device.name)} is in slot "
-                f"{escaped(slot.id, _VALUE_MAX)}, which takes {_module_kind(slot.kind)} "
-                f"modules, but only {_module_kind(kind)} modules name a port like "
-                "that: remove it and fit the module again",
+                f"{shown(device.name)} still has {kind} {port} {names} in slot "
+                f"{escaped(former.id, _VALUE_MAX)}, which now takes "
+                f"{_module_kind(now.kind)} modules on the {host.label}{where}: "
+                f"remove {them} and fit the {kind} again with Add module",
                 device_id=device.id,
             ))
     return issues

@@ -129,6 +129,7 @@ def shipped(name: str) -> dict:
 # Every cached function that reads the catalog files, cleared around a
 # load of edited ones so neither sees the other's.
 CACHED = (catalog._vendor_docs, catalog.part_pools, catalog.load_catalog, catalog.load_modules,
+          catalog._module_port_keys,
           optics._doc, optics.cages, optics.load_media, optics.load_transceivers)
 
 
