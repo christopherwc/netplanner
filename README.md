@@ -158,8 +158,10 @@ config-sync name matching.
   yet.
 - **MAC addresses** — every interface starts with an all-zeros placeholder
   MAC (`00:00:00:00:00:00`), editable per-port in the Interfaces tab when
-  documenting real hardware. Plans saved before this feature load fine;
-  missing MACs get the same placeholder on load.
+  documenting real hardware. Colon, dash, dotted and bare forms are all
+  accepted, and OK refuses text that isn't a MAC address
+  ([#311](https://github.com/christopherwc/netplanner/pull/311)). Plans saved
+  before this feature load fine; missing MACs get the same placeholder on load.
 - **Device properties** — right-click a device → *Edit properties…* →
   **General** tab for:
   - **Device model** — free text (e.g. "Cisco ISR 4331"), shown under
@@ -401,7 +403,8 @@ config-sync name matching.
   Deleting a cable frees the ports at both ends for reuse.
 - **Validation** — Plan → Validate flags duplicate device names, duplicate IPs (loopbacks included), IPs and loopbacks that
   aren't addresses, duplicate MACs
-  (typically a copy-paste typo), overlapping subnets (entered in
+  (typically a copy-paste typo; one address written two ways still counts),
+  MACs that can't be read, overlapping subnets (entered in
   *Plan → Subnets…*), devices with no links, and cables whose port was
   removed.
 
@@ -872,10 +875,10 @@ So:
   filesystem that cannot honor a mode, a file other accounts can still
   read is logged and listed in a notice at startup, and the app carries
   on rather than refusing to start.
-- **Project files are bounded on load** — 64 MiB, and nesting too deep
-  for the parser is reported as a malformed file rather than crashing
-  the app. Attached configs are capped at 16 MiB, and a file that isn't
-  text is refused at import: one that opens with an image, archive, PDF,
+- **Project files are bounded on load** — 64 MiB, and nesting more
+  than 100 deep is refused before parsing, as a malformed file, rather
+  than crashing the app. Attached configs are capped at 16 MiB, and a
+  file that isn't text is refused at import: one that opens with an image, archive, PDF,
   executable or database signature, or where over 40 % of the characters
   are control characters or don't decode as UTF-8 (trailing padding
   aside). UTF-16 and UTF-32 files with a byte-order mark are decoded. Any object in a plan

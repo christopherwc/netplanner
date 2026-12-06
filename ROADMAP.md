@@ -93,7 +93,8 @@ To keep the roadmap honest, here is the baseline it starts from:
   RouterOS** and **Ubiquiti/VyOS**.
 - **Validation**: duplicate device names, duplicate IPs (loopbacks included,
   [#302](https://github.com/christopherwc/netplanner/pull/302)), unreadable IPs and
-  loopbacks, duplicate MACs,
+  loopbacks, duplicate and unreadable MACs
+  ([#311](https://github.com/christopherwc/netplanner/pull/311)),
   overlapping subnets, isolated devices and empty trunks.
 - **Persistence and export**: plans in SQLite through SQLAlchemy
   (created with `create_all`, with no migration path), the equipment
@@ -238,9 +239,10 @@ precise target.
 - [x] Undo/redo invariants. Any sequence of commands, undone completely,
       returns the plan to its starting state (fuzzed command sequences).
       ([PR #147](https://github.com/christopherwc/netplanner/pull/147))
-- [ ] Clear error reporting. Every failure path explains what happened
+- [x] Clear error reporting. Every failure path explains what happened
       and nothing fails silently (builds on `netplanner/errors.py` and
-      `log.py`).
+      `log.py`; the audit is #202).
+      ([#284](https://github.com/christopherwc/netplanner/pull/284), [#292](https://github.com/christopherwc/netplanner/pull/292), [#293](https://github.com/christopherwc/netplanner/pull/293), [#295](https://github.com/christopherwc/netplanner/pull/295), [#297](https://github.com/christopherwc/netplanner/pull/297), [#298](https://github.com/christopherwc/netplanner/pull/298), [#306](https://github.com/christopherwc/netplanner/pull/306))
 - [x] Regression guard for the PyQt6 GC/segfault class of bugs (#23):
       a stress test that repeatedly builds and tears down the window in
       CI.
