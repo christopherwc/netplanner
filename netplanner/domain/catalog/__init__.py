@@ -43,6 +43,9 @@ a module of that "kind" only goes in a slot of the same kind. A host's
 "module_limits" caps how many slots of a kind are in use at once
 ({"sm": 1}: one service module, whichever SM slot it takes). Plain
 uplink slots ("1/1") and modules without a kind are both "module".
+A model's "former_module_slots" records a slot the catalog has since
+given another kind, as it was ("0/2:pim"), so Validate can name ports a
+device saved before still has there.
 A slot may also be a name ("ICM 1:icm"); its module's ports are then
 named after it ("ICM 1 Q1").
 
@@ -113,7 +116,7 @@ VENDOR_KEYS = ("$schema", "manufacturer", "families", "modules")
 FAMILY_KEYS = ("family", "device_type", "source", "checked", "models", "common_ports",
                "module_slots", "module_limits", "hardware", "options", "rack_units", "fits")
 MODEL_KEYS = ("model", "summary", "device_type", "ports", "module_slots", "module_limits",
-              "hardware", "rack_units", "node_bays", "fits")
+              "former_module_slots", "hardware", "rack_units", "node_bays", "fits")
 PORT_GROUP_KEYS = ("name", "count", "start", "speed", "role", "form", "optic")
 NODE_BAY_KEYS = ("name", "count", "start")
 MODULE_KEYS = ("model", "summary", "kind", "fits", "ports", "source", "checked")
@@ -159,7 +162,8 @@ def check_slots(what: str, data: dict) -> None:
     """Each module slot has an id, which prefixes its module's port names,
     and a kind, if one follows a colon, that a module can be."""
     check_text_list(what, data, "module_slots")
-    for text in data.get("module_slots", []):
+    check_text_list(what, data, "former_module_slots")
+    for text in [*data.get("module_slots", []), *data.get("former_module_slots", [])]:
         slot_id, colon, kind = text.partition(":")
         if is_blank(slot_id):
             raise CheckError(f"module slot {shown(text)} has no id")
@@ -198,6 +202,9 @@ class DeviceTemplate:
     source: str
     checked: str
     module_slots: tuple[Slot, ...] = ()
+    # Slots the catalog has since given another kind, as they were: a
+    # device saved before can still hold the old module's ports (#319).
+    former_module_slots: tuple[Slot, ...] = ()
     # At most this many slots of a kind in use at once: a C8300 takes one
     # service module although a 2RU model has two SM slots.
     module_limits: tuple[tuple[str, int], ...] = ()
@@ -283,6 +290,23 @@ def _check_host(what: str, data: dict) -> None:
     check_text_list(what, data, "fits")
 
 
+def _check_former_slots(model: dict, slots: list[str]) -> None:
+    """A former slot is one of the model's slots, as it was before its
+    kind changed: one that isn't there, or never changed, records no
+    move."""
+    now = {s.id: s.kind for s in map(Slot.parse, slots)}
+    seen: set[str] = set()
+    for text in model.get("former_module_slots", []):
+        former = Slot.parse(text)
+        if former.id in seen:
+            raise CheckError(f"former module slot {shown(text)} is listed twice")
+        seen.add(former.id)
+        if former.id not in now:
+            raise CheckError(f"former module slot {shown(text)} is not one of the model's slots")
+        if now[former.id] == former.kind:
+            raise CheckError(f"former module slot {shown(text)} is the same kind as it is now")
+
+
 def _check_source(what: str, data: dict) -> None:
     """Where an entry was transcribed from, and when it was checked."""
     check_not_blank(what, data, "source")
@@ -322,6 +346,7 @@ def _parse_model(model: dict, family: dict, manufacturer: str, common: list[Port
             p.name for p in _expand(model["node_bays"], NODE_BAY_KEYS, "node bays")
         ) if "node_bays" in model else ()
         slots = model.get("module_slots", family.get("module_slots", []))
+        _check_former_slots(model, slots)
         return DeviceTemplate(
             manufacturer=manufacturer,
             family=family["family"],
@@ -332,6 +357,7 @@ def _parse_model(model: dict, family: dict, manufacturer: str, common: list[Port
             source=family["source"],
             checked=family["checked"],
             module_slots=tuple(Slot.parse(s) for s in slots),
+            former_module_slots=tuple(Slot.parse(s) for s in model.get("former_module_slots", [])),
             module_limits=tuple(
                 model.get("module_limits", family.get("module_limits", {})).items()
             ),
@@ -496,6 +522,58 @@ def free_slots(
         s.id for s in host.module_slots
         if s.id not in taken and s.kind not in full and (kind is None or s.kind == kind)
     ]
+
+
+@cache
+def _module_port_keys(manufacturer: str, model: str, slot_id: str, kind: str) -> frozenset[str]:
+    """The match keys of every port a module of `kind` that fits this host
+    would have in `slot_id`, compared as config sync compares names."""
+    return frozenset(
+        interface_match_key(iface.name)
+        for module in modules_for(manufacturer, model) if module.kind == kind
+        for iface in module.build_interfaces(slot_id)
+    )
+
+
+def _in_slot(name: str, slot_id: str) -> bool:
+    """Whether a port named `name` is numbered inside, or named after, a slot."""
+    match = _SLOT_PORT_RE.search(name)
+    return bool(match and match.group(1).startswith(slot_id + "/")) or name.startswith(
+        slot_id + " ")
+
+
+def stale_module_ports(
+    host: DeviceTemplate, interfaces: list[Interface]
+) -> list[tuple[Slot, list[Interface]]]:
+    """Ports still in a slot the catalog has since given another kind:
+    (the slot as it was, its ports), one entry per such slot.
+
+    A model's "former_module_slots" lists them, as the C8300 2RU models
+    list "0/2:pim": their PIM slot until #109 made 0/2 the second NIM
+    slot and moved the PIM to 0/3. A device saved before keeps the old
+    PIM's port there, and free_slots reads it as a module in the NIM
+    slot (#319). The slot counts only when every port in it is one a
+    module of the former kind would have there, matched as config sync
+    matches names: a slot holding anything else (a cellular NIM's second
+    port, a port the user added) may hold a module of its present kind,
+    and is left alone.
+    """
+    found = []
+    for former in host.former_module_slots:
+        keys = _module_port_keys(host.manufacturer, host.model, former.id, former.kind)
+        ports = [iface for iface in interfaces if _in_slot(iface.name, former.id)]
+        if ports and all(interface_match_key(iface.name) in keys for iface in ports):
+            found.append((former, ports))
+    return found
+
+
+def renumbered(name: str, old_slot: str, new_slot: str) -> str:
+    """`name` with its slot numbers moved from `old_slot` to `new_slot`:
+    Cellular0/2/0 from 0/2 to 0/3 is Cellular0/3/0."""
+    match = _SLOT_PORT_RE.search(name)
+    if match and match.group(1).startswith(old_slot + "/"):
+        return name[:match.start(1)] + new_slot + match.group(1)[len(old_slot):]
+    return new_slot + name[len(old_slot):]  # a named slot: "ICM 1 Q1" from "ICM 1"
 
 
 def find_template(key: str) -> DeviceTemplate | None:
