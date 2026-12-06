@@ -15,9 +15,12 @@ from netplanner.domain.model import NetworkPlan
 from netplanner.errors import NewerFormatError, PersistenceError, ProjectFileError
 
 from .checks import (
+    MAX_JSON_DEPTH,
     STORED_KINDS,
     CheckError,
+    NestedTooDeep,
     add_checked_link,
+    check_depth,
     check_unique_ids,
     failure_frames,
     failure_summary,
@@ -48,7 +51,8 @@ FORMAT_VERSION = 1
 # A .netplan file is the format people mail to each other, so it is the
 # one input here that arrives from outside. Two bounds on what it may
 # cost to open one: the whole file is read into memory before parsing,
-# and json.loads recurses once per level of nesting.
+# and its nesting is checked before json.loads, which recurses once per
+# level, sees it (MAX_JSON_DEPTH).
 #
 # 64 MiB is far past any real plan — a thousand devices with configs
 # attached runs to single-digit megabytes — and small enough that a file
@@ -172,16 +176,15 @@ def load_project(path: Path) -> NetworkPlan:
             f"Project file {path_text(path)} is not valid JSON "
             f"(line {exc.lineno}, column {exc.colno}): {exc.msg}"
         ) from exc
-    except RecursionError as exc:
-        # Nesting deep enough to exhaust the interpreter stack. Python
-        # raises this from json.loads before any field is read, and it
-        # is a RuntimeError rather than a ValueError, so it would
-        # otherwise travel straight past every handler here and out
-        # through the UI as an unhandled crash.
+    except NestedTooDeep as exc:
+        # Checked before parsing, so the limit doesn't rest on where the
+        # interpreter's json module runs out of stack, or on whether it
+        # does at all: a RecursionError would otherwise travel past every
+        # handler here and out through the UI as a crash.
         logger.error("Project file nesting is too deep to parse: %s", path_text(path))
         raise ProjectFileError(
-            f"Project file {path_text(path)} is nested too deeply to parse; it may be "
-            f"corrupt or deliberately malformed"
+            f"Project file {path_text(path)} is nested too deeply to parse (more than "
+            f"{MAX_JSON_DEPTH} levels); it may be corrupt or not a NetPlanner plan"
         ) from exc
     except (KeyError, TypeError, ValueError, AttributeError) as exc:
         # Logged short: the error's own text can quote the file's
@@ -249,6 +252,7 @@ def _load_project_impl(path: Path) -> NetworkPlan:
         if raw.startswith(codecs.BOM_UTF8):
             exc.object, exc.start, exc.end = raw, exc.start + 3, exc.end + 3
         raise
+    check_depth(text)
     doc = json.loads(text, object_pairs_hook=strict_object, parse_int=_parse_int)
     # Valid JSON that is not an object at all (a list, a bare string)
     # would otherwise fail later with an AttributeError from .get().
