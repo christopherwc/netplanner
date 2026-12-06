@@ -733,15 +733,35 @@ and MikroTik `vlan-ids`):
   put in their place. Only an odd run of trailing backslashes
   continues; a comment never continues; a blank line, a comment or a
   `/path` line at column 0 ends a run; and a joined line stops growing at 64 KiB.
-- A line whose `disabled=` field is `yes` or `true`, after the quotes
-  are stripped and compared exactly, adds nothing on any path: no
-  address (#249), and no name, pvid or VLAN membership either (#316),
-  as a disabled entry isn't in effect on the router. When a line has
-  several `disabled=` fields, the last one counts, one inside a
-  `[ find ... ]` selector included. Each line is read on its own: a
-  later `set`, `enable` or `disable` that changes an earlier entry's
-  state isn't followed, and VLANs on an enabled `bridge vlan` line
-  still count for a port whose `bridge port` entry is disabled.
+- On every path but `interface bridge port`, a line whose `disabled=`
+  field is `yes` or `true`, after the quotes are stripped and compared
+  exactly, adds nothing: no address (#249), and no name or VLAN
+  membership either (#316), as a disabled entry isn't in effect on the
+  router. When a line has several `disabled=` fields, the last one
+  counts, one inside a `[ find ... ]` selector included. Each such line
+  is read on its own: a later `set`, `enable` or `disable` of it isn't
+  followed, and `enable` and `disable` lines on these paths are ignored.
+- On `interface bridge port`, an entry is named by its one `interface=`
+  (the last one on the line), and the script's last word on it counts
+  (#322):
+  - `add` makes the entry, or updates the one already made, enabled
+    unless its `disabled=` is `yes` or `true`.
+  - `set` with that `interface=` makes or updates it too, but changes
+    its state only when a `disabled=` follows the `[ ... ]` selector; a
+    `disabled=` inside the selector is a filter and changes nothing. A
+    `set` with no `interface=` (`set 0 ...`, `set [ find ] ...`) is
+    ignored.
+  - `enable` and `disable` with that `interface=` change the state of
+    an entry already made, and are otherwise ignored.
+  - A `pvid` on an `add` or `set` is kept with the entry whatever its
+    state, so an entry added disabled and enabled later takes it.
+  - At most 1024 entries are kept, disabled ones included; a line that
+    would make another is ignored.
+  - A port whose entry ends disabled isn't in the bridge: it takes no
+    `pvid` and none of the `bridge vlan` lines' tagged or untagged VLANs,
+    and is left out unless `ip address` or `interface vlan` names it.
+    A port with no bridge port entry at all keeps its `bridge vlan`
+    memberships, as before.
 - Names are emitted once each, case kept, in the order first noted:
   - `ip address`: `interface=`, only when `address=` is present too
     and is a host address an interface can carry, by the same rule as
@@ -756,7 +776,9 @@ and MikroTik `vlan-ids`):
     position or filter, which can't be resolved without the router's
     table, and an `/export` lists every address as an `add`.
     `remove` lines aren't read either.
-  - `interface bridge port`: `interface=`, with or without a `pvid`.
+  - `interface bridge port`: `interface=`, with or without a `pvid`,
+    noted when a line leaves its entry enabled. A port is then emitted
+    only if its entry ends enabled, or another path names it.
   - `interface bridge vlan`: each entry of `tagged=`, then each entry
     of `untagged=` (comma lists, empty entries skipped). If the line's
     `vlan-ids` list is past the expansion budget, or the budget is
@@ -769,13 +791,16 @@ and MikroTik `vlan-ids`):
   `int()` gives 1 to 4094; any other value is ignored.
 - Mode, in order of precedence:
   1. TRUNK, when the port's set of tagged VLANs is non-empty: from
-     `tagged=` lines (with their `vlan-ids`) and from being the parent
-     of an `/interface vlan` with a valid `vlan-id`. The list is that
-     set, sorted.
-  2. ACCESS, when the port was listed `untagged=` on a line whose
+     `tagged=` lines (with their `vlan-ids`, unless the port's bridge
+     port entry ends disabled) and from being the parent of an
+     `/interface vlan` with a valid `vlan-id`. The list is that set,
+     sorted.
+  2. ACCESS, unless the port's bridge port entry ends disabled, when
+     the port was listed `untagged=` on a line whose
      `vlan-ids` gives at least one valid ID. The access VLAN is the
      first of those IDs in written order, from the last such line.
-  3. ACCESS with the `pvid`, when one counted.
+  3. ACCESS with the `pvid`, when one counted and the port's bridge
+     port entry ends enabled.
   4. Otherwise no mode.
 
   A TRUNK result's access VLAN is `None`, even when the port has a

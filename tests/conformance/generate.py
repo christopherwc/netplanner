@@ -1609,6 +1609,38 @@ def m_disabled_entries() -> NetworkPlan:
     )
 
 
+MIKROTIK_ENTRY_STATE = """\
+/interface bridge port
+add bridge=bridge1 disabled=yes interface=ether1 pvid=10
+add bridge=bridge1 interface=ether2 pvid=20
+add bridge=bridge1 interface=ether3 pvid=30
+add bridge=bridge1 interface=ether4 pvid=40
+/interface bridge vlan
+add bridge=bridge1 tagged=ether2,ether3 vlan-ids=50
+/interface bridge port
+set [ find interface=ether1 ] disabled=no
+disable [ find interface=ether2 ]
+set [ find interface=ether3 ] disabled=yes
+enable [ find interface=ether3 ]
+set [ find disabled=no interface=ether4 ] pvid=44
+/interface vlan
+add interface=ether2 name=vlan60 vlan-id=60
+"""
+
+
+def m_entry_state() -> NetworkPlan:
+    # Later set, enable and disable lines change a bridge port's state,
+    # and the last one counts (#322): ether1 is enabled with its pvid,
+    # ether2 leaves the bridge but keeps its VLAN interface, ether3 is
+    # back in it, and ether4's selector filter changes only its pvid.
+    return synced(
+        "config-sync-mikrotik-entry-state", "sw-a", ConfigFormat.MIKROTIK,
+        MIKROTIK_ENTRY_STATE,
+        *(port(f"if-{n}", f"ether{n}") for n in range(1, 5)),
+        device_type=DeviceType.SWITCH,
+    )
+
+
 def t_plain_text() -> NetworkPlan:
     # A Cisco config attached as plain text: nothing is parsed.
     return synced(
@@ -1901,6 +1933,7 @@ AREAS: dict[str, tuple[Callable[[NetworkPlan], dict] | None, dict[str, Case]]] =
         "mikrotik_vlans": m_vlans,
         "mikrotik_name_matching": m_name_matching,
         "mikrotik_disabled_entries": m_disabled_entries,
+        "mikrotik_entry_state": m_entry_state,
         "text": t_plain_text,
     }),
     "exports": (None, {

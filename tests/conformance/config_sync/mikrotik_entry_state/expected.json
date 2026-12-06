@@ -1,0 +1,107 @@
+{
+  "interfaces": [
+    {
+      "access_vlan": 10,
+      "cage": null,
+      "id": "if-1",
+      "ip_address": null,
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "ether1",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-2",
+      "ip_address": null,
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "ether2",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [
+        60
+      ],
+      "vlan_mode": "trunk"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-3",
+      "ip_address": null,
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "ether3",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [
+        50
+      ],
+      "vlan_mode": "trunk"
+    },
+    {
+      "access_vlan": 44,
+      "cage": null,
+      "id": "if-4",
+      "ip_address": null,
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "ether4",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    }
+  ],
+  "outcome": {
+    "ambiguous": [],
+    "applied": 4,
+    "terminals": []
+  },
+  "parsed": [
+    {
+      "access_vlan": null,
+      "ip_address": null,
+      "name": "ether2",
+      "trunk_vlans": [
+        60
+      ],
+      "trunk_vlans_stated": true,
+      "vlan_mode": "trunk"
+    },
+    {
+      "access_vlan": null,
+      "ip_address": null,
+      "name": "ether3",
+      "trunk_vlans": [
+        50
+      ],
+      "trunk_vlans_stated": true,
+      "vlan_mode": "trunk"
+    },
+    {
+      "access_vlan": 44,
+      "ip_address": null,
+      "name": "ether4",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 10,
+      "ip_address": null,
+      "name": "ether1",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": "access"
+    }
+  ]
+}

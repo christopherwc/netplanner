@@ -652,6 +652,12 @@ _MIKROTIK_ONE_LINE_RE = re.compile(
     r"(add|set|remove|print|enable|disable|unset|move|export|edit|comment"
     r"|reset|get|find|monitor)(?=\s|$)"
 )
+# The `[ find ... ]` selector a set, enable or disable starts with: its
+# fields choose the entry, and only the fields after it change it (#322).
+_MIKROTIK_SELECTOR_RE = re.compile(r"^(?:set|enable|disable)\s*\[[^\]]*\]")
+# The commands read, by a plain prefix test; enable and disable only on
+# /interface bridge port, where an entry is named by one interface.
+_MIKROTIK_VERBS = ("add", "set", "enable", "disable")
 # A key starts only where a word does, so a long run of word characters
 # with no "=" is scanned once rather than again from each of its letters.
 # An unquoted value stops at "]", so `[find interface=ether1]` reads
@@ -713,11 +719,27 @@ def _mikrotik_lines(content: str) -> Iterator[tuple[str, bool]]:
         yield "".join(pending).strip(), top
 
 
+class _BridgePort:
+    """One /interface bridge port entry as the script leaves it (#322):
+    whether it is enabled, and its pvid."""
+
+    def __init__(self) -> None:
+        self.enabled = True
+        self.pvid: int | None = None
+
+
 def _parse_mikrotik(content: str) -> list[ParsedInterface]:
     ip_by_name: dict[str, str] = {}
-    trunk_vlans_by_name: dict[str, set[int]] = {}
+    # Trunk VLANs from /interface bridge vlan, which count only while the
+    # port is in the bridge, and from /interface vlan, which always do.
+    bridge_trunk_by_name: dict[str, set[int]] = {}
+    vlan_trunk_by_name: dict[str, set[int]] = {}
     access_vlan_by_name: dict[str, int] = {}
-    pvid_by_name: dict[str, int] = {}
+    bridge_ports: dict[str, _BridgePort] = {}
+    # Names a line other than a bridge port noted: by /ip address or
+    # /interface vlan, and by /interface bridge vlan.
+    named_directly: set[str] = set()
+    named_by_bridge_vlan: set[str] = set()
     order: dict[str, None] = {}  # insertion-ordered "seen interface names"
     memberships = 0  # trunk VLAN memberships taken so far, at most
     work = _Work()
@@ -753,22 +775,57 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
             if not command:
                 current_path = menu
                 continue
-            # Only add and set are read; a ";" chains another command onto
-            # the line, whose fields can't be told from this one's.
+            # Only add, set, enable and disable are read; a ";" chains
+            # another command onto the line, whose fields can't be told
+            # from this one's.
             text = rest[command.start(2):].strip()
-            if command.group(2) not in ("add", "set") or ";" in text:
+            if command.group(2) not in _MIKROTIK_VERBS or ";" in text:
                 continue
             path, line = menu, text
-        if not line.startswith(("add", "set")):
+        verb = next((v for v in _MIKROTIK_VERBS if line.startswith(v)), None)
+        if verb is None:
             continue
         fields = {k: v.strip('"') for k, v in _MIKROTIK_KV_RE.findall(line)}
-        # A disabled entry isn't in effect on the router, so it adds
-        # nothing on any path: no address (#249), and no bridge port,
-        # bridge VLAN or VLAN interface either, not even a name (#316).
-        # The last disabled= on the line counts, one in a [ find ... ]
-        # selector included. A later set, enable or disable that changes
-        # an entry's state isn't followed.
-        if fields.get("disabled") in ("yes", "true"):
+
+        if path == "interface bridge port":
+            # A bridge port is named by its one interface=, so a later
+            # set, enable or disable for that interface changes the same
+            # entry, and the script's last word on it counts (#322).
+            name = fields.get("interface")
+            port = bridge_ports.get(name) if name else None
+            if (name and port is None and verb in ("add", "set")
+                    and len(bridge_ports) < MAX_INTERFACES):
+                port = bridge_ports[name] = _BridgePort()
+            if name is None or port is None:
+                continue
+            if verb in ("enable", "disable"):
+                port.enabled = verb == "enable"
+            else:
+                selector = _MIKROTIK_SELECTOR_RE.match(line)
+                changed = fields if selector is None else {
+                    k: v.strip('"')
+                    for k, v in _MIKROTIK_KV_RE.findall(line[selector.end():])
+                }
+                # An add is enabled unless it says otherwise; a set
+                # changes the state only when it sets disabled= itself,
+                # not when its selector filters on it.
+                if verb == "add" or "disabled" in changed:
+                    port.enabled = changed.get("disabled") not in ("yes", "true")
+                pvid = changed.get("pvid")
+                pvid_number = _vlan_number(pvid) if pvid and pvid.isdigit() else None
+                if pvid_number is not None:
+                    port.pvid = pvid_number
+            # Bridge membership alone is worth recording, like a Cisco
+            # `interface X` stanza with nothing else in it, but only once
+            # the entry is enabled.
+            if port.enabled:
+                note(name)
+            continue
+        # Any other disabled entry isn't in effect on the router, so it
+        # adds nothing: no address (#249), and no bridge VLAN or VLAN
+        # interface either, not even a name (#316). The last disabled= on
+        # the line counts, one in a [ find ... ] selector included.
+        if fields.get("disabled") in ("yes", "true") or verb not in ("add", "set"):
             continue
 
         if path == "ip address":
@@ -790,41 +847,47 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
                 and name not in ip_by_name
             ):
                 ip_by_name[name] = address
-        elif path == "interface bridge port":
-            name, pvid = fields.get("interface"), fields.get("pvid")
-            if name and note(name):
-                # Bridge membership alone is worth recording — like a
-                # Cisco `interface X` stanza with nothing else in it —
-                # even when there's no pvid to say anything about VLANs.
-                pvid_number = _vlan_number(pvid) if pvid and pvid.isdigit() else None
-                if pvid_number is not None:
-                    pvid_by_name[name] = pvid_number
+                named_directly.add(name)
         elif path == "interface bridge vlan":
             vlan_ids = _parse_vlan_ranges(fields.get("vlan-ids", ""), work)
             if vlan_ids is None:
                 continue  # past the work budget: the line adds nothing
-            for port in _split_port_list(fields.get("tagged", "")):
-                if note(port) and memberships + len(vlan_ids) <= MAX_TRUNK_MEMBERSHIPS:
-                    memberships += len(vlan_ids)
-                    trunk_vlans_by_name.setdefault(port, set()).update(vlan_ids)
-            for port in _split_port_list(fields.get("untagged", "")):
-                if note(port) and vlan_ids:
-                    access_vlan_by_name[port] = vlan_ids[0]
+            for member in _split_port_list(fields.get("tagged", "")):
+                if note(member):
+                    named_by_bridge_vlan.add(member)
+                    if memberships + len(vlan_ids) <= MAX_TRUNK_MEMBERSHIPS:
+                        memberships += len(vlan_ids)
+                        bridge_trunk_by_name.setdefault(member, set()).update(vlan_ids)
+            for member in _split_port_list(fields.get("untagged", "")):
+                if note(member):
+                    named_by_bridge_vlan.add(member)
+                    if vlan_ids:
+                        access_vlan_by_name[member] = vlan_ids[0]
         elif path == "interface vlan":
             parent, vlan_id = fields.get("interface"), fields.get("vlan-id")
             vlan_number = _vlan_number(vlan_id) if vlan_id and vlan_id.isdigit() else None
             if parent and vlan_number is not None and note(parent):
-                trunk_vlans_by_name.setdefault(parent, set()).add(vlan_number)
+                named_directly.add(parent)
+                vlan_trunk_by_name.setdefault(parent, set()).add(vlan_number)
 
     result: list[ParsedInterface] = []
     for name in order:
-        trunk_vlans = trunk_vlans_by_name.get(name)
+        # A port whose bridge port entry ends disabled isn't in the
+        # bridge, so the bridge's VLANs and its pvid don't reach it, and
+        # it is left out unless another path names it (#322).
+        port = bridge_ports.get(name)
+        bridged = port is None or port.enabled
+        if not (name in named_directly or (bridged and (port or name in named_by_bridge_vlan))):
+            continue
+        trunk_vlans = set(vlan_trunk_by_name.get(name, ()))
+        if bridged:
+            trunk_vlans |= bridge_trunk_by_name.get(name, set())
         if trunk_vlans:
             vlan_mode, access_vlan = VlanMode.TRUNK, None
-        elif name in access_vlan_by_name:
+        elif bridged and name in access_vlan_by_name:
             vlan_mode, access_vlan = VlanMode.ACCESS, access_vlan_by_name[name]
-        elif name in pvid_by_name:
-            vlan_mode, access_vlan = VlanMode.ACCESS, pvid_by_name[name]
+        elif port is not None and port.enabled and port.pvid is not None:
+            vlan_mode, access_vlan = VlanMode.ACCESS, port.pvid
         else:
             vlan_mode, access_vlan = None, None
         result.append(

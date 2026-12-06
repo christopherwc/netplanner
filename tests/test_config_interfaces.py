@@ -2112,3 +2112,116 @@ def test_ios_xr_banner_counts_only_at_a_line_start(text, expected):
     from netplanner.domain.entities import detect_config_format
 
     assert detect_config_format(text, "x.cfg").value == expected
+
+
+def _mikrotik_vlans(config: str) -> list[tuple]:
+    return [(p.name, p.vlan_mode, p.access_vlan, p.trunk_vlans)
+            for p in parse_interfaces(config, ConfigFormat.MIKROTIK)]
+
+
+@pytest.mark.parametrize("enable", [
+    "set [ find interface=ether1 ] disabled=no",
+    "set [ find disabled=yes interface=ether1 ] disabled=no",
+    "enable [ find interface=ether1 ]",
+    "enable [find where interface=ether1]",
+])
+def test_mikrotik_a_bridge_port_added_disabled_and_enabled_later_counts(enable):
+    """#322: the script's last word on a bridge port counts, so an entry
+    added disabled and enabled later keeps the pvid it was added with."""
+    config = (
+        "/interface bridge port\n"
+        "add bridge=bridge1 disabled=yes interface=ether1 pvid=10\n"
+        f"{enable}\n"
+    )
+    assert _mikrotik_vlans(config) == [("ether1", VlanMode.ACCESS, 10, ())]
+
+
+@pytest.mark.parametrize("disable", [
+    "set [ find interface=ether1 ] disabled=yes",
+    "set [ find interface=ether1 ] disabled=true",
+    "disable [ find interface=ether1 ]",
+    "/interface bridge port disable [ find interface=ether1 ]",
+    "/interface/bridge/port/disable [ find interface=ether1 ]",
+])
+def test_mikrotik_a_bridge_port_disabled_later_is_out_of_the_bridge(disable):
+    """#322: a port taken out of the bridge later takes no pvid and none
+    of the bridge's VLANs; a VLAN interface on it still counts, and so
+    does its address."""
+    config = (
+        "/interface bridge port\n"
+        "add bridge=bridge1 interface=ether1 pvid=10\n"
+        "add bridge=bridge1 interface=ether2 pvid=20\n"
+        "/interface bridge vlan\n"
+        "add bridge=bridge1 tagged=ether1,ether2 vlan-ids=30\n"
+        "add bridge=bridge1 untagged=ether1 vlan-ids=40\n"
+        "/interface bridge port\n"
+        f"{disable}\n"
+    )
+    assert _mikrotik_vlans(config) == [("ether2", VlanMode.TRUNK, None, (30,))]
+    with_vlan = config + (
+        "/interface vlan\nadd interface=ether1 name=vlan50 vlan-id=50\n"
+        "/ip address\nadd address=192.0.2.1/24 interface=ether1\n"
+    )
+    parsed = parse_interfaces(with_vlan, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.trunk_vlans, p.ip_address) for p in parsed] == [
+        ("ether1", (50,), "192.0.2.1/24"), ("ether2", (30,), None)]
+
+
+def test_mikrotik_bridge_port_state_changes_that_change_nothing():
+    """A set that doesn't touch disabled= keeps the state, its selector's
+    disabled= is a filter, not a change; enable or disable for a port no
+    entry names, and enable or disable on other paths, are ignored."""
+    config = (
+        "/interface bridge port\n"
+        "add bridge=bridge1 disabled=yes interface=ether1 pvid=10\n"
+        "set [ find interface=ether1 ] pvid=11\n"
+        "add bridge=bridge1 interface=ether2\n"
+        "set [ find disabled=no interface=ether2 ] pvid=22\n"
+        "enable [ find interface=ether3 ]\n"
+        "disable [ find interface=ether4 ]\n"
+        "set [ find interface=ether5 ] pvid=55\n"
+        "disable\n"
+        "/interface bridge vlan\n"
+        "add bridge=bridge1 tagged=ether1 vlan-ids=60\n"
+        "disable [ find vlan-ids=60 ]\n"
+        "/ip address\n"
+        "add address=192.0.2.1/24 interface=ether6\n"
+        "disable [ find interface=ether6 ]\n"
+    )
+    parsed = parse_interfaces(config, ConfigFormat.MIKROTIK)
+    assert [(p.name, p.access_vlan, p.trunk_vlans, p.ip_address) for p in parsed] == [
+        ("ether2", 22, (), None), ("ether5", 55, (), None), ("ether6", None, (), "192.0.2.1/24")]
+    # ether1 stays disabled, so enabling it later counts its bridge VLAN
+    # too, in the place the bridge VLAN line first noted it.
+    later = config + "/interface bridge port\nenable [ find interface=ether1 ]\n"
+    by_name = {name: rest for name, *rest in _mikrotik_vlans(later)}
+    assert by_name["ether1"] == [VlanMode.TRUNK, None, (60,)]
+
+
+def test_mikrotik_bridge_port_entries_are_capped():
+    """At most MAX_INTERFACES bridge port entries are kept, disabled ones
+    included, so a script can't grow the table without bound."""
+    from netplanner.domain.config_interfaces import MAX_INTERFACES
+
+    disabled = "".join(f"add disabled=yes interface=off{i}\n" for i in range(MAX_INTERFACES))
+    config = "/interface bridge port\n" + disabled + "add interface=ether1 pvid=10\n"
+    assert parse_interfaces(config, ConfigFormat.MIKROTIK) == []
+
+
+def test_mikrotik_names_past_the_interface_cap_add_nothing():
+    """Once MAX_INTERFACES names are known, a bridge port or a bridge VLAN
+    member naming another port adds nothing."""
+    from netplanner.domain.config_interfaces import MAX_INTERFACES
+
+    addresses = "".join(
+        f"add address=10.{i // 250}.{i % 250}.1/24 interface=if{i}\n"
+        for i in range(MAX_INTERFACES)
+    )
+    config = (
+        "/ip address\n" + addresses
+        + "/interface bridge port\nadd interface=extra1 pvid=10\n"
+        + "/interface bridge vlan\nadd bridge=b tagged=extra2 untagged=extra3 vlan-ids=20\n"
+    )
+    names = [p.name for p in parse_interfaces(config, ConfigFormat.MIKROTIK)]
+    assert len(names) == MAX_INTERFACES
+    assert not {"extra1", "extra2", "extra3"} & set(names)
