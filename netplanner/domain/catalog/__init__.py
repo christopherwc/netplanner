@@ -60,18 +60,7 @@ from dataclasses import dataclass
 from functools import cache
 from importlib.resources import files
 
-from netplanner.domain.catalog import optics
-from netplanner.domain.catalog.hardware import (
-    Part,
-    ServerHardware,
-    ServerOptions,
-    check_form,
-    check_port_names,
-    check_speed,
-)
-from netplanner.domain.config_interfaces import interface_match_key
-from netplanner.domain.entities import DeviceType, Interface
-from netplanner.persistence.checks import (
+from netplanner.checks import (
     MAX_COUNT,
     CheckError,
     check_choice,
@@ -90,6 +79,17 @@ from netplanner.persistence.checks import (
     require_list,
     shown,
 )
+from netplanner.domain.catalog import optics
+from netplanner.domain.catalog.hardware import (
+    Part,
+    ServerHardware,
+    ServerOptions,
+    check_form,
+    check_port_names,
+    check_speed,
+)
+from netplanner.domain.config_interfaces import interface_match_key
+from netplanner.domain.entities import DeviceType, Interface
 
 VENDOR_FILES = (
     "cisco.json", "meraki.json", "mikrotik.json",

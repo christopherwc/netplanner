@@ -847,7 +847,7 @@ def test_brief_cuts_between_whole_escapes():
 def test_generated_code_is_not_netplanner_code(monkeypatch):
     """"<string>" names no file; resolved from inside the package it
     would look like one."""
-    from netplanner.persistence.checks import _PACKAGE_DIR, _in_package
+    from netplanner.checks import _PACKAGE_DIR, _in_package
 
     monkeypatch.chdir(_PACKAGE_DIR)
     assert not _in_package("<string>")

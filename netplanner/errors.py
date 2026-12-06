@@ -17,7 +17,7 @@ no length limit, are quoted through ``shown()``.
 
 from __future__ import annotations
 
-from netplanner.persistence.checks import brief, shown
+from netplanner.checks import brief, shown
 
 
 class NetPlannerError(Exception):
