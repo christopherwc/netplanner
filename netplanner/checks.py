@@ -452,13 +452,21 @@ def check_keys(what: str, data: object, allowed: Collection[str],
         raise CheckError(f"no {shown(missing[0])} in {what}")
 
 
-# How deeply a catalog file's arrays and objects may nest: the shipped
-# files go about ten deep. Checked before parsing, so the limit doesn't
-# rest on where an interpreter's json module runs out of stack, or on
-# whether it does at all (3.14's no longer fails on unclosed brackets).
+# How deeply a catalog or project file's arrays and objects may nest:
+# the shipped catalog files go about ten deep, a plan seven. Checked
+# before parsing, so the limit doesn't rest on where an interpreter's
+# json module runs out of stack, or on whether it does at all (3.14's
+# no longer fails on unclosed brackets).
 MAX_JSON_DEPTH = 100
-# A JSON string, escapes included, or a bracket outside one.
-_JSON_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[\[\]{}]', re.S)
+# A JSON string, escapes included, or a bracket outside one. A string
+# left open runs to the end of the text: matched there once, rather than
+# retried from every later quote (quadratic), and its brackets are not
+# counted, so json.loads reports the open string.
+_JSON_TOKEN = re.compile(r'"(?:[^"\\]+|\\.)*"?|[\[\]{}]', re.S)
+
+
+class NestedTooDeep(CheckError):
+    """JSON text whose arrays and objects nest past the limit."""
 
 
 def check_depth(text: str, limit: int = MAX_JSON_DEPTH) -> None:
@@ -469,7 +477,7 @@ def check_depth(text: str, limit: int = MAX_JSON_DEPTH) -> None:
         if token in ("[", "{"):
             depth += 1
             if depth > limit:
-                raise CheckError(f"not valid JSON: nested more than {limit} deep")
+                raise NestedTooDeep(f"not valid JSON: nested more than {limit} deep")
         elif token in ("]", "}"):
             depth -= 1
 
