@@ -10,7 +10,13 @@ from dataclasses import dataclass
 from enum import Enum
 from ipaddress import ip_interface
 
-from netplanner.domain.catalog import find_template, optics, stale_module_ports
+from netplanner.domain.catalog import (
+    find_template,
+    free_slots,
+    optics,
+    renumbered,
+    stale_module_ports,
+)
 from netplanner.domain.catalog.hardware import compatibility_warnings
 from netplanner.domain.entities import (
     Device,
@@ -367,23 +373,42 @@ def _check_module_slots(plan: NetworkPlan) -> list[Issue]:
         if host is None:
             continue
         for former, ports in stale_module_ports(host, device.interfaces):
-            kind = _module_kind(former.kind)
-            now = next(s for s in host.module_slots if s.id == former.id)
-            moved = [s.id for s in host.module_slots if s.kind == former.kind]
-            names = ", ".join(shown(p.name) for p in ports[:3])
-            if len(ports) > 3:
-                names += f" and {len(ports) - 3} more"
-            where = f"; its {kind} slot is {', '.join(moved)}" if moved else ""
-            port, them = ("port", "it") if len(ports) == 1 else ("ports", "them")
             issues.append(Issue(
-                Severity.WARNING,
-                f"{shown(device.name)} still has {kind} {port} {names} in slot "
-                f"{escaped(former.id, _VALUE_MAX)}, which now takes "
-                f"{_module_kind(now.kind)} modules on the {host.label}{where}: "
-                f"remove {them} and fit the {kind} again with Add module",
+                Severity.WARNING, _stale_slot_message(device, host, former, ports),
                 device_id=device.id,
             ))
     return issues
+
+
+def _stale_slot_message(device: Device, host, former, ports: list) -> str:
+    """What _check_module_slots says about one slot, and what to do.
+
+    Renaming the ports into the kind's free slot keeps any cable and
+    their settings, so that is offered first; with that slot taken (a
+    module fitted there since), only removing them is left.
+    """
+    kind = _module_kind(former.kind)
+    now = next(s for s in host.module_slots if s.id == former.id)
+    stale = {id(p) for p in ports}
+    left = [p for p in device.interfaces if id(p) not in stale]
+    free = free_slots(host, left, former.kind)
+    names = ", ".join(shown(p.name) for p in ports[:3])
+    if len(ports) > 3:
+        names += f" and {len(ports) - 3} more"
+    port, them = ("port", "it") if len(ports) == 1 else ("ports", "them")
+    said = (f"{shown(device.name)} still has {kind} {port} {names} in slot "
+            f"{escaped(former.id, _VALUE_MAX)}, which now takes "
+            f"{_module_kind(now.kind)} modules on the {host.label}")
+    if len(free) == 1:
+        new = renumbered(ports[0].name, former.id, free[0])
+        to = shown(new) if len(ports) == 1 else f"slot {free[0]}"
+        return (f"{said}: rename {them} to {to}, which keeps any cable, or remove "
+                f"{them} and fit the {kind} again with Add module")
+    if free:
+        return (f"{said}: remove {them} and fit the {kind} again with Add module, "
+                "moving any cable to the new port")
+    return (f"{said}, and no {kind} slot is free: remove {them}, moving any cable "
+            "to a port that stays")
 
 
 def _check_link_ports(plan: NetworkPlan) -> list[Issue]:

@@ -44,7 +44,7 @@ def _slot_issues(*devices: Device) -> list[str]:
     plan = NetworkPlan("p")
     for device in devices:
         plan.add_device(device)
-    return [i.message for i in validate(plan) if "with Add module" in i.message]
+    return [i.message for i in validate(plan) if " still has " in i.message]
 
 
 def _port(name: str) -> Interface:
@@ -63,12 +63,12 @@ def test_a_pim_left_in_the_old_slot_is_flagged_once():
     stale = _module(host, "P-5GS6-GL").build_interfaces("0/2")  # where #109 moved it from
     plan = NetworkPlan("p")
     plan.add_device(_device(TWO_RU, stale))
-    found = [i for i in validate(plan) if "with Add module" in i.message]
+    found = [i for i in validate(plan) if " still has " in i.message]
     assert [(i.severity, i.message) for i in found] == [(
         Severity.WARNING,
         "'edge1' still has PIM port 'Cellular0/2/0' in slot 0/2, which now takes NIM "
-        "modules on the Cisco C8300-2N2S-6T; its PIM slot is 0/3: remove it and fit "
-        "the PIM again with Add module",
+        "modules on the Cisco C8300-2N2S-6T: rename it to 'Cellular0/3/0', which keeps "
+        "any cable, or remove it and fit the PIM again with Add module",
     )]
 
 
@@ -87,7 +87,7 @@ def test_many_ports_are_listed_short_in_one_warning():
     many = [_port("Cellular0/2/0")] * 5
     [message] = _slot_issues(_device(TWO_RU, many))
     assert "PIM ports 'Cellular0/2/0', 'Cellular0/2/0', 'Cellular0/2/0' and 2 more" in message
-    assert "remove them" in message
+    assert "rename them to slot 0/3" in message
 
 
 def test_what_belongs_in_the_slot_now_is_left_alone():
@@ -136,3 +136,46 @@ def test_every_shipped_former_slot_names_ports_of_its_old_kind():
             assert _module_port_keys(host.manufacturer, host.model, former.id, former.kind)
             listed += 1
     assert listed == 2
+
+
+def test_a_slot_holding_anything_else_is_left_alone():
+    """Review: a cellular NIM in 0/2 has Cellular0/2/0 and Cellular0/2/1;
+    no PIM has the second, so the slot may well hold a NIM."""
+    ports = [_port("Cellular0/2/0"), _port("Cellular0/2/1")]
+    assert _slot_issues(_device(TWO_RU, ports)) == []
+
+
+def test_with_the_new_slot_taken_it_only_says_remove():
+    """Review: a PIM fitted in 0/3 since leaves no PIM slot to fit one in."""
+    [message] = _slot_issues(_device(TWO_RU, [_port("Cellular0/2/0"), _port("Cellular0/3/0")]))
+    assert message.endswith(
+        "and no PIM slot is free: remove it, moving any cable to a port that stays")
+
+
+def test_with_more_than_one_free_slot_it_says_fit_again():
+    from dataclasses import replace
+
+    from netplanner.app.validation import _stale_slot_message
+    from netplanner.domain.catalog import Slot
+
+    host = find_template(TWO_RU)
+    roomy = replace(host, module_slots=(*host.module_slots, Slot("0/4", "pim")))
+    device = _device(TWO_RU, [_port("Cellular0/2/0")])
+    [(former, ports)] = stale_module_ports(roomy, device.interfaces)
+    message = _stale_slot_message(device, roomy, former, ports)
+    assert message.endswith(
+        "remove it and fit the PIM again with Add module, moving any cable to the new port")
+
+
+def test_renumbering_moves_only_the_slot_part():
+    from netplanner.domain.catalog import renumbered
+
+    assert renumbered("Cellular0/2/0", "0/2", "0/3") == "Cellular0/3/0"
+    assert renumbered("GigabitEthernet0/2/11", "0/2", "0/3") == "GigabitEthernet0/3/11"
+    assert renumbered("ICM 1 Q1", "ICM 1", "ICM 2") == "ICM 2 Q1"
+
+
+def test_a_former_slot_listed_twice_is_refused():
+    with pytest.raises(CheckError, match="listed twice"):
+        _check_former_slots({"former_module_slots": ["0/2:pim", "0/2:pim"]},
+                            ["0/1:nim", "0/2:nim", "0/3:pim"])

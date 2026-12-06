@@ -295,8 +295,12 @@ def _check_former_slots(model: dict, slots: list[str]) -> None:
     kind changed: one that isn't there, or never changed, records no
     move."""
     now = {s.id: s.kind for s in map(Slot.parse, slots)}
+    seen: set[str] = set()
     for text in model.get("former_module_slots", []):
         former = Slot.parse(text)
+        if former.id in seen:
+            raise CheckError(f"former module slot {shown(text)} is listed twice")
+        seen.add(former.id)
         if former.id not in now:
             raise CheckError(f"former module slot {shown(text)} is not one of the model's slots")
         if now[former.id] == former.kind:
@@ -548,20 +552,28 @@ def stale_module_ports(
     list "0/2:pim": their PIM slot until #109 made 0/2 the second NIM
     slot and moved the PIM to 0/3. A device saved before keeps the old
     PIM's port there, and free_slots reads it as a module in the NIM
-    slot (#319). Only a port a module of the former kind would have in
-    that slot counts, so a module of the slot's present kind, or a port
-    the user named, is never flagged.
+    slot (#319). The slot counts only when every port in it is one a
+    module of the former kind would have there, matched as config sync
+    matches names: a slot holding anything else (a cellular NIM's second
+    port, a port the user added) may hold a module of its present kind,
+    and is left alone.
     """
     found = []
     for former in host.former_module_slots:
         keys = _module_port_keys(host.manufacturer, host.model, former.id, former.kind)
-        ports = [
-            iface for iface in interfaces
-            if _in_slot(iface.name, former.id) and interface_match_key(iface.name) in keys
-        ]
-        if ports:
+        ports = [iface for iface in interfaces if _in_slot(iface.name, former.id)]
+        if ports and all(interface_match_key(iface.name) in keys for iface in ports):
             found.append((former, ports))
     return found
+
+
+def renumbered(name: str, old_slot: str, new_slot: str) -> str:
+    """`name` with its slot numbers moved from `old_slot` to `new_slot`:
+    Cellular0/2/0 from 0/2 to 0/3 is Cellular0/3/0."""
+    match = _SLOT_PORT_RE.search(name)
+    if match and match.group(1).startswith(old_slot + "/"):
+        return name[:match.start(1)] + new_slot + match.group(1)[len(old_slot):]
+    return new_slot + name[len(old_slot):]  # a named slot: "ICM 1 Q1" from "ICM 1"
 
 
 def find_template(key: str) -> DeviceTemplate | None:
