@@ -1,0 +1,112 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "config-sync-ubiquiti-brace-form",
+  "name": "config-sync-ubiquiti-brace-form",
+  "devices": [
+    {
+      "name": "rtr-1",
+      "device_type": "router",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-1"
+        },
+        {
+          "name": "eth1",
+          "ip_address": "192.0.2.66/24",
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-2"
+        },
+        {
+          "name": "eth2",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-3"
+        },
+        {
+          "name": "eth3",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-4"
+        },
+        {
+          "name": "eth4",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-5"
+        }
+      ],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [
+        {
+          "filename": "rtr-1.cfg",
+          "content": "firewall {\n    all-ping enable\n    name WAN_IN {\n}\ninterfaces {\n    ethernet eth0 {\n        vif-s 100 {\n            address 203.0.113.250/24\n        }\n        address 192.0.2.1/24\n        description \"to sw-a\"\n        duplex auto\n        speed auto\n        dhcpv6-pd {\n            pd 0 {\n                interface eth1 {\n                    address 1\n                }\n            }\n        }\n        vif 20 {\n            vif 30 {\n                address 203.0.113.129/25\n            }\n            address 203.0.113.1/24\n        }\n    }\n    ethernet eth1 {\n        address dhcp\n        disable\n        mtu 9000\n    }\n    ethernet eth2 {\n        address '198.51.100.1/24'\n        address 198.51.100.2/24\n    }\n    ethernet eth4 {\n        address 192.0.2.40/24;\n    }\n    loopback lo {\n    }\n    openvpn vtun0 {\n        address 203.0.113.200/24\n        local-address 198.51.100.9 {\n            subnet-mask 255.255.255.252\n        }\n        mode site-to-site\n    }\n}\nservice {\n    ethernet eth3 {\n        address 192.0.2.99/24\n    }\n}\nsystem {\n    host-name rtr-1\n}\n",
+          "config_format": "ubiquiti",
+          "source_path": null,
+          "id": "cfg-1"
+        }
+      ],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-a"
+    }
+  ],
+  "links": [],
+  "subnets": [],
+  "vlans": [],
+  "sites": [],
+  "textboxes": [],
+  "underlays": []
+}

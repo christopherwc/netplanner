@@ -1,0 +1,112 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "config-sync-mikrotik-disabled-entries",
+  "name": "config-sync-mikrotik-disabled-entries",
+  "devices": [
+    {
+      "name": "sw-a",
+      "device_type": "switch",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "ether1",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-1"
+        },
+        {
+          "name": "ether2",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-2"
+        },
+        {
+          "name": "ether3",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-3"
+        },
+        {
+          "name": "ether4",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-4"
+        },
+        {
+          "name": "ether5",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-5"
+        }
+      ],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [
+        {
+          "filename": "sw-a.cfg",
+          "content": "/interface bridge port\nadd bridge=bridge1 disabled=yes interface=ether1 pvid=10\n/interface bridge vlan\nadd bridge=bridge1 disabled=yes tagged=ether2 vlan-ids=20\nadd bridge=bridge1 disabled=yes untagged=ether3 vlan-ids=30\n/interface vlan\nadd disabled=yes interface=ether4 name=vlan40 vlan-id=40\n/ip address\nadd address=192.0.2.1/24 disabled=yes interface=ether5\n",
+          "config_format": "mikrotik",
+          "source_path": null,
+          "id": "cfg-1"
+        }
+      ],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-a"
+    }
+  ],
+  "links": [],
+  "subnets": [],
+  "vlans": [],
+  "sites": [],
+  "textboxes": [],
+  "underlays": []
+}

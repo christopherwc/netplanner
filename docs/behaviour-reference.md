@@ -578,7 +578,9 @@ Every unmatched parsed name becomes a port, including Cisco
 Pinned by the `test_mirror_*` tests in `test_config_interfaces.py`,
 `test_config_interfaces.py::test_end_to_end_cisco_config_mirrors_onto_default_router_ports`
 and `test_config_interfaces.py::test_syncing_through_the_real_controller_is_a_single_undoable_step`.
-No test pins the duplicate-key case.
+The conformance cases `config_sync/cisco_shared_keys` (ports that
+share a match key) and `config_sync/cisco_new_ports` (a name the config
+gives twice) pin the duplicate-key cases.
 
 ### 4.3 Names the parsers produce
 
@@ -759,6 +761,9 @@ and MikroTik `vlan-ids`):
      first of those IDs in written order, from the last such line.
   3. ACCESS with the `pvid`, when one counted.
   4. Otherwise no mode.
+
+  A TRUNK result's access VLAN is `None`, even when the port has a
+  `pvid`; a Cisco block keeps its access VLAN on a trunk.
 - Limits: once 1024 distinct names are noted, a line about a new name
   is skipped (lines about names already noted still apply). The
   membership total counts only `tagged=` entries: each adds its line's
@@ -836,6 +841,8 @@ and MikroTik `vlan-ids`):
   VyOS has no primary address, so this is a fixed rule, not a guess at
   one. A skipped value doesn't block a later valid one. Once 1024 names
   are kept, new names are ignored.
+- Names are listed in the order each first keeps an address, not the
+  order each first appears.
 
 Pinned by the `test_cisco_*`, `test_mikrotik_*` and `test_ubiquiti_*`
 tests in `test_config_interfaces.py`, and there by
@@ -901,3 +908,5 @@ unless a decision is made to change them in both.
 | 14 | Fixed (#255, #256): the MikroTik one-line form `/path add ...` used to lose that entry and the `add` lines after it, and continuation lines weren't joined. | [4.3](#43-names-the-parsers-produce) |
 | 15 | Fixed (#193): `mirror_interfaces` used to write an IP or VLAN onto a terminal, which only the dialog's OK step dropped; a matched terminal is now left as it is. | [2.3](#23-what-the-flag-does-not-change) |
 | 16 | Open (#312): `plan_vlan_usage` lists each device *name* once in a VLAN's `device_names` but appends to `native_on` once per device, so two devices that share a name count as one device with the native VLAN on two. Pinned by the conformance case `vlan_legend/same_name_devices`. | [2.2](#22-what-the-flag-changes) |
+| 17 | Open (#315): of ports sharing a match key, when two or more are named exactly as the config writes it (ignoring case) and those are all terminals, `mirror_interfaces` applies the entry to the first port with that key, which may be a network port the config doesn't name, rather than treating it as a terminal match. Pinned by the conformance case `config_sync/cisco_exact_names_all_terminals`. | [4.2](#42-merging-parsed-interfaces-onto-existing-ports) |
+| 18 | Open (#316): the MikroTik parser skips a disabled `/ip address` entry (#249) but reads disabled `/interface bridge port`, `/interface bridge vlan` and `/interface vlan` entries as if enabled. Pinned by the conformance case `config_sync/mikrotik_disabled_entries`. | [4.3](#43-names-the-parsers-produce) |

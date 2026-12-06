@@ -1,0 +1,84 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "config-sync-ubiquiti-mixed-forms",
+  "name": "config-sync-ubiquiti-mixed-forms",
+  "devices": [
+    {
+      "name": "rtr-1",
+      "device_type": "router",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-1"
+        },
+        {
+          "name": "eth1",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-2"
+        },
+        {
+          "name": "eth2",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-3"
+        }
+      ],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [
+        {
+          "filename": "rtr-1.cfg",
+          "content": "set interfaces ethernet eth2 address dhcp\nset interfaces ethernet eth0 address '192.0.2.1/24'\ninterfaces {\n    ethernet eth0 {\n        address 192.0.2.2/24\n    }\n    ethernet eth1 {\n        address 198.51.100.1/24\n    }\n}\nset interfaces ethernet eth1 address '198.51.100.2/24'\nset interfaces ethernet eth2 address '203.0.113.5/24'\n",
+          "config_format": "ubiquiti",
+          "source_path": null,
+          "id": "cfg-1"
+        }
+      ],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-a"
+    }
+  ],
+  "links": [],
+  "subnets": [],
+  "vlans": [],
+  "sites": [],
+  "textboxes": [],
+  "underlays": []
+}
