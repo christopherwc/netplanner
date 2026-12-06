@@ -1979,7 +1979,7 @@ def test_exactly_named_terminals_leave_a_port_the_config_doesnt_name_alone():
     assert sync_outcome(existing, parsed) == SyncOutcome(0, ("Gi0/7",), ())
 
 
-IOS_XR_CONFIG ="""!! Building configuration...
+IOS_XR_CONFIG = """!! Building configuration...
 !! IOS XR Configuration 7.5.2
 !! Last configuration change at Sat Dec  5 10:00:00 2026 by admin
 !
