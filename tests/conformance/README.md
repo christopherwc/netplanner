@@ -242,7 +242,7 @@ A quoted name is written as Python's `shown()` writes it
   joiners U+200C and U+200D), line and paragraph separators,
   surrogates, private-use and unassigned code points, and
   blank-looking fillers written as Python escapes (`\n`, `\x1b`,
-  `‮`); a combining mark is escaped too when it comes first,
+  `\u202e`); a combining mark is escaped too when it comes first,
   after `/`, `\` or `'`, after an escaped character, or past the
   fourth in a row;
 - when the result would be longer than 80 characters (40 for a stored
