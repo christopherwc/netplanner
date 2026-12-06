@@ -75,6 +75,7 @@ from netplanner.domain.entities import (
     blank_mac,
     format_speed_mbps,
     format_speed_value,
+    is_mac,
     negotiate_rates,
     normalize_mbps,
 )
@@ -1281,7 +1282,8 @@ class _InterfacesTab(QWidget):
         surfaced later as an unreadable address in Validate. Only the
         form is checked, as Validate checks it. Not when `rebuilding`: a
         sync or template keeps the cell's text, and a sync may be the
-        very thing that replaces it with a good address.
+        very thing that replaces it with a good address. A MAC cell is
+        checked the same way (#305): empty, or a MAC in a usual form.
         """
         found = []
         for row in range(self.table.rowCount()):
@@ -1317,6 +1319,15 @@ class _InterfacesTab(QWidget):
                         f"{shown(ip_text, _QUOTE_MAX)} isn't an address; enter one such as "
                         "10.0.0.1/24, or leave it empty",
                     ))
+            mac_item = self.table.item(row, COL_MAC)
+            mac_text = (mac_item.text() if mac_item else "").strip()
+            if mac_text and not rebuilding and not is_mac(mac_text):
+                found.append(_RowProblem(
+                    row, COL_MAC,
+                    f"Row {number} ({shown(name, _QUOTE_MAX)}): the MAC address "
+                    f"{shown(mac_text, _QUOTE_MAX)} isn't a MAC address; enter one such as "
+                    "00:11:22:33:44:55, or leave it empty",
+                ))
             vlans_item = self.table.item(row, COL_VLANS)
             mode_combo = self.table.cellWidget(row, COL_VLAN_MODE)
             vlan_mode = (
