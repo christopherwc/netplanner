@@ -13,3 +13,7 @@ include .github/scripts/check_commits.py
 # The lock, so the suite runs against the same versions CI tests.
 include uv.lock
 global-exclude __pycache__ *.py[cod] *.db
+# The format history fixtures, by name pattern, after the exclude above:
+# its synthetic plans.db samples are the one place a .db belongs, and
+# their digests are checked against MANIFEST.sha256.
+recursive-include tests/fixtures/history *.netplan plans-*.db MANIFEST.sha256 README.md

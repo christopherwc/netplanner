@@ -1,0 +1,109 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "03000000000000000000000000000001",
+  "name": "Lab rack",
+  "devices": [
+    {
+      "name": "lab-fw",
+      "device_type": "firewall",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "x1",
+          "interface_type": "10g",
+          "ip_address": "203.0.113.1/26",
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": "03020000000000000000000000000001",
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 2500,
+          "type_label_override": "SFP+",
+          "id": "03050000000000000000000000000001"
+        },
+        {
+          "name": "wlan0",
+          "interface_type": "wireless",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": null,
+          "type_label_override": null,
+          "id": "03050000000000000000000000000002"
+        }
+      ],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "Example F2",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "id": "03040000000000000000000000000001"
+    },
+    {
+      "name": "lab-sw",
+      "device_type": "switch",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "te1",
+          "interface_type": "10g",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 99,
+          "trunk_vlans": [],
+          "max_speed_mbps": 10000,
+          "type_label_override": null,
+          "id": "03050000000000000000000000000003"
+        }
+      ],
+      "x": 250.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "loopback_ip": null,
+      "native_vlan": 99,
+      "status": "active",
+      "configs": [],
+      "id": "03040000000000000000000000000002"
+    }
+  ],
+  "links": [
+    {
+      "a_device_id": "03040000000000000000000000000001",
+      "b_device_id": "03040000000000000000000000000002",
+      "a_interface_id": "03050000000000000000000000000001",
+      "b_interface_id": "03050000000000000000000000000003",
+      "link_type": "ethernet",
+      "bandwidth_mbps": null,
+      "bandwidth_auto": true,
+      "label": "mgmt",
+      "id": "03060000000000000000000000000001"
+    }
+  ],
+  "subnets": [
+    {
+      "cidr": "203.0.113.0/26",
+      "name": "mgmt",
+      "vlan_id": "03010000000000000000000000000001",
+      "id": "03020000000000000000000000000001"
+    }
+  ],
+  "vlans": [
+    {
+      "vlan_id": 99,
+      "name": "Mgmt",
+      "id": "03010000000000000000000000000001"
+    }
+  ],
+  "sites": [],
+  "textboxes": []
+}

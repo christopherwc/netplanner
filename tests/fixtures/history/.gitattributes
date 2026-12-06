@@ -1,0 +1,3 @@
+# Never edited or deleted: see README.md.
+*.db binary
+*.netplan -text

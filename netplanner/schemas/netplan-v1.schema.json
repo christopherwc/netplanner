@@ -11,7 +11,7 @@
       "const": "netplan"
     },
     "version": {
-      "description": "The format version, FORMAT_VERSION in project_file.py. Always written, but optional here: files from early builds have none and are read as version 1. A file with a later version is refused, naming both versions, rather than read field by field.",
+      "description": "The format version, FORMAT_VERSION in project_file.py. Every build writes it, but it is optional here: a file without it, such as one made by hand or by another tool, is read as version 1. A file with a later version is refused, naming both versions, rather than read field by field.",
       "const": 1
     },
     "id": {

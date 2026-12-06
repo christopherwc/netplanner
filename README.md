@@ -687,6 +687,15 @@ specifies the files, and how an export is compared. The cases are defined in
 `tests/test_conformance.py` fails if the files and the definitions
 disagree.
 
+`tests/fixtures/history/` keeps a `.netplan` file for each shape the
+format has had and a `plans.db` sample from before and after each
+schema change, each written by the build of its day and never edited.
+`tests/test_format_history.py` opens each one (the databases always as
+a copy) and checks what comes back, and fails if a fixture changes, or
+if the format version moves, the saver's output changes or a column is
+added without a new one.
+Its README lists them and says how to add one.
+
 `tests/test_round_trip.py` checks the round-trip guarantee with
 [Hypothesis](https://hypothesis.readthedocs.io). It generates plans with
 every kind of device and edited ports, transceivers, configs, hardware,

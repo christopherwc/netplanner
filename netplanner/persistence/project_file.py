@@ -204,9 +204,10 @@ def _check_version(path: Path, doc: dict) -> None:
 
     Without this, a newer build's file opened field by field and failed
     on the first key this build doesn't know, as "does not look like a
-    NetPlanner plan", or half-loaded (#237). A file without a version, as
-    early builds wrote, is read as version 1; a whole number written as
-    a float is the number, as elsewhere in the file.
+    NetPlanner plan", or half-loaded (#237). A file without a version is
+    read as version 1: every build has written one, but a hand-made or
+    tool-made file may leave it out. A whole number written as a float
+    is the number, as elsewhere in the file.
     """
     if "version" not in doc:
         return

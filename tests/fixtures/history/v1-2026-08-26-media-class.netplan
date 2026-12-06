@@ -1,0 +1,214 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "02000000000000000000000000000001",
+  "name": "Campus north",
+  "devices": [
+    {
+      "name": "edge-rtr",
+      "device_type": "router",
+      "site_id": "02030000000000000000000000000001",
+      "interfaces": [
+        {
+          "name": "Te0/0/0",
+          "interface_type": "10g",
+          "ip_address": "192.0.2.1/25",
+          "mac_address": "02:00:00:00:01:01",
+          "subnet_id": "02020000000000000000000000000001",
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "speed_mbps_override": null,
+          "type_label_override": "SFP+",
+          "id": "02050000000000000000000000000001"
+        },
+        {
+          "name": "Serial0/1/0",
+          "interface_type": "1g",
+          "ip_address": "198.51.100.1/30",
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "speed_mbps_override": 2,
+          "type_label_override": "T1",
+          "id": "02050000000000000000000000000002"
+        }
+      ],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "Example R1",
+      "loopback_ip": "192.0.2.255/32",
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [
+        {
+          "filename": "edge-rtr.cfg",
+          "content": "hostname edge-rtr\ninterface Te0/0/0\n ip address 192.0.2.1 255.255.255.128\n",
+          "config_format": "cisco_ios",
+          "source_path": "configs/edge-rtr.cfg",
+          "id": "02080000000000000000000000000001"
+        }
+      ],
+      "id": "02040000000000000000000000000001"
+    },
+    {
+      "name": "core-sw",
+      "device_type": "switch",
+      "site_id": "02030000000000000000000000000001",
+      "interfaces": [
+        {
+          "name": "Te1/1/1",
+          "interface_type": "10g",
+          "ip_address": null,
+          "mac_address": "02:00:00:00:02:01",
+          "subnet_id": null,
+          "vlan_mode": "trunk",
+          "access_vlan": 1,
+          "trunk_vlans": [
+            10,
+            20,
+            10
+          ],
+          "speed_mbps_override": null,
+          "type_label_override": null,
+          "id": "02050000000000000000000000000003"
+        },
+        {
+          "name": "Gi1/0/1",
+          "interface_type": "1g",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 20,
+          "trunk_vlans": [],
+          "speed_mbps_override": null,
+          "type_label_override": null,
+          "id": "02050000000000000000000000000004"
+        }
+      ],
+      "x": 300.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "Example S48",
+      "loopback_ip": null,
+      "native_vlan": 10,
+      "status": "planned",
+      "configs": [],
+      "id": "02040000000000000000000000000002"
+    },
+    {
+      "name": "north-dish",
+      "device_type": "dish_radio",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "interface_type": "25g",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "speed_mbps_override": null,
+          "type_label_override": null,
+          "id": "02050000000000000000000000000005"
+        },
+        {
+          "name": "radio0",
+          "interface_type": "wireless",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "speed_mbps_override": null,
+          "type_label_override": null,
+          "id": "02050000000000000000000000000006"
+        }
+      ],
+      "x": 600.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "broken",
+      "configs": [],
+      "id": "02040000000000000000000000000003"
+    }
+  ],
+  "links": [
+    {
+      "a_device_id": "02040000000000000000000000000001",
+      "b_device_id": "02040000000000000000000000000002",
+      "a_interface_id": "02050000000000000000000000000001",
+      "b_interface_id": "02050000000000000000000000000003",
+      "link_type": "fiber",
+      "bandwidth_mbps": 10000,
+      "bandwidth_auto": false,
+      "label": "core",
+      "id": "02060000000000000000000000000001"
+    },
+    {
+      "a_device_id": "02040000000000000000000000000002",
+      "b_device_id": "02040000000000000000000000000003",
+      "a_interface_id": "02050000000000000000000000000004",
+      "b_interface_id": "02050000000000000000000000000005",
+      "link_type": "ethernet",
+      "bandwidth_mbps": null,
+      "bandwidth_auto": true,
+      "label": "",
+      "id": "02060000000000000000000000000002"
+    }
+  ],
+  "subnets": [
+    {
+      "cidr": "192.0.2.0/25",
+      "name": "users",
+      "vlan_id": "02010000000000000000000000000001",
+      "id": "02020000000000000000000000000001"
+    }
+  ],
+  "vlans": [
+    {
+      "vlan_id": 10,
+      "name": "Users",
+      "id": "02010000000000000000000000000001"
+    },
+    {
+      "vlan_id": 20,
+      "name": "Voice",
+      "id": "02010000000000000000000000000002"
+    }
+  ],
+  "sites": [
+    {
+      "name": "Campus north",
+      "x": -40.0,
+      "y": -40.0,
+      "width": 760.0,
+      "height": 380.0,
+      "color": "#2e7d32",
+      "id": "02030000000000000000000000000001",
+      "notes": "Building N"
+    }
+  ],
+  "textboxes": [
+    {
+      "text": "Phase 2: radio backhaul",
+      "x": 420.0,
+      "y": 260.0,
+      "width": 180.0,
+      "font_size": 12,
+      "bold": true,
+      "color": "#c62828",
+      "id": "02070000000000000000000000000001"
+    }
+  ]
+}

@@ -1,0 +1,305 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "05000000000000000000000000000001",
+  "name": "Data room",
+  "devices": [
+    {
+      "name": "dc-core",
+      "device_type": "switch",
+      "site_id": "05030000000000000000000000000001",
+      "interfaces": [
+        {
+          "name": "Ethernet1/1",
+          "ip_address": "203.0.113.1/25",
+          "mac_address": "02:00:00:00:05:01",
+          "subnet_id": "05020000000000000000000000000001",
+          "vlan_mode": "trunk",
+          "access_vlan": 1,
+          "trunk_vlans": [
+            100,
+            200
+          ],
+          "max_speed_mbps": 10000,
+          "terminal": false,
+          "cage": "SFP+",
+          "transceiver": {
+            "model": "10GBASE-SR",
+            "standard": "10GBASE-SR",
+            "form": "SFP+",
+            "rate_mbps": 10000,
+            "media": "mmf",
+            "manufacturer": "",
+            "connector": "LC duplex",
+            "wavelength_nm": 850,
+            "reach_m": {
+              "om3": 300.0,
+              "om4": 400.0
+            }
+          },
+          "id": "05050000000000000000000000000001"
+        },
+        {
+          "name": "Serial0/0",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1.544,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "05050000000000000000000000000002"
+        },
+        {
+          "name": "Console",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": null,
+          "terminal": true,
+          "cage": null,
+          "transceiver": null,
+          "id": "05050000000000000000000000000003"
+        }
+      ],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "Example S32",
+      "manufacturer": "Example",
+      "loopback_ip": "203.0.113.126/32",
+      "native_vlan": 100,
+      "status": "active",
+      "configs": [
+        {
+          "filename": "dc-core.cfg",
+          "content": "set system host-name dc-core\n",
+          "config_format": "ubiquiti",
+          "source_path": null,
+          "id": "05080000000000000000000000000001"
+        }
+      ],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "05040000000000000000000000000001"
+    },
+    {
+      "name": "chassis-1",
+      "device_type": "enclosure",
+      "site_id": "05030000000000000000000000000001",
+      "interfaces": [],
+      "x": 300.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "05040000000000000000000000000002"
+    },
+    {
+      "name": "blade-1",
+      "device_type": "server",
+      "site_id": "05030000000000000000000000000001",
+      "interfaces": [
+        {
+          "name": "eth0",
+          "ip_address": "203.0.113.10/25",
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": "05020000000000000000000000000001",
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 10000,
+          "terminal": false,
+          "cage": "SFP+",
+          "transceiver": null,
+          "id": "05050000000000000000000000000004"
+        }
+      ],
+      "x": 300.0,
+      "y": 200.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "planned",
+      "configs": [],
+      "components": [
+        {
+          "kind": "cpu",
+          "model": "Example CPU 32c",
+          "quantity": 2,
+          "slot": "",
+          "detail": "32 cores",
+          "capacity_gb": null,
+          "cores": 32,
+          "form": "",
+          "interface_ids": [],
+          "id": "050a0000000000000000000000000001"
+        },
+        {
+          "kind": "drive",
+          "model": "Example SSD 3.84TB",
+          "quantity": 1,
+          "slot": "Bay 0",
+          "detail": "",
+          "capacity_gb": 3840.0,
+          "cores": null,
+          "form": "2.5in",
+          "interface_ids": [],
+          "id": "050a0000000000000000000000000002"
+        },
+        {
+          "kind": "nic",
+          "model": "Example NIC 2x10G",
+          "quantity": 1,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": null,
+          "cores": null,
+          "form": "",
+          "interface_ids": [
+            "05050000000000000000000000000004"
+          ],
+          "id": "050a0000000000000000000000000003"
+        }
+      ],
+      "enclosure_id": "05040000000000000000000000000002",
+      "enclosure_bay": "Bay 1",
+      "id": "05040000000000000000000000000003"
+    },
+    {
+      "name": "cam-dock-1",
+      "device_type": "security_camera",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 200,
+          "trunk_vlans": [],
+          "max_speed_mbps": 100,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "05050000000000000000000000000005"
+        }
+      ],
+      "x": 600.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "broken",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "05040000000000000000000000000004"
+    }
+  ],
+  "links": [
+    {
+      "a_device_id": "05040000000000000000000000000001",
+      "b_device_id": "05040000000000000000000000000003",
+      "a_interface_id": "05050000000000000000000000000001",
+      "b_interface_id": "05050000000000000000000000000004",
+      "link_type": "fiber",
+      "bandwidth_mbps": 10000,
+      "bandwidth_auto": false,
+      "label": "uplink",
+      "cable": "om4",
+      "length_m": 30.0,
+      "id": "05060000000000000000000000000001"
+    },
+    {
+      "a_device_id": "05040000000000000000000000000001",
+      "b_device_id": "05040000000000000000000000000004",
+      "a_interface_id": "05050000000000000000000000000002",
+      "b_interface_id": "05050000000000000000000000000005",
+      "link_type": "serial",
+      "bandwidth_mbps": 1.544,
+      "bandwidth_auto": false,
+      "label": "t1 handoff",
+      "cable": null,
+      "length_m": null,
+      "id": "05060000000000000000000000000002"
+    }
+  ],
+  "subnets": [
+    {
+      "cidr": "203.0.113.0/25",
+      "name": "servers",
+      "vlan_id": "05010000000000000000000000000001",
+      "id": "05020000000000000000000000000001"
+    }
+  ],
+  "vlans": [
+    {
+      "vlan_id": 100,
+      "name": "Servers",
+      "id": "05010000000000000000000000000001"
+    },
+    {
+      "vlan_id": 200,
+      "name": "Security",
+      "id": "05010000000000000000000000000002"
+    }
+  ],
+  "sites": [
+    {
+      "name": "Data room",
+      "x": -50.0,
+      "y": -50.0,
+      "width": 900.0,
+      "height": 500.0,
+      "color": "#00838f",
+      "id": "05030000000000000000000000000001",
+      "notes": "Row B"
+    }
+  ],
+  "textboxes": [
+    {
+      "text": "Rack B4",
+      "x": 10.0,
+      "y": -30.0,
+      "width": 150.0,
+      "font_size": 14,
+      "bold": true,
+      "color": "#c62828",
+      "id": "05070000000000000000000000000001"
+    }
+  ],
+  "underlays": [
+    {
+      "image_png_b64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPQsAkAAAFEALWiahrSAAAAAElFTkSuQmCC",
+      "name": "row-b.png",
+      "x": -100.0,
+      "y": -100.0,
+      "width": 1000.0,
+      "height": 600.0,
+      "opacity": 0.4,
+      "locked": false,
+      "id": "05090000000000000000000000000001"
+    }
+  ]
+}

@@ -82,7 +82,13 @@ maps the old `interface_type` (default `1g`):
 | `100g` | 100000 |
 | anything else | 1000 |
 
-Pinned by `test_interface_speed.py::test_plans_written_before_the_rate_was_a_field_keep_their_speeds`.
+A plan that has `max_speed_mbps` keeps it, even beside an
+`interface_type` (one build, 0737e92, wrote both); the old keys are
+dropped.
+
+Pinned by `test_interface_speed.py::test_plans_written_before_the_rate_was_a_field_keep_their_speeds`,
+`test_format_history.py::test_the_media_class_file_keeps_each_ports_rate` and
+`test_format_history.py::test_a_stated_rate_beside_a_media_class_wins`.
 
 A faster module never raises the port's rate; a slower one caps it.
 The `terminal` flag is not consulted (see [2.3](#23-what-the-flag-does-not-change)).
