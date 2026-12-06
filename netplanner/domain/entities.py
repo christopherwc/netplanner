@@ -29,6 +29,35 @@ def blank_mac() -> str:
     return "00:00:00:00:00:00"
 
 
+# The forms a MAC address is written in, one separator throughout: six
+# pairs split by colons, dashes or spaces; three groups of four split by
+# dots (Cisco) or dashes (HPE Comware); two groups of six split by a dash
+# (HP ProCurve); or twelve hex digits run together.
+_MAC_FORMS = re.compile(
+    r"[0-9A-Fa-f]{2}([:\- ])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}"
+    r"|[0-9A-Fa-f]{4}([.\-])[0-9A-Fa-f]{4}\2[0-9A-Fa-f]{4}"
+    r"|[0-9A-Fa-f]{6}-[0-9A-Fa-f]{6}"
+    r"|[0-9A-Fa-f]{12}"
+)
+
+
+def mac_digits(text: str) -> str | None:
+    """The twelve hex digits of the MAC address `text`, in lower case, or
+    None when it isn't one. Surrounding spaces are ignored. One address
+    written two ways gives the same digits, so compare these (#305)."""
+    text = text.strip()
+    if _MAC_FORMS.fullmatch(text) is None:
+        return None
+    return "".join(c for c in text if c not in ":-. ").lower()
+
+
+def is_mac(text: str) -> bool:
+    """True when `text` is a MAC address in a form people write one:
+    00:11:22:33:44:55, 00-11-22-33-44-55, 0011.2233.4455, 0011-2233-4455,
+    001122-334455, 00 11 22 33 44 55 or 001122334455 (#305)."""
+    return mac_digits(text) is not None
+
+
 # Words in a DeviceType value that are acronyms, kept in capitals in labels.
 _LABEL_ACRONYMS = {"ap": "AP", "rex": "REX"}
 
