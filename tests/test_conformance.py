@@ -1,5 +1,6 @@
 """The conformance corpus in tests/conformance: every case's input.netplan,
-loaded and run through its area, gives the committed expected.json.
+loaded and run through its area, gives the committed expected.json, or
+for an exports case the committed expected.png and expected.pdf.
 
 tests/conformance/README.md specifies the files. The cases are defined
 in tests/conformance/generate.py, and the last test here checks that the
@@ -9,14 +10,21 @@ expectation can drift from its definition.
 
 from __future__ import annotations
 
+import base64
 import difflib
+import io
 import json
 import re
+import zlib
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+from PIL import Image, ImageChops
+from reportlab import rl_config
 
 from netplanner.app import validation
+from netplanner.export.pdf_exporter import export_pdf
 from netplanner.persistence.project_file import load_project
 from tests.conformance import generate
 
@@ -25,6 +33,8 @@ README = ROOT / "README.md"
 # Files that sit beside the area directories, not cases.
 ROOT_FILES = {"README.md", "generate.py", "__init__.py", ".gitattributes"}
 CASE_FILES = {generate.INPUT, generate.EXPECTED}
+EXPORT_FILES = CASE_FILES | {generate.EXPECTED_PNG, generate.EXPECTED_PDF}
+EXPORTS = "exports"
 # Fields of expected.json that describe the case rather than its result.
 CASE_NOTES = ("known_difference", "issue")
 
@@ -35,6 +45,15 @@ def _area_dirs(root: Path) -> list[Path]:
 
 def _cases() -> list[Path]:
     return [case for area in _area_dirs(ROOT) for case in sorted(area.iterdir())]
+
+
+def _result_cases() -> list[Path]:
+    """The cases whose result is an expected.json, not exported files."""
+    return [case for case in _cases() if case.parent.name != EXPORTS]
+
+
+def _export_cases() -> list[Path]:
+    return sorted((ROOT / EXPORTS).iterdir())
 
 
 def _expected(case: Path) -> dict:
@@ -78,9 +97,10 @@ def _diff(expected: dict, actual: dict) -> str:
     ))
 
 
-@pytest.mark.parametrize("case", _cases(), ids=lambda p: f"{p.parent.name}/{p.name}")
+@pytest.mark.parametrize("case", _result_cases(), ids=lambda p: f"{p.parent.name}/{p.name}")
 def test_case_gives_its_expected_result(case: Path):
     compute, _ = generate.AREAS[case.parent.name]
+    assert compute is not None
     expected = _expected(case)
     notes = {key: expected.pop(key) for key in CASE_NOTES if key in expected}
     if notes:
@@ -98,8 +118,9 @@ def test_every_case_has_its_two_files_and_a_known_area():
     assert {a.name for a in areas} == set(generate.AREAS)
     for area in areas:
         assert [p.name for p in area.iterdir() if not p.is_dir()] == [], area.name
+        files = EXPORT_FILES if area.name == EXPORTS else CASE_FILES
         for case in area.iterdir():
-            assert {p.name for p in case.iterdir()} == CASE_FILES, f"{area.name}/{case.name}"
+            assert {p.name for p in case.iterdir()} == files, f"{area.name}/{case.name}"
 
 
 def test_save_project_writes_links_in_plan_order():
@@ -239,6 +260,16 @@ def test_the_readme_lists_the_hand_written_cases():
     assert listed == cases
 
 
+def _golden_difference(name: str, expected: bytes, actual: bytes) -> str | None:
+    """How a written file differs from the committed one, or None: a PNG
+    within the tolerance, a PDF by its pages, any other file byte for byte."""
+    if name.endswith(".png"):
+        return png_difference(expected, actual)
+    if name.endswith(".pdf"):
+        return pdf_difference(expected, actual)
+    return None if expected == actual else "the bytes differ"
+
+
 def test_committed_files_are_what_the_generator_writes(tmp_path):
     generate.build(tmp_path)
 
@@ -252,6 +283,430 @@ def test_committed_files_are_what_the_generator_writes(tmp_path):
     assert sorted(built) == sorted(committed), (
         "run `uv run python tests/conformance/generate.py` and commit the result"
     )
-    stale = [name for name in built if built[name] != committed[name]]
+    stale = {name: why for name in built
+             if (why := _golden_difference(name, committed[name], built[name]))}
     assert not stale, f"regenerate the corpus; these differ: {stale}"
-    assert not any(b"\r" in data for data in built.values())
+    # The text files only: a PNG's signature holds \r\n.
+    assert not any(b"\r" in data for name, data in built.items()
+                   if name.endswith((".json", ".netplan")))
+
+
+# ------------------------------------------------------------------ exports
+# How a PNG is compared (README, `exports`): a pixel differs when any
+# channel differs by more than PNG_THRESHOLD, and at most
+# PNG_MAX_FRACTION of the pixels may differ. Both are measured, not
+# guessed: the exports are byte-identical run to run, across hash seeds
+# and on Python 3.12 and 3.13 with the libraries in uv.lock.
+PNG_THRESHOLD = 0
+PNG_MAX_FRACTION = 0.0
+
+
+def png_difference(expected: bytes, actual: bytes) -> str | None:
+    """None when `actual` draws `expected` within the tolerance, else
+    what differs: the size or mode, or the differing pixels' count, the
+    largest channel difference and the box around them."""
+    with Image.open(io.BytesIO(expected)) as a, Image.open(io.BytesIO(actual)) as b:
+        if (a.size, a.mode) != (b.size, b.mode):
+            return f"expected {a.size} {a.mode}, got {b.size} {b.mode}"
+        diff = ImageChops.difference(a, b)
+    # The largest difference over the channels, per pixel.
+    per_pixel = diff.getchannel(0)
+    for band in range(1, len(diff.getbands())):
+        per_pixel = ImageChops.lighter(per_pixel, diff.getchannel(band))
+    histogram = per_pixel.histogram()
+    differing = sum(histogram[PNG_THRESHOLD + 1:])
+    total = per_pixel.width * per_pixel.height
+    if differing <= PNG_MAX_FRACTION * total:
+        return None
+    largest = max(value for value, count in enumerate(histogram) if count)
+    return (f"{differing} of {total} pixels ({differing / total:.4%}) differ by more than "
+            f"{PNG_THRESHOLD}; largest channel difference {largest}; "
+            f"within the box {per_pixel.getbbox()}")
+
+
+@dataclass(frozen=True)
+class Ref:
+    """An indirect reference, `12 0 R`."""
+
+    number: int
+
+
+_DELIMITERS = b"()<>[]{}/%"
+_WHITESPACE = b" \t\r\n\f\x00"
+_NUMBER = re.compile(rb"[+-]?(?:\d+\.?\d*|\.\d+)")
+_ESCAPES = {ord("n"): b"\n", ord("r"): b"\r", ord("t"): b"\t", ord("b"): b"\b",
+            ord("f"): b"\f", ord("("): b"(", ord(")"): b")", ord("\\"): b"\\"}
+
+
+class _Op(str):
+    """A bare word in a content stream: an operator."""
+
+
+class _PdfReader:
+    """Just enough of PDF's syntax (ISO 32000-1, section 7.3) to read
+    reportlab's output: numbers, names, strings, arrays, dictionaries,
+    references, streams and content-stream operators. Strings and names
+    come back as text (Latin-1), numbers as floats."""
+
+    def __init__(self, data: bytes):
+        self.data = data
+
+    def _skip(self, pos: int) -> int:
+        data = self.data
+        while pos < len(data):
+            if data[pos] in _WHITESPACE:
+                pos += 1
+            elif data[pos] == ord("%"):
+                while pos < len(data) and data[pos] not in b"\r\n":
+                    pos += 1
+            else:
+                break
+        return pos
+
+    def _word_end(self, pos: int) -> int:
+        data = self.data
+        while pos < len(data) and data[pos] not in _WHITESPACE + _DELIMITERS:
+            pos += 1
+        return pos
+
+    def _string(self, pos: int) -> tuple[str, int]:
+        data, out, depth = self.data, bytearray(), 0
+        while True:
+            ch = data[pos]
+            pos += 1
+            if ch == ord("\\"):
+                nxt = data[pos]
+                if nxt in _ESCAPES:
+                    out += _ESCAPES[nxt]
+                    pos += 1
+                elif nxt in b"01234567":
+                    digits = re.match(rb"[0-7]{1,3}", data[pos:pos + 3]).group()
+                    out.append(int(digits, 8) & 0xFF)
+                    pos += len(digits)
+                elif nxt in b"\r\n":  # a line continuation
+                    pos += 2 if data[pos:pos + 2] == b"\r\n" else 1
+                # Otherwise an unknown escape: the backslash is dropped.
+            elif ch == ord("("):
+                depth += 1
+                out.append(ch)
+            elif ch == ord(")"):
+                if depth == 0:
+                    return out.decode("latin-1"), pos
+                depth -= 1
+                out.append(ch)
+            else:
+                out.append(ch)
+
+    def value(self, pos: int) -> tuple[object, int]:
+        """The object starting at `pos` (after any whitespace), and where it ends."""
+        data = self.data
+        pos = self._skip(pos)
+        if data.startswith(b"<<", pos):
+            result: dict[str, object] = {}
+            pos = self._skip(pos + 2)
+            while not data.startswith(b">>", pos):
+                key, pos = self.value(pos)
+                result[str(key)], pos = self.value(pos)
+                pos = self._skip(pos)
+            return result, pos + 2
+        if data[pos] == ord("["):
+            items: list[object] = []
+            pos = self._skip(pos + 1)
+            while data[pos] != ord("]"):
+                item, pos = self.value(pos)
+                items.append(item)
+                pos = self._skip(pos)
+            return items, pos + 1
+        if data[pos] == ord("("):
+            return self._string(pos + 1)
+        if data[pos] == ord("<"):
+            end = data.index(b">", pos)
+            digits = re.sub(rb"\s", b"", data[pos + 1:end])
+            return bytes.fromhex((digits + b"0" * (len(digits) % 2)).decode()).decode(
+                "latin-1"), end + 1
+        if data[pos] == ord("/"):
+            end = self._word_end(pos + 1)
+            return "/" + data[pos + 1:end].decode("latin-1"), end
+        number = _NUMBER.match(data, pos)
+        if number:
+            end = number.end()
+            # `12 0 R`: a reference rather than two numbers.
+            ref = re.compile(rb"\s+(\d+)\s+R(?![^\s/\[\]()<>%])").match(data, end)
+            if ref and re.fullmatch(rb"\d+", number.group()):
+                return Ref(int(number.group())), ref.end()
+            return float(number.group()), end
+        end = self._word_end(pos)
+        if end == pos:
+            raise ValueError(f"unexpected byte {data[pos:pos + 1]!r} at {pos}")
+        word = data[pos:end].decode("latin-1")
+        return {"true": True, "false": False, "null": None}.get(word, _Op(word)), end
+
+    def objects(self) -> dict[int, tuple[object, bytes | None]]:
+        """Every object the cross-reference table lists: its value, and
+        for a stream its data still encoded."""
+        data = self.data
+        start = int(re.findall(rb"startxref\s+(\d+)", data)[-1])
+        pos = self._skip(start)
+        if not data.startswith(b"xref", pos):
+            raise ValueError("no cross-reference table")
+        offsets, pos = {}, pos + 4
+        while (section := re.compile(rb"\s*(\d+) (\d+)[ \t]*\r?\n").match(data, pos)):
+            first, count = int(section.group(1)), int(section.group(2))
+            pos = section.end()
+            for n in range(first, first + count):
+                entry = data[pos:pos + 20]
+                if entry[17:18] == b"n":
+                    offsets[n] = int(entry[:10])
+                pos += 20
+        result: dict[int, tuple[object, bytes | None]] = {}
+        for number, offset in offsets.items():
+            header = re.compile(rb"\s*(\d+)\s+\d+\s+obj").match(data, offset)
+            if header is None or int(header.group(1)) != number:
+                raise ValueError(f"object {number} is not at offset {offset}")
+            value, pos = self.value(header.end())
+            stream = re.compile(rb"\s*stream\r?\n").match(data, pos)
+            body = None
+            if stream:
+                length = value["/Length"]
+                body = data[stream.end():stream.end() + int(length)]
+            result[number] = (value, body)
+        trailer = data.rindex(b"trailer")
+        result[-1] = (self.value(trailer + len(b"trailer"))[0], None)
+        return result
+
+    def operations(self) -> list[tuple[str, list[object]]]:
+        """The data as a content stream: each operator with its operands."""
+        result, operands, pos = [], [], self._skip(0)
+        while pos < len(self.data):
+            item, pos = self.value(pos)
+            if isinstance(item, _Op):
+                if item in ("BI", "ID", "EI"):
+                    raise ValueError("inline images are not read")
+                result.append((str(item), operands))
+                operands = []
+            else:
+                operands.append(item)
+            pos = self._skip(pos)
+        if operands:
+            raise ValueError(f"operands with no operator at the end: {operands}")
+        return result
+
+
+def _decoded(dictionary: dict, body: bytes) -> bytes:
+    filters = dictionary.get("/Filter", [])
+    for name in filters if isinstance(filters, list) else [filters]:
+        if name == "/ASCII85Decode":
+            body = base64.a85decode(re.sub(rb"\s", b"", body).removesuffix(b"~>"))
+        elif name == "/FlateDecode":
+            body = zlib.decompress(body)
+        else:
+            raise ValueError(f"filter {name} is not read")
+    return body
+
+
+def pdf_pages(data: bytes) -> list[dict]:
+    """Each page of a PDF as the README's exports section compares it:
+    its MediaBox, and its content stream's operators with their operands,
+    the resource names in them replaced by what they name. A font is
+    named by its BaseFont, a graphics state by its entries, and an image
+    by its order of first use on the page (Image1, Image2, ...)."""
+    objects = _PdfReader(data).objects()
+
+    def get(value: object) -> object:
+        return objects[value.number][0] if isinstance(value, Ref) else value
+
+    def page_list(node: dict) -> list[dict]:
+        if node["/Type"] == "/Page":
+            return [node]
+        return [page for kid in node["/Kids"] for page in page_list(get(kid))]
+
+    root = get(get(objects[-1][0])["/Root"])
+    pages = []
+    for page in page_list(get(root["/Pages"])):
+        resources = get(page["/Resources"])
+        fonts = {name: get(font)["/BaseFont"]
+                 for name, font in get(resources.get("/Font", {})).items()}
+        states = {name: sorted((key, get(value)) for key, value in get(state).items()
+                               if key != "/Type")
+                  for name, state in get(resources.get("/ExtGState", {})).items()}
+        images: dict[str, str] = {}
+        contents = page["/Contents"]
+        stream = b"".join(
+            _decoded(objects[ref.number][0], objects[ref.number][1])
+            for ref in (contents if isinstance(contents, list) else [contents])
+        )
+        operations = []
+        for op, operands in _PdfReader(stream).operations():
+            if op == "Tf":
+                operands = [fonts[operands[0]], *operands[1:]]
+            elif op == "gs":
+                operands = [states[operands[0]]]
+            elif op == "Do":
+                operands = [images.setdefault(operands[0], f"/Image{len(images) + 1}")]
+            operations.append([op, *operands])
+        pages.append({"mediabox": get(page["/MediaBox"]), "operations": operations})
+    return pages
+
+
+def pdf_difference(expected: bytes, actual: bytes) -> str | None:
+    """None when the two PDFs have the same pages, compared as pdf_pages
+    gives them; else the first difference."""
+    want, got = pdf_pages(expected), pdf_pages(actual)
+    if len(want) != len(got):
+        return f"expected {len(want)} pages, got {len(got)}"
+    for number, (a, b) in enumerate(zip(want, got, strict=True), 1):
+        if a["mediabox"] != b["mediabox"]:
+            return f"page {number}: MediaBox {a['mediabox']} != {b['mediabox']}"
+        ops_a, ops_b = a["operations"], b["operations"]
+        for index, (op_a, op_b) in enumerate(zip(ops_a, ops_b, strict=False)):
+            if op_a != op_b:
+                return f"page {number}, operation {index}: expected {op_a}, got {op_b}"
+        if len(ops_a) != len(ops_b):
+            return f"page {number}: expected {len(ops_a)} operations, got {len(ops_b)}"
+    return None
+
+
+def _export_options(case: Path) -> list[int] | None:
+    options = _expected(case)
+    assert set(options) == {"vlan_filter"}, case.name
+    chosen = options["vlan_filter"]
+    assert chosen is None or (isinstance(chosen, list) and chosen and all(
+        type(v) is int for v in chosen)), case.name
+    return chosen
+
+
+@pytest.mark.parametrize("case", _export_cases(), ids=lambda p: p.name)
+def test_export_gives_its_goldens(case: Path, tmp_path):
+    generate.export_case(load_project(case / generate.INPUT), tmp_path, _export_options(case))
+    for name in (generate.EXPECTED_PNG, generate.EXPECTED_PDF):
+        why = _golden_difference(name, (case / name).read_bytes(),
+                                 (tmp_path / name).read_bytes())
+        assert why is None, f"{case.name}/{name}: {why}"
+
+
+def test_the_export_goldens_carry_nothing_local():
+    for case in _export_cases():
+        data = (case / generate.EXPECTED_PDF).read_bytes()
+        # invariant mode's fixed date, not the time it was written
+        assert b"/CreationDate (D:20000101000000+00'00')" in data, case.name
+        for local in (b"/home/", b"/Users/", b"\\Users\\", b".claude", b"/tmp/"):
+            assert local not in data, (case.name, local)
+        with Image.open(case / generate.EXPECTED_PNG) as image:
+            assert set(image.info) <= {"dpi"}, (case.name, image.info)
+
+
+def test_the_png_is_the_pdf_page_cut_to_whole_pixels():
+    # The README tells a port to match the PNG's size this way.
+    for case in _export_cases():
+        (page,) = pdf_pages((case / generate.EXPECTED_PDF).read_bytes())
+        left, bottom, right, top = page["mediabox"]
+        with Image.open(case / generate.EXPECTED_PNG) as image:
+            assert image.size == (int(right - left), int(top - bottom)), case.name
+
+
+def test_pdf_invariant_sets_the_mode_and_restores_it():
+    before = rl_config.invariant
+    with pytest.raises(RuntimeError), generate.pdf_invariant():
+        assert rl_config.invariant == 1
+        raise RuntimeError
+    assert rl_config.invariant == before
+
+
+def _golden(case: str, name: str) -> bytes:
+    return (ROOT / EXPORTS / case / name).read_bytes()
+
+
+def test_png_difference_reports_what_differs():
+    png = _golden("vlan_filter", generate.EXPECTED_PNG)
+    assert png_difference(png, png) is None
+    with Image.open(io.BytesIO(png)) as image:
+        changed = image.copy()
+    changed.putpixel((5, 7), (0, 0, 0))
+    changed.putpixel((9, 3), (0, 0, 0))
+    out = io.BytesIO()
+    changed.save(out, "PNG")
+    why = png_difference(png, out.getvalue())
+    assert why is not None
+    assert why.startswith("2 of ") and "largest channel difference 255" in why
+    assert "(5, 3, 10, 8)" in why
+    smaller = io.BytesIO()
+    changed.crop((0, 0, 10, 10)).save(smaller, "PNG")
+    assert "expected (" in png_difference(png, smaller.getvalue())
+
+
+def test_pdf_pages_name_resources_by_what_they_are():
+    (page,) = pdf_pages(_golden("cards_and_links", generate.EXPECTED_PDF))
+    ops = page["operations"]
+    assert {op[1] for op in ops if op[0] == "Tf"} == {
+        "/Helvetica", "/Helvetica-Bold", "/Helvetica-Oblique"}
+    assert ["Tj", "exports-cards-and-links"] in ops
+    assert ["gs", [("/CA", 0.45)]] in ops  # the stripes' state, by its entries
+    (page,) = pdf_pages(_golden("sites_text_and_underlay", generate.EXPECTED_PDF))
+    assert ["Do", "/Image1"] in page["operations"]
+
+
+def test_pdf_difference_ignores_the_encoding_but_not_the_drawing(tmp_path):
+    case = ROOT / EXPORTS / "sites_text_and_underlay"
+    plan = load_project(case / generate.INPUT)
+    golden = (case / generate.EXPECTED_PDF).read_bytes()
+    # Not in invariant mode, and with the streams neither A85 nor
+    # compressed: other bytes, the same pages.
+    saved = rl_config.useA85, rl_config.pageCompression
+    rl_config.useA85, rl_config.pageCompression = 0, 0
+    try:
+        export_pdf(plan, tmp_path / "plain.pdf")
+    finally:
+        rl_config.useA85, rl_config.pageCompression = saved
+    plain = (tmp_path / "plain.pdf").read_bytes()
+    assert plain != golden
+    assert pdf_difference(golden, plain) is None
+    plan.name = "another title"
+    with generate.pdf_invariant():
+        export_pdf(plan, tmp_path / "renamed.pdf")
+    why = pdf_difference(golden, (tmp_path / "renamed.pdf").read_bytes())
+    assert why is not None and "another title" in why
+
+
+@pytest.mark.parametrize(("text", "value"), [
+    (b"(a\\(b\\)c)", "a(b)c"), (b"(x\\\\y)", "x\\y"), (b"(\\101\\60)", "A0"),
+    (b"(p(q)r)", "p(q)r"), (b"(a\\\nb)", "ab"), (b"(a\\nb)", "a\nb"), (b"(\\q)", "q"),
+    (b"<4142>", "AB"), (b"<414>", "A@"), (b"[1 0 R 2]", [Ref(1), 2.0]),
+    (b"[1 0 Rx]", [1.0, 0.0, "Rx"]), (b"<< /A -.5 /B [true null] >>", {"/A": -0.5,
+                                                                       "/B": [True, None]}),
+    (b"% note\n/Name", "/Name"),
+])
+def test_the_pdf_reader_reads_values(text, value):
+    assert _PdfReader(text).value(0)[0] == value
+
+
+@pytest.mark.parametrize(("data", "error"), [
+    (b"startxref 0", "no cross-reference"),
+    (b"BI /W 1 ID x EI", "inline images"),
+    (b"1 2", "no operator"),
+    (b")", "unexpected byte"),
+])
+def test_the_pdf_reader_refuses_what_it_does_not_read(data, error):
+    reader = _PdfReader(data)
+    with pytest.raises(ValueError, match=error):
+        reader.objects() if data.startswith(b"startxref") else reader.operations()
+
+
+def test_the_pdf_reader_refuses_an_unknown_filter():
+    with pytest.raises(ValueError, match="filter /LZWDecode"):
+        _decoded({"/Filter": "/LZWDecode"}, b"")
+
+
+def _readme_section(heading: str) -> str:
+    return _readme().split(f"\n## {heading}\n", 1)[1].split("\n## ", 1)[0]
+
+
+def test_the_readme_lists_the_export_cases():
+    table = _readme_section("`exports`").split("| Case | Draws |\n", 1)[1].split("\n\n", 1)[0]
+    listed = re.findall(r"^\| `([a-z_]+)` \|", table, re.MULTILINE)
+    assert listed == list(generate.AREAS[EXPORTS][1])
+
+
+def test_the_readme_states_the_png_tolerance():
+    section = _readme_section("`exports`")
+    assert f"threshold of {PNG_THRESHOLD}" in section
+    assert f"a cap of {PNG_MAX_FRACTION:g}" in section
