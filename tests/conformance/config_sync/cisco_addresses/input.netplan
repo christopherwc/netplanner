@@ -1,0 +1,126 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "config-sync-cisco-addresses",
+  "name": "config-sync-cisco-addresses",
+  "devices": [
+    {
+      "name": "rtr-1",
+      "device_type": "router",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "Gig0/0",
+          "ip_address": null,
+          "mac_address": "02:00:00:00:00:01",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-1"
+        },
+        {
+          "name": "Gig0/1",
+          "ip_address": "198.51.100.5/30",
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-2"
+        },
+        {
+          "name": "Gig0/2",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-3"
+        },
+        {
+          "name": "Gig0/3",
+          "ip_address": "203.0.113.200/24",
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 100,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-4"
+        },
+        {
+          "name": "Te0/0/0/0",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 10000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-5"
+        },
+        {
+          "name": "Te0/0/0/1",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 10000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-6"
+        }
+      ],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [
+        {
+          "filename": "rtr-1.cfg",
+          "content": "hostname rtr-1\n!\ninterface GigabitEthernet0/0\n description uplink to sw-a\n ip address 192.0.2.1 255.255.255.0\n ip address 192.0.2.254 255.255.255.0 secondary\n no shutdown\n!\ninterface GigabitEthernet0/1\n ip address 198.51.100.1 255.255.255.252\n ip address 198.51.100.9 0.0.0.3\n ip address 198.51.100.0 255.255.255.0\n ip address 198.51.100.010 255.255.255.0\n ip address 198.51.100.3 255.255.255.252\n shutdown\n!\ninterface GigabitEthernet0/2\n ip address 203.0.113.1 255.255.255.0\n ip address 203.0.113.65 255.255.255.192\n mtu 9000\n speed 1000\n duplex full\n!\ninterface GigabitEthernet0/3\n no ip address\n ip address dhcp\n!\ninterface TenGigE0/0/0/0\n ipv4 address 192.0.2.129/25\n ipv4 address 192.0.2.255/25\n!\ninterface TenGigE0/0/0/1\n ipv4 address 198.51.100.17 255.255.255.240\n!\nend\n",
+          "config_format": "cisco_ios",
+          "source_path": null,
+          "id": "cfg-1"
+        }
+      ],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-a"
+    }
+  ],
+  "links": [],
+  "subnets": [],
+  "vlans": [],
+  "sites": [],
+  "textboxes": [],
+  "underlays": []
+}

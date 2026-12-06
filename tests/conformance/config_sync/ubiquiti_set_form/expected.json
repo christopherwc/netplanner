@@ -1,0 +1,138 @@
+{
+  "interfaces": [
+    {
+      "access_vlan": 5,
+      "cage": null,
+      "id": "if-1",
+      "ip_address": "192.0.2.1/24",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "eth0",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [
+        10,
+        20
+      ],
+      "vlan_mode": "trunk"
+    },
+    {
+      "access_vlan": 30,
+      "cage": null,
+      "id": "if-2",
+      "ip_address": "198.51.100.1/24",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "eth1",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-3",
+      "ip_address": "192.0.2.66/24",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "eth2",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-4",
+      "ip_address": "198.51.100.5/30",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": null,
+      "name": "vtun0",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": null,
+      "ip_address": "203.0.113.1/24",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "eth1.10",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": null,
+      "ip_address": "192.0.2.250/32",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "lo",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    }
+  ],
+  "outcome": {
+    "ambiguous": [],
+    "applied": 5,
+    "terminals": []
+  },
+  "parsed": [
+    {
+      "access_vlan": null,
+      "ip_address": "192.0.2.1/24",
+      "name": "eth0",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "198.51.100.1/24",
+      "name": "eth1",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "203.0.113.1/24",
+      "name": "eth1.10",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "192.0.2.250/32",
+      "name": "lo",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "198.51.100.5/30",
+      "name": "vtun0",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "interfaces": [
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-1",
+      "ip_address": "192.0.2.1/24",
+      "mac_address": "02:00:00:00:00:01",
+      "max_speed_mbps": 1000,
+      "name": "Gig0/0",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-2",
+      "ip_address": "198.51.100.1/30",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "Gig0/1",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-3",
+      "ip_address": "203.0.113.65/26",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "Gig0/2",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-4",
+      "ip_address": "203.0.113.200/24",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 100,
+      "name": "Gig0/3",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-5",
+      "ip_address": "192.0.2.129/25",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 10000,
+      "name": "Te0/0/0/0",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-6",
+      "ip_address": "198.51.100.17/28",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 10000,
+      "name": "Te0/0/0/1",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    }
+  ],
+  "outcome": {
+    "ambiguous": [],
+    "applied": 6,
+    "terminals": []
+  },
+  "parsed": [
+    {
+      "access_vlan": null,
+      "ip_address": "192.0.2.1/24",
+      "name": "GigabitEthernet0/0",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "198.51.100.1/30",
+      "name": "GigabitEthernet0/1",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "203.0.113.65/26",
+      "name": "GigabitEthernet0/2",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": null,
+      "ip_address": null,
+      "name": "GigabitEthernet0/3",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "192.0.2.129/25",
+      "name": "TenGigE0/0/0/0",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "198.51.100.17/28",
+      "name": "TenGigE0/0/0/1",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    }
+  ]
+}

@@ -32,8 +32,16 @@ from pathlib import Path
 
 from netplanner.app.validation import validate
 from netplanner.domain.catalog import optics
+from netplanner.domain.config_interfaces import (
+    ParsedInterface,
+    mirror_interfaces,
+    parse_interfaces,
+    sync_outcome,
+)
 from netplanner.domain.entities import (
     Component,
+    ConfigFile,
+    ConfigFormat,
     Device,
     DeviceType,
     Interface,
@@ -821,6 +829,659 @@ SAME_NAME_DEVICES = (
 )
 
 
+# -------------------------------------------------------------- config sync
+# Each case is one device with one attached config, synced as the device
+# properties dialog's Sync interfaces does it. The ports are ones the
+# dialog's table gives back as they are: names without padding, readable
+# IPs and MACs, no subnet, cage or module, and terminals with no IP, VLAN
+# or rate. The configs are minimal and synthetic, in each vendor's own form.
+def synced(plan_id: str, name: str, config_format: ConfigFormat, content: str,
+           *ports: Interface, device_type: DeviceType = DeviceType.ROUTER) -> NetworkPlan:
+    config = ConfigFile(filename=f"{name}.cfg", content=content,
+                        config_format=config_format, id="cfg-1")
+    return plan_of(plan_id, [device("dev-a", name, *ports, device_type=device_type,
+                                    configs=[config])])
+
+
+def terminal(port_id: str, name: str) -> Interface:
+    return port(port_id, name, terminal=True, max_speed_mbps=None)
+
+
+def trunk(port_id: str, name: str, *vlans: int, **fields) -> Interface:
+    return port(port_id, name, vlan_mode=VlanMode.TRUNK, trunk_vlans=list(vlans), **fields)
+
+
+CISCO_ADDRESSES = """\
+hostname rtr-1
+!
+interface GigabitEthernet0/0
+ description uplink to sw-a
+ ip address 192.0.2.1 255.255.255.0
+ ip address 192.0.2.254 255.255.255.0 secondary
+ no shutdown
+!
+interface GigabitEthernet0/1
+ ip address 198.51.100.1 255.255.255.252
+ ip address 198.51.100.9 0.0.0.3
+ ip address 198.51.100.0 255.255.255.0
+ ip address 198.51.100.010 255.255.255.0
+ ip address 198.51.100.3 255.255.255.252
+ shutdown
+!
+interface GigabitEthernet0/2
+ ip address 203.0.113.1 255.255.255.0
+ ip address 203.0.113.65 255.255.255.192
+ mtu 9000
+ speed 1000
+ duplex full
+!
+interface GigabitEthernet0/3
+ no ip address
+ ip address dhcp
+!
+interface TenGigE0/0/0/0
+ ipv4 address 192.0.2.129/25
+ ipv4 address 192.0.2.255/25
+!
+interface TenGigE0/0/0/1
+ ipv4 address 198.51.100.17 255.255.255.240
+!
+end
+"""
+
+
+def c_addresses() -> NetworkPlan:
+    return synced(
+        "config-sync-cisco-addresses", "rtr-1", ConfigFormat.CISCO_IOS, CISCO_ADDRESSES,
+        port("if-1", "Gig0/0", mac_address="02:00:00:00:00:01"),
+        port("if-2", "Gig0/1", ip_address="198.51.100.5/30"),
+        port("if-3", "Gig0/2"),
+        port("if-4", "Gig0/3", ip_address="203.0.113.200/24", max_speed_mbps=100),
+        port("if-5", "Te0/0/0/0", max_speed_mbps=10_000),
+        port("if-6", "Te0/0/0/1", max_speed_mbps=10_000),
+    )
+
+
+CISCO_VLANS = """\
+hostname sw-a
+!
+interface GigabitEthernet1/0/1
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/2
+ switchport trunk allowed vlan 30,10,20-22,10,15-11
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/3
+ switchport trunk allowed vlan 40,30
+ switchport trunk allowed vlan add 10-11
+ switchport trunk allowed vlan remove 30
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/4
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/5
+ switchport trunk allowed vlan all
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/6
+ switchport trunk allowed vlan none
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/7
+ switchport trunk allowed vlan except 1002-1005
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/8
+ switchport trunk allowed vlan add 50
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/9
+ switchport access vlan 4095
+!
+interface GigabitEthernet1/0/10
+ switchport trunk allowed vlan 10,20
+ switchport trunk allowed vlan abc
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/11
+ switchport access vlan 20
+ switchport mode trunk
+ switchport trunk allowed vlan 0-2,4094-5000
+!
+interface GigabitEthernet1/0/12
+ switchport mode access
+!
+end
+"""
+
+
+def c_vlans() -> NetworkPlan:
+    return synced(
+        "config-sync-cisco-vlans", "sw-a", ConfigFormat.CISCO_IOS, CISCO_VLANS,
+        trunk("if-1", "Gi1/0/1", 5),
+        port("if-2", "Gi1/0/2", access_vlan=7),
+        port("if-3", "Gi1/0/3"),
+        trunk("if-4", "Gi1/0/4", 100, 200),
+        trunk("if-5", "Gi1/0/5", 100, 200),
+        trunk("if-6", "Gi1/0/6", 100, 200),
+        trunk("if-7", "Gi1/0/7", 100, 200),
+        trunk("if-8", "Gi1/0/8", 100, 200),
+        trunk("if-9", "Gi1/0/9", 100, access_vlan=5),
+        port("if-10", "Gi1/0/10"),
+        port("if-11", "Gi1/0/11", access_vlan=7),
+        trunk("if-12", "Gi1/0/12", 300),
+        device_type=DeviceType.SWITCH,
+    )
+
+
+CISCO_NAME_FORMS = """\
+hostname rtr-1
+!
+interface GigabitEthernet0/0
+ ip address 192.0.2.1 255.255.255.252
+!
+int Gi 0/1
+ ip address 192.0.2.5 255.255.255.252
+!
+interface gigabitethernet0/2
+ ip address 192.0.2.9 255.255.255.252
+!
+interface TenGigabitEthernet1/1
+ ip address 192.0.2.13 255.255.255.252
+!
+interface TenGigE0/0/0/1
+ ipv4 address 198.51.100.1 255.255.255.252
+!
+interface HundredGigE0/0/0/2
+ ipv4 address 198.51.100.5 255.255.255.252
+!
+interface preconfigure TwentyFiveGigE0/0/0/3
+ ipv4 address 198.51.100.9 255.255.255.252
+!
+interface Bundle-Ether10
+ ipv4 address 198.51.100.13 255.255.255.252
+!
+interface MgmtEth0/RP0/CPU0/0
+ ipv4 address 203.0.113.10 255.255.255.0
+!
+interface FiftyGigE0/0/0/4
+ ipv4 address 198.51.100.17 255.255.255.252
+!
+interface Vlan 10
+ ip address 203.0.113.129 255.255.255.128
+!
+end
+"""
+
+
+def c_name_forms() -> NetworkPlan:
+    return synced(
+        "config-sync-cisco-name-forms", "rtr-1", ConfigFormat.CISCO_IOS, CISCO_NAME_FORMS,
+        port("if-1", "Gig0/0"),
+        port("if-2", "Gi0/1"),
+        port("if-3", "GigabitEthernet0/2"),
+        port("if-4", "Te1/1", max_speed_mbps=10_000),
+        port("if-5", "Te0/0/0/1", max_speed_mbps=10_000),
+        port("if-6", "Hu0/0/0/2", max_speed_mbps=100_000),
+        port("if-7", "TF0/0/0/3", max_speed_mbps=25_000),
+        port("if-8", "BE10"),
+        port("if-9", "Mg0/RP0/CPU0/0"),
+        # IOS-XR's own short name for FiftyGigE; the key reads Fi as
+        # IOS-XE's FiveGigabitEthernet, so the config's port is added.
+        port("if-10", "Fi0/0/0/4", max_speed_mbps=50_000),
+        port("if-11", "Vl10"),
+    )
+
+
+CISCO_SHARED_KEYS = """\
+hostname rtr-1
+!
+interface GigabitEthernet0/1
+ ip address 192.0.2.1 255.255.255.252
+!
+interface GigabitEthernet0/2
+ ip address 192.0.2.5 255.255.255.252
+!
+interface GigabitEthernet0/3
+ ip address 192.0.2.9 255.255.255.252
+!
+interface GigabitEthernet0/4
+ ip address 192.0.2.13 255.255.255.252
+!
+interface Gi0/5
+ ip address 192.0.2.17 255.255.255.252
+!
+interface Gi0/6
+ ip address 192.0.2.25 255.255.255.252
+!
+interface GigabitEthernet0/1
+ ip address 192.0.2.21 255.255.255.252
+!
+end
+"""
+
+
+def c_shared_keys() -> NetworkPlan:
+    return synced(
+        "config-sync-cisco-shared-keys", "rtr-1", ConfigFormat.CISCO_IOS, CISCO_SHARED_KEYS,
+        # Neither is named as the config names it: ambiguous, listed once
+        # though the config names it twice.
+        port("if-1", "Gi0/1"), port("if-2", "Gig0/1"),
+        # One is named exactly so: that one.
+        port("if-3", "Gi0/2"), port("if-4", "GigabitEthernet0/2"),
+        # Neither is named so, and only one isn't a terminal: that one.
+        terminal("if-5", "Gi0/3"), port("if-6", "Gig0/3"),
+        # Both are terminals: the first stands for them.
+        terminal("if-7", "Gi0/4"), terminal("if-8", "Gig0/4"),
+        # Two are named so, ignoring case: ambiguous between those two.
+        port("if-9", "Gi0/5"), port("if-10", "GI0/5"), port("if-11", "Gig0/5"),
+        # Two are named so, and only one of those isn't a terminal: that one.
+        port("if-12", "Gig0/6"), terminal("if-13", "Gi0/6"), port("if-14", "GI0/6"),
+    )
+
+
+CISCO_EXACT_NAMES_ALL_TERMINALS = """\
+hostname rtr-1
+!
+interface Gi0/7
+ ip address 192.0.2.1 255.255.255.252
+!
+end
+"""
+
+
+def c_exact_names_all_terminals() -> NetworkPlan:
+    # Two ports are named as the config names it, both terminals, and a
+    # third shares their key.
+    return synced(
+        "config-sync-cisco-exact-names-all-terminals", "rtr-1", ConfigFormat.CISCO_IOS,
+        CISCO_EXACT_NAMES_ALL_TERMINALS,
+        port("if-1", "Gig0/7"), terminal("if-2", "Gi0/7"), terminal("if-3", "GI0/7"),
+    )
+
+
+EXACT_NAMES_ALL_TERMINALS = (
+    "Both ports named as the config names it are terminals, so by behaviour "
+    "reference 4.2 this is a terminal match that changes nothing; instead the "
+    "first port sharing the key, Gig0/7, a network port the config doesn't "
+    "name, takes the address."
+)
+
+
+CISCO_TERMINALS = """\
+hostname rtr-1
+!
+interface Serial0/0/0
+ ip address 192.0.2.1 255.255.255.252
+!
+interface GigabitEthernet0/0
+ switchport access vlan 10
+!
+interface Serial0/0/0
+ ip address 192.0.2.5 255.255.255.252
+!
+interface GigabitEthernet0/1
+ ip address 192.0.2.9 255.255.255.252
+!
+end
+"""
+
+
+def c_terminals() -> NetworkPlan:
+    return synced(
+        "config-sync-cisco-terminals", "rtr-1", ConfigFormat.CISCO_IOS, CISCO_TERMINALS,
+        terminal("if-1", "Se0/0/0"),
+        terminal("if-2", "Gig0/0"),
+        port("if-3", "Gig0/1"),
+    )
+
+
+CISCO_NEW_PORTS = """\
+hostname rtr-1
+!
+interface Loopback0
+ ip address 192.0.2.255 255.255.255.255
+!
+interface GigabitEthernet0/0
+ ip address 198.51.100.1 255.255.255.0
+!
+interface GigabitEthernet0/0.10
+ encapsulation dot1Q 10
+ ip address 203.0.113.1 255.255.255.0
+!
+interface Vlan 20
+ ip address 203.0.113.129 255.255.255.128
+!
+interface Tunnel0
+ ip address 192.0.2.9 255.255.255.252
+!
+interface GigabitEthernet0/9
+ switchport trunk allowed vlan 30,40
+!
+interface Loopback0
+ ip address 192.0.2.254 255.255.255.255
+!
+end
+"""
+
+
+def c_new_ports() -> NetworkPlan:
+    return synced(
+        "config-sync-cisco-new-ports", "rtr-1", ConfigFormat.CISCO_IOS, CISCO_NEW_PORTS,
+        port("if-1", "Gig0/0"),
+    )
+
+
+CISCO_SKIPPED_LINES = """\
+version 15.2
+hostname sw-a
+ ip address 192.0.2.99 255.255.255.0
+!
+interface range GigabitEthernet1/0/1 - 4
+ switchport access vlan 30
+!
+int ran Gi1/0/5 - 6
+ switchport access vlan 31
+!
+interface Ethernet1/1, Ethernet1/3
+ switchport access vlan 32
+!
+interface Ethernet1/2-4
+ switchport access vlan 33
+!
+interface GigabitEthernet1/0/7
+ description to host-1
+ ip address 192.0.2.7 255.255.255.0
+!
+ ip address 192.0.2.77 255.255.255.0
+interface GigabitEthernet1/0/8
+ ethernet cfm
+  mep domain d1
+ !
+ ip  address 192.0.2.80 255.255.255.0
+ ipv4 address 192.0.2.8 255.255.255.0
+ switchport  mode trunk
+ shutdown
+!
+interface
+ ip address 192.0.2.90 255.255.255.0
+!
+end
+"""
+
+
+def c_skipped_lines() -> NetworkPlan:
+    return synced(
+        "config-sync-cisco-skipped-lines", "sw-a", ConfigFormat.CISCO_IOS, CISCO_SKIPPED_LINES,
+        *(port(f"if-{n}", f"Gi1/0/{n}") for n in range(1, 9)),
+        port("if-9", "Eth1/1"), port("if-10", "Eth1/2"),
+        device_type=DeviceType.SWITCH,
+    )
+
+
+def c_nothing_recognised() -> NetworkPlan:
+    # A config with no interface block: the dialog says so and syncs nothing.
+    return synced(
+        "config-sync-cisco-nothing-recognised", "rtr-1", ConfigFormat.CISCO_IOS,
+        "hostname rtr-1\n!\nip route 0.0.0.0 0.0.0.0 192.0.2.1\n!\nend\n",
+        port("if-1", "Gig0/0", ip_address="192.0.2.2/30"),
+    )
+
+
+UBIQUITI_SET_FORM = """\
+set interfaces ethernet eth0 address '192.0.2.1/24'
+set interfaces ethernet eth0 address '192.0.2.2/24'
+set interfaces ethernet eth0 description 'uplink to sw-a'
+set interfaces ethernet eth1 address dhcp
+set interfaces ethernet eth1 address '2001:db8::1/64'
+set interfaces ethernet eth1 address 198.51.100.0/24
+set interfaces ethernet eth1 address 198.51.100.1/255.255.255.0
+set interfaces ethernet eth1 address 198.51.100.1/24
+set interfaces ethernet eth1 vif 10 address '203.0.113.1/24'
+set interfaces ethernet eth2 address '192.0.2.9/24
+set interfaces ethernet eth2 disable
+set interfaces ethernet eth2 mtu 9000
+set interfaces ethernet eth2 speed 1000
+set interfaces loopback lo address '192.0.2.250/32'
+set interfaces openvpn vtun0 local-address 198.51.100.5 subnet-mask 255.255.255.252
+set system host-name rtr-1
+"""
+
+
+def u_set_form() -> NetworkPlan:
+    return synced(
+        "config-sync-ubiquiti-set-form", "rtr-1", ConfigFormat.UBIQUITI, UBIQUITI_SET_FORM,
+        trunk("if-1", "eth0", 10, 20, access_vlan=5),
+        port("if-2", "eth1", access_vlan=30),
+        port("if-3", "eth2", ip_address="192.0.2.66/24"),
+        port("if-4", "vtun0", max_speed_mbps=None),
+    )
+
+
+UBIQUITI_BRACE_FORM = """\
+firewall {
+    all-ping enable
+}
+interfaces {
+    ethernet eth0 {
+        address 192.0.2.1/24
+        description "to sw-a"
+        duplex auto
+        speed auto
+        dhcpv6-pd {
+            pd 0 {
+                interface eth1 {
+                    address 1
+                }
+            }
+        }
+        vif 20 {
+            address 203.0.113.1/24
+            vif 30 {
+                address 203.0.113.129/25
+            }
+        }
+    }
+    ethernet eth1 {
+        address dhcp
+        disable
+        mtu 9000
+    }
+    ethernet eth2 {
+        address '198.51.100.1/24'
+        address 198.51.100.2/24
+    }
+    loopback lo {
+    }
+    openvpn vtun0 {
+        local-address 198.51.100.9 {
+            subnet-mask 255.255.255.252
+        }
+        mode site-to-site
+    }
+}
+service {
+    ethernet eth3 {
+        address 192.0.2.99/24
+    }
+}
+system {
+    host-name rtr-1
+}
+"""
+
+
+def u_brace_form() -> NetworkPlan:
+    return synced(
+        "config-sync-ubiquiti-brace-form", "rtr-1", ConfigFormat.UBIQUITI,
+        UBIQUITI_BRACE_FORM,
+        port("if-1", "eth0"), port("if-2", "eth1", ip_address="192.0.2.66/24"),
+        port("if-3", "eth2"), port("if-4", "eth3"),
+    )
+
+
+UBIQUITI_NAME_MATCHING = """\
+set interfaces ethernet eth0 address '192.0.2.1/30'
+set interfaces ethernet eth1 address '192.0.2.5/30'
+set interfaces ethernet eth2 address '192.0.2.9/30'
+set interfaces ethernet eth3 address '192.0.2.13/30'
+set interfaces ethernet eth4 address '192.0.2.17/30'
+set interfaces ethernet eth5 address '192.0.2.21/30'
+set interfaces bonding bond0 address '198.51.100.1/24'
+set interfaces wireguard wg0 address '203.0.113.1/24'
+"""
+
+
+def u_name_matching() -> NetworkPlan:
+    return synced(
+        "config-sync-ubiquiti-name-matching", "rtr-1", ConfigFormat.UBIQUITI,
+        UBIQUITI_NAME_MATCHING,
+        port("if-1", "eth0"),
+        port("if-2", "ETH1"),
+        terminal("if-3", "eth2"),
+        # Both share eth3's key; one is named so.
+        port("if-4", "eth3"), port("if-5", "Ethernet3"),
+        # Both share eth4's key (the space after the type is dropped), and
+        # neither is named so: ambiguous.
+        port("if-6", "Ethernet4"), port("if-7", "Eth 4"),
+        port("if-8", "bond0"),
+    )
+
+
+MIKROTIK_ADDRESSES = """\
+# 2026-01-01 00:00:00 by RouterOS 7.12
+# model = RB5009
+/interface ethernet
+set [ find default-name=ether1 ] comment=uplink
+set [ find default-name=ether6 ] disabled=yes mtu=9000
+/ip address
+add address=192.0.2.1/24 interface=ether1 network=192.0.2.0
+add address=192.0.2.2/24 interface=ether1 network=192.0.2.0
+add address=198.51.100.1/24 disabled=yes interface=ether2
+add address=198.51.100.0/24 interface=ether2
+add address=198.51.100.2/255.255.255.0 interface=ether2
+add address=198.51.100.3/24 comment="lab \\
+    segment" interface=ether2
+set 0 address=192.0.2.9/24
+add address=203.0.113.1/24 interface=\\
+    ether3
+/ip/address/add address=203.0.113.129/25 interface=ether4
+add address=192.0.2.200/24 interface=ether5
+/ip route
+add gateway=192.0.2.254
+"""
+
+
+def m_addresses() -> NetworkPlan:
+    return synced(
+        "config-sync-mikrotik-addresses", "rtr-1", ConfigFormat.MIKROTIK, MIKROTIK_ADDRESSES,
+        *(port(f"if-{n}", f"ether{n}") for n in range(1, 7)),
+    )
+
+
+MIKROTIK_VLANS = """\
+/interface bridge
+add name=bridge1 vlan-filtering=yes
+/interface vlan
+add interface=ether8 name=vlan100 vlan-id=100
+add interface=ether8 name=vlan4095 vlan-id=4095
+add interface=ether9 name=vlan-x vlan-id=x
+/interface bridge port
+add bridge=bridge1 interface=ether2 pvid=10
+add bridge=bridge1 interface=ether3 pvid=20
+add bridge=bridge1 interface=ether4
+add bridge=bridge1 interface=ether5 pvid=0
+add bridge=bridge1 interface=ether6 pvid=30
+add bridge=bridge1 interface=ether7 pvid=abc
+/interface bridge vlan
+add bridge=bridge1 tagged=bridge1,ether1 vlan-ids=10,20-22
+add bridge=bridge1 tagged=ether1 untagged=ether6 vlan-ids=40,41
+add bridge=bridge1 tagged=ether3 vlan-ids=99
+add bridge=bridge1 tagged=ether1 vlan-ids=4090-5000
+"""
+
+
+def m_vlans() -> NetworkPlan:
+    return synced(
+        "config-sync-mikrotik-vlans", "sw-a", ConfigFormat.MIKROTIK, MIKROTIK_VLANS,
+        port("if-1", "ether1", access_vlan=5),
+        trunk("if-2", "ether2", 300),
+        port("if-3", "ether3"),
+        trunk("if-4", "ether4", 300, access_vlan=5),
+        port("if-5", "ether5", access_vlan=5),
+        port("if-6", "ether6"),
+        port("if-7", "ether7", access_vlan=5),
+        port("if-8", "ether8"),
+        port("if-9", "ether9", access_vlan=5),
+        device_type=DeviceType.SWITCH,
+    )
+
+
+MIKROTIK_NAME_MATCHING = """\
+/ip address
+add address=192.0.2.1/30 interface=ether1
+add address=192.0.2.5/30 interface=ether2
+add address=192.0.2.9/30 interface=ether3
+add address=192.0.2.13/30 interface=ether4
+add address=192.0.2.17/30 interface=sfp-sfpplus1
+"""
+
+
+def m_name_matching() -> NetworkPlan:
+    return synced(
+        "config-sync-mikrotik-name-matching", "rtr-1", ConfigFormat.MIKROTIK,
+        MIKROTIK_NAME_MATCHING,
+        port("if-1", "ether1"),
+        port("if-2", "Ether2"),
+        terminal("if-3", "ether3"),
+        # Both are named as the config names it, ignoring case: ambiguous.
+        port("if-4", "ether4"), port("if-5", "ETHER4"),
+        # ether1 isn't a Cisco name: "eth" is followed by a letter.
+        port("if-6", "Ethernet1"),
+    )
+
+
+MIKROTIK_DISABLED_ENTRIES = """\
+/interface bridge port
+add bridge=bridge1 disabled=yes interface=ether1 pvid=10
+/interface bridge vlan
+add bridge=bridge1 disabled=yes tagged=ether2 vlan-ids=20
+add bridge=bridge1 disabled=yes untagged=ether3 vlan-ids=30
+/interface vlan
+add disabled=yes interface=ether4 name=vlan40 vlan-id=40
+/ip address
+add address=192.0.2.1/24 disabled=yes interface=ether5
+"""
+
+
+def m_disabled_entries() -> NetworkPlan:
+    return synced(
+        "config-sync-mikrotik-disabled-entries", "sw-a", ConfigFormat.MIKROTIK,
+        MIKROTIK_DISABLED_ENTRIES,
+        *(port(f"if-{n}", f"ether{n}") for n in range(1, 6)),
+        device_type=DeviceType.SWITCH,
+    )
+
+
+DISABLED_ENTRIES = (
+    "A disabled /ip address entry is skipped (#249), but disabled bridge port, "
+    "bridge VLAN and VLAN interface entries are read as if enabled: ether1 takes "
+    "the pvid, ether2 and ether4 become trunks and ether3 takes an access VLAN."
+)
+
+
+def t_plain_text() -> NetworkPlan:
+    # A Cisco config attached as plain text: nothing is parsed.
+    return synced(
+        "config-sync-text", "rtr-1", ConfigFormat.PLAIN_TEXT,
+        "interface GigabitEthernet0/0\n ip address 192.0.2.1 255.255.255.0\n!\n",
+        port("if-1", "Gig0/0"),
+    )
+
+
 # -------------------------------------------------------------------- areas
 def validation_result(plan: NetworkPlan) -> dict:
     return {"issues": [{"severity": i.severity.value, "message": i.message,
@@ -837,6 +1498,42 @@ def speeds_result(plan: NetworkPlan) -> dict:
 
 def vlan_legend_result(plan: NetworkPlan) -> dict:
     return {"vlans": [asdict(usage) for usage in plan_vlan_usage(plan)]}
+
+
+def _parsed_entry(p: ParsedInterface) -> dict:
+    return {"name": p.name, "ip_address": p.ip_address,
+            "vlan_mode": p.vlan_mode.value if p.vlan_mode else None,
+            "access_vlan": p.access_vlan, "trunk_vlans": list(p.trunk_vlans),
+            "trunk_vlans_stated": p.trunk_vlans_stated}
+
+
+def _port_entry(iface: Interface, ids: set[str]) -> dict:
+    entry = asdict(iface)
+    entry["vlan_mode"] = iface.vlan_mode.value
+    # A port the sync added has an id made up for it on the spot.
+    entry["id"] = iface.id if iface.id in ids else None
+    return entry
+
+
+def config_sync_result(plan: NetworkPlan) -> dict:
+    """What Sync interfaces in the device properties dialog does with the
+    plan's one config: parse it, and when that yields anything, run
+    sync_outcome and mirror_interfaces on the device's ports, as
+    _InterfacesTab.apply_parsed_interfaces does. A parse that yields
+    nothing stops the dialog before it touches a port."""
+    (dev,) = plan.devices
+    (config,) = dev.configs
+    parsed = parse_interfaces(config.content, config.config_format)
+    outcome, ports = None, dev.interfaces
+    if parsed:
+        found = sync_outcome(dev.interfaces, parsed)
+        outcome = {"applied": found.applied, "terminals": list(found.terminals),
+                   "ambiguous": [{"name": name, "ports": list(names)}
+                                 for name, names in found.ambiguous]}
+        ports = mirror_interfaces(dev.interfaces, parsed)
+    ids = {iface.id for iface in dev.interfaces}
+    return {"parsed": [_parsed_entry(p) for p in parsed], "outcome": outcome,
+            "interfaces": [_port_entry(iface, ids) for iface in ports]}
 
 
 @dataclass(frozen=True)
@@ -917,6 +1614,26 @@ AREAS: dict[str, tuple[Callable[[NetworkPlan], dict], dict[str, Case]]] = {
         "off_network_devices": l_off_network_devices,
         "device_listed_once": l_device_listed_once,
         "same_name_devices": Known(l_same_name_devices, 312, SAME_NAME_DEVICES),
+    }),
+    "config_sync": (config_sync_result, {
+        "cisco_addresses": c_addresses,
+        "cisco_vlans": c_vlans,
+        "cisco_name_forms": c_name_forms,
+        "cisco_shared_keys": c_shared_keys,
+        "cisco_exact_names_all_terminals": Known(c_exact_names_all_terminals, 315,
+                                                 EXACT_NAMES_ALL_TERMINALS),
+        "cisco_terminals": c_terminals,
+        "cisco_new_ports": c_new_ports,
+        "cisco_skipped_lines": c_skipped_lines,
+        "cisco_nothing_recognised": c_nothing_recognised,
+        "ubiquiti_set_form": u_set_form,
+        "ubiquiti_brace_form": u_brace_form,
+        "ubiquiti_name_matching": u_name_matching,
+        "mikrotik_addresses": m_addresses,
+        "mikrotik_vlans": m_vlans,
+        "mikrotik_name_matching": m_name_matching,
+        "mikrotik_disabled_entries": Known(m_disabled_entries, 316, DISABLED_ENTRIES),
+        "text": t_plain_text,
     }),
 }
 

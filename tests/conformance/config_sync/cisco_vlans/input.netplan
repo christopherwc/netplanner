@@ -1,0 +1,231 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "config-sync-cisco-vlans",
+  "name": "config-sync-cisco-vlans",
+  "devices": [
+    {
+      "name": "sw-a",
+      "device_type": "switch",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "Gi1/0/1",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "trunk",
+          "access_vlan": 1,
+          "trunk_vlans": [
+            5
+          ],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-1"
+        },
+        {
+          "name": "Gi1/0/2",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 7,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-2"
+        },
+        {
+          "name": "Gi1/0/3",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-3"
+        },
+        {
+          "name": "Gi1/0/4",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "trunk",
+          "access_vlan": 1,
+          "trunk_vlans": [
+            100,
+            200
+          ],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-4"
+        },
+        {
+          "name": "Gi1/0/5",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "trunk",
+          "access_vlan": 1,
+          "trunk_vlans": [
+            100,
+            200
+          ],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-5"
+        },
+        {
+          "name": "Gi1/0/6",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "trunk",
+          "access_vlan": 1,
+          "trunk_vlans": [
+            100,
+            200
+          ],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-6"
+        },
+        {
+          "name": "Gi1/0/7",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "trunk",
+          "access_vlan": 1,
+          "trunk_vlans": [
+            100,
+            200
+          ],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-7"
+        },
+        {
+          "name": "Gi1/0/8",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "trunk",
+          "access_vlan": 1,
+          "trunk_vlans": [
+            100,
+            200
+          ],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-8"
+        },
+        {
+          "name": "Gi1/0/9",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "trunk",
+          "access_vlan": 5,
+          "trunk_vlans": [
+            100
+          ],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-9"
+        },
+        {
+          "name": "Gi1/0/10",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-10"
+        },
+        {
+          "name": "Gi1/0/11",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 7,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-11"
+        },
+        {
+          "name": "Gi1/0/12",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "trunk",
+          "access_vlan": 1,
+          "trunk_vlans": [
+            300
+          ],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-12"
+        }
+      ],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [
+        {
+          "filename": "sw-a.cfg",
+          "content": "hostname sw-a\n!\ninterface GigabitEthernet1/0/1\n switchport mode access\n switchport access vlan 10\n!\ninterface GigabitEthernet1/0/2\n switchport trunk allowed vlan 30,10,20-22,10,15-11\n switchport mode trunk\n!\ninterface GigabitEthernet1/0/3\n switchport trunk allowed vlan 40,30\n switchport trunk allowed vlan add 10-11\n switchport trunk allowed vlan remove 30\n switchport mode trunk\n!\ninterface GigabitEthernet1/0/4\n switchport mode trunk\n!\ninterface GigabitEthernet1/0/5\n switchport trunk allowed vlan all\n switchport mode trunk\n!\ninterface GigabitEthernet1/0/6\n switchport trunk allowed vlan none\n switchport mode trunk\n!\ninterface GigabitEthernet1/0/7\n switchport trunk allowed vlan except 1002-1005\n switchport mode trunk\n!\ninterface GigabitEthernet1/0/8\n switchport trunk allowed vlan add 50\n switchport mode trunk\n!\ninterface GigabitEthernet1/0/9\n switchport access vlan 4095\n!\ninterface GigabitEthernet1/0/10\n switchport trunk allowed vlan 10,20\n switchport trunk allowed vlan abc\n switchport mode trunk\n!\ninterface GigabitEthernet1/0/11\n switchport access vlan 20\n switchport mode trunk\n switchport trunk allowed vlan 0-2,4094-5000\n!\ninterface GigabitEthernet1/0/12\n switchport mode access\n!\nend\n",
+          "config_format": "cisco_ios",
+          "source_path": null,
+          "id": "cfg-1"
+        }
+      ],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-a"
+    }
+  ],
+  "links": [],
+  "subnets": [],
+  "vlans": [],
+  "sites": [],
+  "textboxes": [],
+  "underlays": []
+}

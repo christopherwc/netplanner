@@ -1,0 +1,88 @@
+{
+  "interfaces": [
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-1",
+      "ip_address": null,
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": null,
+      "name": "Se0/0/0",
+      "subnet_id": null,
+      "terminal": true,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-2",
+      "ip_address": null,
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": null,
+      "name": "Gig0/0",
+      "subnet_id": null,
+      "terminal": true,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-3",
+      "ip_address": "192.0.2.9/30",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "Gig0/1",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    }
+  ],
+  "outcome": {
+    "ambiguous": [],
+    "applied": 1,
+    "terminals": [
+      "Se0/0/0",
+      "Gig0/0"
+    ]
+  },
+  "parsed": [
+    {
+      "access_vlan": null,
+      "ip_address": "192.0.2.1/30",
+      "name": "Serial0/0/0",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": 10,
+      "ip_address": null,
+      "name": "GigabitEthernet0/0",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "192.0.2.5/30",
+      "name": "Serial0/0/0",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "192.0.2.9/30",
+      "name": "GigabitEthernet0/1",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    }
+  ]
+}

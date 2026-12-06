@@ -7,9 +7,10 @@ gives for it. A reimplementation (the Phase 2 Go app, see
 every `input.netplan` and computes every `expected.json`. Reading the
 files needs no Python.
 
-The rules behind the speeds and VLAN legend results are written out in
+The rules behind the speeds, VLAN legend and config sync results are
+written out in
 [docs/behaviour-reference.md](../../docs/behaviour-reference.md)
-(sections 1 and 2). The validation rules are stated in this README's
+(sections 1, 2 and 4). The validation rules are stated in this README's
 [`validation`](#validation) section. The `.netplan` format is specified
 by `netplanner/schemas/netplan-v1.schema.json`.
 
@@ -42,7 +43,7 @@ Areas in this corpus:
 | `validation` | `netplanner.app.validation.validate(plan)` | now |
 | `speeds` | `NetworkPlan.derived_link_speed` and `recompute_auto_link_speeds` | now |
 | `vlan_legend` | `netplanner.export.vlans.plan_vlan_usage(plan)` | now |
-| `config_sync` | config import and sync, per vendor | planned |
+| `config_sync` | Sync interfaces from a device's config, per vendor | now |
 | `exports` | golden PNG and PDF exports, with an image-diff tolerance | planned |
 | `refused` | inputs the loader must refuse (see below) | planned |
 
@@ -65,7 +66,7 @@ A planned area gets its own section here, and its own entry in
   round-trip form (`1.544`, `2.048`, `0.0096`). `null` means unknown,
   never `0`; `0` is a rate.
 - **Ids are literal.** Every id in an input (the plan, each device,
-  port, link, VLAN, subnet and component) is a fixed, readable string
+  port, link, VLAN, subnet, component and config) is a fixed, readable string
   such as `dev-a`, `if-a1` or `lnk-1`, and results quote those ids
   exactly. Nothing is generated at random, so the files are identical
   on every run.
@@ -99,8 +100,8 @@ at the same commit. A port needs the same catalog entries.
 A fitted module is not looked up: the plan file carries its whole
 record (standard, form, rate, media, reach). `generate.py` takes those
 records from `optics.json` when it builds an input, but reading the
-input needs nothing but the file. The speeds and VLAN legend areas need
-no catalog.
+input needs nothing but the file. The speeds, VLAN legend and config
+sync areas need no catalog.
 
 ### `known_difference` and `issue`
 
@@ -120,6 +121,8 @@ come together and are not part of the area's result.
 | Case | Issue |
 |---|---|
 | `vlan_legend/same_name_devices` | #312 |
+| `config_sync/cisco_exact_names_all_terminals` | #315 |
+| `config_sync/mikrotik_disabled_entries` | #316 |
 
 ## `validation`
 
@@ -435,6 +438,108 @@ it (then with zero counts if nothing uses it). Terminals carry no VLAN,
 and a device whose ports are all terminals has no native VLAN in the
 legend (behaviour reference 2.2). A device with no ports at all is on
 the network.
+
+## `config_sync`
+
+```json
+{"parsed": [{"name": "GigabitEthernet0/0", "ip_address": "192.0.2.1/24",
+             "vlan_mode": null, "access_vlan": null, "trunk_vlans": [],
+             "trunk_vlans_stated": true}],
+ "outcome": {"applied": 1, "terminals": [], "ambiguous": []},
+ "interfaces": [{"id": "if-1", "name": "Gig0/0", "ip_address": "192.0.2.1/24",
+                 "mac_address": "00:00:00:00:00:00", "subnet_id": null,
+                 "vlan_mode": "access", "access_vlan": 1, "trunk_vlans": [],
+                 "max_speed_mbps": 1000, "terminal": false, "cage": null,
+                 "transceiver": null}]}
+```
+
+Each case's plan holds one device with one config in its `configs`,
+with the config's `config_format` (`cisco_ios`, `ubiquiti`, `mikrotik`
+or `text`) and text. The result is what Sync interfaces in the device
+properties dialog does with that config (behaviour reference 4.4):
+
+1. `parse_interfaces(content, config_format)`
+   (`netplanner/domain/config_interfaces.py`).
+2. If that yields nothing, the dialog says no interface configuration
+   was recognised and changes nothing: `outcome` is `null` and
+   `interfaces` are the device's ports as loaded.
+3. Otherwise `sync_outcome(ports, parsed)` and
+   `mirror_interfaces(ports, parsed)` on the device's ports, the two
+   calls `apply_parsed_interfaces` makes on the dialog's rows.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `parsed` | array | one entry per `ParsedInterface`, in the parser's order |
+| `parsed[].name` | string | the interface name as the parser emits it (behaviour reference 4.3) |
+| `parsed[].ip_address` | string or `null` | the address in `A/prefix` form, or `null` when the config states none |
+| `parsed[].vlan_mode` | `"access"`, `"trunk"` or `null` | `null` leaves the port's VLAN fields as they are |
+| `parsed[].access_vlan` | integer or `null` | |
+| `parsed[].trunk_vlans` | array of integers | in the order the parser gives them |
+| `parsed[].trunk_vlans_stated` | boolean | `false` when a trunk's config gives no finite list, so the port's list is kept (#189) |
+| `outcome` | object or `null` | `sync_outcome`'s result, or `null` when nothing was parsed |
+| `outcome.applied` | integer | parsed entries applied, matched or added |
+| `outcome.terminals` | array of strings | names of the terminals left unchanged, each once, in order (#193) |
+| `outcome.ambiguous` | array | `{"name": ..., "ports": [...]}` per parsed name left out because it could mean several ports, each name once, with the names of those ports (#187) |
+| `interfaces` | array | the device's ports after the sync, in order, every field of `Interface` |
+
+An entry of `interfaces` has the fields a port has in `input.netplan`
+(`name`, `ip_address`, `mac_address`, `subnet_id`, `vlan_mode`,
+`access_vlan`, `trunk_vlans`, `max_speed_mbps`, `terminal`, `cage`,
+`transceiver`, `id`), written the same way. A port the sync added gets
+an id made up on the spot, so its `id` is recorded as `null`; every
+other port keeps its own id.
+
+The dialog runs the sync on the ports its table gives back, not on the
+plan's own records, and the table rebuilds some fields: it drops
+`subnet_id`, strips names and IPs, keeps only a terminal's name and id,
+and refuses to sync while a row can't be read. The ports in these
+cases are ones the table gives back unchanged: unpadded names, readable
+IPs and MACs, no subnet, cage or module, and terminals with no IP, VLAN
+or rate. So the result is the dialog's too.
+
+No parser reads descriptions, `shutdown` or `disable`, MTU, speed or
+duplex: `ParsedInterface` has no such fields. The cases include those
+lines to show that they change nothing. Ubiquiti syncs addresses only,
+and plain text parses nothing.
+
+### Cases
+
+Per vendor, the cases cover each rule of behaviour reference 4.1 to
+4.3:
+
+- **Cisco IOS.** `cisco_addresses`: a netmask, IOS-XR's `ipv4 address`
+  with a `/prefix` or a netmask, and the lines skipped (a `secondary`,
+  a wildcard mask, a network or broadcast address, a leading zero,
+  `dhcp`), a later primary replacing an earlier one, and an entry with
+  no address leaving the port's. `cisco_vlans`: access VLANs, allowed
+  lists with ranges in written order, `add` and `remove`, `all`,
+  `except`, `none`, `switchport mode trunk` alone, a list naming no
+  VLAN, clipping to 1-4094, an access VLAN out of range, and
+  `switchport mode access` alone. `cisco_name_forms`: short and long
+  forms, IOS-XE and IOS-XR spellings, `int Gi 0/1`, `interface Vlan 10`,
+  `interface preconfigure`, and IOS-XR's `Fi`, which doesn't match
+  `FiftyGigE`. `cisco_shared_keys`: ports sharing a match key, decided
+  by the exact name, by the only network port, as a terminal match, or
+  ambiguous. `cisco_terminals`, `cisco_new_ports` (loopbacks, SVIs,
+  tunnels, sub-interfaces, a name given twice), `cisco_skipped_lines`
+  (range and list blocks, lines outside a block, a `!` at column 0 and
+  an indented one, doubled spaces) and `cisco_nothing_recognised`.
+- **Ubiquiti.** `ubiquiti_set_form` (quoted and unquoted addresses, the
+  first address kept, `dhcp`, IPv6 and malformed values skipped, `vif`,
+  loopback and OpenVPN `local-address`), `ubiquiti_brace_form` (nested
+  blocks that name no interface, a `vif` inside a `vif`, an interface
+  block outside `interfaces`) and `ubiquiti_name_matching`.
+- **MikroTik.** `mikrotik_addresses` (`disabled=yes`, `set`, the first
+  address kept, continuation lines, v7 slash paths and one-line
+  commands), `mikrotik_vlans` (`pvid`, `tagged` and `untagged` with
+  ranges, VLAN interfaces, invalid IDs and their precedence),
+  `mikrotik_name_matching` and `mikrotik_disabled_entries`.
+- **Plain text.** `text`: a Cisco config attached as plain text parses
+  nothing.
+
+The parser limits (`MAX_INTERFACES` and the VLAN budgets) and the
+Ubiquiti depth limit are not in the corpus: a case for them would be
+megabytes.
 
 ## Hand-written inputs
 
