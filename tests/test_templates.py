@@ -677,10 +677,38 @@ def test_c8300_switching_sm_uses_its_sm_slot():
     assert free_slots(two_ru, two_ru.build_interfaces() + ports, "sm") == []
     in_two = sm.build_interfaces("2/0")
     assert free_slots(two_ru, two_ru.build_interfaces() + in_two, "sm") == []
-    assert free_slots(two_ru, two_ru.build_interfaces() + in_two, "nim") == ["0/1"]
+    assert free_slots(two_ru, two_ru.build_interfaces() + in_two, "nim") == ["0/1", "0/2"]
     # The NIM and PIM slots are unchanged, and the 8200 takes no SM.
     assert free_slots(one_ru, one_ru.build_interfaces(), "nim") == ["0/1"]
     assert "C-SM-16P4M2X" not in {m.model for m in modules_for("Cisco", "C8200-1N-4T")}
+
+
+def test_c8300_2ru_has_two_nim_slots_and_its_pim_after_them():
+    """#109: the 2RU models have 2 NIM slots and a PIM (data sheet). Their
+    subslots are inferred, left to right, as 0/1, 0/2 and 0/3; the 1RU
+    models keep NIM 0/1 and PIM 0/2."""
+    from netplanner.domain.catalog import free_slots
+
+    for model in ("C8300-2N2S-4T2X", "C8300-2N2S-6T"):
+        two_ru = find_template(f"Cisco/{model}")
+        ports = two_ru.build_interfaces()
+        assert free_slots(two_ru, ports, "nim") == ["0/1", "0/2"]
+        assert free_slots(two_ru, ports, "pim") == ["0/3"]
+        # A NIM in the first slot still leaves the second.
+        nim = _module("C-NIM-4X").build_interfaces("0/1")
+        assert free_slots(two_ru, ports + nim, "nim") == ["0/2"]
+        pim = _module("P-5GS6-GL").build_interfaces("0/3")
+        assert [p.name for p in pim] == ["Cellular0/3/0"]
+        # A PIM fills only its own slot; a NIM in the second slot only that.
+        assert free_slots(two_ru, ports + pim, "pim") == []
+        assert free_slots(two_ru, ports + pim, "nim") == ["0/1", "0/2"]
+        in_second = _module("C-NIM-4X").build_interfaces("0/2")
+        assert free_slots(two_ru, ports + in_second, "nim") == ["0/1"]
+        assert free_slots(two_ru, ports + in_second, "pim") == ["0/3"]
+    for model in ("C8300-1N1S-4T2X", "C8300-1N1S-6T"):
+        one_ru = find_template(f"Cisco/{model}")
+        assert free_slots(one_ru, one_ru.build_interfaces(), "nim") == ["0/1"]
+        assert free_slots(one_ru, one_ru.build_interfaces(), "pim") == ["0/2"]
 
 
 def test_module_picker_offers_only_slots_of_the_picked_kind(app):
