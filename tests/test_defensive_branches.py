@@ -208,10 +208,10 @@ def test_a_device_is_counted_once_for_a_vlan_it_carries_twice():
     assert ten.device_names.count("sw1") == 1
 
 
-def test_two_devices_sharing_a_name_are_counted_once_per_vlan():
-    """The tally is keyed by name, and nothing stops two devices having
-    the same one — Plan → Validate flags it, but the plan still holds
-    it, and the VLAN legend has to survive being asked about it."""
+def test_two_devices_sharing_a_name_are_counted_as_two_per_vlan():
+    """Nothing stops two devices having the same name (Plan → Validate
+    flags it, but the plan still holds it), so the legend counts devices,
+    not names: both lists name each device once (#312)."""
     from netplanner.export.vlans import plan_vlan_usage
 
     plan = NetworkPlan("dupes")
@@ -219,8 +219,9 @@ def test_two_devices_sharing_a_name_are_counted_once_per_vlan():
         plan.add_device(Device(name="sw1", device_type=DeviceType.SWITCH, native_vlan=10))
 
     ten = next(u for u in plan_vlan_usage(plan) if u.vlan_id == 10)
-    assert ten.device_names == ["sw1"]
-    assert ten.native_on == ["sw1", "sw1"]  # both devices, one name
+    assert ten.device_names == ["sw1", "sw1"]
+    assert ten.native_on == ["sw1", "sw1"]
+    assert ten.summary == "2 device(s) · native on 2"
 
 
 def test_an_explicit_console_level_skips_the_environment(tmp_path):
