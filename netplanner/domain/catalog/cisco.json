@@ -2562,6 +2562,9 @@
       "0/3:pim",
       "1/0:sm",
       "2/0:sm"
+     ],
+     "former_module_slots": [
+      "0/2:pim"
      ]
     },
     {
@@ -2581,6 +2584,9 @@
       "0/3:pim",
       "1/0:sm",
       "2/0:sm"
+     ],
+     "former_module_slots": [
+      "0/2:pim"
      ]
     },
     {

@@ -175,6 +175,10 @@
         },
         "module_slots": {"$ref": "#/$defs/moduleSlots"},
         "module_limits": {"$ref": "#/$defs/moduleLimits"},
+        "former_module_slots": {
+          "description": "Slots of this model the catalog has since given another kind, written as they were (\"0/2:pim\"). Each id is one of the model's module_slots, with a different kind now. Validate names the ports a device saved before still has there. Optional; absent means none.",
+          "$ref": "#/$defs/moduleSlots"
+        },
         "hardware": {"$ref": "#/$defs/hardware"},
         "rack_units": {"$ref": "#/$defs/rackUnits"},
         "node_bays": {"$ref": "#/$defs/nodeBays"},

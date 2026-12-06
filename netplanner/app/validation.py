@@ -10,7 +10,13 @@ from dataclasses import dataclass
 from enum import Enum
 from ipaddress import ip_interface
 
-from netplanner.domain.catalog import find_template, optics
+from netplanner.domain.catalog import (
+    find_template,
+    free_slots,
+    optics,
+    renumbered,
+    stale_module_ports,
+)
 from netplanner.domain.catalog.hardware import compatibility_warnings
 from netplanner.domain.entities import (
     Device,
@@ -56,6 +62,7 @@ def validate(plan: NetworkPlan) -> list[Issue]:
     issues += _check_overlapping_subnets(plan)
     issues += _check_empty_trunks(plan)
     issues += _check_module_fit(plan)
+    issues += _check_module_slots(plan)
     issues += _check_link_ports(plan)
     issues += _check_link_media(plan)
     issues += _check_server_hardware(plan)
@@ -341,6 +348,67 @@ def _check_module_fit(plan: NetworkPlan) -> list[Issue]:
                     )
                 )
     return issues
+
+
+def _module_kind(kind: str) -> str:
+    """A slot kind as a message names it: NIM, PIM, SM and ICM in capitals."""
+    return {"linecard": "line card"}.get(kind, kind.upper() if len(kind) <= 3 else kind)
+
+
+def _check_module_slots(plan: NetworkPlan) -> list[Issue]:
+    """Flag a module's ports left in a slot the catalog has given another
+    kind since the plan was saved (#319).
+
+    The C8300 2RU models' subslot 0/2 was their PIM slot and is now their
+    second NIM slot (#109). A device saved with a PIM there keeps its
+    port, and Add module reads 0/2 as holding a NIM and the new PIM slot
+    as free. One warning per slot, as the ports go together: removing
+    them and fitting the module again puts it where the catalog says.
+    """
+    issues = []
+    for device in plan.devices:
+        if not device.device_model:
+            continue
+        host = find_template(f"{device.manufacturer}/{device.device_model}")
+        if host is None:
+            continue
+        for former, ports in stale_module_ports(host, device.interfaces):
+            issues.append(Issue(
+                Severity.WARNING, _stale_slot_message(device, host, former, ports),
+                device_id=device.id,
+            ))
+    return issues
+
+
+def _stale_slot_message(device: Device, host, former, ports: list) -> str:
+    """What _check_module_slots says about one slot, and what to do.
+
+    Renaming the ports into the kind's free slot keeps any cable and
+    their settings, so that is offered first; with that slot taken (a
+    module fitted there since), only removing them is left.
+    """
+    kind = _module_kind(former.kind)
+    now = next(s for s in host.module_slots if s.id == former.id)
+    stale = {id(p) for p in ports}
+    left = [p for p in device.interfaces if id(p) not in stale]
+    free = free_slots(host, left, former.kind)
+    names = ", ".join(shown(p.name) for p in ports[:3])
+    if len(ports) > 3:
+        names += f" and {len(ports) - 3} more"
+    port, them = ("port", "it") if len(ports) == 1 else ("ports", "them")
+    said = (f"{shown(device.name)} still has {kind} {port} {names} in slot "
+            f"{escaped(former.id, _VALUE_MAX)}, which now takes "
+            f"{_module_kind(now.kind)} modules on the {host.label}")
+    if len(free) == 1:
+        new = renumbered(ports[0].name, former.id, free[0])
+        to = shown(new) if len(ports) == 1 else f"slot {free[0]}"
+        return (f"{said}: rename {them} to {to}, which keeps any cable, or remove "
+                f"{them} and fit the {kind} again with Add module")
+    if free:
+        return (f"{said}: remove {them} and fit the {kind} again with Add module, "
+                "moving any cable to the new port")
+    return (f"{said}, and no {kind} slot is free: remove {them}, moving any cable "
+            "to a port that stays")
 
 
 def _check_link_ports(plan: NetworkPlan) -> list[Issue]:

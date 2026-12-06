@@ -795,6 +795,12 @@ white page.
 - **Modules that don't fit their cage**, such as a QSFP module in an SFP
   port (a warning: some platforms take a module their cage wasn't built
   for)
+- **A module's ports left in a slot the catalog has since renumbered** (a
+  warning). So far this is the 2RU Catalyst 8300: subslot 0/2 was its PIM
+  slot and is now its second NIM slot, so one saved with a PIM still has
+  `Cellular0/2/0` there. Rename it to `Cellular0/3/0`, which keeps its
+  cable, or remove it and fit the PIM again with *Add module…*. A slot
+  holding other ports too, such as a cellular NIM's, isn't flagged.
 - **Cables and modules that can't work together on a link**: two ends
   that drive different media or use different optical standards, or a
   cable that doesn't suit the module in a port it is plugged into
