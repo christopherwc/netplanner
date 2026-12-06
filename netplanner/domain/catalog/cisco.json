@@ -2524,8 +2524,8 @@
   {
    "family": "Catalyst 8300 Edge",
    "device_type": "router",
-   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html ; SM slots: https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html, one service module per chassis: https://www.cisco.com/c/en/us/td/docs/routers/cloud_edge/c8300/hardware_installation/b-catalyst-8300-series-edge-platforms-hig/m_c_sm.html",
-   "checked": "2026-11-27",
+   "source": "https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html ; SM slots: https://www.cisco.com/c/en/us/products/collateral/routers/catalyst-8300-series-edge-platforms/datasheet-c78-744088.html, one service module per chassis: https://www.cisco.com/c/en/us/td/docs/routers/cloud_edge/c8300/hardware_installation/b-catalyst-8300-series-edge-platforms-hig/m_c_sm.html ; 2RU second NIM (0/2) and PIM (0/3) subslots are inferred from the left-to-right slot numbering in https://www.cisco.com/c/en/us/td/docs/routers/cloud_edge/c8300/hardware_installation/b-catalyst-8300-series-edge-platforms-hig.pdf and unconfirmed (issue #109)",
+   "checked": "2026-12-05",
    "common_ports": [
     {
      "name": "Console (RJ-45)",
@@ -2558,7 +2558,8 @@
      ],
      "module_slots": [
       "0/1:nim",
-      "0/2:pim",
+      "0/2:nim",
+      "0/3:pim",
       "1/0:sm",
       "2/0:sm"
      ]
@@ -2576,7 +2577,8 @@
      ],
      "module_slots": [
       "0/1:nim",
-      "0/2:pim",
+      "0/2:nim",
+      "0/3:pim",
       "1/0:sm",
       "2/0:sm"
      ]
