@@ -29,6 +29,23 @@ def blank_mac() -> str:
     return "00:00:00:00:00:00"
 
 
+# The forms a MAC address is written in: six pairs split by colons or by
+# dashes (one separator throughout), Cisco's three dotted groups of four,
+# or twelve hex digits run together.
+_MAC_FORMS = re.compile(
+    r"[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}"
+    r"|[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}"
+    r"|[0-9A-Fa-f]{12}"
+)
+
+
+def is_mac(text: str) -> bool:
+    """True when `text`, spaces aside, is a MAC address in a form people
+    write one: 00:11:22:33:44:55, 00-11-22-33-44-55, 0011.2233.4455 or
+    001122334455 (#305)."""
+    return _MAC_FORMS.fullmatch(text.strip()) is not None
+
+
 # Words in a DeviceType value that are acronyms, kept in capitals in labels.
 _LABEL_ACRONYMS = {"ap": "AP", "rex": "REX"}
 

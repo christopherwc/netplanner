@@ -246,15 +246,21 @@ def _check_overlapping_subnets(plan: NetworkPlan) -> list[Issue]:
 
 
 def _check_duplicate_macs(plan: NetworkPlan) -> list[Issue]:
-    """Flag MAC addresses appearing on more than one interface.
+    """Flag MAC addresses appearing on more than one interface, and ones
+    that aren't MAC addresses.
 
     Auto-generated MACs are effectively unique; duplicates typically mean
     a user typo while editing, so they are worth surfacing. The default
     placeholder MAC (all zeros, see domain.entities.blank_mac) is
     excluded: it means "not yet assigned," not a real collision, and
     every freshly created interface starts with it.
+
+    The MAC field is free text, and Device properties refuses one it
+    can't read only since #305; one from a plan file or an older save is
+    reported here. It is still compared: the same text twice is still a
+    copy-paste slip worth naming.
     """
-    from netplanner.domain.entities import blank_mac
+    from netplanner.domain.entities import blank_mac, is_mac
 
     placeholder = blank_mac().upper()
     seen: dict[str, str] = {}  # normalized mac -> device name
@@ -264,6 +270,15 @@ def _check_duplicate_macs(plan: NetworkPlan) -> list[Issue]:
             mac = iface.mac_address.strip().upper()
             if not mac or mac == placeholder:
                 continue
+            if not is_mac(mac):
+                issues.append(
+                    Issue(
+                        Severity.WARNING,
+                        f"Interface {shown(iface.name)} on {shown(device.name)} has an "
+                        f"unreadable MAC address: {shown(iface.mac_address, _VALUE_MAX)}",
+                        device_id=device.id,
+                    )
+                )
             if mac in seen:
                 issues.append(
                     Issue(
