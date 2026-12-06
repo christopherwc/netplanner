@@ -1249,7 +1249,7 @@ def test_a_failed_startup_also_names_the_files_not_made_private(app, monkeypatch
     text = critical.call_args.args[2]
     assert "Could not open the database" in text
     assert "couldn't make these files private" in text
-    assert "plans⟨U+200B⟩.db" in text  # escaped, as in the notice
+    assert "plans\\u200b.db" in text  # escaped, as in the notice
 
 
 def test_unhandled_exception_is_logged_and_shown(app, caplog):
