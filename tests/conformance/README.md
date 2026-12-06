@@ -120,9 +120,9 @@ once, when that issue is decided. Until then the recorded result is
 today's, and a port must match it like any other. The two fields always
 come together and are not part of the area's result.
 
-| Case | Issue |
-|---|---|
-| `config_sync/mikrotik_disabled_entries` | #316 |
+No case carries them now: the last three, #312, #315 and #316, were
+fixed and their cases regenerated. A new one is listed here as a row
+`` | `<area>/<case>` | #<issue> | `` under a `| Case | Issue |` header.
 
 ## `validation`
 
@@ -586,7 +586,9 @@ Per vendor, the cases cover the rules of behaviour reference 4.1 to
   quoted values), `mikrotik_vlans` (`pvid`, `tagged` and `untagged` with
   ranges, VLAN interfaces, invalid IDs and their precedence, a
   `[ find ... ]` selector), `mikrotik_name_matching` and
-  `mikrotik_disabled_entries` (#316).
+  `mikrotik_disabled_entries` (a disabled entry on every path, none
+  of which changes a port, beside enabled ones, `disabled=no` and a
+  comment with an escaped quote, #316).
 - **Plain text.** `text`: a Cisco config attached as plain text parses
   nothing.
 

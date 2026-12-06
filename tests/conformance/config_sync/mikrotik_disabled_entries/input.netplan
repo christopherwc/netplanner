@@ -78,6 +78,48 @@
           "cage": null,
           "transceiver": null,
           "id": "if-5"
+        },
+        {
+          "name": "ether6",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-6"
+        },
+        {
+          "name": "ether7",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-7"
+        },
+        {
+          "name": "ether8",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-8"
         }
       ],
       "x": 0.0,
@@ -91,7 +133,7 @@
       "configs": [
         {
           "filename": "sw-a.cfg",
-          "content": "/interface bridge port\nadd bridge=bridge1 disabled=yes interface=ether1 pvid=10\n/interface bridge vlan\nadd bridge=bridge1 disabled=yes tagged=ether2 vlan-ids=20\nadd bridge=bridge1 disabled=yes untagged=ether3 vlan-ids=30\n/interface vlan\nadd disabled=yes interface=ether4 name=vlan40 vlan-id=40\n/ip address\nadd address=192.0.2.1/24 disabled=yes interface=ether5\n",
+          "content": "/interface bridge port\nadd bridge=bridge1 disabled=yes interface=ether1 pvid=10\nadd bridge=bridge1 disabled=no interface=ether6 pvid=60\nadd bridge=bridge1 comment=\"a \\\"b\\\" disabled=yes\" interface=ether7 pvid=70\n/interface bridge vlan\nadd bridge=bridge1 disabled=yes tagged=ether2 vlan-ids=20\nadd bridge=bridge1 disabled=true untagged=ether3 vlan-ids=30\nadd bridge=bridge1 tagged=ether6 vlan-ids=61\n/interface vlan\nadd disabled=yes interface=ether4 name=vlan40 vlan-id=40\n/ip address\nadd address=192.0.2.1/24 disabled=yes interface=ether5\nadd address=192.0.2.9/24 interface=ether8\n",
           "config_format": "mikrotik",
           "source_path": null,
           "id": "cfg-1"

@@ -655,8 +655,10 @@ _MIKROTIK_ONE_LINE_RE = re.compile(
 # A key starts only where a word does, so a long run of word characters
 # with no "=" is scanned once rather than again from each of its letters.
 # An unquoted value stops at "]", so `[find interface=ether1]` reads
-# ether1, not "ether1]".
-_MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("[^"]*"|[^\s\]]+)')
+# ether1, not "ether1]". A quoted value runs to its closing quote past
+# any backslash escape, as /export writes `comment="say \"hi\""`, so
+# text inside it is never read as a field (#316).
+_MIKROTIK_KV_RE = re.compile(r'(?<![\w-])([\w-]+)=("(?:[^"\\]|\\.)*"|[^\s\]]+)')
 
 
 # The longest command continuation lines are joined into (#256): far
@@ -760,6 +762,14 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
         if not line.startswith(("add", "set")):
             continue
         fields = {k: v.strip('"') for k, v in _MIKROTIK_KV_RE.findall(line)}
+        # A disabled entry isn't in effect on the router, so it adds
+        # nothing on any path: no address (#249), and no bridge port,
+        # bridge VLAN or VLAN interface either, not even a name (#316).
+        # The last disabled= on the line counts, one in a [ find ... ]
+        # selector included. A later set, enable or disable that changes
+        # an entry's state isn't followed.
+        if fields.get("disabled") in ("yes", "true"):
+            continue
 
         if path == "ip address":
             # Only `add` lines are read here (#246). A `set` edits entries
@@ -771,11 +781,11 @@ def _parse_mikrotik(content: str) -> list[ParsedInterface]:
             name, address = fields.get("interface"), fields.get("address")
             # Only a host address an interface can carry, as for Ubiquiti
             # (#241): "address=10.0.0/24" or a network address is skipped,
-            # and doesn't add the interface on its own. A disabled entry
-            # isn't in use (#249). An interface with several addresses keeps
-            # the first one added, as the Ubiquiti parser does (#246).
+            # and doesn't add the interface on its own. An interface with
+            # several addresses keeps the first one added, as the Ubiquiti
+            # parser does (#246).
             if (
-                name and address and fields.get("disabled") not in ("yes", "true")
+                name and address
                 and _is_interface_address(address) and note(name)
                 and name not in ip_by_name
             ):
