@@ -4,7 +4,7 @@
       "access_vlan": 1,
       "cage": null,
       "id": "if-1",
-      "ip_address": "192.0.2.1/30",
+      "ip_address": null,
       "mac_address": "00:00:00:00:00:00",
       "max_speed_mbps": 1000,
       "name": "Gig0/7",
@@ -43,12 +43,12 @@
       "vlan_mode": "access"
     }
   ],
-  "issue": 315,
-  "known_difference": "Both ports named as the config names it are terminals, so by behaviour reference 4.2 this is a terminal match that changes nothing; instead the first port sharing the key, Gig0/7, a network port the config doesn't name, takes the address.",
   "outcome": {
     "ambiguous": [],
-    "applied": 1,
-    "terminals": []
+    "applied": 0,
+    "terminals": [
+      "Gi0/7"
+    ]
   },
   "parsed": [
     {

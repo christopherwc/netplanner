@@ -228,7 +228,9 @@ class _Matcher:
         or several (ambiguous). Of several sharing its match key, the one
         named exactly so (ignoring case) is the match, or else the one
         that isn't a terminal, a terminal taking no values; with every
-        one a terminal, the first stands for them."""
+        one a terminal, the first stands for them. When two or more are
+        named exactly, only those count: a port the config doesn't name
+        never takes its values (#315)."""
         candidates = self._by_key.get(interface_match_key(name), [])
         if len(candidates) <= 1:
             return candidates
@@ -236,9 +238,10 @@ class _Matcher:
         exact = [iface for iface in candidates if iface.name.strip().lower() == wanted]
         if len(exact) == 1:
             return exact
-        ports = [iface for iface in exact or candidates if not iface.terminal]
+        named = exact or candidates
+        ports = [iface for iface in named if not iface.terminal]
         if not ports:
-            return candidates[:1]
+            return named[:1]
         return ports if len(ports) > 1 else ports[:1]
 
 

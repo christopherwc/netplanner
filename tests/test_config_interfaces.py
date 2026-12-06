@@ -1965,7 +1965,21 @@ def test_terminals_sharing_a_key_with_a_port_dont_make_it_ambiguous():
         1, ("Gi0/2",), (("GigabitEthernet0/3", ("Gi0/3", "Gig0/3")),))
 
 
-IOS_XR_CONFIG = """!! Building configuration...
+def test_exactly_named_terminals_leave_a_port_the_config_doesnt_name_alone():
+    """Two ports named as the config names it, both terminals, make a
+    terminal match: the network port that merely shares the key takes
+    nothing (#315)."""
+    from netplanner.domain.config_interfaces import SyncOutcome, sync_outcome
+
+    existing = [Interface(name="Gig0/7"), Interface(name="Gi0/7", terminal=True),
+                Interface(name="GI0/7", terminal=True)]
+    parsed = [ParsedInterface(name="Gi0/7", ip_address="192.0.2.1/24")]
+    result = mirror_interfaces(existing, parsed)
+    assert [i.ip_address for i in result] == [None, None, None]
+    assert sync_outcome(existing, parsed) == SyncOutcome(0, ("Gi0/7",), ())
+
+
+IOS_XR_CONFIG ="""!! Building configuration...
 !! IOS XR Configuration 7.5.2
 !! Last configuration change at Sat Dec  5 10:00:00 2026 by admin
 !
