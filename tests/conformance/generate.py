@@ -1809,6 +1809,11 @@ class Exported:
     case: Source
     vlan_filter: tuple[int, ...] | None = None
 
+    def __post_init__(self) -> None:
+        # An empty filter exports as no filter; None says that one way.
+        if self.vlan_filter == ():
+            raise ValueError("an empty vlan_filter: use None for no filter")
+
 
 # A case's input: a function that builds the plan, written with
 # save_project, or literal .netplan text for a plan save_project can't

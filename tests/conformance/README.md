@@ -619,7 +619,7 @@ Not in the corpus:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `vlan_filter` | array of integers, or `null` | the VLANs the export highlights, as the app passes its VLAN panel's filter (`controller.vlan_filter`); `null` for no filter |
+| `vlan_filter` | array of integers, or `null` | the VLANs the export highlights, as the app passes its VLAN panel's filter (`controller.vlan_filter`); `null` for no filter. Never an empty array: an empty filter exports as no filter, so it is written `null` (`Exported` in `generate.py` refuses an empty one, and the runner refuses `[]`) |
 
 `expected.json` here holds the case's export options, not a result:
 each case is exported with
@@ -644,12 +644,19 @@ reads both files with a small PDF reader of its own
 `base64` only) and compares, in order:
 
 1. the number of pages (one);
-2. each page's `/MediaBox`;
-3. each page's content stream, decoded (`/ASCII85Decode` and
-   `/FlateDecode`, whichever are listed) and split into operators with
-   their operands, compared operator by operator. Numbers compare by
-   value (`.5` is `0.5`), strings by their bytes after PDF's escapes,
-   names exactly.
+2. each page's `/MediaBox`, its own or the nearest up its `/Parent`
+   chain;
+3. each page's content streams, decoded (`/ASCII85Decode` and
+   `/FlateDecode`, whichever are listed), joined with a line feed, and
+   split into operators with their operands, compared operator by
+   operator. Numbers compare by value (`.5` is `0.5`), strings by their
+   bytes after PDF's escapes (an unescaped CR or CR LF in a string reads
+   as LF), names exactly.
+
+The reader follows indirect references, a stream's `/Length` included,
+and takes `/Resources` from the page's `/Parent` chain when the page has
+none. It refuses, rather than skips, what it doesn't read: another
+filter, an inline image, a form XObject, an image with `/DecodeParms`.
 
 Three kinds of operand are names of the page's resources, which the
 writer chooses and the reader resolves, so they are replaced before
@@ -657,15 +664,26 @@ comparing:
 
 | Operator | In the file | Compared as |
 |---|---|---|
-| `Tf` | a font resource (`/F1`) | its `/BaseFont` (`/Helvetica-Bold`) |
+| `Tf` | a font resource (`/F1`) | its `/BaseFont` and its `/Encoding` (`/Helvetica-Bold`, `/WinAnsiEncoding`); an encoding dictionary by its entries, `/Differences` included |
 | `gs` | a graphics state resource (`/gRLs0`) | its entries, sorted, without `/Type` (`/CA 0.45`) |
-| `Do` | an image resource (`/FormXob.` and a digest of its pixels) | `/Image1`, `/Image2`, ... in order of first use on the page |
+| `Do` | an image resource (`/FormXob.` and a digest of its pixels) | `/Image1`, `/Image2`, ... in order of first use on the page, and the image itself, below |
+
+**Images are compared.** The PDF exporter draws its own copy of an
+underlay (faded by `faded_underlay`, at the picture's own size), so the
+PNG golden doesn't cover it. For each `Do`, the runner compares the
+image's `/Width`, `/Height`, `/ColorSpace` and `/BitsPerComponent`, its
+`/SMask` the same way when it has one, and the SHA-256 of its samples
+after decoding its filters. A changed underlay fails the case. In
+`sites_text_and_underlay` the image is 16 x 12, `/DeviceRGB`, 8 bits,
+no mask. To match it, a port embeds the stored picture at its own size,
+opaque RGB, faded toward the page colour by the underlay's opacity as
+`faded_underlay` (`netplanner/export/underlays.py`) does, and lets the
+PDF viewer scale it.
 
 Nothing else in the file is compared: not the object numbers, the
 cross-reference table, the document information (dates, producer), the
 document id, the stream encodings or the resource dictionaries beyond
-the three names above. An underlay's pixels are not compared in the
-PDF either, only where it is drawn: the PNG covers them.
+what the three operators above name.
 
 The PDF is written in reportlab's invariant mode
 (`reportlab.rl_config.invariant = 1`, set by `pdf_invariant()` in
@@ -690,15 +708,21 @@ order. This corpus doesn't check a port at that level; the
 operator list is the reference to check it against.
 
 **The PNG: pixel for pixel, within a tolerance.** The runner opens both
-PNGs with Pillow and requires the same size and mode (RGB). A pixel
-differs when any of its channels differs by more than the threshold,
-and the share of pixels that differ must not pass the cap. The
-tolerance is a threshold of 0 and a cap of 0: every pixel the same. It
-is measured, not guessed: the exports are byte-identical run to run,
-across hash seeds, and on Python 3.12, 3.13 and 3.14, with the Pillow
-pinned in `uv.lock` and the FreeType its wheel bundles. On a failure
-the message gives the number of differing pixels, the largest channel
-difference and the box around them.
+PNGs with Pillow, requires both to be RGB (the exporter writes RGB; any
+other mode fails rather than being converted) and the same size. A
+pixel differs when any of its channels differs by more than the
+threshold, and the share of pixels that differ must not pass the cap:
+that threshold and cap are the image-diff tolerance ROADMAP 1.2 asks
+for. Today the tolerance is a threshold of 0 and a cap of 0: every
+pixel the same. It is measured, not guessed: the exports are
+byte-identical run to run, across hash seeds, on Linux with Python
+3.12, 3.13 and 3.14, with the Pillow pinned in `uv.lock` and the
+FreeType its wheel bundles. CI's test matrix (Linux, Python 3.12 to
+3.15) confirms it on every run. If CI ever disagrees, the threshold
+and cap are loosened to values measured from the difference it
+reports, never guessed. On a failure the message gives the number of
+differing pixels, the largest channel difference and the box around
+them.
 
 The PNG depends on the libraries pinned in `uv.lock`: text is Pillow's
 built-in default font (`ImageFont.load_default()`, rendered by FreeType

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import base64
 import difflib
+import hashlib
 import io
 import json
 import re
@@ -294,20 +295,26 @@ def test_committed_files_are_what_the_generator_writes(tmp_path):
 # ------------------------------------------------------------------ exports
 # How a PNG is compared (README, `exports`): a pixel differs when any
 # channel differs by more than PNG_THRESHOLD, and at most
-# PNG_MAX_FRACTION of the pixels may differ. Both are measured, not
-# guessed: the exports are byte-identical run to run, across hash seeds
-# and on Python 3.12, 3.13 and 3.14 with the libraries in uv.lock.
+# PNG_MAX_FRACTION of the pixels may differ. Both are zero because that
+# is what was measured: the exports are byte-identical run to run,
+# across hash seeds, on Linux with Python 3.12, 3.13 and 3.14 and the
+# libraries in uv.lock. CI's matrix (Linux, 3.12 to 3.15) confirms it on
+# every run. Should it ever disagree, the two are loosened to a value
+# measured from the difference CI reports, never guessed.
 PNG_THRESHOLD = 0
 PNG_MAX_FRACTION = 0.0
 
 
 def png_difference(expected: bytes, actual: bytes) -> str | None:
     """None when `actual` draws `expected` within the tolerance, else
-    what differs: the size or mode, or the differing pixels' count, the
-    largest channel difference and the box around them."""
+    what differs: an image that isn't RGB, the size, or the differing
+    pixels' count, the largest channel difference and the box around
+    them."""
     with Image.open(io.BytesIO(expected)) as a, Image.open(io.BytesIO(actual)) as b:
-        if (a.size, a.mode) != (b.size, b.mode):
-            return f"expected {a.size} {a.mode}, got {b.size} {b.mode}"
+        if (a.mode, b.mode) != ("RGB", "RGB"):
+            return f"expected two RGB images, got {a.mode} and {b.mode}"
+        if a.size != b.size:
+            return f"expected {a.size}, got {b.size}"
         diff = ImageChops.difference(a, b)
     # The largest difference over the channels, per pixel.
     per_pixel = diff.getchannel(0)
@@ -372,9 +379,13 @@ class _PdfReader:
     def _string(self, pos: int) -> tuple[str, int]:
         data, out, depth = self.data, bytearray(), 0
         while True:
+            if pos >= len(data):
+                raise ValueError("a string with no closing parenthesis")
             ch = data[pos]
             pos += 1
             if ch == ord("\\"):
+                if pos >= len(data):
+                    raise ValueError("a string with no closing parenthesis")
                 nxt = data[pos]
                 if nxt in _ESCAPES:
                     out += _ESCAPES[nxt]
@@ -394,6 +405,11 @@ class _PdfReader:
                     return out.decode("latin-1"), pos
                 depth -= 1
                 out.append(ch)
+            elif ch == ord("\r"):
+                # An unescaped end of line, CR or CR LF, reads as LF.
+                out.append(ord("\n"))
+                if data[pos:pos + 1] == b"\n":
+                    pos += 1
             else:
                 out.append(ch)
 
@@ -458,17 +474,25 @@ class _PdfReader:
                 if entry[17:18] == b"n":
                     offsets[n] = int(entry[:10])
                 pos += 20
-        result: dict[int, tuple[object, bytes | None]] = {}
+        values: dict[int, object] = {}
+        starts: dict[int, int] = {}
         for number, offset in offsets.items():
             header = re.compile(rb"\s*(\d+)\s+\d+\s+obj").match(data, offset)
             if header is None or int(header.group(1)) != number:
                 raise ValueError(f"object {number} is not at offset {offset}")
-            value, pos = self.value(header.end())
+            values[number], pos = self.value(header.end())
             stream = re.compile(rb"\s*stream\r?\n").match(data, pos)
-            body = None
             if stream:
+                starts[number] = stream.end()
+        # A stream's /Length may be a reference to an object read above.
+        result: dict[int, tuple[object, bytes | None]] = {}
+        for number, value in values.items():
+            body = None
+            if number in starts:
                 length = value["/Length"]
-                body = data[stream.end():stream.end() + int(length)]
+                if isinstance(length, Ref):
+                    length = values[length.number]
+                body = data[starts[number]:starts[number] + int(length)]
             result[number] = (value, body)
         trailer = data.rindex(b"trailer")
         result[-1] = (self.value(trailer + len(b"trailer"))[0], None)
@@ -508,30 +532,67 @@ def pdf_pages(data: bytes) -> list[dict]:
     """Each page of a PDF as the README's exports section compares it:
     its MediaBox, and its content stream's operators with their operands,
     the resource names in them replaced by what they name. A font is
-    named by its BaseFont, a graphics state by its entries, and an image
-    by its order of first use on the page (Image1, Image2, ...)."""
+    named by its BaseFont and encoding, a graphics state by its entries,
+    and an image by its order of first use on the page (Image1, ...)
+    and a description of the image itself (_image)."""
     objects = _PdfReader(data).objects()
 
     def get(value: object) -> object:
         return objects[value.number][0] if isinstance(value, Ref) else value
 
-    def page_list(node: dict) -> list[dict]:
-        if node["/Type"] == "/Page":
-            return [node]
-        return [page for kid in node["/Kids"] for page in page_list(get(kid))]
+    def resolved(value: object) -> object:
+        """`value` with every reference in it replaced by its object."""
+        value = get(value)
+        if isinstance(value, dict):
+            return {key: resolved(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [resolved(item) for item in value]
+        return value
+
+    def inherited(page: dict, key: str) -> object:
+        """A page's entry, or the nearest one up its /Parent chain."""
+        node: dict | None = page
+        while node is not None:
+            if key in node:
+                return get(node[key])
+            node = get(node.get("/Parent"))
+        raise ValueError(f"a page with no {key}")
+
+    def font(entry: object) -> tuple[object, object]:
+        found = get(entry)
+        return found["/BaseFont"], resolved(found.get("/Encoding"))
+
+    def image(entry: object) -> dict:
+        """What is compared of an image: its size, colour space, bit
+        depth and soft mask, and a digest of its decoded samples."""
+        found = get(entry)
+        dictionary, body = objects[entry.number] if isinstance(entry, Ref) else (found, None)
+        if dictionary.get("/Subtype") != "/Image" or body is None:
+            raise ValueError("only image XObjects are read")
+        if "/DecodeParms" in dictionary:
+            raise ValueError("image predictors are not read")
+        smask = dictionary.get("/SMask")
+        return {"width": dictionary["/Width"], "height": dictionary["/Height"],
+                "colorspace": resolved(dictionary.get("/ColorSpace")),
+                "bits": dictionary.get("/BitsPerComponent"),
+                "smask": None if smask is None else image(smask),
+                "sha256": hashlib.sha256(_decoded(dictionary, body)).hexdigest()}
 
     root = get(get(objects[-1][0])["/Root"])
     pages = []
-    for page in page_list(get(root["/Pages"])):
-        resources = get(page["/Resources"])
-        fonts = {name: get(font)["/BaseFont"]
-                 for name, font in get(resources.get("/Font", {})).items()}
-        states = {name: sorted((key, get(value)) for key, value in get(state).items()
+    for page in _page_list(get(root["/Pages"]), get):
+        resources = inherited(page, "/Resources")
+        fonts = {name: font(entry)
+                 for name, entry in get(resources.get("/Font", {})).items()}
+        states = {name: sorted((key, resolved(value)) for key, value in get(state).items()
                                if key != "/Type")
                   for name, state in get(resources.get("/ExtGState", {})).items()}
+        xobjects = get(resources.get("/XObject", {}))
         images: dict[str, str] = {}
         contents = page["/Contents"]
-        stream = b"".join(
+        # Streams joined with an end of line, so one's last token never
+        # runs into the next one's first.
+        stream = b"\n".join(
             _decoded(objects[ref.number][0], objects[ref.number][1])
             for ref in (contents if isinstance(contents, list) else [contents])
         )
@@ -542,10 +603,18 @@ def pdf_pages(data: bytes) -> list[dict]:
             elif op == "gs":
                 operands = [states[operands[0]]]
             elif op == "Do":
-                operands = [images.setdefault(operands[0], f"/Image{len(images) + 1}")]
+                name = images.setdefault(operands[0], f"/Image{len(images) + 1}")
+                operands = [name, image(xobjects[operands[0]])]
             operations.append([op, *operands])
-        pages.append({"mediabox": get(page["/MediaBox"]), "operations": operations})
+        pages.append({"mediabox": resolved(inherited(page, "/MediaBox")),
+                      "operations": operations})
     return pages
+
+
+def _page_list(node: dict, get) -> list[dict]:
+    if node["/Type"] == "/Page":
+        return [node]
+    return [page for kid in node["/Kids"] for page in _page_list(get(kid), get)]
 
 
 def pdf_difference(expected: bytes, actual: bytes) -> str | None:
@@ -570,6 +639,7 @@ def _export_options(case: Path) -> list[int] | None:
     options = _expected(case)
     assert set(options) == {"vlan_filter"}, case.name
     chosen = options["vlan_filter"]
+    # Never empty: an empty filter exports as no filter, and is written null.
     assert chosen is None or (isinstance(chosen, list) and chosen and all(
         type(v) is int for v in chosen)), case.name
     return chosen
@@ -584,16 +654,30 @@ def test_export_gives_its_goldens(case: Path, tmp_path):
         assert why is None, f"{case.name}/{name}: {why}"
 
 
+def _strings(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        value = list(value.values())
+    if isinstance(value, list | tuple):
+        return [text for item in value for text in _strings(item)]
+    return []
+
+
 def test_the_export_goldens_carry_nothing_local():
+    # The home directories of Linux, macOS and Windows, a temporary
+    # directory, and the agent's state, spelt in pieces so a scan of
+    # the diff for local paths doesn't match this list.
+    locals_ = ("/" + "home/", "/Users/", "\\Users\\", "." + "claude", "/" + "tmp/")
     for case in _export_cases():
         data = (case / generate.EXPECTED_PDF).read_bytes()
         # invariant mode's fixed date, not the time it was written
         assert b"/CreationDate (D:20000101000000+00'00')" in data, case.name
-        # The home directories of Linux, macOS and Windows, a temporary
-        # directory, and the agent's state, spelt in pieces so a scan of
-        # the diff for local paths doesn't match this list.
-        for local in (b"/" + b"home/", b"/Users/", b"\\Users\\", b"." + b"claude", b"/tmp/"):
-            assert local not in data, (case.name, local)
+        # The raw bytes, then every string the pages draw, decoded, which
+        # an escape or a compressed stream would hide from the first check.
+        texts = [data.decode("latin-1"), *_strings(pdf_pages(data))]
+        for local in locals_:
+            assert not any(local in text for text in texts), (case.name, local)
         with Image.open(case / generate.EXPECTED_PNG) as image:
             assert set(image.info) <= {"dpi"}, (case.name, image.info)
 
@@ -634,18 +718,41 @@ def test_png_difference_reports_what_differs():
     assert "(5, 3, 10, 8)" in why
     smaller = io.BytesIO()
     changed.crop((0, 0, 10, 10)).save(smaller, "PNG")
-    assert "expected (" in png_difference(png, smaller.getvalue())
+    assert png_difference(png, smaller.getvalue()) == "expected (910, 888), got (10, 10)"
+    alpha = io.BytesIO()
+    changed.convert("RGBA").save(alpha, "PNG")
+    assert png_difference(png, alpha.getvalue()) == "expected two RGB images, got RGB and RGBA"
 
 
 def test_pdf_pages_name_resources_by_what_they_are():
     (page,) = pdf_pages(_golden("cards_and_links", generate.EXPECTED_PDF))
     ops = page["operations"]
     assert {op[1] for op in ops if op[0] == "Tf"} == {
-        "/Helvetica", "/Helvetica-Bold", "/Helvetica-Oblique"}
+        (font, "/WinAnsiEncoding")
+        for font in ("/Helvetica", "/Helvetica-Bold", "/Helvetica-Oblique")}
     assert ["Tj", "exports-cards-and-links"] in ops
     assert ["gs", [("/CA", 0.45)]] in ops  # the stripes' state, by its entries
     (page,) = pdf_pages(_golden("sites_text_and_underlay", generate.EXPECTED_PDF))
-    assert ["Do", "/Image1"] in page["operations"]
+    (drawn,) = [op for op in page["operations"] if op[0] == "Do"]
+    assert drawn[1] == "/Image1"
+    assert {key: drawn[2][key] for key in ("width", "height", "colorspace", "bits")} == {
+        "width": 16.0, "height": 12.0, "colorspace": "/DeviceRGB", "bits": 8.0}
+
+
+def test_pdf_difference_compares_the_underlay_image(tmp_path, monkeypatch):
+    # The PDF exporter draws its own copy of the underlay, so the PNG
+    # golden doesn't cover it: a changed picture must fail here.
+    from netplanner.export import pdf_exporter
+
+    case = ROOT / EXPORTS / "sites_text_and_underlay"
+    golden = (case / generate.EXPECTED_PDF).read_bytes()
+    faded = pdf_exporter.faded_underlay
+    monkeypatch.setattr(pdf_exporter, "faded_underlay",
+                        lambda shape: Image.new("RGB", faded(shape).size, (255, 0, 0)))
+    with generate.pdf_invariant():
+        export_pdf(load_project(case / generate.INPUT), tmp_path / "red.pdf")
+    why = pdf_difference(golden, (tmp_path / "red.pdf").read_bytes())
+    assert why is not None and "'sha256'" in why and "/Image1" in why
 
 
 def test_pdf_difference_ignores_the_encoding_but_not_the_drawing(tmp_path):
@@ -677,6 +784,7 @@ def test_pdf_difference_ignores_the_encoding_but_not_the_drawing(tmp_path):
     (b"[1 0 Rx]", [1.0, 0.0, "Rx"]), (b"<< /A -.5 /B [true null] >>", {"/A": -0.5,
                                                                        "/B": [True, None]}),
     (b"% note\n/Name", "/Name"),
+    (b"(a\r\nb)", "a\nb"), (b"(a\rb)", "a\nb"), (b"(a\nb)", "a\nb"), (b"(a\\rb)", "a\rb"),
 ])
 def test_the_pdf_reader_reads_values(text, value):
     assert _PdfReader(text).value(0)[0] == value
@@ -687,11 +795,111 @@ def test_the_pdf_reader_reads_values(text, value):
     (b"BI /W 1 ID x EI", "inline images"),
     (b"1 2", "no operator"),
     (b")", "unexpected byte"),
+    (b"(abc", "no closing parenthesis"),
+    (b"(abc\\", "no closing parenthesis"),
 ])
 def test_the_pdf_reader_refuses_what_it_does_not_read(data, error):
     reader = _PdfReader(data)
     with pytest.raises(ValueError, match=error):
         reader.objects() if data.startswith(b"startxref") else reader.operations()
+
+
+def _pdf(*objects: bytes, root: int = 1) -> bytes:
+    """A PDF file holding `objects`, numbered from 1, with its
+    cross-reference table and trailer."""
+    out, offsets = bytearray(b"%PDF-1.4\n"), []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n%s\nendobj\n" % (number, body)
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+    out += b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
+    out += b"trailer\n<< /Root %d 0 R /Size %d >>\nstartxref\n%d\n%%%%EOF\n" % (
+        root, len(objects) + 1, xref)
+    return bytes(out)
+
+
+def _stream(content: bytes, length: bytes | None = None) -> bytes:
+    return b"<< /Length %s >>\nstream\n%s\nendstream" % (
+        length or str(len(content)).encode(), content)
+
+
+def test_the_pdf_reader_inherits_resolves_and_joins():
+    # The MediaBox and resources sit on the page tree, not the page; one
+    # stream's /Length is a reference; the page has two content streams,
+    # and the first's last token would run into the second's first.
+    data = _pdf(
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 200 100]"
+        b" /Resources << /Font << /F1 6 0 R >> >> >>",
+        b"<< /Type /Page /Parent 2 0 R /Contents [4 0 R 5 0 R] >>",
+        _stream(b"BT /F1 9 Tf ET 0 0 m", b"7 0 R"),
+        _stream(b"1 1 l S"),
+        b"<< /Type /Font /BaseFont /Courier"
+        b" /Encoding << /BaseEncoding /WinAnsiEncoding /Differences [65 /B] >> >>",
+        str(len(b"BT /F1 9 Tf ET 0 0 m")).encode(),
+    )
+    (page,) = pdf_pages(data)
+    assert page["mediabox"] == [0, 0, 200, 100]
+    assert page["operations"] == [
+        ["BT"],
+        ["Tf", ("/Courier", {"/BaseEncoding": "/WinAnsiEncoding",
+                             "/Differences": [65, "/B"]}), 9],
+        ["ET"], ["m", 0, 0], ["l", 1, 1], ["S"]]
+
+
+def test_the_pdf_reader_refuses_a_page_without_a_media_box():
+    data = _pdf(
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /Resources << >> /Contents 4 0 R >>",
+        _stream(b"0 0 m"),
+    )
+    with pytest.raises(ValueError, match="no /MediaBox"):
+        pdf_pages(data)
+
+
+@pytest.mark.parametrize(("xobject", "error"), [
+    (b"<< /Subtype /Form /Length 0 >>\nstream\n\nendstream", "only image XObjects"),
+    (b"<< /Subtype /Image /Width 1 /Height 1 /DecodeParms << /Predictor 15 >>"
+     b" /Length 0 >>\nstream\n\nendstream", "predictors"),
+])
+def test_the_pdf_reader_refuses_images_it_does_not_read(xobject, error):
+    data = _pdf(
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1 1]"
+        b" /Resources << /XObject << /X1 5 0 R >> >> /Contents 4 0 R >>",
+        _stream(b"/X1 Do"),
+        xobject,
+    )
+    with pytest.raises(ValueError, match=error):
+        pdf_pages(data)
+
+
+def test_the_pdf_reader_compares_an_image_soft_mask():
+    def image_pdf(mask: bytes) -> bytes:
+        return _pdf(
+            b"<< /Type /Catalog /Pages 2 0 R >>",
+            b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1 1]"
+            b" /Resources << /XObject << /X1 5 0 R >> >> /Contents 4 0 R >>",
+            _stream(b"/X1 Do"),
+            b"<< /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB"
+            b" /BitsPerComponent 8 /SMask 6 0 R /Length 3 >>\nstream\nabc\nendstream",
+            b"<< /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray"
+            b" /BitsPerComponent 8 /Length 1 >>\nstream\n" + mask + b"\nendstream",
+        )
+
+    (page,) = pdf_pages(image_pdf(b"x"))
+    assert page["operations"][0][2]["smask"]["colorspace"] == "/DeviceGray"
+    assert pdf_difference(image_pdf(b"x"), image_pdf(b"x")) is None
+    assert "smask" in pdf_difference(image_pdf(b"x"), image_pdf(b"y"))
+
+
+def test_an_export_filter_is_never_empty():
+    with pytest.raises(ValueError, match="empty"):
+        generate.Exported(generate.e_vlan_filter, ())
 
 
 def test_the_pdf_reader_refuses_an_unknown_filter():
