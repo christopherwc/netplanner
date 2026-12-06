@@ -16,7 +16,7 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
-from PyQt6.QtCore import QPointF, QSettings, Qt, QTimer
+from PyQt6.QtCore import QPoint, QPointF, QSettings, Qt, QTimer
 from PyQt6.QtWidgets import QApplication
 
 from netplanner.app.controller import AppController
@@ -328,7 +328,23 @@ def grab_popup_during(trigger, delay=250):
     return out.get("pix")
 
 
-def composite(base, overlay, at, name):
+def _inward(click, size, room):
+    """Where a context menu of `size` opens along one axis: at the click,
+    or before it when it would run past `room`, or against the far edge
+    when it fits on neither side, as Qt places one at a screen edge."""
+    if click + size <= room:
+        return click
+    return click - size if click >= size else max(0, room - size)
+
+
+def composite(base, overlay, at, name, *, inward=False):
+    # A context menu that would run past the canvas opens inward, as Qt
+    # opens one at a screen edge, so the shot stays the canvas's size
+    # rather than padded beside it (#301). A menu-bar drop-down never
+    # flips, so it is drawn where it opened.
+    if inward:
+        at = QPoint(_inward(at.x(), overlay.width(), base.width()),
+                    _inward(at.y(), overlay.height(), base.height()))
     w = max(base.width(), at.x() + overlay.width())
     h = max(base.height(), at.y() + overlay.height())
     canvas = QPixmap(w, h)
@@ -352,7 +368,7 @@ def context_menu_shot(w, item, name, scene_pt=None):
     from PyQt6.QtGui import QContextMenuEvent
     ev = QContextMenuEvent(QContextMenuEvent.Reason.Mouse, view_pt, vp.mapToGlobal(view_pt))
     pix = grab_popup_during(lambda: QApplication.sendEvent(vp, ev))
-    composite(base, pix, view_pt, name)
+    composite(base, pix, view_pt, name, inward=True)
 
 
 def props_dialog(c, dev, tab, name, size=(1000, 520), prep=None):
