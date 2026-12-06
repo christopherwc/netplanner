@@ -585,7 +585,10 @@ access and trunk membership, then applies them to the Interfaces tab:
   config writes it, ignoring case, is synced. If neither is, the
   interface is skipped and the message names it and both ports: rename
   one of them as the config does, or remove the extra one, and sync
-  again. A terminal never takes the values, so it doesn't count here.
+  again. A terminal never takes the values, so beside a network port
+  it doesn't count here. If the ports named as the config names it
+  are all terminals, nothing changes and the message lists the
+  terminal: a port the config doesn't name never takes its values.
 - An interface the config doesn't mention is left alone. One the config
   mentions that the device lacks is added.
 - **MAC addresses and speeds are never touched.**
