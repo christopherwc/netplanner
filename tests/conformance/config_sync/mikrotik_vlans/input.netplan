@@ -138,6 +138,20 @@
           "cage": null,
           "transceiver": null,
           "id": "if-9"
+        },
+        {
+          "name": "ether10",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-10"
         }
       ],
       "x": 0.0,
@@ -151,7 +165,7 @@
       "configs": [
         {
           "filename": "sw-a.cfg",
-          "content": "/interface bridge\nadd name=bridge1 vlan-filtering=yes\n/interface vlan\nadd interface=ether8 name=vlan100 vlan-id=100\nadd interface=ether8 name=vlan4095 vlan-id=4095\nadd interface=ether9 name=vlan-x vlan-id=x\n/interface bridge port\nadd bridge=bridge1 interface=ether2 pvid=10\nadd bridge=bridge1 interface=ether3 pvid=20\nadd bridge=bridge1 interface=ether4\nadd bridge=bridge1 interface=ether5 pvid=0\nadd bridge=bridge1 interface=ether6 pvid=30\nadd bridge=bridge1 interface=ether7 pvid=abc\n/interface bridge vlan\nadd bridge=bridge1 tagged=bridge1,ether1 vlan-ids=10,20-22\nadd bridge=bridge1 tagged=ether1 untagged=ether6 vlan-ids=40,41\nadd bridge=bridge1 tagged=ether3 vlan-ids=99\nadd bridge=bridge1 tagged=ether1 vlan-ids=4090-5000\n",
+          "content": "/interface bridge\nadd name=bridge1 vlan-filtering=yes\n/interface vlan\nadd interface=ether8 name=vlan100 vlan-id=100\nadd interface=ether8 name=vlan4095 vlan-id=4095\nadd interface=ether9 name=vlan-x vlan-id=x\n/interface bridge port\nadd bridge=bridge1 interface=ether2 pvid=10\nadd bridge=bridge1 interface=ether3 pvid=20\nadd bridge=bridge1 interface=ether4\nadd bridge=bridge1 interface=ether5 pvid=0\nadd bridge=bridge1 interface=ether6 pvid=30\nadd bridge=bridge1 interface=ether7 pvid=abc\nadd bridge=bridge1 interface=ether10\nset [ find interface=ether10 ] pvid=70\n/interface bridge vlan\nadd bridge=bridge1 tagged=bridge1,ether1 vlan-ids=10,20-22\nadd bridge=bridge1 tagged=ether1 untagged=ether6 vlan-ids=40,41\nadd bridge=bridge1 tagged=ether3 vlan-ids=99\nadd bridge=bridge1 tagged=ether1 vlan-ids=4090-5000\n",
           "config_format": "mikrotik",
           "source_path": null,
           "id": "cfg-1"

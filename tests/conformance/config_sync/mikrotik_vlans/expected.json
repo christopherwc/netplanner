@@ -147,6 +147,20 @@
       "vlan_mode": "access"
     },
     {
+      "access_vlan": 70,
+      "cage": null,
+      "id": "if-10",
+      "ip_address": null,
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "ether10",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
       "access_vlan": 1,
       "cage": null,
       "id": null,
@@ -168,7 +182,7 @@
   ],
   "outcome": {
     "ambiguous": [],
-    "applied": 9,
+    "applied": 10,
     "terminals": []
   },
   "parsed": [
@@ -231,6 +245,14 @@
       "trunk_vlans": [],
       "trunk_vlans_stated": true,
       "vlan_mode": null
+    },
+    {
+      "access_vlan": 70,
+      "ip_address": null,
+      "name": "ether10",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": "access"
     },
     {
       "access_vlan": null,

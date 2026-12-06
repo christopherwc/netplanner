@@ -954,6 +954,12 @@ interface GigabitEthernet1/0/11
 interface GigabitEthernet1/0/12
  switchport mode access
 !
+interface GigabitEthernet1/0/13
+ switchport trunk allowed vlan 30,10
+ switchport trunk allowed vlan add
+ switchport trunk allowed vlan
+ switchport mode trunk
+!
 end
 """
 
@@ -973,6 +979,7 @@ def c_vlans() -> NetworkPlan:
         port("if-10", "Gi1/0/10"),
         port("if-11", "Gi1/0/11", access_vlan=7),
         trunk("if-12", "Gi1/0/12", 300),
+        port("if-13", "Gi1/0/13"),
         device_type=DeviceType.SWITCH,
     )
 
@@ -1013,6 +1020,39 @@ interface FiftyGigE0/0/0/4
 interface Vlan 10
  ip address 203.0.113.129 255.255.255.128
 !
+interface FastEthernet0/0
+ ip address 203.0.113.1 255.255.255.252
+!
+interface Port-channel1
+ ip address 203.0.113.5 255.255.255.252
+!
+interface FortyGigE1/1
+ ip address 203.0.113.9 255.255.255.252
+!
+interface TwoHundredGigE0/0/0/5
+ ipv4 address 203.0.113.13 255.255.255.252
+!
+interface FourHundredGigE0/0/0/6
+ ipv4 address 203.0.113.17 255.255.255.252
+!
+interface FiveGigabitEthernet1/0/1
+ ip address 203.0.113.21 255.255.255.252
+!
+interface Ethernet1/1
+ ip address 203.0.113.25 255.255.255.252
+!
+interface Loopback0
+ ip address 203.0.113.33 255.255.255.255
+!
+interface Tunnel0
+ ip address 203.0.113.37 255.255.255.252
+!
+interface TwentyFiveGigabitEthernet1/0/2
+ ip address 203.0.113.41 255.255.255.252
+!
+interface Gigabit0/9
+ ip address 203.0.113.45 255.255.255.252
+!
 end
 """
 
@@ -1033,6 +1073,19 @@ def c_name_forms() -> NetworkPlan:
         # IOS-XE's FiveGigabitEthernet, so the config's port is added.
         port("if-10", "Fi0/0/0/4", max_speed_mbps=50_000),
         port("if-11", "Vl10"),
+        port("if-12", "Fa0/0", max_speed_mbps=100),
+        port("if-13", "Po1"),
+        port("if-14", "Fo1/1", max_speed_mbps=40_000),
+        port("if-15", "TH0/0/0/5", max_speed_mbps=200_000),
+        port("if-16", "FH0/0/0/6", max_speed_mbps=400_000),
+        port("if-17", "Fi1/0/1", max_speed_mbps=5_000),
+        port("if-18", "Eth1/1"),
+        port("if-19", "Lo0"),
+        port("if-20", "Tu0"),
+        # Tw is TwoGigabitEthernet, not TwentyFive: the config's port is added.
+        port("if-21", "Tw1/0/2", max_speed_mbps=2_500),
+        # The config's Gigabit0/9 isn't a Gi name: a letter follows "gig".
+        port("if-22", "Gi0/9"),
     )
 
 
@@ -1246,6 +1299,7 @@ set interfaces ethernet eth2 disable
 set interfaces ethernet eth2 mtu 9000
 set interfaces ethernet eth2 speed 1000
 set interfaces loopback lo address '192.0.2.250/32'
+set interfaces Ethernet eth2 address '192.0.2.10/24'
 set interfaces openvpn vtun0 local-address 198.51.100.5 subnet-mask 255.255.255.252
 set system host-name rtr-1
 """
@@ -1264,6 +1318,7 @@ def u_set_form() -> NetworkPlan:
 UBIQUITI_BRACE_FORM = """\
 firewall {
     all-ping enable
+    name WAN_IN {
 }
 interfaces {
     ethernet eth0 {
@@ -1323,6 +1378,29 @@ def u_brace_form() -> NetworkPlan:
     )
 
 
+UBIQUITI_MIXED_FORMS = """\
+set interfaces ethernet eth0 address '192.0.2.1/24'
+interfaces {
+    ethernet eth0 {
+        address 192.0.2.2/24
+    }
+    ethernet eth1 {
+        address 198.51.100.1/24
+    }
+}
+set interfaces ethernet eth1 address '198.51.100.2/24'
+"""
+
+
+def u_mixed_forms() -> NetworkPlan:
+    # Set lines and brace blocks in one file: the first address in the
+    # file wins, whichever form it is in.
+    return synced(
+        "config-sync-ubiquiti-mixed-forms", "rtr-1", ConfigFormat.UBIQUITI,
+        UBIQUITI_MIXED_FORMS, port("if-1", "eth0"), port("if-2", "eth1"),
+    )
+
+
 UBIQUITI_NAME_MATCHING = """\
 set interfaces ethernet eth0 address '192.0.2.1/30'
 set interfaces ethernet eth1 address '192.0.2.5/30'
@@ -1370,6 +1448,10 @@ add address=203.0.113.1/24 interface=\\
     ether3
 /ip/address/add address=203.0.113.129/25 interface=ether4
 add address=192.0.2.200/24 interface=ether5
+/ip address add address=192.0.2.60/24 interface=ether6; /ip address print
+
+    /ip address add address=192.0.2.70/24 interface=ether6
+add address="192.0.2.50/24" interface="ether6"
 /ip route
 add gateway=192.0.2.254
 """
@@ -1396,6 +1478,8 @@ add bridge=bridge1 interface=ether4
 add bridge=bridge1 interface=ether5 pvid=0
 add bridge=bridge1 interface=ether6 pvid=30
 add bridge=bridge1 interface=ether7 pvid=abc
+add bridge=bridge1 interface=ether10
+set [ find interface=ether10 ] pvid=70
 /interface bridge vlan
 add bridge=bridge1 tagged=bridge1,ether1 vlan-ids=10,20-22
 add bridge=bridge1 tagged=ether1 untagged=ether6 vlan-ids=40,41
@@ -1416,6 +1500,7 @@ def m_vlans() -> NetworkPlan:
         port("if-7", "ether7", access_vlan=5),
         port("if-8", "ether8"),
         port("if-9", "ether9", access_vlan=5),
+        port("if-10", "ether10"),
         device_type=DeviceType.SWITCH,
     )
 
@@ -1628,6 +1713,7 @@ AREAS: dict[str, tuple[Callable[[NetworkPlan], dict], dict[str, Case]]] = {
         "cisco_nothing_recognised": c_nothing_recognised,
         "ubiquiti_set_form": u_set_form,
         "ubiquiti_brace_form": u_brace_form,
+        "ubiquiti_mixed_forms": u_mixed_forms,
         "ubiquiti_name_matching": u_name_matching,
         "mikrotik_addresses": m_addresses,
         "mikrotik_vlans": m_vlans,

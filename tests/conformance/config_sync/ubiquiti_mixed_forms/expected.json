@@ -1,0 +1,55 @@
+{
+  "interfaces": [
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-1",
+      "ip_address": "192.0.2.1/24",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "eth0",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    },
+    {
+      "access_vlan": 1,
+      "cage": null,
+      "id": "if-2",
+      "ip_address": "198.51.100.1/24",
+      "mac_address": "00:00:00:00:00:00",
+      "max_speed_mbps": 1000,
+      "name": "eth1",
+      "subnet_id": null,
+      "terminal": false,
+      "transceiver": null,
+      "trunk_vlans": [],
+      "vlan_mode": "access"
+    }
+  ],
+  "outcome": {
+    "ambiguous": [],
+    "applied": 2,
+    "terminals": []
+  },
+  "parsed": [
+    {
+      "access_vlan": null,
+      "ip_address": "192.0.2.1/24",
+      "name": "eth0",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "198.51.100.1/24",
+      "name": "eth1",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    }
+  ]
+}

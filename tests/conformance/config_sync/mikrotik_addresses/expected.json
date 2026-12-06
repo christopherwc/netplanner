@@ -74,7 +74,7 @@
       "access_vlan": 1,
       "cage": null,
       "id": "if-6",
-      "ip_address": null,
+      "ip_address": "192.0.2.50/24",
       "mac_address": "00:00:00:00:00:00",
       "max_speed_mbps": 1000,
       "name": "ether6",
@@ -87,7 +87,7 @@
   ],
   "outcome": {
     "ambiguous": [],
-    "applied": 5,
+    "applied": 6,
     "terminals": []
   },
   "parsed": [
@@ -127,6 +127,14 @@
       "access_vlan": null,
       "ip_address": "192.0.2.200/24",
       "name": "ether5",
+      "trunk_vlans": [],
+      "trunk_vlans_stated": true,
+      "vlan_mode": null
+    },
+    {
+      "access_vlan": null,
+      "ip_address": "192.0.2.50/24",
+      "name": "ether6",
       "trunk_vlans": [],
       "trunk_vlans_stated": true,
       "vlan_mode": null

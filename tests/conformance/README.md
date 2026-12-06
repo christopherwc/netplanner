@@ -514,13 +514,19 @@ Per vendor, the cases cover each rule of behaviour reference 4.1 to
   no address leaving the port's. `cisco_vlans`: access VLANs, allowed
   lists with ranges in written order, `add` and `remove`, `all`,
   `except`, `none`, `switchport mode trunk` alone, a list naming no
-  VLAN, clipping to 1-4094, an access VLAN out of range, and
-  `switchport mode access` alone. `cisco_name_forms`: short and long
-  forms, IOS-XE and IOS-XR spellings, `int Gi 0/1`, `interface Vlan 10`,
-  `interface preconfigure`, and IOS-XR's `Fi`, which doesn't match
-  `FiftyGigE`. `cisco_shared_keys`: ports sharing a match key, decided
-  by the exact name, by the only network port, as a terminal match, or
-  ambiguous. `cisco_terminals`, `cisco_new_ports` (loopbacks, SVIs,
+  VLAN, clipping to 1-4094, an access VLAN out of range,
+  `switchport mode access` alone, an empty `add` (which sorts a stated
+  list) and `allowed vlan` with nothing after it. `cisco_name_forms`:
+  short and long forms of every family in the prefix table, IOS-XE and
+  IOS-XR spellings, `int Gi 0/1`, `interface Vlan 10`, `interface
+  preconfigure`, and three that don't match: IOS-XR's `Fi` against
+  `FiftyGigE`, `Tw` (TwoGigabitEthernet) against
+  `TwentyFiveGigabitEthernet`, and `Gigabit0/9`, where a letter follows
+  `gig`. `cisco_shared_keys`: ports sharing a match key, decided by the
+  exact name, by the only network port among all of them or among the
+  exactly named ones, as a terminal match, or ambiguous.
+  `cisco_exact_names_all_terminals`: the exactly named ports are all
+  terminals (#315). `cisco_terminals`, `cisco_new_ports` (loopbacks, SVIs,
   tunnels, sub-interfaces, a name given twice), `cisco_skipped_lines`
   (range and list blocks, lines outside a block, a `!` at column 0 and
   an indented one, doubled spaces) and `cisco_nothing_recognised`.
@@ -528,12 +534,18 @@ Per vendor, the cases cover each rule of behaviour reference 4.1 to
   first address kept, `dhcp`, IPv6 and malformed values skipped, `vif`,
   loopback and OpenVPN `local-address`), `ubiquiti_brace_form` (nested
   blocks that name no interface, a `vif` inside a `vif`, an interface
-  block outside `interfaces`) and `ubiquiti_name_matching`.
+  block outside `interfaces`, an `interfaces {` at column 0 starting
+  again after a block left open), `ubiquiti_mixed_forms` (the first
+  address in the file wins across both forms) and
+  `ubiquiti_name_matching`. `ubiquiti_set_form` also has a set line
+  whose type is capitalised, which doesn't match.
 - **MikroTik.** `mikrotik_addresses` (`disabled=yes`, `set`, the first
   address kept, continuation lines, v7 slash paths and one-line
-  commands), `mikrotik_vlans` (`pvid`, `tagged` and `untagged` with
-  ranges, VLAN interfaces, invalid IDs and their precedence),
-  `mikrotik_name_matching` and `mikrotik_disabled_entries`.
+  commands, a one-line command chained with `;`, an indented path line,
+  quoted values), `mikrotik_vlans` (`pvid`, `tagged` and `untagged` with
+  ranges, VLAN interfaces, invalid IDs and their precedence, a
+  `[ find ... ]` selector), `mikrotik_name_matching` and
+  `mikrotik_disabled_entries` (#316).
 - **Plain text.** `text`: a Cisco config attached as plain text parses
   nothing.
 
