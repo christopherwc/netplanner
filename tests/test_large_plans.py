@@ -113,7 +113,8 @@ def test_five_thousand_subnets_are_not_compared_pairwise():
 
 
 class _Name(str):
-    """A device name that counts how often it is compared for equality."""
+    """A device name or id that counts how often it is compared for
+    equality."""
 
     compared = 0
 
@@ -125,12 +126,15 @@ class _Name(str):
 
 
 def test_vlan_legend_lists_devices_without_rescanning_the_list():
-    """3000 devices on one VLAN: checking each against the names listed
-    so far compares 4.5 million pairs."""
+    """3000 devices on one VLAN: checking each against the devices listed
+    so far compares 4.5 million pairs. The tally keys on device ids
+    (#312), so the ids count their comparisons as well as the names."""
     plan = NetworkPlan()
     for i in range(3000):
-        plan.add_device(Device(name=_Name(f"d{i}"), interfaces=[Interface(name="e0")]))
-    plan.add_device(Device(name=_Name("d0"), interfaces=[Interface(name="e0")]))
+        plan.add_device(Device(id=_Name(f"id{i}"), name=_Name(f"d{i}"),
+                               interfaces=[Interface(name="e0")]))
+    plan.add_device(Device(id=_Name("id-last"), name=_Name("d0"),
+                           interfaces=[Interface(name="e0")]))
     _Name.compared = 0
     (usage,) = plan_vlan_usage(plan)
     assert _Name.compared < 10_000
