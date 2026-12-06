@@ -149,7 +149,7 @@ def test_the_notice_lists_the_path_and_shows_once(window, monkeypatch, tmp_path)
         window.warn_files_not_private()  # a later settings write: no repeat
     warning.assert_called_once()
     text = warning.call_args.args[2]
-    assert "data⟨U+200B⟩folder" in text  # shown escaped, as paths are elsewhere
+    assert "data\\u200bfolder" in text  # shown escaped, as paths are elsewhere
     assert "later.conf" not in text
 
 

@@ -695,8 +695,11 @@ def test_a_recent_path_shows_every_character_on_one_line(
     try:
         window._recent_menu.aboutToShow.emit()
         (action,) = window._recent_menu.actions()
-        shown = ("lab→A↵B⟨U+000D⟩C⟨U+2028⟩D⟨U+200B⟩E⟨U+202E⟩F⟨U+3000⟩G"
-                 "⟨U+3164⟩H⟨U+2192⟩I<b>J" + "x" * 120 + "/core.netplan")
+        # Escaped as every name and path is (#271); a wide space is
+        # kept, as a typed one, and a Hangul filler, which draws blank,
+        # shows its code point.
+        shown = ("lab\\tA\\nB\\rC\\u2028D\\u200bE\\u202eF\u3000G"
+                 "\\u3164H→I<b>J" + "x" * 120 + "/core.netplan")
         assert "…" in action.text()  # long enough to be shortened
         assert action.text().endswith("x/core.netplan")
         tooltip = QTextDocument()
@@ -713,18 +716,22 @@ def test_a_recent_path_shows_every_character_on_one_line(
 def test_combining_marks_show_unless_they_accent_a_letter():
     """An accent stored after its letter (as macOS stores names) shows as
     written; one that starts a name, or a long run that would draw over
-    its neighbours, shows as code points, as do variation selectors."""
-    from netplanner.gui.main_window import _shown_path
+    its neighbours, shows escaped, as do variation selectors and
+    characters that draw blank (#271: the shared rule)."""
+    from netplanner.persistence.checks import escaped
 
-    assert _shown_path("/plans/cafe\u0301") == "/plans/cafe\u0301"
-    assert _shown_path("/\u0301x") == "/⟨U+0301⟩x"
-    assert _shown_path("x\u0301\u0302\u0303") == "x\u0301\u0302⟨U+0303⟩"
-    assert _shown_path("x\ufe00") == "x⟨U+FE00⟩"
-    assert _shown_path("x\u180b") == "x⟨U+180B⟩"  # a Mongolian one
-    # After a mark, a combining mark would draw over it: it shows too.
-    assert _shown_path("a\t\u0301") == "a→⟨U+0301⟩"
-    assert _shown_path("a\u200b\u0301") == "a⟨U+200B⟩⟨U+0301⟩"
-    assert _shown_path("/\u0301\u0302x") == "/⟨U+0301⟩⟨U+0302⟩x"
+    assert escaped("/plans/cafe\u0301") == "/plans/cafe\u0301"
+    assert escaped("/\u0301x") == "/\\u0301x"
+    assert escaped("\\\u0301x") == "\\\\u0301x"
+    assert escaped("x\u0301\u0302\u0303") == "x\u0301\u0302\u0303"
+    assert escaped("x" + "\u0301" * 5) == "x" + "\u0301" * 4 + "\\u0301"
+    assert escaped("x\ufe00") == "x\\ufe00"
+    assert escaped("x\u180b") == "x\\u180b"  # a Mongolian one
+    assert escaped("x\U000e0100") == "x\\U000e0100"
+    # After an escape, a combining mark would draw over it: it shows too.
+    assert escaped("a\t\u0301") == "a\\t\\u0301"
+    assert escaped("a\u200b\u0301") == "a\\u200b\\u0301"
+    assert escaped("/\u0301\u0302x") == "/\\u0301\\u0302x"
 
 
 def test_a_long_recent_path_is_shortened_between_marks():
@@ -735,7 +742,7 @@ def test_a_long_recent_path_is_shortened_between_marks():
     assert label.count("…") == 1 and label.endswith("/R&&D.netplan")
     assert len(label.replace("&&", "&")) <= _MENU_LABEL_MAX
     head = label.split("…")[0]
-    assert head.count("⟨") == head.count("⟩")  # no mark cut in half
+    assert head.endswith(("x", "\\u202e"))  # no escape cut in half
 
 
 def test_clicking_a_recent_entry_reopens_that_project(app, controller, recent_settings, tmp_path):
@@ -1191,3 +1198,53 @@ def test_no_removal_note_when_the_entry_had_already_gone(
     finally:
         window.close()
         window.deleteLater()
+
+
+@pytest.mark.parametrize("text", [
+    "\u2764\ufe0f core",  # an emoji with its style selector
+    "1\ufe0f\u20e3",  # a keycap
+    "\U0001f1f3\U0001f1f4",  # a flag
+    "\u0f56\u0f66\u0f92\u0fb2\u0f74\u0f56\u0f66",  # Tibetan, three marks stacked
+    "\u05e9\u05bc\u05c1\u05b8\u0591",  # pointed Hebrew, four marks
+])
+def test_emoji_and_stacked_marks_show_as_written(text):
+    """Text people write shows unescaped in names (#271 review)."""
+    from netplanner.persistence.checks import escaped, shown
+
+    assert escaped(text) == text
+    assert shown(text) == f"'{text}'"
+
+
+def test_a_mark_after_a_quote_or_a_style_selector_alone_is_escaped():
+    from netplanner.persistence.checks import escaped, shown
+
+    assert shown("a'\u0301b") == "'a\\'\\u0301b'"
+    assert escaped("\ufe0fx") == "\\ufe0fx"
+    assert escaped("a\ufe00") == "a\\ufe00"  # not a style selector
+
+
+def test_a_cut_never_leaves_an_accent_on_the_ellipsis():
+    from netplanner.persistence.checks import escaped
+
+    assert escaped("y" * 40 + "e\u0301x", 5) == "yy…x"
+
+
+def test_recent_paths_that_read_alike_are_numbered(app, controller, recent_settings, tmp_path):
+    """A literal backslash-n in one file name reads as the escaped line
+    break in another, so the later entry is numbered (#271 review)."""
+    from netplanner.gui.main_window import MainWindow
+    from netplanner.gui.recent_files import add_recent_file
+
+    for name in ("a\nb.netplan", "a\\nb.netplan"):
+        path = tmp_path / name
+        controller.export_project(path)
+        add_recent_file(path, recent_settings)
+    window = MainWindow(controller, settings=recent_settings)
+    try:
+        window._recent_menu.aboutToShow.emit()
+        labels = [a.text() for a in window._recent_menu.actions()]
+        assert len(labels) == 2 and labels[1] == labels[0] + " (2)"
+    finally:
+        window.close()
+        window.deleteLater()
+
