@@ -137,7 +137,11 @@ only, so an IPv6 subnet is reported as invalid; IPv6 is a Phase 2
 feature.
 
 Cases: `clean` has no issues. Every other case is named after the
-message it triggers.
+rule it is about. Some pin a rule that must not fire, and record no
+issue for it: a loopback that repeats its own device's port
+(`loopback_repeats_own_port`), copper ends of different rates
+(`copper_ends_different_rates`), and a run within a module's reach
+(`lnk-1` in `cable_rated_on_a_lower_grade`).
 
 ## `speeds`
 
@@ -202,8 +206,9 @@ refused/<case>/input.netplan   the input, not necessarily valid JSON
 refused/<case>/expected.json   {"error": "<kind>", "reason": "<text>"}
 ```
 
-`error` names the kind of failure (`ProjectFileError` for a file that
-can't be read as a plan, for example), and `reason` is the loader's
+`error` names the kind of failure with a neutral label that a port
+maps its own errors to (`unreadable_plan` for a file that can't be
+read as a plan, for example), and `reason` is the loader's
 explanation without the file path. `load_project`'s full message names
 the path the file was read from, which differs on every machine. No
 such cases exist yet.
