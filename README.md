@@ -679,8 +679,9 @@ box, a file chooser, the catalog picker's choice.
 
 `tests/conformance/` is the conformance corpus: input `.netplan` files
 and the validation issues, link speeds, VLAN legend and config sync
-result each one gives, as plain JSON a reimplementation can check itself against. Its README
-specifies the files. The cases are defined in
+result each one gives, as plain JSON a reimplementation can check itself against,
+and in its `exports` area the PNG and PDF each one exports to. Its README
+specifies the files, and how an export is compared. The cases are defined in
 `tests/conformance/generate.py`; after changing one, regenerate with
 `uv run python tests/conformance/generate.py` and commit the result.
 `tests/test_conformance.py` fails if the files and the definitions

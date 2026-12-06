@@ -1,0 +1,259 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "exports-vlan-filter",
+  "name": "exports-vlan-filter",
+  "devices": [
+    {
+      "name": "sw-core",
+      "device_type": "switch",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "Gi1/0/1",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "trunk",
+          "access_vlan": 1,
+          "trunk_vlans": [
+            10,
+            20,
+            30
+          ],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-c1"
+        },
+        {
+          "name": "Gi1/0/2",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "trunk",
+          "access_vlan": 1,
+          "trunk_vlans": [
+            20,
+            30
+          ],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-c2"
+        },
+        {
+          "name": "Gi1/0/3",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 10,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-c3"
+        }
+      ],
+      "x": 300,
+      "y": 0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 10,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-core"
+    },
+    {
+      "name": "sw-a",
+      "device_type": "switch",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "Gi0/1",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "trunk",
+          "access_vlan": 1,
+          "trunk_vlans": [
+            10,
+            20,
+            30
+          ],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-a1"
+        },
+        {
+          "name": "Gi0/2",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 30,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-a2"
+        }
+      ],
+      "x": 0,
+      "y": 300,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 30,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-acc"
+    },
+    {
+      "name": "srv-1",
+      "device_type": "server",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "eno1",
+          "ip_address": "192.0.2.10/24",
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 10,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-v1"
+        }
+      ],
+      "x": 600,
+      "y": 300,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-srv"
+    },
+    {
+      "name": "ap-1",
+      "device_type": "access_point",
+      "site_id": null,
+      "interfaces": [
+        {
+          "name": "eth0",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 30,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-p1"
+        }
+      ],
+      "x": 0,
+      "y": 600,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 30,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-ap"
+    }
+  ],
+  "links": [
+    {
+      "a_device_id": "dev-core",
+      "b_device_id": "dev-acc",
+      "a_interface_id": "if-c1",
+      "b_interface_id": "if-a1",
+      "link_type": "ethernet",
+      "bandwidth_mbps": null,
+      "bandwidth_auto": true,
+      "label": "",
+      "cable": null,
+      "length_m": null,
+      "id": "lnk-1"
+    },
+    {
+      "a_device_id": "dev-core",
+      "b_device_id": "dev-srv",
+      "a_interface_id": "if-c3",
+      "b_interface_id": "if-v1",
+      "link_type": "ethernet",
+      "bandwidth_mbps": null,
+      "bandwidth_auto": true,
+      "label": "",
+      "cable": null,
+      "length_m": null,
+      "id": "lnk-2"
+    },
+    {
+      "a_device_id": "dev-acc",
+      "b_device_id": "dev-ap",
+      "a_interface_id": "if-a2",
+      "b_interface_id": "if-p1",
+      "link_type": "ethernet",
+      "bandwidth_mbps": null,
+      "bandwidth_auto": true,
+      "label": "",
+      "cable": null,
+      "length_m": null,
+      "id": "lnk-3"
+    }
+  ],
+  "subnets": [],
+  "vlans": [
+    {
+      "vlan_id": 10,
+      "name": "Servers",
+      "id": "vlan-10"
+    },
+    {
+      "vlan_id": 20,
+      "name": "Voice",
+      "id": "vlan-20"
+    },
+    {
+      "vlan_id": 30,
+      "name": "Guest",
+      "id": "vlan-30"
+    }
+  ],
+  "sites": [],
+  "textboxes": [],
+  "underlays": []
+}

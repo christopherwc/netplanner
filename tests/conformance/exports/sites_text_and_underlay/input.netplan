@@ -1,0 +1,160 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "exports-sites-text-and-underlay",
+  "name": "exports-sites-text-and-underlay",
+  "devices": [
+    {
+      "name": "sw-a",
+      "device_type": "switch",
+      "site_id": "site-1",
+      "interfaces": [
+        {
+          "name": "Gi0/1",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-a1"
+        }
+      ],
+      "x": 150,
+      "y": 180,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-a"
+    },
+    {
+      "name": "ap-1",
+      "device_type": "access_point",
+      "site_id": "site-2",
+      "interfaces": [
+        {
+          "name": "eth0",
+          "ip_address": null,
+          "mac_address": "00:00:00:00:00:00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-b1"
+        }
+      ],
+      "x": 560,
+      "y": 180,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-b"
+    }
+  ],
+  "links": [
+    {
+      "a_device_id": "dev-a",
+      "b_device_id": "dev-b",
+      "a_interface_id": "if-a1",
+      "b_interface_id": "if-b1",
+      "link_type": "fiber",
+      "bandwidth_mbps": null,
+      "bandwidth_auto": true,
+      "label": "",
+      "cable": null,
+      "length_m": null,
+      "id": "lnk-1"
+    }
+  ],
+  "subnets": [],
+  "vlans": [],
+  "sites": [
+    {
+      "name": "Building A",
+      "x": 0,
+      "y": 40,
+      "width": 320,
+      "height": 300,
+      "color": "#1a73e8",
+      "id": "site-1",
+      "notes": "Ground floor comms room.\nRack 1."
+    },
+    {
+      "name": "Building B",
+      "x": 420,
+      "y": 40,
+      "width": 300,
+      "height": 300,
+      "color": "#137333",
+      "id": "site-2",
+      "notes": ""
+    }
+  ],
+  "textboxes": [
+    {
+      "text": "Exports corpus",
+      "x": 20,
+      "y": 360,
+      "width": 240,
+      "font_size": 16,
+      "bold": true,
+      "color": "#c5221f",
+      "id": "tb-1"
+    },
+    {
+      "text": "A plain note that wraps over more than one line, then a break.\nSecond paragraph.",
+      "x": 440,
+      "y": 360,
+      "width": 200,
+      "font_size": 11.0,
+      "bold": false,
+      "color": "#1a1a1a",
+      "id": "tb-2"
+    },
+    {
+      "text": "",
+      "x": 300,
+      "y": 0,
+      "width": 200.0,
+      "font_size": 11.0,
+      "bold": false,
+      "color": "#1a1a1a",
+      "id": "tb-3"
+    }
+  ],
+  "underlays": [
+    {
+      "image_png_b64": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAIAAADkharWAAAAJ0lEQVR4nGOctmofAzZgpKuBVZwJqygeMBw0sOCSUOZ6Th0bhoMGAPhaA7M4CXLJAAAAAElFTkSuQmCC",
+      "name": "floor.png",
+      "x": -40,
+      "y": -20,
+      "width": 820,
+      "height": 420,
+      "opacity": 0.35,
+      "locked": true,
+      "id": "ul-1"
+    }
+  ]
+}

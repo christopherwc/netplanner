@@ -4,7 +4,8 @@ Language-neutral fixtures that pin what NetPlanner computes from a plan.
 Each case is an input `.netplan` file and the result the Python app
 gives for it. A reimplementation (the Phase 2 Go app, see
 [ROADMAP.md](../../ROADMAP.md) 1.2) passes the corpus when it reads
-every `input.netplan` and computes every `expected.json`. Reading the
+every `input.netplan` and computes every `expected.json`, and draws
+the exports as the [`exports`](#exports) section says. Reading the
 files needs no Python.
 
 The rules behind the speeds, VLAN legend and config sync results are
@@ -25,12 +26,18 @@ tests/conformance/
   <area>/<case>/
     input.netplan    the plan
     expected.json    the result for <area>
+  exports/<case>/
+    input.netplan    the plan
+    expected.json    the export options
+    expected.png     the PNG export
+    expected.pdf     the PDF export
 ```
 
 The four root files are required, and no other file may sit beside
 them. `<area>` is one of the areas below. `<case>` is a lower-case name
 with underscores that says what the case is about. Every case directory
-holds exactly those two files, and no other directory may appear under
+holds exactly those two files, or in `exports` those four, and no other
+directory may appear under
 `tests/conformance/` except `__pycache__`, which Python creates when
 the runner imports `generate.py` and which is ignored.
 `tests/test_conformance.py` fails on an unknown area, a missing or
@@ -44,7 +51,7 @@ Areas in this corpus:
 | `speeds` | `NetworkPlan.derived_link_speed` and `recompute_auto_link_speeds` | now |
 | `vlan_legend` | `netplanner.export.vlans.plan_vlan_usage(plan)` | now |
 | `config_sync` | Sync interfaces from a device's config, per vendor | now |
-| `exports` | golden PNG and PDF exports, with an image-diff tolerance | planned |
+| `exports` | `export_png` and `export_pdf` (`netplanner/export/`) | now |
 | `refused` | inputs the loader must refuse (see below) | planned |
 
 A planned area gets its own section here, and its own entry in
@@ -66,9 +73,9 @@ A planned area gets its own section here, and its own entry in
   round-trip form (`1.544`, `2.048`, `0.0096`). `null` means unknown,
   never `0`; `0` is a rate.
 - **Ids are literal.** Every id in an input (the plan, each device,
-  port, link, VLAN, subnet, component and config) is a fixed, readable string
-  such as `dev-a`, `if-a1` or `lnk-1`, and results quote those ids
-  exactly. Nothing is generated at random, so the files are identical
+  port, link, VLAN, subnet, component, config, site, text box and
+  underlay) is a fixed, readable string such as `dev-a`, `if-a1` or
+  `lnk-1`, and results quote those ids exactly. Nothing is generated at random, so the files are identical
   on every run. The one exception is a port a config sync adds, which
   the app gives a random id: its `id` is recorded as `null` (see
   [`config_sync`](#config_sync)).
@@ -102,8 +109,9 @@ at the same commit. A port needs the same catalog entries.
 A fitted module is not looked up: the plan file carries its whole
 record (standard, form, rate, media, reach). `generate.py` takes those
 records from `optics.json` when it builds an input, but reading the
-input needs nothing but the file. The speeds, VLAN legend and config
-sync areas need no catalog.
+input needs nothing but the file. The speeds, VLAN legend, config sync
+and exports areas need no catalog: the exports' enclosure has no
+template, so its card counts its nodes without a bay total.
 
 ### `known_difference` and `issue`
 
@@ -604,6 +612,131 @@ Not in the corpus:
   and a `local-address` block left open at the end of a fragment;
 - the 800G family (#282), which has no match-key family yet.
 
+## `exports`
+
+```json
+{"vlan_filter": [10]}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `vlan_filter` | array of integers, or `null` | the VLANs the export highlights, as the app passes its VLAN panel's filter (`controller.vlan_filter`); `null` for no filter. Never an empty array: an empty filter exports as no filter, so it is written `null` (`Exported` in `generate.py` refuses an empty one, and the runner refuses `[]`) |
+
+`expected.json` here holds the case's export options, not a result:
+each case is exported with
+`export_png(plan, path, vlan_filter)` and
+`export_pdf(plan, path, vlan_filter)`
+(`netplanner/export/png_exporter.py`, `pdf_exporter.py`), the filter
+as a set, and the results are `expected.png` and `expected.pdf`. Both
+are drawn from one scene (`build_scene` in
+`netplanner/export/renderer.py`), so the two show the same layout.
+
+| Case | Draws |
+|---|---|
+| `cards_and_links` | a router card with a model line, loopback, config line and notes cut after three lines; a planned switch (grey stripes) with more ports than a card shows, VLAN chips and a native VLAN; a broken firewall (red and black stripes) with a terminal port; an enclosure with its node count and a server in a bay, with its hardware line; every link style (Ethernet, fiber, serial, WAN, wireless), two parallel pairs, link labels and port labels, and a link to a device with no port |
+| `sites_text_and_underlay` | two sites, one with two lines of notes; three text boxes: bold and coloured, wrapped with a line break, and empty; a faded 16 x 12 underlay stretched behind everything, which sets the page's edges |
+| `vlan_filter` | a plan using VLANs 10, 20 and 30 on access and trunk ports, exported with `vlan_filter` `[10]`: cards and ports that carry none of the filter's VLANs are drawn muted |
+
+### What a port matches
+
+**The PDF: its pages, and each page's drawing operators.** The runner
+reads both files with a small PDF reader of its own
+(`pdf_pages` in `tests/test_conformance.py`, using `zlib` and
+`base64` only) and compares, in order:
+
+1. the number of pages (one);
+2. each page's `/MediaBox`, its own or the nearest up its `/Parent`
+   chain;
+3. each page's content streams, decoded (`/ASCII85Decode` and
+   `/FlateDecode`, whichever are listed), joined with a line feed, and
+   split into operators with their operands, compared operator by
+   operator. Numbers compare by value (`.5` is `0.5`), strings by their
+   bytes after PDF's escapes (an unescaped CR or CR LF in a string reads
+   as LF), names exactly.
+
+The reader follows indirect references, a stream's `/Length` included,
+and takes `/Resources` from the page's `/Parent` chain when the page has
+none. It refuses, rather than skips, what it doesn't read: another
+filter, an inline image, a form XObject, an image with `/DecodeParms`.
+
+Three kinds of operand are names of the page's resources, which the
+writer chooses and the reader resolves, so they are replaced before
+comparing:
+
+| Operator | In the file | Compared as |
+|---|---|---|
+| `Tf` | a font resource (`/F1`) | its `/BaseFont` and its `/Encoding` (`/Helvetica-Bold`, `/WinAnsiEncoding`); an encoding dictionary by its entries, `/Differences` included |
+| `gs` | a graphics state resource (`/gRLs0`) | its entries, sorted, without `/Type` (`/CA 0.45`) |
+| `Do` | an image resource (`/FormXob.` and a digest of its pixels) | `/Image1`, `/Image2`, ... in order of first use on the page, and the image itself, below |
+
+**Images are compared.** The PDF exporter draws its own copy of an
+underlay (faded by `faded_underlay`, at the picture's own size), so the
+PNG golden doesn't cover it. For each `Do`, the runner compares the
+image's `/Width`, `/Height`, `/ColorSpace` and `/BitsPerComponent`, its
+`/SMask` the same way when it has one, and the SHA-256 of its samples
+after decoding its filters. A changed underlay fails the case. In
+`sites_text_and_underlay` the image is 16 x 12, `/DeviceRGB`, 8 bits,
+no mask. To match it, a port embeds the stored picture at its own size,
+opaque RGB, faded toward the page colour by the underlay's opacity as
+`faded_underlay` (`netplanner/export/underlays.py`) does, and lets the
+PDF viewer scale it.
+
+Nothing else in the file is compared: not the object numbers, the
+cross-reference table, the document information (dates, producer), the
+document id, the stream encodings or the resource dictionaries beyond
+what the three operators above name.
+
+The PDF is written in reportlab's invariant mode
+(`reportlab.rl_config.invariant = 1`, set by `pdf_invariant()` in
+`generate.py` and restored after), so its date is fixed at
+2000-01-01 and the file holds nothing from the machine that wrote it;
+the runner checks that. Exported again, the file is the same bytes.
+
+The operators are reportlab's, with its habits, all of which are in
+the stream and compared: a `1 0 0 1 0 0 cm` first; text set up in an
+empty `BT ... Tf ... TL ET` before the text object that uses it; a
+`T*` after every `Tj`; an `n` before each path; the stroke colour set
+again before each stripe line. The fonts are the standard 14
+(Helvetica, Helvetica-Bold, Helvetica-Oblique), not embedded, and text
+is positioned with `Tm`, so a string's place does not depend on font
+metrics, though centred and right-aligned text is placed with
+reportlab's Helvetica widths. A port that writes its PDFs another way
+won't match this operator for operator, and isn't expected to: what
+it should match is the drawing those operators make. That is the page
+size; each string, with its font, size, colour and position; and each
+path, with its points, line width, dash and colours, in the same
+order. This corpus doesn't check a port at that level; the
+operator list is the reference to check it against.
+
+**The PNG: pixel for pixel, within a tolerance.** The runner opens both
+PNGs with Pillow, requires both to be RGB (the exporter writes RGB; any
+other mode fails rather than being converted) and the same size. A
+pixel differs when any of its channels differs by more than the
+threshold, and the share of pixels that differ must not pass the cap:
+that threshold and cap are the image-diff tolerance ROADMAP 1.2 asks
+for. Today the tolerance is a threshold of 0 and a cap of 0: every
+pixel the same. It is measured, not guessed: the exports are
+byte-identical run to run, across hash seeds, on Linux with Python
+3.12, 3.13 and 3.14, with the Pillow pinned in `uv.lock` and the
+FreeType its wheel bundles. CI's test matrix (Linux, Python 3.12 to
+3.15) confirms it on every run. If CI ever disagrees, the threshold
+and cap are loosened to values measured from the difference it
+reports, never guessed. On a failure the message gives the number of
+differing pixels, the largest channel difference and the box around
+them.
+
+The PNG depends on the libraries pinned in `uv.lock`: text is Pillow's
+built-in default font (`ImageFont.load_default()`, rendered by FreeType
+with Pillow's basic layout), shapes are Pillow's own drawing, at twice
+the size, shrunk with Lanczos. A Pillow or FreeType update may move
+text by a pixel; when the runner then fails, regenerate and review the
+images by eye. A port is not expected to match the pixels: it has
+another font rasteriser and other antialiasing. It should match the
+PNG's size exactly, which is the PDF's `/MediaBox` with each side cut
+to a whole number (`_export_png_impl`), and beyond that draw the
+picture the PDF's operators describe; the PNG is the visual reference
+for how it looks.
+
 ## Hand-written inputs
 
 Most inputs are built from the domain classes and written with
@@ -642,7 +775,9 @@ uv run python tests/conformance/generate.py
 This deletes each area directory and writes every case again from the
 definitions in `generate.py`, with `\n` line ends on every platform.
 Commit the result, and review the diff of each `expected.json`: a
-changed result is a change in behaviour.
+changed result is a change in behaviour. It writes the exports'
+`expected.png` and `expected.pdf` too; look at a changed image before
+committing it.
 
 To add a case, add a builder function for its plan, or literal
 `.netplan` text, and list it in its area in `AREAS`. Give every object
@@ -653,5 +788,10 @@ regenerate.
 
 `tests/test_conformance.py` runs every case, checks the layout, the
 message templates and the comparison rules, and runs the generator into
-a temporary directory to check that the committed files are byte for
-byte what it writes.
+a temporary directory to check that the committed files are what it
+writes: byte for byte, except `expected.png` and `expected.pdf`, which
+it compares as the [`exports`](#exports) section says. Their bytes are
+the same on every run with the libraries in `uv.lock`, but would change
+with a Pillow or reportlab update that draws the same picture (a new
+`zlib` level, renamed resources); comparing them as the runner does
+means such an update needs no regenerating.

@@ -1,4 +1,5 @@
-"""Build the conformance corpus: every case's input.netplan and expected.json.
+"""Build the conformance corpus: every case's input.netplan and expected.json,
+and each exports case's expected.png and expected.pdf.
 
     uv run python tests/conformance/generate.py
 
@@ -15,7 +16,7 @@ Only synthetic data: names like sw-a, documentation-range addresses
 (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 2001:db8::/32) and
 locally administered MACs.
 
-This file imports only netplanner, never tests: run as a script, its
+This file imports netplanner and reportlab's settings, never tests: run as a script, its
 own directory is first on sys.path, not the repo root.
 """
 
@@ -25,10 +26,13 @@ import json
 import shutil
 import sys
 import tempfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from itertools import pairwise
 from pathlib import Path
+
+from reportlab import rl_config
 
 from netplanner.app.validation import validate
 from netplanner.domain.catalog import optics
@@ -43,21 +47,30 @@ from netplanner.domain.entities import (
     ConfigFile,
     ConfigFormat,
     Device,
+    DeviceStatus,
     DeviceType,
     Interface,
     Link,
     LinkType,
+    Site,
     Subnet,
+    TextBox,
     Transceiver,
+    Underlay,
     Vlan,
     VlanMode,
 )
 from netplanner.domain.model import NetworkPlan
+from netplanner.export.pdf_exporter import export_pdf
+from netplanner.export.png_exporter import export_png
 from netplanner.export.vlans import plan_vlan_usage
 from netplanner.persistence.project_file import load_project, save_project
 
 INPUT = "input.netplan"
 EXPECTED = "expected.json"
+# The exports area's goldens, beside its input.netplan and expected.json.
+EXPECTED_PNG = "expected.png"
+EXPECTED_PDF = "expected.pdf"
 
 
 # ------------------------------------------------------------------ helpers
@@ -1605,6 +1618,116 @@ def t_plain_text() -> NetworkPlan:
     )
 
 
+# ------------------------------------------------------------------ exports
+# A 16x12 PNG of three flat blocks, as a literal: encoding it here with
+# Pillow would tie input.netplan's bytes to Pillow's zlib.
+UNDERLAY_PNG = (
+    "iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAIAAADkharWAAAAJ0lEQVR4nGOctmofAzZgpKuBVZwJqygeMBw0"
+    "sOCSUOZ6Th0bhoMGAPhaA7M4CXLJAAAAAElFTkSuQmCC"
+)
+
+
+def e_cards_and_links() -> NetworkPlan:
+    """Every card section and every link style: a model line, notes, a
+    loopback, a config line, server hardware, an enclosure and its node,
+    planned and broken stripes, a terminal, more ports than a card shows,
+    and two parallel pairs."""
+    rtr = device(
+        "dev-rtr", "rtr-1",
+        port("if-r1", "Gig0/0", ip_address="192.0.2.1/24", mac_address="02:00:00:00:00:01"),
+        port("if-r2", "Gig0/1", ip_address="192.0.2.5/30"),
+        port("if-r3", "Serial0/1/0"),
+        port("if-r4", "Gig0/2"),
+        device_type=DeviceType.ROUTER, x=0, y=0, manufacturer="Example",
+        device_model="ER-4000", loopback_ip="198.51.100.1/32",
+        notes="Edge router for the exports corpus; the notes wrap onto a second line "
+              "and are cut with an ellipsis after the third line of the card.",
+        configs=[ConfigFile(filename="rtr-1.cfg", content="hostname rtr-1\n", id="cfg-1")],
+    )
+    sw = device(
+        "dev-sw", "sw-a",
+        trunk("if-s1", "Gi1/0/1", 10, 20, 30),
+        trunk("if-s2", "Gi1/0/2", 10, 20),
+        port("if-s3", "Gi1/0/3", access_vlan=10),
+        port("if-s4", "Gi1/0/4", access_vlan=20),
+        port("if-s5", "Gi1/0/5"), port("if-s6", "Gi1/0/6"), port("if-s7", "Gi1/0/7"),
+        port("if-s8", "Gi1/0/8"), port("if-s9", "Gi1/0/9"),
+        device_type=DeviceType.SWITCH, x=420, y=0, status=DeviceStatus.PLANNED,
+        native_vlan=10,
+    )
+    fw = device(
+        "dev-fw", "fw-1",
+        port("if-f1", "eth0", ip_address="203.0.113.1/29"), terminal("if-f2", "console"),
+        device_type=DeviceType.FIREWALL, x=0, y=420, status=DeviceStatus.BROKEN,
+    )
+    enc = device("dev-enc", "enc-1", device_type=DeviceType.ENCLOSURE, x=420, y=420)
+    srv = device(
+        "dev-srv", "srv-1", port("if-v1", "eno1", ip_address="192.0.2.20/24"),
+        device_type=DeviceType.SERVER, x=800, y=420, enclosure_id="dev-enc",
+        enclosure_bay="Bay 2",
+        components=[component("srv-cpu", "cpu", "Example CPU 32C", 2, cores=32),
+                    component("srv-mem", "memory", "64 GB DDR5 RDIMM", 8, capacity_gb=64)],
+    )
+    links = [
+        link("lnk-1", rtr, sw, "if-r1", "if-s1", label="uplink"),
+        link("lnk-2", rtr, sw, "if-r2", "if-s2", link_type=LinkType.FIBER),
+        link("lnk-3", rtr, fw, "if-r3", "if-f1", link_type=LinkType.SERIAL),
+        link("lnk-4", rtr, fw, "if-r4", None, link_type=LinkType.WAN, label="backup"),
+        link("lnk-5", sw, srv, "if-s3", "if-v1", link_type=LinkType.WIRELESS),
+        link("lnk-6", enc, srv),
+    ]
+    return plan_of("exports-cards-and-links", [rtr, sw, fw, enc, srv], links)
+
+
+def e_sites_text_and_underlay() -> NetworkPlan:
+    """Two sites, one with notes, three text boxes and a faded underlay
+    reaching past the devices, so it sets the page's edge."""
+    a = device("dev-a", "sw-a", port("if-a1", "Gi0/1"), device_type=DeviceType.SWITCH,
+               x=150, y=180, site_id="site-1")
+    b = device("dev-b", "ap-1", port("if-b1", "eth0"), device_type=DeviceType.ACCESS_POINT,
+               x=560, y=180, site_id="site-2")
+    plan = plan_of("exports-sites-text-and-underlay", [a, b],
+                   [link("lnk-1", a, b, "if-a1", "if-b1", link_type=LinkType.FIBER)])
+    plan.add_underlay(Underlay(name="floor.png", x=-40, y=-20, width=820, height=420,
+                               opacity=0.35, image_png_b64=UNDERLAY_PNG, id="ul-1"))
+    plan.add_site(Site(name="Building A", x=0, y=40, width=320, height=300,
+                       color="#1a73e8", notes="Ground floor comms room.\nRack 1.",
+                       id="site-1"))
+    plan.add_site(Site(name="Building B", x=420, y=40, width=300, height=300,
+                       color="#137333", id="site-2"))
+    plan.add_textbox(TextBox(text="Exports corpus", x=20, y=360, width=240,
+                             font_size=16, bold=True, color="#c5221f", id="tb-1"))
+    plan.add_textbox(TextBox(text="A plain note that wraps over more than one line, "
+                                  "then a break.\nSecond paragraph.",
+                             x=440, y=360, width=200, id="tb-2"))
+    plan.add_textbox(TextBox(text="", x=300, y=0, id="tb-3"))
+    return plan
+
+
+def e_vlan_filter() -> NetworkPlan:
+    """VLANs 10, 20 and 30 over access and trunk ports; the case exports
+    it filtered to VLAN 10, so the rest is drawn muted."""
+    core = device(
+        "dev-core", "sw-core", trunk("if-c1", "Gi1/0/1", 10, 20, 30),
+        trunk("if-c2", "Gi1/0/2", 20, 30), port("if-c3", "Gi1/0/3", access_vlan=10),
+        device_type=DeviceType.SWITCH, x=300, y=0, native_vlan=10,
+    )
+    acc = device("dev-acc", "sw-a", trunk("if-a1", "Gi0/1", 10, 20, 30),
+                 port("if-a2", "Gi0/2", access_vlan=30), device_type=DeviceType.SWITCH,
+                 x=0, y=300, native_vlan=30)
+    srv = device("dev-srv", "srv-1", port("if-v1", "eno1", ip_address="192.0.2.10/24",
+                                          access_vlan=10),
+                 device_type=DeviceType.SERVER, x=600, y=300)
+    ap = device("dev-ap", "ap-1", port("if-p1", "eth0", access_vlan=30),
+                device_type=DeviceType.ACCESS_POINT, x=0, y=600, native_vlan=30)
+    links = [link("lnk-1", core, acc, "if-c1", "if-a1"),
+             link("lnk-2", core, srv, "if-c3", "if-v1"),
+             link("lnk-3", acc, ap, "if-a2", "if-p1")]
+    vlans = [Vlan(10, "Servers", id="vlan-10"), Vlan(20, "Voice", id="vlan-20"),
+             Vlan(30, "Guest", id="vlan-30")]
+    return plan_of("exports-vlan-filter", [core, acc, srv, ap], links, vlans=vlans)
+
+
 # -------------------------------------------------------------------- areas
 def validation_result(plan: NetworkPlan) -> dict:
     return {"issues": [{"severity": i.severity.value, "message": i.message,
@@ -1670,13 +1793,35 @@ class Known:
     note: str
 
 
+@dataclass(frozen=True)
+class Exported:
+    """An exports case: its plan, and the VLANs the export is filtered
+    to (None for no filter). expected.json records the filter; the
+    goldens are the PNG and PDF the exporters write."""
+
+    case: Source
+    vlan_filter: tuple[int, ...] | None = None
+
+    def __post_init__(self) -> None:
+        # An empty filter exports as no filter; None says that one way.
+        if self.vlan_filter == ():
+            raise ValueError("an empty vlan_filter: use None for no filter")
+
+
 # A case's input: a function that builds the plan, written with
 # save_project, or literal .netplan text for a plan save_project can't
 # write (an older file, links out of plan order).
 Source = Callable[[], NetworkPlan] | str
-Case = Source | Known
+Case = Source | Known | Exported
 
-AREAS: dict[str, tuple[Callable[[NetworkPlan], dict], dict[str, Case]]] = {
+
+def export_options(case: Exported) -> dict:
+    """An exports case's expected.json: the options it is exported with."""
+    return {"vlan_filter": None if case.vlan_filter is None else list(case.vlan_filter)}
+
+
+# Each area's result for a plan; None for exports, whose result is files.
+AREAS: dict[str, tuple[Callable[[NetworkPlan], dict] | None, dict[str, Case]]] = {
     "validation": (validation_result, {
         "clean": v_clean,
         "duplicate_device_names": v_duplicate_device_names,
@@ -1758,6 +1903,11 @@ AREAS: dict[str, tuple[Callable[[NetworkPlan], dict], dict[str, Case]]] = {
         "mikrotik_disabled_entries": m_disabled_entries,
         "text": t_plain_text,
     }),
+    "exports": (None, {
+        "cards_and_links": Exported(e_cards_and_links),
+        "sites_text_and_underlay": Exported(e_sites_text_and_underlay),
+        "vlan_filter": Exported(e_vlan_filter, (10,)),
+    }),
 }
 
 
@@ -1772,7 +1922,7 @@ def write_lf(path: Path, text: str) -> None:
 
 
 def source_of(case: Case) -> Source:
-    return case.case if isinstance(case, Known) else case
+    return case.case if isinstance(case, Known | Exported) else case
 
 
 def hand_written(area: str, name: str) -> bool:
@@ -1780,8 +1930,30 @@ def hand_written(area: str, name: str) -> bool:
     return isinstance(source_of(AREAS[area][1][name]), str)
 
 
+@contextmanager
+def pdf_invariant() -> Iterator[None]:
+    """reportlab's invariant mode for the PDFs written inside: a fixed
+    creation date and document id, so two exports of one plan are the
+    same bytes. The setting before is restored afterwards."""
+    before = rl_config.invariant
+    rl_config.invariant = 1
+    try:
+        yield
+    finally:
+        rl_config.invariant = before
+
+
+def export_case(plan: NetworkPlan, directory: Path, vlan_filter: list[int] | None) -> None:
+    """Write a plan's expected.png and expected.pdf into `directory`."""
+    chosen = None if vlan_filter is None else set(vlan_filter)
+    export_png(plan, directory / EXPECTED_PNG, chosen)
+    with pdf_invariant():
+        export_pdf(plan, directory / EXPECTED_PDF, chosen)
+
+
 def build(root: Path) -> None:
-    """Write every case under `root`, as <area>/<case>/{input.netplan,expected.json}."""
+    """Write every case under `root`, as <area>/<case>/{input.netplan,expected.json},
+    and for an exports case expected.png and expected.pdf too."""
     for area, (compute, cases) in AREAS.items():
         for name, case in cases.items():
             directory = root / area / name
@@ -1794,6 +1966,12 @@ def build(root: Path) -> None:
                 # save_project writes in text mode, so \r\n on Windows: read
                 # it back (any line end) and write \n, as git stores it.
                 write_lf(path, path.read_text(encoding="utf-8"))
+            if isinstance(case, Exported):
+                options = export_options(case)
+                export_case(load_project(path), directory, options["vlan_filter"])
+                write_lf(directory / EXPECTED, expected_text(options))
+                continue
+            assert compute is not None, area
             result = compute(load_project(path))
             if isinstance(case, Known):
                 result["known_difference"] = case.note
