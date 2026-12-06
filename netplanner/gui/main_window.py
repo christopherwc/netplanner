@@ -98,6 +98,9 @@ class MainWindow(QMainWindow):
         self._settings_notice_shown = False
         # Whether the last unsaved-changes question was answered Save (#160).
         self._saved_just_now = False
+        # The undo stack and its state when a logout was answered without
+        # cancelling it (#159): closing in that same state doesn't ask again.
+        self._settled_at: tuple[object, int] | None = None
         # `settings` lets tests inject a QSettings backed by a temp file
         # instead of writing the theme choice into the real user config.
         self._settings = settings
@@ -105,6 +108,9 @@ class MainWindow(QMainWindow):
         self._system_defaults = capture_system_defaults(app)
         self._theme = load_saved_theme(self._settings)
         apply_theme(app, self._theme, self._system_defaults)
+        # Desktop logout or shutdown doesn't close the window, so it never
+        # reaches closeEvent: Qt 6 has no fallback session management (#159).
+        app.commitDataRequest.connect(self._commit_data)
         self._update_title()
         self.resize(1200, 800)
 
@@ -429,11 +435,75 @@ class MainWindow(QMainWindow):
             return True
         return answer == QMessageBox.StandardButton.Discard
 
+    def _commit_data(self, manager) -> None:
+        """At desktop logout or shutdown, don't lose unsaved changes (#159).
+
+        When the session manager lets the app interact, the window asks
+        as it does on close: Save, Discard, or Cancel, which asks the
+        session to stop the logout, as does a failure; so does a modal
+        dialog already open, rather than a question stacked on it. When
+        it doesn't let the app interact, there is no one to ask, so the
+        plan is saved: keeping changes the user may not want beats losing
+        ones they do, and the plan database keeps no other copy. Qt sends
+        the same request when the desktop saves its session without
+        ending it, so that saves too.
+
+        A logout answered without stopping it is remembered, so the close
+        that follows as the session ends doesn't ask again, unless the
+        plan has changed since. Only a window on screen answers, as only
+        one on screen asks on close.
+        """
+        if not self.isVisible() or not self.controller.has_unsaved_changes:
+            return
+        if not manager.allowsInteraction():
+            try:
+                self.controller.save()
+                logger.info("Saved the plan as the desktop session ends or is saved")
+            except Exception:  # nothing to show it on: no one may be asked
+                logger.exception("Couldn't save the plan as the desktop session ends")
+            self._settle()
+            return
+        if running_application().activeModalWidget() is not None:
+            # Finish that dialog first; the session is asked to wait.
+            logger.info("Asked the desktop to stop the logout: a dialog is open")
+            manager.cancel()
+            manager.release()
+            return
+        try:
+            go_on = self._confirm_discard()
+        except Exception as exc:  # reported here, and the logout stopped
+            logger.exception("Logout question failed")
+            # Not "couldn't be saved": the failure may come before any save.
+            PlainMessageBox.critical(
+                self, "Logout stopped",
+                failure_text(exc, "That failed, so the desktop was asked to stop "
+                             "the logout:", details_text()),
+            )
+            go_on = False
+        if go_on:
+            self._settle()
+        else:
+            manager.cancel()
+        manager.release()
+
+    def _settle(self) -> None:
+        """Remember that the logout has been answered for the plan as it
+        stands now (see _commit_data)."""
+        commands = self.controller.commands
+        self._settled_at = (commands, commands.state)
+
+    def _settled(self) -> bool:
+        """Whether a logout was answered and the plan hasn't changed since."""
+        commands = self.controller.commands
+        return self._settled_at is not None and self._settled_at == (commands, commands.state)
+
     def closeEvent(self, event) -> None:
         """Closing the window (or File → Quit) asks first, as replacing the
         plan does, when there are unsaved changes. Only a window on screen
         asks: one never shown isn't one the user is closing."""
-        if not self.isVisible():
+        if not self.isVisible() or self._settled():
+            # A logout already answered for this plan: the session is
+            # ending, and asking again could refuse that (#159).
             event.accept()
             return
         try:
