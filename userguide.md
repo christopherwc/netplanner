@@ -854,7 +854,13 @@ plan*, *Open saved plan…*, *Open project…*, *Open Recent* and closing
 the window ask first:
 **Save** saves them and goes on, **Discard** goes on without them, and
 **Cancel** leaves everything as it was. Undoing back to the last save
-counts as saved. Pressing OK in a dialog without changing anything, or
+counts as saved. Logging out of the desktop or shutting down asks the
+same question when your desktop lets apps ask; **Cancel** then asks the
+desktop to stop the logout, though a forced shutdown may go ahead
+anyway. When it doesn't let apps ask, NetPlanner saves the plan rather
+than lose the changes; so it does when the desktop saves its session
+without ending it. Desktops without a session manager, which includes
+many Wayland ones, don't tell apps about a logout at all. Pressing OK in a dialog without changing anything, or
 pressing and releasing a resize handle in place, is no change: it adds
 no undo step and doesn't count as unsaved.
 
@@ -1067,9 +1073,16 @@ join text without showing, are shown as escapes such as `\n` for a
 line break or `\x1b` for the escape character: control characters,
 line and paragraph separators, invisible format characters (the bidi
 controls, zero-width spaces, the byte order mark, the soft hyphen),
-and private-use or unassigned code points. Everything else, accents,
-emoji, the zero-width joiners in emoji and Persian names and every
-kind of space, shows as it is. Where a name is quoted with these
+and private-use or unassigned code points. So do characters that draw
+as blank though they are letters (a Hangul filler, blank Braille),
+variation selectors other than an emoji's, and an accent that would
+draw over the text beside it: one that starts a name, follows a slash,
+a quote or an escape, or is the fifth piled on one letter. Everything
+else, accents after a letter, emoji, the zero-width joiners in emoji
+and Persian names and every kind of space, shows as it is. The Open
+Recent and Open saved plan menus show names and paths the same way,
+with the whole of a shortened one in its tooltip; entries that would
+still read alike are told apart by their id or a number. Where a name is quoted with these
 escapes, a quote in it shows as `\'` and a backslash as `\\`, so the
 name can't seem to end early. A name that came from an imported file
 can't fill the screen or break up a log line.

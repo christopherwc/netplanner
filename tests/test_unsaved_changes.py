@@ -179,7 +179,7 @@ def test_the_question_shows_the_plan_name_on_one_line(window, controller):
     with patch(QUESTION, return_value=Button.Cancel) as question:
         window._new_plan()
     text = question.call_args.args[2]
-    assert "Lab↵Discard keeps them" in text
+    assert "'Lab\\nDiscard keeps them'" in text
     assert text.count("\n") == 2  # only the question's own break
 
 

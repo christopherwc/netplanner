@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import html
 import logging
+import sys
 import types
 import unicodedata
 import weakref
@@ -32,7 +33,12 @@ from netplanner.errors import (
 )
 from netplanner.log import details_text
 from netplanner.permissions import paths_not_private
-from netplanner.persistence.checks import TITLE_NAME_MAX, escaped, path_text
+from netplanner.persistence.checks import (
+    TITLE_NAME_MAX,
+    escaped,
+    path_text,
+    shown,
+)
 from netplanner.persistence.repository import StoredPlan
 
 from .app_settings import write_problem
@@ -92,6 +98,9 @@ class MainWindow(QMainWindow):
         self._settings_notice_shown = False
         # Whether the last unsaved-changes question was answered Save (#160).
         self._saved_just_now = False
+        # The undo stack and its state when a logout was answered without
+        # cancelling it (#159): closing in that same state doesn't ask again.
+        self._settled_at: tuple[object, int] | None = None
         # `settings` lets tests inject a QSettings backed by a temp file
         # instead of writing the theme choice into the real user config.
         self._settings = settings
@@ -99,6 +108,9 @@ class MainWindow(QMainWindow):
         self._system_defaults = capture_system_defaults(app)
         self._theme = load_saved_theme(self._settings)
         apply_theme(app, self._theme, self._system_defaults)
+        # Desktop logout or shutdown doesn't close the window, so it never
+        # reaches closeEvent: Qt 6 has no fallback session management (#159).
+        app.commitDataRequest.connect(self._commit_data)
         self._update_title()
         self.resize(1200, 800)
 
@@ -372,13 +384,21 @@ class MainWindow(QMainWindow):
             empty.setEnabled(False)
             self._recent_menu.addAction(empty)
             return
+        seen: set[str] = set()
         for path in paths:
             # The label shows every character of the path, on one line,
-            # as written (see _shown_path, #129, #136); a long one is
+            # escaped as escaped() does (#129, #136, #271); a long one is
             # shortened in the middle, with the whole path in the
             # tooltip. The path itself rides along as the action's data.
-            action = QAction(_menu_label(str(path)), self._recent_menu)
-            action.setToolTip(_plain_tooltip(_shown_path(str(path))))
+            # Two paths can still read alike (a literal "\n" in one name,
+            # a line break in the other), so a later one is numbered.
+            label, number = _menu_label(str(path)), 2
+            unique = label
+            while _look(unique) in seen:
+                unique, number = f"{label} ({number})", number + 1
+            seen.add(_look(unique))
+            action = QAction(unique, self._recent_menu)
+            action.setToolTip(_plain_tooltip(_whole(str(path))))
             action.setData(str(path))
             action.triggered.connect(
                 self._guarded(self._weak_call("_open_recent", path), "Opening a recent project"))
@@ -403,7 +423,7 @@ class MainWindow(QMainWindow):
             return True
         answer = PlainMessageBox.question(
             self, "Unsaved changes",
-            f"'{_shortened(self.controller.plan.name, _PLAN_LABEL_MAX)}' "
+            f"{shown(self.controller.plan.name, _PLAN_LABEL_MAX)} "
             "has changes that aren't saved.\n\n"
             "Save them first?",
             QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard
@@ -415,11 +435,75 @@ class MainWindow(QMainWindow):
             return True
         return answer == QMessageBox.StandardButton.Discard
 
+    def _commit_data(self, manager) -> None:
+        """At desktop logout or shutdown, don't lose unsaved changes (#159).
+
+        When the session manager lets the app interact, the window asks
+        as it does on close: Save, Discard, or Cancel, which asks the
+        session to stop the logout, as does a failure; so does a modal
+        dialog already open, rather than a question stacked on it. When
+        it doesn't let the app interact, there is no one to ask, so the
+        plan is saved: keeping changes the user may not want beats losing
+        ones they do, and the plan database keeps no other copy. Qt sends
+        the same request when the desktop saves its session without
+        ending it, so that saves too.
+
+        A logout answered without stopping it is remembered, so the close
+        that follows as the session ends doesn't ask again, unless the
+        plan has changed since. Only a window on screen answers, as only
+        one on screen asks on close.
+        """
+        if not self.isVisible() or not self.controller.has_unsaved_changes:
+            return
+        if not manager.allowsInteraction():
+            try:
+                self.controller.save()
+                logger.info("Saved the plan as the desktop session ends or is saved")
+            except Exception:  # nothing to show it on: no one may be asked
+                logger.exception("Couldn't save the plan as the desktop session ends")
+            self._settle()
+            return
+        if running_application().activeModalWidget() is not None:
+            # Finish that dialog first; the session is asked to wait.
+            logger.info("Asked the desktop to stop the logout: a dialog is open")
+            manager.cancel()
+            manager.release()
+            return
+        try:
+            go_on = self._confirm_discard()
+        except Exception as exc:  # reported here, and the logout stopped
+            logger.exception("Logout question failed")
+            # Not "couldn't be saved": the failure may come before any save.
+            PlainMessageBox.critical(
+                self, "Logout stopped",
+                failure_text(exc, "That failed, so the desktop was asked to stop "
+                             "the logout:", details_text()),
+            )
+            go_on = False
+        if go_on:
+            self._settle()
+        else:
+            manager.cancel()
+        manager.release()
+
+    def _settle(self) -> None:
+        """Remember that the logout has been answered for the plan as it
+        stands now (see _commit_data)."""
+        commands = self.controller.commands
+        self._settled_at = (commands, commands.state)
+
+    def _settled(self) -> bool:
+        """Whether a logout was answered and the plan hasn't changed since."""
+        commands = self.controller.commands
+        return self._settled_at is not None and self._settled_at == (commands, commands.state)
+
     def closeEvent(self, event) -> None:
         """Closing the window (or File → Quit) asks first, as replacing the
         plan does, when there are unsaved changes. Only a window on screen
         asks: one never shown isn't one the user is closing."""
-        if not self.isVisible():
+        if not self.isVisible() or self._settled():
+            # A logout already answered for this plan: the session is
+            # ending, and asking again could refuse that (#159).
             event.accept()
             return
         try:
@@ -588,7 +672,7 @@ class MainWindow(QMainWindow):
         self.controller.load(plan_id)
         self._refresh_all()
         required(self.statusBar(), "status bar").showMessage(
-            f"Opened '{_shortened(self.controller.plan.name, _PLAN_LABEL_MAX)}'", 5000)
+            f"Opened {shown(self.controller.plan.name, _PLAN_LABEL_MAX)}", 5000)
 
     def _open_recent(self, path: Path) -> None:
         """Open an Open Recent entry. A file moved or deleted since the
@@ -619,18 +703,19 @@ class MainWindow(QMainWindow):
         load_recent_files(self._settings)  # prunes the missing entry
         self._warn_settings_not_saved()
         required(self.statusBar(), "status bar").showMessage(
-            f"{_shown_path(str(path))} is no longer there; removed from Open Recent", 5000)
+            f"{path_text(path)} is no longer there; removed from Open Recent", 5000)
 
     def _offer_to_forget(self, path: Path, exc: ProjectFileError) -> None:
         """Say why a recent project won't open, and offer to drop it."""
         # load_project logged the failure and its reason where it found
         # it; this records only what the window did about it (#202).
         logger.info("Recent project %s won't open; offering to remove it", path_text(path))
-        # The message names the path; both are shown as _shown_path shows
-        # a path, so neither can hide or add a line.
+        # The message names the path; it is escaped as path_text escapes
+        # a path, so no part of it can hide or add a line, but never cut,
+        # so the reason after the path is kept.
         answer = PlainMessageBox.question(
             self, "Can't open recent project",
-            f"This recent project can't be opened.\n\n{_shown_path(str(exc))}\n\n"
+            f"This recent project can't be opened.\n\n{_whole(str(exc))}\n\n"
             "Remove it from Open Recent?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
@@ -639,7 +724,7 @@ class MainWindow(QMainWindow):
         before = load_recent_files(self._settings)
         if remove_recent_file(path, self._settings) != before:
             required(self.statusBar(), "status bar").showMessage(
-                f"{_shown_path(str(path))} removed from Open Recent", 5000)
+                f"{path_text(path)} removed from Open Recent", 5000)
         self._warn_settings_not_saved()
 
     def _open_project_path(self, path: Path) -> None:
@@ -714,13 +799,13 @@ class MainWindow(QMainWindow):
         is what makes someone remember what is in it.
         """
         # Each on one line and cut short: a name can come from a file.
-        shown = ", ".join(_shortened(name, _DEVICE_LABEL_MAX) for name in carriers[:5])
+        names = ", ".join(escaped(name, _DEVICE_LABEL_MAX) for name in carriers[:5])
         if len(carriers) > 5:
-            shown += f", and {len(carriers) - 5} more"
+            names += f", and {len(carriers) - 5} more"
         answer = PlainMessageBox.warning(
             self,
             "Attached configs travel with this file",
-            f"{len(carriers)} device(s) carry an attached config: {shown}.\n\n"
+            f"{len(carriers)} device(s) carry an attached config: {names}.\n\n"
             "Exported project files contain those configs verbatim, "
             "including any enable secrets, SNMP community strings or "
             "pre-shared keys in them.\n\n"
@@ -758,7 +843,7 @@ class MainWindow(QMainWindow):
         )
         self._refresh_all()
         required(self.statusBar(), "status bar").showMessage(
-            f"Underlay '{_shortened(picture.name, _PLAN_LABEL_MAX)}' placed and locked — "
+            f"Underlay {shown(picture.name, _PLAN_LABEL_MAX)} placed and locked — "
             "right-click it to unlock, move, resize or fade it",
             6000,
         )
@@ -791,30 +876,6 @@ class MainWindow(QMainWindow):
                 f"Exported {path_text(path)}", 3000)
 
 
-# How a path is shown (#129, #136). Every character that would hide,
-# split, reorder, pad out or overprint a path shows as a mark instead,
-# so no part of a path can hide or pass for something else:
-# - a tab as "→" and a line feed as "↵", the two most likely;
-# - controls, formatting (zero-width and bidi controls among them),
-#   line and paragraph separators, private-use, surrogate and unassigned
-#   code points, and every space but a plain one, as their code point;
-# - characters that draw as blank though they are letters or symbols
-#   (Hangul fillers, blank Braille, the Mongolian vowel separator, two
-#   Khmer vowels), variation selectors (Mongolian ones too) and the
-#   combining grapheme joiner;
-# - a combining mark that starts a name, follows one of these marks, or
-#   is the third and later in a run, which would draw over its
-#   neighbours. One or two after a letter are left: that is how macOS
-#   stores an accented name, so "café" written either way looks the same;
-# - and the marks themselves, should a real name contain one.
-_TAB_MARK, _LINE_MARK, _CUT_MARK = "→", "↵", "…"
-_ESCAPED_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Zs", "Co", "Cs", "Cn"})
-_COMBINING = frozenset({"Mn", "Me"})
-_BLANK_LOOKING = frozenset(
-    [0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x2800, 0x3164, 0xFFA0,
-     *range(0x180B, 0x1810), *range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)])
-_MARKS = frozenset({_TAB_MARK, _LINE_MARK, _CUT_MARK, "⟨", "⟩"})
-_COMBINING_RUN_MAX = 2
 # Long enough for a real path; a longer one is shortened in the middle.
 _MENU_LABEL_MAX = 120
 # A plan name in File → Open saved plan…; a longer one is shortened.
@@ -827,41 +888,14 @@ _PLAN_ID_MAX = 40
 _NOT_PRIVATE_LISTED = 5
 
 
-def _shown_pieces(text: str) -> list[str]:
-    """How each character of `text` shows, one piece per character."""
-    pieces: list[str] = []
-    run = 0  # combining marks in a row so far
-    after_mark = False  # the piece before this one is a mark, not text
-    for i, ch in enumerate(text):
-        category = unicodedata.category(ch)
-        run = run + 1 if category in _COMBINING else 0
-        if ch == "\t":
-            pieces.append(_TAB_MARK)
-        elif ch == "\n":
-            pieces.append(_LINE_MARK)
-        elif (
-            (ch != " " and category in _ESCAPED_CATEGORIES)
-            or ord(ch) in _BLANK_LOOKING
-            or ch in _MARKS
-            or (category in _COMBINING
-                and (i == 0 or text[i - 1] in "/\\" or after_mark
-                     or run > _COMBINING_RUN_MAX))
-        ):
-            pieces.append(f"⟨U+{ord(ch):04X}⟩")
-        else:
-            pieces.append(ch)
-        after_mark = pieces[-1] != ch
-    return pieces
-
-
 def files_not_private_text() -> str:
     """What to tell the user about the files restrict_to_owner couldn't
     make private this run, or "" when there are none. The paths are
-    shown as _shortened shows them, at most _NOT_PRIVATE_LISTED."""
+    shown as path_text shows a path, at most _NOT_PRIVATE_LISTED."""
     paths = paths_not_private()
     if not paths:
         return ""
-    listed = [_shortened(str(path)) for path in paths[:_NOT_PRIVATE_LISTED]]
+    listed = [path_text(path) for path in paths[:_NOT_PRIVATE_LISTED]]
     if len(paths) > _NOT_PRIVATE_LISTED:
         listed.append(f"and {len(paths) - _NOT_PRIVATE_LISTED} more")
     return (
@@ -874,33 +908,27 @@ def files_not_private_text() -> str:
     )
 
 
-def _shown_path(text: str) -> str:
-    """`text` with every character that would show oddly made visible."""
-    return "".join(_shown_pieces(text))
+def _look(label: str) -> str:
+    """How `label` reads, for telling rows apart: escaped() keeps a
+    no-break or other wide space as typed, so "Core" and "Core" with a
+    trailing no-break space would show alike. Spaces of every kind are
+    dropped and compatibility forms folded (NFKC), so such rows count
+    as the same and get their ids (#215, #271)."""
+    folded = unicodedata.normalize("NFKC", label)
+    return "".join(ch for ch in folded if unicodedata.category(ch) != "Zs")
 
 
-def _shortened(text: str, limit: int = _MENU_LABEL_MAX) -> str:
-    """`text` shown as _shown_path does, on one line, and shortened in
-    the middle when longer than `limit` (between marks, never inside
-    one). For plain-text places such as list rows; a menu label needs
-    _menu_label."""
-    pieces = _shown_pieces(text)
-    if sum(map(len, pieces)) > limit:
-        budget = (limit - 1) // 2
-        head: list[str] = []
-        while pieces and len("".join(head)) + len(pieces[0]) <= budget:
-            head.append(pieces.pop(0))
-        tail: list[str] = []
-        while pieces and len("".join(tail)) + len(pieces[-1]) <= budget:
-            tail.insert(0, pieces.pop())
-        pieces = [*head, _CUT_MARK, *tail]
-    return "".join(pieces)
+def _whole(text: str) -> str:
+    """`text` escaped as escaped() escapes it but never cut: a tooltip
+    shows the whole name or path a shortened label stands for."""
+    return escaped(text, sys.maxsize)
 
 
 def _menu_label(text: str) -> str:
-    """`text` as a menu label: shortened as _shortened does, with "&"
-    doubled, which Qt would otherwise read as a shortcut (#129)."""
-    return _shortened(text).replace("&", "&&")
+    """`text` as a menu label: escaped and cut in the middle as escaped()
+    does (#271), with "&" doubled, which Qt would otherwise read as a
+    shortcut (#129)."""
+    return escaped(text, _MENU_LABEL_MAX).replace("&", "&&")
 
 
 def _saved_time(saved_at: object) -> datetime | None:
@@ -933,19 +961,19 @@ def _replace_question(
     with the file's copy, so it says that too; after Discard, or with
     nothing unsaved, it makes no such claim.
     """
-    name = _shortened(stored_name, _PLAN_LABEL_MAX)
+    name = shown(stored_name, _PLAN_LABEL_MAX)
     if same_as_open:
         lost = (" Yes replaces it with the file, including the changes you "
                 "just saved." if just_saved else
                 " Yes replaces it with the file, so anything saved to it "
                 "that the file doesn't have is lost.")
         return "Plan already open", (
-            f"This file is the plan you have open, '{name}', which is also "
+            f"This file is the plan you have open, {name}, which is also "
             f"saved.{lost}\n\n"
             "Yes: replace the saved plan with the file.\n"
             "No: open the file as a separate copy, keeping the saved plan.")
     return "Plan already saved", (
-        f"This file is a plan that is already saved, as '{name}'.\n\n"
+        f"This file is a plan that is already saved, as {name}.\n\n"
         "Yes: replace the saved plan with the file.\n"
         "No: import the file as a separate copy.")
 
@@ -957,8 +985,8 @@ def _saved_plan_entries(plans: list[StoredPlan]) -> list[SavedPlanEntry]:
     saved before times were recorded have none and come last, by name,
     as all rows were sorted before; ties go by name too.
 
-    A name can come from an imported file, so it is shown as
-    _shortened shows it: plain, on one line, and not too long, with the
+    A name can come from an imported file, so it is shown as escaped()
+    shows it: plain, on one line, and not too long, with the
     whole name in the tooltip. Two plans can show the same name (an
     import kept as a copy, or two long names shortened alike), so those
     rows also show the plan id, shown the same way, since an imported id
@@ -973,25 +1001,25 @@ def _saved_plan_entries(plans: list[StoredPlan]) -> list[SavedPlanEntry]:
                 p.name.casefold(), p.name, p.plan_id)
 
     ordered = sorted(plans, key=newest_first)
-    names = [_shortened(p.name, _PLAN_LABEL_MAX) for p in ordered]
+    names = [escaped(p.name, _PLAN_LABEL_MAX) for p in ordered]
     counts: dict[str, int] = {}
     for label in names:
-        counts[label] = counts.get(label, 0) + 1
+        counts[_look(label)] = counts.get(_look(label), 0) + 1
     entries = []
     seen: set[str] = set()
     for (plan_id, name, _), label in zip(ordered, names, strict=True):
-        if counts[label] > 1:
-            label = f"{label}  (id {_shortened(plan_id, _PLAN_ID_MAX)})"
+        if counts[_look(label)] > 1:
+            label = f"{label}  (id {escaped(plan_id, _PLAN_ID_MAX)})"
         unique, number = label, 2
-        while unique in seen:
+        while _look(unique) in seen:
             unique, number = f"{label} ({number})", number + 1
-        seen.add(unique)
+        seen.add(_look(unique))
         when = times[plan_id]
         saved = f"saved {when:%Y-%m-%d %H:%M}" if when else "save time not recorded"
         tooltip = _plain_tooltip(
-            f"{_shown_path(name)}\nid {_shown_path(plan_id)}\n{saved}")
-        shown = f"{unique}  —  {when:%Y-%m-%d %H:%M}" if when else unique
-        entries.append(SavedPlanEntry(plan_id, shown, tooltip))
+            f"{_whole(name)}\nid {_whole(plan_id)}\n{saved}")
+        row = f"{unique}  —  {when:%Y-%m-%d %H:%M}" if when else unique
+        entries.append(SavedPlanEntry(plan_id, row, tooltip))
     return entries
 
 

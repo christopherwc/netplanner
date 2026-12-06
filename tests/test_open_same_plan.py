@@ -122,3 +122,11 @@ def test_open_recent_asks_the_same(window):
         window._open_recent(window.path)
     assert [c.args[1] for c in asked.call_args_list] == ["Unsaved changes", "Plan already open"]
     assert "you just saved" in asked.call_args_list[1].args[2]
+
+
+def test_the_replace_question_quotes_the_name_on_one_line():
+    """The stored name is quoted as every message quotes a name (#271)."""
+    _, text = _replace_question("Lab\nYes keeps it", same_as_open=False)
+    assert "as 'Lab\\nYes keeps it'." in text
+    _, text = _replace_question("it's", same_as_open=True)
+    assert "you have open, 'it\\'s', which" in text
