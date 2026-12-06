@@ -158,8 +158,9 @@ config-sync name matching.
   yet.
 - **MAC addresses** — every interface starts with an all-zeros placeholder
   MAC (`00:00:00:00:00:00`), editable per-port in the Interfaces tab when
-  documenting real hardware. Plans saved before this feature load fine;
-  missing MACs get the same placeholder on load.
+  documenting real hardware. Colon, dash, dotted and bare forms are all
+  accepted, and OK refuses text that isn't a MAC address. Plans saved
+  before this feature load fine; missing MACs get the same placeholder on load.
 - **Device properties** — right-click a device → *Edit properties…* →
   **General** tab for:
   - **Device model** — free text (e.g. "Cisco ISR 4331"), shown under
@@ -401,7 +402,8 @@ config-sync name matching.
   Deleting a cable frees the ports at both ends for reuse.
 - **Validation** — Plan → Validate flags duplicate device names, duplicate IPs (loopbacks included), IPs and loopbacks that
   aren't addresses, duplicate MACs
-  (typically a copy-paste typo), overlapping subnets (entered in
+  (typically a copy-paste typo; one address written two ways still counts),
+  MACs that can't be read, overlapping subnets (entered in
   *Plan → Subnets…*), devices with no links, and cables whose port was
   removed.
 

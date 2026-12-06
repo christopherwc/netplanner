@@ -93,7 +93,7 @@ To keep the roadmap honest, here is the baseline it starts from:
   RouterOS** and **Ubiquiti/VyOS**.
 - **Validation**: duplicate device names, duplicate IPs (loopbacks included,
   [#302](https://github.com/christopherwc/netplanner/pull/302)), unreadable IPs and
-  loopbacks, duplicate MACs,
+  loopbacks, duplicate and unreadable MACs,
   overlapping subnets, isolated devices and empty trunks.
 - **Persistence and export**: plans in SQLite through SQLAlchemy
   (created with `create_all`, with no migration path), the equipment

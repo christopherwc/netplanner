@@ -257,20 +257,23 @@ def _check_duplicate_macs(plan: NetworkPlan) -> list[Issue]:
 
     The MAC field is free text, and Device properties refuses one it
     can't read only since #305; one from a plan file or an older save is
-    reported here. It is still compared: the same text twice is still a
-    copy-paste slip worth naming.
+    reported here. It is still compared, by its text: the same text twice
+    is still a copy-paste slip worth naming. A readable MAC is compared by
+    its digits, so one address written two ways is still a duplicate, and
+    the placeholder is skipped in any of its forms.
     """
-    from netplanner.domain.entities import blank_mac, is_mac
+    from netplanner.domain.entities import blank_mac, mac_digits
 
-    placeholder = blank_mac().upper()
+    placeholder = mac_digits(blank_mac())
     seen: dict[str, str] = {}  # normalized mac -> device name
     issues = []
     for device in plan.devices:
         for iface in device.interfaces:
             mac = iface.mac_address.strip().upper()
-            if not mac or mac == placeholder:
+            digits = mac_digits(mac)
+            if not mac or digits == placeholder:
                 continue
-            if not is_mac(mac):
+            if digits is None:
                 issues.append(
                     Issue(
                         Severity.WARNING,
@@ -279,17 +282,18 @@ def _check_duplicate_macs(plan: NetworkPlan) -> list[Issue]:
                         device_id=device.id,
                     )
                 )
-            if mac in seen:
+            key = digits or mac
+            if key in seen:
                 issues.append(
                     Issue(
                         Severity.WARNING,
                         f"Duplicate MAC {escaped(mac, _VALUE_MAX)} on {shown(device.name)} "
-                        f"(also on {shown(seen[mac])})",
+                        f"(also on {shown(seen[key])})",
                         device_id=device.id,
                     )
                 )
             else:
-                seen[mac] = device.name
+                seen[key] = device.name
     return issues
 
 

@@ -24,7 +24,8 @@ WARNING = "netplanner.gui.dialogs.PlainMessageBox.warning"
 
 @pytest.mark.parametrize("text", [
     "00:11:22:33:44:55", "aa-bb-cc-dd-ee-ff", "0011.2233.4455", "001122334455",
-    " 00:11:22:33:44:55 ", "AA:bb:CC:dd:EE:ff",
+    " 00:11:22:33:44:55 ", "AA:bb:CC:dd:EE:ff", "0011-2233-4455", "001122-334455",
+    "00 11 22 33 44 55",
 ])
 def test_usual_mac_forms_are_macs(text):
     assert is_mac(text)
@@ -32,7 +33,8 @@ def test_usual_mac_forms_are_macs(text):
 
 @pytest.mark.parametrize("text", [
     "", "not-a-mac", "00:11:22:33:44", "00:11:22:33:44:55:66", "00:11-22:33:44:55",
-    "0011.2233.445", "gg:11:22:33:44:55", "00112233445",
+    "0011.2233.445", "gg:11:22:33:44:55", "00112233445", "0011.2233-4455",
+    "001122.334455", "00  11 22 33 44 55",
 ])
 def test_other_text_isnt_a_mac(text):
     assert not is_mac(text)
@@ -92,3 +94,30 @@ def test_validate_warns_about_an_unreadable_mac():
     (issue,) = [i for i in validate(plan) if "MAC" in i.message]
     assert issue.severity is Severity.WARNING
     assert issue.message == "Interface 'Gig0/0' on 'r1' has an unreadable MAC address: 'junk'"
+
+
+def _two_ports(a: str, b: str) -> NetworkPlan:
+    plan = NetworkPlan()
+    plan.add_device(Device(name="r1", device_type=DeviceType.ROUTER,
+                           interfaces=[Interface(name="Gig0/0", mac_address=a)]))
+    plan.add_device(Device(name="r2", device_type=DeviceType.ROUTER,
+                           interfaces=[Interface(name="Gig0/0", mac_address=b)]))
+    return plan
+
+
+@pytest.mark.parametrize("other", ["0011.2233.4455", "00-11-22-33-44-55", "001122334455"])
+def test_one_mac_written_two_ways_is_a_duplicate(other):
+    """Review, #305: readable MACs are compared by their digits."""
+    messages = [i.message for i in validate(_two_ports("00:11:22:33:44:55", other))]
+    assert any(m.startswith("Duplicate MAC") and "(also on 'r1')" in m for m in messages)
+
+
+@pytest.mark.parametrize("zeros", ["000000000000", "0000.0000.0000", "00-00-00-00-00-00"])
+def test_the_placeholder_in_any_form_isnt_a_duplicate(zeros):
+    assert not [i for i in validate(_two_ports(zeros, "00:00:00:00:00:00")) if "MAC" in i.message]
+
+
+def test_the_same_unreadable_text_twice_is_still_a_duplicate():
+    messages = [i.message for i in validate(_two_ports("junk", "JUNK"))]
+    assert sum("unreadable MAC" in m for m in messages) == 2
+    assert any(m.startswith("Duplicate MAC") for m in messages)

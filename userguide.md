@@ -400,7 +400,7 @@ The **Interfaces** tab lists every port on the device, one per row:
 | **Unit** | **Gbps** or **Mbps**, saying what the number means. |
 | **Negotiated** | *Read-only.* What the port will actually run at, as explained below. |
 | **IP address (CIDR)** | For example `10.10.10.1/24`; a bare address reads as a `/32` host address (`/128` for IPv6). Leave it empty for none. OK refuses text that isn't an address, naming the row; *Sync interfaces* can still replace such a cell. |
-| **MAC address** | Starts as `00:00:00:00:00:00`. Paste in real MACs when documenting hardware, as `00:11:22:33:44:55`, `00-11-22-33-44-55`, `0011.2233.4455` or `001122334455`. OK refuses text that isn't a MAC address, naming the row. |
+| **MAC address** | Starts as `00:00:00:00:00:00`. Paste in real MACs when documenting hardware, as `00:11:22:33:44:55`, `00-11-22-33-44-55`, `0011.2233.4455` or `001122334455`; `0011-2233-4455`, `001122-334455` and space-separated pairs work too. OK refuses text that isn't a MAC address, naming the row. |
 | **VLAN mode** | **Access** (one untagged VLAN) or **Trunk** (several tagged VLANs). |
 | **VLAN(s)** | Access: a single ID such as `10`. Trunk: a comma-separated list such as `10,20,30`. |
 
@@ -779,7 +779,8 @@ white page.
 - **IP addresses that can't be read**, on a port or as a device's loopback,
   such as `10.0.0.256/24`. Device properties refuses either on OK, so one
   comes only from a plan file or an older save.
-- **Duplicate MAC addresses**, usually a copy-paste error
+- **Duplicate MAC addresses**, usually a copy-paste error. One address
+  written two ways (`00:11:22:33:44:55` and `0011.2233.4455`) still counts.
 - **MAC addresses that can't be read** (a warning). Device properties
   refuses one on OK, so one comes only from a plan file or an older save.
 - **Overlapping subnets**, from the plan's address list (see below)
