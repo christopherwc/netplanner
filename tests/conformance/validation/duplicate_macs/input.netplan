@@ -36,6 +36,34 @@
           "cage": null,
           "transceiver": null,
           "id": "if-a2"
+        },
+        {
+          "name": "eth2",
+          "ip_address": null,
+          "mac_address": "0200.0000.0b0b",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-a3"
+        },
+        {
+          "name": "eth3",
+          "ip_address": null,
+          "mac_address": "0000.0000.0000",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-a4"
         }
       ],
       "x": 0.0,
@@ -60,7 +88,7 @@
         {
           "name": "eth0",
           "ip_address": null,
-          "mac_address": "02:00:00:00:00:0A",
+          "mac_address": " 02-00-00-00-00-0A ",
           "subnet_id": null,
           "vlan_mode": "access",
           "access_vlan": 1,
@@ -74,7 +102,7 @@
         {
           "name": "eth1",
           "ip_address": null,
-          "mac_address": "00:00:00:00:00:00",
+          "mac_address": "02:00:00:00:0b:0b",
           "subnet_id": null,
           "vlan_mode": "access",
           "access_vlan": 1,
@@ -84,6 +112,20 @@
           "cage": null,
           "transceiver": null,
           "id": "if-b2"
+        },
+        {
+          "name": "eth2",
+          "ip_address": null,
+          "mac_address": "00-00-00-00-00-00",
+          "subnet_id": null,
+          "vlan_mode": "access",
+          "access_vlan": 1,
+          "trunk_vlans": [],
+          "max_speed_mbps": 1000,
+          "terminal": false,
+          "cage": null,
+          "transceiver": null,
+          "id": "if-b3"
         }
       ],
       "x": 0.0,

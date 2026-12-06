@@ -1,5 +1,6 @@
 {
-  "known_difference": "device_names lists each name once, so two devices that share a name count as one device, while native_on lists both: VLAN 1 reads as one device with the native VLAN on two. A port should count devices, not names.",
+  "issue": 312,
+  "known_difference": "device_names lists each name once, so two devices that share a name count as one device, while native_on lists each of them: VLAN 1 reads as one device with the native VLAN on two.",
   "vlans": [
     {
       "access_interfaces": 0,

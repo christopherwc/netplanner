@@ -2,12 +2,27 @@
   "issues": [
     {
       "device_id": "dev-a",
-      "message": "Device name 'sw-a' is shared by 2 devices",
+      "message": "Device name 'sw-a' is shared by 3 devices",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-c",
+      "message": "Device name ' SW-A' is shared by 3 devices",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-f",
+      "message": "Device name 'sw-a' is shared by 3 devices",
       "severity": "warning"
     },
     {
       "device_id": "dev-b",
-      "message": "Device name ' SW-A' is shared by 2 devices",
+      "message": "Device name 'rtr-1' is shared by 2 devices",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-d",
+      "message": "Device name 'RTR-1' is shared by 2 devices",
       "severity": "warning"
     }
   ]

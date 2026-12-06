@@ -2,12 +2,14 @@
 
     uv run python tests/conformance/generate.py
 
-Each case below is a function that builds a plan from the domain
-classes with literal ids, so the files it writes are the same on every
-run and every machine. The plan is written with save_project, read back
-with load_project, and the area's result is computed from what was read
-back: that is what a port reading input.netplan sees. README.md in this
-directory is the specification of the files.
+Most cases below are functions that build a plan from the domain
+classes with literal ids, so the files written are the same on every
+run and every machine; the plan is written with save_project. A few are
+literal .netplan text, for plans save_project can't write. Either way
+the input is read back with load_project, and the area's result is
+computed from what was read back: that is what a port reading
+input.netplan sees. README.md in this directory is the specification
+of the files.
 
 Only synthetic data: names like sw-a, documentation-range addresses
 (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 2001:db8::/32) and
@@ -23,7 +25,7 @@ import json
 import shutil
 import sys
 from collections.abc import Callable, Sequence
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from itertools import pairwise
 from pathlib import Path
 
@@ -147,10 +149,13 @@ def v_clean() -> NetworkPlan:
 
 
 def v_duplicate_device_names() -> NetworkPlan:
-    # Compared without case or surrounding spaces; a blank name clashes with nothing.
+    # Compared without case or surrounding spaces; a blank name clashes
+    # with nothing. Two groups, interleaved: issues come group by group,
+    # in the order each name first appears, then in plan order.
     return chain("validation-duplicate-device-names", [
-        device("dev-a", "sw-a"), device("dev-b", " SW-A"), device("dev-c", "sw-c"),
-        device("dev-d", ""), device("dev-e", ""),
+        device("dev-a", "sw-a"), device("dev-b", "rtr-1"), device("dev-c", " SW-A"),
+        device("dev-d", "RTR-1"), device("dev-e", "sw-c"), device("dev-f", "sw-a"),
+        device("dev-g", ""), device("dev-h", ""),
     ])
 
 
@@ -183,6 +188,18 @@ def v_loopback_repeats_own_port() -> NetworkPlan:
                 a_fields={"loopback_ip": "203.0.113.7/32"})
 
 
+def v_ip_address_forms() -> NetworkPlan:
+    # Python's ip_interface: a netmask after the slash, no prefix at all,
+    # and IPv6 in any spelling are readable; messages name the address
+    # in its normalised form. A leading zero in an IPv4 octet is not.
+    return pair("validation-ip-address-forms",
+                (port("if-a1", "eth0", ip_address="192.0.2.5/255.255.255.0"),
+                 port("if-a2", "eth1", ip_address="2001:DB8:0:0::1/64"),
+                 port("if-a3", "eth2", ip_address="192.0.2.010/24")),
+                (port("if-b1", "eth0", ip_address="192.0.2.5"),
+                 port("if-b2", "eth1", ip_address="2001:db8::0:1")))
+
+
 def v_unreadable_ip() -> NetworkPlan:
     return pair("validation-unreadable-ip",
                 (port("if-a1", "eth0", ip_address="192.0.2.256/24"),),
@@ -196,12 +213,26 @@ def v_unreadable_loopback() -> NetworkPlan:
 
 
 def v_duplicate_macs() -> NetworkPlan:
-    # Compared without case; the all-zero placeholder is skipped.
+    # A readable MAC is compared by its digits, so one address written
+    # two ways clashes; the message shows the later text stripped and
+    # upper-cased. The all-zero placeholder is skipped in any form.
     return pair("validation-duplicate-macs",
                 (port("if-a1", "eth0", mac_address="02:00:00:00:00:0a"),
-                 port("if-a2", "eth1")),
-                (port("if-b1", "eth0", mac_address="02:00:00:00:00:0A"),
-                 port("if-b2", "eth1")))
+                 port("if-a2", "eth1"),
+                 port("if-a3", "eth2", mac_address="0200.0000.0b0b"),
+                 port("if-a4", "eth3", mac_address="0000.0000.0000")),
+                (port("if-b1", "eth0", mac_address=" 02-00-00-00-00-0A "),
+                 port("if-b2", "eth1", mac_address="02:00:00:00:0b:0b"),
+                 port("if-b3", "eth2", mac_address="00-00-00-00-00-00")))
+
+
+def v_unreadable_macs() -> NetworkPlan:
+    # An unreadable MAC is reported, and still compared by its text
+    # (stripped, upper-cased): the same text twice is a duplicate too.
+    return pair("validation-unreadable-macs",
+                (port("if-a1", "eth0", mac_address="02:00:00:00:00"),),
+                (port("if-b1", "eth0", mac_address="02:00:00:00:00 "),
+                 port("if-b2", "eth1", mac_address="not-a-mac")))
 
 
 def v_isolated_device() -> NetworkPlan:
@@ -217,6 +248,29 @@ def v_overlapping_subnets() -> NetworkPlan:
                           Subnet("198.51.100.64/26", id="sub-3"),
                           Subnet("203.0.113.0/24", id="sub-4"),
                           Subnet("198.51.100.0/24", id="sub-5")])
+
+
+def v_subnet_forms() -> NetworkPlan:
+    # Python's IPv4Network reads a netmask or a hostmask after the slash,
+    # and a bare address as a /32. An overlap names each subnet as typed.
+    return chain("validation-subnet-forms",
+                 [device("dev-a", "sw-a"), device("dev-b", "sw-b")],
+                 subnets=[Subnet("198.51.100.0/255.255.255.0", id="sub-1"),
+                          Subnet("198.51.100.0/0.0.0.127", id="sub-2"),
+                          Subnet("198.51.100.200", id="sub-3"),
+                          Subnet("203.0.113.0/24", id="sub-4")])
+
+
+def v_subnets_invalid_and_overlapping() -> NetworkPlan:
+    # Every invalid subnet is reported before any overlap, whatever the
+    # plan order; overlaps are pairs of the valid ones, earlier first.
+    return chain("validation-subnets-invalid-and-overlapping",
+                 [device("dev-a", "sw-a"), device("dev-b", "sw-b")],
+                 subnets=[Subnet("203.0.113.0/25", id="sub-1"),
+                          Subnet("203.0.113.0/24", id="sub-2"),
+                          Subnet("192.0.2.0/24x", id="sub-3"),
+                          Subnet("203.0.113.128/25", id="sub-4"),
+                          Subnet("192.0.02.0/24", id="sub-5")])
 
 
 def v_invalid_subnets() -> NetworkPlan:
@@ -302,6 +356,35 @@ def v_cable_rated_on_a_lower_grade() -> NetworkPlan:
     ])
 
 
+def v_cable_run_lengths() -> NetworkPlan:
+    # Reach and length are written with Python's {:g}: at most six
+    # significant digits, an exponent from 1e+06 up. The loader takes a
+    # length up to 1,000,000 m.
+    a = device("dev-a", "sw-a", *(_optic(f"if-a{n}", "10GBASE-SR", "SFP+", 10000)
+                                  for n in range(1, 4)))
+    b = device("dev-b", "sw-b", *(_optic(f"if-b{n}", "10GBASE-SR", "SFP+", 10000)
+                                  for n in range(1, 4)))
+    return plan_of("validation-cable-run-lengths", [a, b], [
+        link(f"lnk-{n}", a, b, f"if-a{n}", f"if-b{n}", link_type=LinkType.FIBER,
+             cable="om3", length_m=length)
+        for n, length in enumerate((1000000, 123456.7, 300.25), 1)
+    ])
+
+
+def v_link_media_order() -> NetworkPlan:
+    # Rule 10 runs link by link: each end's cable problems (A, then B),
+    # then the ends compared, then the drawn line style.
+    a = device("dev-a", "sw-a", _optic("if-te1", "10GBASE-SR", "SFP+", 10000),
+               _optic("if-te2", "10GBASE-LR", "SFP+", 10000))
+    b = device("dev-b", "sw-b", _optic("if-te3", "10GBASE-LR", "SFP+", 10000),
+               _optic("if-te4", "1000BASE-SX", "SFP", 1000))
+    return plan_of("validation-link-media-order", [a, b], [
+        link("lnk-1", a, b, "if-te1", "if-te3", link_type=LinkType.FIBER, cable="cat6"),
+        link("lnk-2", b, a, "if-te4", "if-te2", link_type=LinkType.ETHERNET, cable="om1",
+             length_m=600),
+    ])
+
+
 def v_ends_different_media() -> NetworkPlan:
     return pair("validation-ends-different-media",
                 (_optic("if-te1", "10GBASE-SR", "SFP+", 10000),),
@@ -366,6 +449,16 @@ def v_server_memory_population() -> NetworkPlan:
         sr630("dev-srv4", "srv-4", cpus("srv4", "Xeon 6 6503P", 2), dimms("srv4", 12)),
         sr630("dev-srv5", "srv-5", cpus("srv5", "Xeon 6 6503P", 2), dimms("srv5", 32)),
         sr630("dev-srv6", "srv-6", cpus("srv6", "Xeon 6 6503P", 2), dimms("srv6", 16)),
+        device("dev-srv7", "srv-7", components=[
+            cpus("srv7", "Xeon 6 6503P", 2),
+            component("srv7-mem", "memory", "32 GB DDR5-8800 MRDIMM", 32, capacity_gb=32)],
+            manufacturer="Lenovo", device_model="ThinkSystem SR650 V4 (8x 3.5in)",
+            device_type=DeviceType.SERVER),
+        # This chassis states no memory speeds: the 2DPC note has no figures.
+        device("dev-srv8", "srv-8", components=[cpus("srv8", "EPYC 9015", 2),
+                                                dimms("srv8", 48)],
+               manufacturer="Dell", device_model="PowerEdge R6725 (4x 3.5in)",
+               device_type=DeviceType.SERVER),
     ])
 
 
@@ -397,16 +490,19 @@ def v_enclosure_bays() -> NetworkPlan:
               "device_model": "ThinkSystem SD535 V3 (Standard Air Cooled)",
               "device_type": DeviceType.SERVER, "enclosure_id": "dev-enc"}
     bare = device("dev-box", "box-1", device_type=DeviceType.ENCLOSURE)
+    # Issues come enclosure by enclosure, in plan order, then node by
+    # node: box-1's nodes come first in the plan, but enc-1 does.
     return chain("validation-enclosure-bays", [
         enc,
+        device("dev-n6", "node-6", device_type=DeviceType.SERVER, enclosure_id="dev-box"),
+        device("dev-n7", "node-7", device_type=DeviceType.SERVER, enclosure_id="dev-box"),
         device("dev-n1", "node-1", enclosure_bay="Bay 1", **node),
         device("dev-n2", "node-2", enclosure_bay="Bay 1", **node),
         device("dev-n3", "node-3", enclosure_bay="Bay 42", **node),
         device("dev-n4", "node-4", enclosure_bay="Bay 2", **lenovo),
         device("dev-n5", "node-5", **node),
+        device("dev-n8", "node-8", enclosure_bay="Bay 42", **lenovo),
         bare,
-        device("dev-n6", "node-6", device_type=DeviceType.SERVER, enclosure_id="dev-box"),
-        device("dev-n7", "node-7", device_type=DeviceType.SERVER, enclosure_id="dev-box"),
     ])
 
 
@@ -515,17 +611,123 @@ def s_terminal_with_rate() -> NetworkPlan:
     ])
 
 
-def s_link_order() -> NetworkPlan:
-    # Behaviour reference 1.6: devices A, B, C; links B-C, A-B, B-C, C-A
-    # are listed A-B, C-A, B-C, B-C.
-    a = device("dev-a", "sw-a", _rate("if-a1", 1000), _rate("if-a2", 10000))
-    b = device("dev-b", "sw-b", _rate("if-b1", 1000), _rate("if-b2", 100), _rate("if-b3", 10))
-    c = device("dev-c", "sw-c", _rate("if-c1", 100), _rate("if-c2", 10), _rate("if-c3", 2500))
-    plan = plan_of("speeds-link-order", [a, b, c])
-    for lk in (link("lnk-bc1", b, c, "if-b2", "if-c1"), link("lnk-ab", a, b, "if-a1", "if-b1"),
-               link("lnk-bc2", b, c, "if-b3", "if-c2"), link("lnk-ca", c, a, "if-c3", "if-a2")):
-        plan.add_link(lk)
-    return plan
+# Hand-written inputs: plans save_project can't write. Each is literal
+# JSON text, written out as it stands.
+
+# Behaviour reference 1.6: devices A, B, C, and links listed in the file
+# as B-C, A-B, B-C, C-A. Plan order is A-B, C-A, B-C, B-C, which is not
+# the file's order. save_project always writes plan order, so this file
+# is written by hand.
+S_LINK_ORDER = """\
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "speeds-link-order",
+  "name": "speeds-link-order",
+  "devices": [
+    {"id": "dev-a", "name": "sw-a", "device_type": "switch", "interfaces": [
+      {"id": "if-a1", "name": "a1", "max_speed_mbps": 1000},
+      {"id": "if-a2", "name": "a2", "max_speed_mbps": 10000}]},
+    {"id": "dev-b", "name": "sw-b", "device_type": "switch", "interfaces": [
+      {"id": "if-b1", "name": "b1", "max_speed_mbps": 1000},
+      {"id": "if-b2", "name": "b2", "max_speed_mbps": 100},
+      {"id": "if-b3", "name": "b3", "max_speed_mbps": 10}]},
+    {"id": "dev-c", "name": "sw-c", "device_type": "switch", "interfaces": [
+      {"id": "if-c1", "name": "c1", "max_speed_mbps": 100},
+      {"id": "if-c2", "name": "c2", "max_speed_mbps": 10},
+      {"id": "if-c3", "name": "c3", "max_speed_mbps": 2500}]}
+  ],
+  "links": [
+    {"id": "lnk-bc1", "a_device_id": "dev-b", "b_device_id": "dev-c",
+     "a_interface_id": "if-b2", "b_interface_id": "if-c1", "bandwidth_auto": true},
+    {"id": "lnk-ab", "a_device_id": "dev-a", "b_device_id": "dev-b",
+     "a_interface_id": "if-a1", "b_interface_id": "if-b1", "bandwidth_auto": true},
+    {"id": "lnk-bc2", "a_device_id": "dev-b", "b_device_id": "dev-c",
+     "a_interface_id": "if-b3", "b_interface_id": "if-c2", "bandwidth_auto": true},
+    {"id": "lnk-ca", "a_device_id": "dev-c", "b_device_id": "dev-a",
+     "a_interface_id": "if-c3", "b_interface_id": "if-a2", "bandwidth_auto": true}
+  ]
+}
+"""
+
+# Behaviour reference 1.1: a port written before the rate was a field of
+# its own has no max_speed_mbps. speed_mbps_override wins when present
+# and not null; otherwise interface_type maps to a rate (default 1g).
+# Each sw-a port is linked to a sw-b port of unknown rate, so each link's
+# speed is the sw-a port's rate.
+_LEGACY_PORTS = [
+    ("if-a1", '"interface_type": "wireless"'),
+    ("if-a2", '"interface_type": "1g"'),
+    ("if-a3", '"interface_type": "10g"'),
+    ("if-a4", '"interface_type": "25g"'),
+    ("if-a5", '"interface_type": "100g"'),
+    ("if-a6", '"interface_type": "40g"'),
+    ("if-a7", '"ip_address": null'),
+    ("if-a8", '"interface_type": "wireless", "speed_mbps_override": 200'),
+    ("if-a9", '"interface_type": "10g", "speed_mbps_override": null'),
+    ("if-a10", '"interface_type": "1g", "speed_mbps_override": 2.048'),
+]
+
+
+def _legacy_ports_text() -> str:
+    a_ports = ",\n".join(f'      {{"id": "{pid}", "name": "{pid[3:]}", {fields}}}'
+                         for pid, fields in _LEGACY_PORTS)
+    b_ports = ",\n".join(f'      {{"id": "if-b{n}", "name": "b{n}", "max_speed_mbps": null}}'
+                         for n in range(1, len(_LEGACY_PORTS) + 1))
+    links = ",\n".join(
+        f'    {{"id": "lnk-{n}", "a_device_id": "dev-a", "b_device_id": "dev-b", '
+        f'"a_interface_id": "{pid}", "b_interface_id": "if-b{n}"}}'
+        for n, (pid, _) in enumerate(_LEGACY_PORTS, 1))
+    return f"""\
+{{
+  "format": "netplan",
+  "version": 1,
+  "id": "speeds-legacy-port-rates",
+  "name": "speeds-legacy-port-rates",
+  "devices": [
+    {{"id": "dev-a", "name": "sw-a", "device_type": "switch", "interfaces": [
+{a_ports}]}},
+    {{"id": "dev-b", "name": "sw-b", "device_type": "switch", "interfaces": [
+{b_ports}]}}
+  ],
+  "links": [
+{links}
+  ]
+}}
+"""
+
+
+S_LEGACY_PORT_RATES = _legacy_ports_text()
+
+# Behaviour reference 1.4, "Plan loaded": a link with no bandwidth_auto
+# key tracks its ports when it has no figure, and keeps the figure when
+# it has one.
+S_MISSING_BANDWIDTH_AUTO = """\
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "speeds-missing-bandwidth-auto",
+  "name": "speeds-missing-bandwidth-auto",
+  "devices": [
+    {"id": "dev-a", "name": "sw-a", "device_type": "switch", "interfaces": [
+      {"id": "if-a1", "name": "a1", "max_speed_mbps": 1000},
+      {"id": "if-a2", "name": "a2", "max_speed_mbps": 1000},
+      {"id": "if-a3", "name": "a3", "max_speed_mbps": 1000}]},
+    {"id": "dev-b", "name": "sw-b", "device_type": "switch", "interfaces": [
+      {"id": "if-b1", "name": "b1", "max_speed_mbps": 10000},
+      {"id": "if-b2", "name": "b2", "max_speed_mbps": 10000},
+      {"id": "if-b3", "name": "b3", "max_speed_mbps": 10000}]}
+  ],
+  "links": [
+    {"id": "lnk-1", "a_device_id": "dev-a", "b_device_id": "dev-b",
+     "a_interface_id": "if-a1", "b_interface_id": "if-b1", "bandwidth_mbps": null},
+    {"id": "lnk-2", "a_device_id": "dev-a", "b_device_id": "dev-b",
+     "a_interface_id": "if-a2", "b_interface_id": "if-b2", "bandwidth_mbps": 50},
+    {"id": "lnk-3", "a_device_id": "dev-a", "b_device_id": "dev-b",
+     "a_interface_id": "if-a3", "b_interface_id": "if-b3"}
+  ]
+}
+"""
 
 
 # -------------------------------------------------------------- VLAN legend
@@ -600,9 +802,8 @@ def l_same_name_devices() -> NetworkPlan:
 
 SAME_NAME_DEVICES = (
     "device_names lists each name once, so two devices that share a name "
-    "count as one device, while native_on lists both: VLAN 1 reads as one "
-    "device with the native VLAN on two. A port should count devices, not "
-    "names."
+    "count as one device, while native_on lists each of them: VLAN 1 reads "
+    "as one device with the native VLAN on two."
 )
 
 
@@ -624,10 +825,22 @@ def vlan_legend_result(plan: NetworkPlan) -> dict:
     return {"vlans": [asdict(usage) for usage in plan_vlan_usage(plan)]}
 
 
-# Each area: how a result is computed, and its cases. A case is a plan
-# builder, or (builder, known_difference text) for a recorded result
-# that is a known bug a port must not reproduce.
-Case = Callable[[], NetworkPlan] | tuple[Callable[[], NetworkPlan], str]
+@dataclass(frozen=True)
+class Known:
+    """A case whose recorded result is a quirk tracked by a GitHub issue:
+    it may change, in both implementations at once. The result recorded
+    is still today's, and a port still matches it."""
+
+    case: Source
+    issue: int
+    note: str
+
+
+# A case's input: a function that builds the plan, written with
+# save_project, or literal .netplan text for a plan save_project can't
+# write (an older file, links out of plan order).
+Source = Callable[[], NetworkPlan] | str
+Case = Source | Known
 
 AREAS: dict[str, tuple[Callable[[NetworkPlan], dict], dict[str, Case]]] = {
     "validation": (validation_result, {
@@ -637,12 +850,16 @@ AREAS: dict[str, tuple[Callable[[NetworkPlan], dict], dict[str, Case]]] = {
         "duplicate_ip_loopback_and_port": v_duplicate_ip_loopback_and_port,
         "duplicate_ip_shared_loopbacks": v_duplicate_ip_shared_loopbacks,
         "loopback_repeats_own_port": v_loopback_repeats_own_port,
+        "ip_address_forms": v_ip_address_forms,
         "unreadable_ip": v_unreadable_ip,
         "unreadable_loopback": v_unreadable_loopback,
         "duplicate_macs": v_duplicate_macs,
+        "unreadable_macs": v_unreadable_macs,
         "isolated_device": v_isolated_device,
         "overlapping_subnets": v_overlapping_subnets,
         "invalid_subnets": v_invalid_subnets,
+        "subnet_forms": v_subnet_forms,
+        "subnets_invalid_and_overlapping": v_subnets_invalid_and_overlapping,
         "empty_trunk": v_empty_trunk,
         "module_fit": v_module_fit,
         "link_ports": v_link_ports,
@@ -650,6 +867,8 @@ AREAS: dict[str, tuple[Callable[[NetworkPlan], dict], dict[str, Case]]] = {
         "cable_not_rated": v_cable_not_rated,
         "cable_too_long": v_cable_too_long,
         "cable_rated_on_a_lower_grade": v_cable_rated_on_a_lower_grade,
+        "cable_run_lengths": v_cable_run_lengths,
+        "link_media_order": v_link_media_order,
         "ends_different_media": v_ends_different_media,
         "ends_different_standards": v_ends_different_standards,
         "copper_ends_different_rates": v_copper_ends_different_rates,
@@ -671,7 +890,9 @@ AREAS: dict[str, tuple[Callable[[NetworkPlan], dict], dict[str, Case]]] = {
         "unresolved_ends": s_unresolved_ends,
         "stored_figures": s_stored_figures,
         "terminal_with_rate": s_terminal_with_rate,
-        "link_order": s_link_order,
+        "link_order": S_LINK_ORDER,
+        "legacy_port_rates": S_LEGACY_PORT_RATES,
+        "missing_bandwidth_auto": S_MISSING_BANDWIDTH_AUTO,
     }),
     "vlan_legend": (vlan_legend_result, {
         "access_and_trunk": l_access_and_trunk,
@@ -680,7 +901,7 @@ AREAS: dict[str, tuple[Callable[[NetworkPlan], dict], dict[str, Case]]] = {
         "terminals": l_terminals,
         "off_network_devices": l_off_network_devices,
         "device_listed_once": l_device_listed_once,
-        "same_name_devices": (l_same_name_devices, SAME_NAME_DEVICES),
+        "same_name_devices": Known(l_same_name_devices, 312, SAME_NAME_DEVICES),
     }),
 }
 
@@ -690,18 +911,101 @@ def expected_text(result: dict) -> str:
     return json.dumps(result, sort_keys=True, indent=2) + "\n"
 
 
+def write_lf(path: Path, text: str) -> None:
+    """Write UTF-8 text with \\n line ends on every platform."""
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def source_of(case: Case) -> Source:
+    return case.case if isinstance(case, Known) else case
+
+
+def hand_written(area: str, name: str) -> bool:
+    """Whether a case's input is literal text rather than save_project's."""
+    return isinstance(source_of(AREAS[area][1][name]), str)
+
+
 def build(root: Path) -> None:
     """Write every case under `root`, as <area>/<case>/{input.netplan,expected.json}."""
     for area, (compute, cases) in AREAS.items():
         for name, case in cases.items():
-            builder, note = case if isinstance(case, tuple) else (case, None)
             directory = root / area / name
             directory.mkdir(parents=True, exist_ok=True)
-            save_project(builder(), directory / INPUT)
-            result = compute(load_project(directory / INPUT))
-            if note is not None:
-                result["known_difference"] = note
-            (directory / EXPECTED).write_text(expected_text(result), encoding="utf-8")
+            source, path = source_of(case), directory / INPUT
+            if isinstance(source, str):
+                write_lf(path, source)
+            else:
+                save_project(source(), path)
+                # save_project writes in text mode, so \r\n on Windows: read
+                # it back (any line end) and write \n, as git stores it.
+                write_lf(path, path.read_text(encoding="utf-8"))
+            result = compute(load_project(path))
+            if isinstance(case, Known):
+                result["known_difference"] = case.note
+                result["issue"] = case.issue
+            write_lf(directory / EXPECTED, expected_text(result))
+
+
+# ------------------------------------------------------- validation messages
+# Every validation message, as a template: {placeholders} stand for the
+# variable parts (README.md says how each is written), everything else is
+# literal. tests/test_conformance.py checks that each recorded message
+# matches one of these, that each is matched by some case, and that the
+# README's table lists each one.
+MESSAGE_TEMPLATES: tuple[tuple[int, str], ...] = (
+    (1, "Device name {name} is shared by {count} devices"),
+    (2, "Duplicate IP {ip} on {where} (also on {where})"),
+    (2, "Duplicate IP {ip} on {where} (also on {where}); "
+        "fine if it is an anycast address shared on purpose"),
+    (2, "Interface {port} on {name} has an unreadable IP address: {value}"),
+    (3, "Loopback IP on {name} is unreadable: {value}"),
+    (4, "Interface {port} on {name} has an unreadable MAC address: {value}"),
+    (4, "Duplicate MAC {mac} on {name} (also on {name})"),
+    (5, "Device {name} has no links"),
+    (6, "Subnet {value} is not a valid network: {error}"),
+    (6, "Subnets {cidr} and {cidr} overlap"),
+    (7, "Interface {port} on {name} is a trunk with no VLANs assigned"),
+    (8, "Interface {port} on {name} is a {cage} port, but has a {form} module fitted "
+        "({module})"),
+    (9, "The link between {name} and {name} is plugged into a port {name} no longer has; "
+        "delete the link and draw it again to a port"),
+    (10, "Interface {port} on {name} is {module}, which needs {media_class}, "
+         "but the cable is {cable}"),
+    (10, "Interface {port} on {name} is {module}, which is not rated for {cable}"),
+    (10, "Interface {port} on {name} is {module}, rated for {reach} m over {cable}, "
+         "but the run is {length} m"),
+    (10, "The link between {port} on {name} and {port} on {name} joins a {module} end "
+         "to a {module} end, which drive different media"),
+    (10, "The link between {port} on {name} and {port} on {name} has {standard} at one "
+         "end and {standard} at the other, which may not interoperate"),
+    (10, "A link from {name} is drawn as {link_type} but its cable is {cable}"),
+    (11, "Server {name}: processors differ; every socket needs the same CPU model"),
+    (11, "Server {name}: DIMMs differ; mixing memory types or sizes is unsupported "
+         "or slower"),
+    (11, "Server {name}: power supplies differ; redundant PSUs must be the same model"),
+    (11, "Server {name}: {part} is a 1-socket-only processor; fit just one"),
+    (11, "Server {name}: {part} is {tdp} W; this configuration cools at most {max_tdp} W"),
+    (11, "Server {name}: {part} is a drive; this chassis has no drive bays"),
+    (11, "Server {name}: {part} is a {form} drive; this chassis has no {form} bay"),
+    (11, "Server {name}: {part} isn't an NVMe drive; this chassis's {form} bays take "
+         "NVMe only"),
+    (11, "Server {name}: {part} has no drive form, so it isn't counted against the "
+         "{forms} bays; remove it and add the drive from the catalog"),
+    (11, "Server {name}: memory is fitted but no processor; DIMMs need a CPU to work"),
+    (11, "Server {name}: {dimms} DIMMs but only {usable} slots work with {cpus} "
+         "CPU{plural} fitted"),
+    (11, "Server {name}: {dimms} DIMMs don't divide evenly over {cpus} processors"),
+    (11, "Server {name}: {per_cpu} DIMMs per CPU over {channels} memory channels is "
+         "unbalanced; fit {channels} or {double} per CPU for full bandwidth"),
+    (11, "Server {name}: MRDIMMs run at one DIMM per channel only; fit at most "
+         "{channels} per CPU"),
+    (11, "Server {name}: two DIMMs per channel: memory runs slower than with one "
+         "({mts_2dpc} MT/s instead of {mts_1dpc})"),
+    (11, "Server {name}: two DIMMs per channel: memory runs slower than with one"),
+    (12, "{node} in {bay} of {enclosure} shares the bay with {node}"),
+    (12, "{node} in {bay} of {enclosure}: the {template} has no such bay"),
+    (12, "{node} in {bay} of {enclosure}: the {template} isn't listed for this enclosure"),
+)
 
 
 def main() -> None:

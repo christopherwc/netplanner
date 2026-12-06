@@ -1,0 +1,64 @@
+{
+  "links": [
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": null,
+      "derived_mbps": null,
+      "id": "lnk-1"
+    },
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": 1000,
+      "derived_mbps": 1000,
+      "id": "lnk-2"
+    },
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": 10000,
+      "derived_mbps": 10000,
+      "id": "lnk-3"
+    },
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": 25000,
+      "derived_mbps": 25000,
+      "id": "lnk-4"
+    },
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": 100000,
+      "derived_mbps": 100000,
+      "id": "lnk-5"
+    },
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": 1000,
+      "derived_mbps": 1000,
+      "id": "lnk-6"
+    },
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": 1000,
+      "derived_mbps": 1000,
+      "id": "lnk-7"
+    },
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": 200,
+      "derived_mbps": 200,
+      "id": "lnk-8"
+    },
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": 10000,
+      "derived_mbps": 10000,
+      "id": "lnk-9"
+    },
+    {
+      "bandwidth_auto": true,
+      "bandwidth_mbps": 2.048,
+      "derived_mbps": 2.048,
+      "id": "lnk-10"
+    }
+  ]
+}

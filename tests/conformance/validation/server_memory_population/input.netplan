@@ -255,6 +255,94 @@
       "enclosure_id": null,
       "enclosure_bay": "",
       "id": "dev-srv6"
+    },
+    {
+      "name": "srv-7",
+      "device_type": "server",
+      "site_id": null,
+      "interfaces": [],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "ThinkSystem SR650 V4 (8x 3.5in)",
+      "manufacturer": "Lenovo",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [
+        {
+          "kind": "cpu",
+          "model": "Xeon 6 6503P",
+          "quantity": 2,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": null,
+          "cores": null,
+          "form": "",
+          "interface_ids": [],
+          "id": "srv7-cpu"
+        },
+        {
+          "kind": "memory",
+          "model": "32 GB DDR5-8800 MRDIMM",
+          "quantity": 32,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": 32,
+          "cores": null,
+          "form": "",
+          "interface_ids": [],
+          "id": "srv7-mem"
+        }
+      ],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-srv7"
+    },
+    {
+      "name": "srv-8",
+      "device_type": "server",
+      "site_id": null,
+      "interfaces": [],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "PowerEdge R6725 (4x 3.5in)",
+      "manufacturer": "Dell",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [
+        {
+          "kind": "cpu",
+          "model": "EPYC 9015",
+          "quantity": 2,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": null,
+          "cores": null,
+          "form": "",
+          "interface_ids": [],
+          "id": "srv8-cpu"
+        },
+        {
+          "kind": "memory",
+          "model": "64 GB DDR5-6400 RDIMM",
+          "quantity": 48,
+          "slot": "",
+          "detail": "",
+          "capacity_gb": 64,
+          "cores": null,
+          "form": "",
+          "interface_ids": [],
+          "id": "srv8-mem"
+        }
+      ],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-srv8"
     }
   ],
   "links": [
@@ -322,6 +410,32 @@
       "cable": null,
       "length_m": null,
       "id": "lnk-5"
+    },
+    {
+      "a_device_id": "dev-srv6",
+      "b_device_id": "dev-srv7",
+      "a_interface_id": null,
+      "b_interface_id": null,
+      "link_type": "ethernet",
+      "bandwidth_mbps": null,
+      "bandwidth_auto": true,
+      "label": "",
+      "cable": null,
+      "length_m": null,
+      "id": "lnk-6"
+    },
+    {
+      "a_device_id": "dev-srv7",
+      "b_device_id": "dev-srv8",
+      "a_interface_id": null,
+      "b_interface_id": null,
+      "link_type": "ethernet",
+      "bandwidth_mbps": null,
+      "bandwidth_auto": true,
+      "label": "",
+      "cable": null,
+      "length_m": null,
+      "id": "lnk-7"
     }
   ],
   "subnets": [],

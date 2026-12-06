@@ -1,0 +1,44 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "Interface 'te1' on 'sw-a' is 10GBASE-SR, which needs multimode fiber, but the cable is Cat6",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "Interface 'te3' on 'sw-b' is 10GBASE-LR, which needs singlemode fiber, but the cable is Cat6",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-a",
+      "message": "The link between 'te1' on 'sw-a' and 'te3' on 'sw-b' joins a 10GBASE-SR end to a 10GBASE-LR end, which drive different media",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-a",
+      "message": "A link from 'sw-a' is drawn as fiber but its cable is Cat6",
+      "severity": "info"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "Interface 'te4' on 'sw-b' is 1000BASE-SX, rated for 275 m over OM1 multimode (62.5/125), but the run is 600 m",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-a",
+      "message": "Interface 'te2' on 'sw-a' is 10GBASE-LR, which needs singlemode fiber, but the cable is OM1 multimode (62.5/125)",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "The link between 'te4' on 'sw-b' and 'te2' on 'sw-a' joins a 1000BASE-SX end to a 10GBASE-LR end, which drive different media",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "A link from 'sw-b' is drawn as ethernet but its cable is OM1 multimode (62.5/125)",
+      "severity": "info"
+    }
+  ]
+}

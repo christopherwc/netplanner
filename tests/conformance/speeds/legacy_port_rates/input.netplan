@@ -1,0 +1,42 @@
+{
+  "format": "netplan",
+  "version": 1,
+  "id": "speeds-legacy-port-rates",
+  "name": "speeds-legacy-port-rates",
+  "devices": [
+    {"id": "dev-a", "name": "sw-a", "device_type": "switch", "interfaces": [
+      {"id": "if-a1", "name": "a1", "interface_type": "wireless"},
+      {"id": "if-a2", "name": "a2", "interface_type": "1g"},
+      {"id": "if-a3", "name": "a3", "interface_type": "10g"},
+      {"id": "if-a4", "name": "a4", "interface_type": "25g"},
+      {"id": "if-a5", "name": "a5", "interface_type": "100g"},
+      {"id": "if-a6", "name": "a6", "interface_type": "40g"},
+      {"id": "if-a7", "name": "a7", "ip_address": null},
+      {"id": "if-a8", "name": "a8", "interface_type": "wireless", "speed_mbps_override": 200},
+      {"id": "if-a9", "name": "a9", "interface_type": "10g", "speed_mbps_override": null},
+      {"id": "if-a10", "name": "a10", "interface_type": "1g", "speed_mbps_override": 2.048}]},
+    {"id": "dev-b", "name": "sw-b", "device_type": "switch", "interfaces": [
+      {"id": "if-b1", "name": "b1", "max_speed_mbps": null},
+      {"id": "if-b2", "name": "b2", "max_speed_mbps": null},
+      {"id": "if-b3", "name": "b3", "max_speed_mbps": null},
+      {"id": "if-b4", "name": "b4", "max_speed_mbps": null},
+      {"id": "if-b5", "name": "b5", "max_speed_mbps": null},
+      {"id": "if-b6", "name": "b6", "max_speed_mbps": null},
+      {"id": "if-b7", "name": "b7", "max_speed_mbps": null},
+      {"id": "if-b8", "name": "b8", "max_speed_mbps": null},
+      {"id": "if-b9", "name": "b9", "max_speed_mbps": null},
+      {"id": "if-b10", "name": "b10", "max_speed_mbps": null}]}
+  ],
+  "links": [
+    {"id": "lnk-1", "a_device_id": "dev-a", "b_device_id": "dev-b", "a_interface_id": "if-a1", "b_interface_id": "if-b1"},
+    {"id": "lnk-2", "a_device_id": "dev-a", "b_device_id": "dev-b", "a_interface_id": "if-a2", "b_interface_id": "if-b2"},
+    {"id": "lnk-3", "a_device_id": "dev-a", "b_device_id": "dev-b", "a_interface_id": "if-a3", "b_interface_id": "if-b3"},
+    {"id": "lnk-4", "a_device_id": "dev-a", "b_device_id": "dev-b", "a_interface_id": "if-a4", "b_interface_id": "if-b4"},
+    {"id": "lnk-5", "a_device_id": "dev-a", "b_device_id": "dev-b", "a_interface_id": "if-a5", "b_interface_id": "if-b5"},
+    {"id": "lnk-6", "a_device_id": "dev-a", "b_device_id": "dev-b", "a_interface_id": "if-a6", "b_interface_id": "if-b6"},
+    {"id": "lnk-7", "a_device_id": "dev-a", "b_device_id": "dev-b", "a_interface_id": "if-a7", "b_interface_id": "if-b7"},
+    {"id": "lnk-8", "a_device_id": "dev-a", "b_device_id": "dev-b", "a_interface_id": "if-a8", "b_interface_id": "if-b8"},
+    {"id": "lnk-9", "a_device_id": "dev-a", "b_device_id": "dev-b", "a_interface_id": "if-a9", "b_interface_id": "if-b9"},
+    {"id": "lnk-10", "a_device_id": "dev-a", "b_device_id": "dev-b", "a_interface_id": "if-a10", "b_interface_id": "if-b10"}
+  ]
+}

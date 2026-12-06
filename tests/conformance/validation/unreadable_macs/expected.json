@@ -1,0 +1,24 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "Interface 'eth0' on 'sw-a' has an unreadable MAC address: '02:00:00:00:00'",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "Interface 'eth0' on 'sw-b' has an unreadable MAC address: '02:00:00:00:00 '",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "Duplicate MAC 02:00:00:00:00 on 'sw-b' (also on 'sw-a')",
+      "severity": "warning"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "Interface 'eth1' on 'sw-b' has an unreadable MAC address: 'not-a-mac'",
+      "severity": "warning"
+    }
+  ]
+}

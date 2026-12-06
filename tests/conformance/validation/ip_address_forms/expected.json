@@ -1,0 +1,19 @@
+{
+  "issues": [
+    {
+      "device_id": "dev-a",
+      "message": "Interface 'eth2' on 'sw-a' has an unreadable IP address: '192.0.2.010/24'",
+      "severity": "error"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "Duplicate IP 192.0.2.5 on 'sw-b' (also on 'sw-a')",
+      "severity": "error"
+    },
+    {
+      "device_id": "dev-b",
+      "message": "Duplicate IP 2001:db8::1 on 'sw-b' (also on 'sw-a')",
+      "severity": "error"
+    }
+  ]
+}

@@ -24,7 +24,7 @@
       "id": "dev-a"
     },
     {
-      "name": " SW-A",
+      "name": "rtr-1",
       "device_type": "other",
       "site_id": null,
       "interfaces": [],
@@ -43,7 +43,7 @@
       "id": "dev-b"
     },
     {
-      "name": "sw-c",
+      "name": " SW-A",
       "device_type": "other",
       "site_id": null,
       "interfaces": [],
@@ -62,7 +62,7 @@
       "id": "dev-c"
     },
     {
-      "name": "",
+      "name": "RTR-1",
       "device_type": "other",
       "site_id": null,
       "interfaces": [],
@@ -81,7 +81,7 @@
       "id": "dev-d"
     },
     {
-      "name": "",
+      "name": "sw-c",
       "device_type": "other",
       "site_id": null,
       "interfaces": [],
@@ -98,6 +98,63 @@
       "enclosure_id": null,
       "enclosure_bay": "",
       "id": "dev-e"
+    },
+    {
+      "name": "sw-a",
+      "device_type": "other",
+      "site_id": null,
+      "interfaces": [],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-f"
+    },
+    {
+      "name": "",
+      "device_type": "other",
+      "site_id": null,
+      "interfaces": [],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-g"
+    },
+    {
+      "name": "",
+      "device_type": "other",
+      "site_id": null,
+      "interfaces": [],
+      "x": 0.0,
+      "y": 0.0,
+      "notes": "",
+      "device_model": "",
+      "manufacturer": "",
+      "loopback_ip": null,
+      "native_vlan": 1,
+      "status": "active",
+      "configs": [],
+      "components": [],
+      "enclosure_id": null,
+      "enclosure_bay": "",
+      "id": "dev-h"
     }
   ],
   "links": [
@@ -152,6 +209,45 @@
       "cable": null,
       "length_m": null,
       "id": "lnk-4"
+    },
+    {
+      "a_device_id": "dev-e",
+      "b_device_id": "dev-f",
+      "a_interface_id": null,
+      "b_interface_id": null,
+      "link_type": "ethernet",
+      "bandwidth_mbps": null,
+      "bandwidth_auto": true,
+      "label": "",
+      "cable": null,
+      "length_m": null,
+      "id": "lnk-5"
+    },
+    {
+      "a_device_id": "dev-f",
+      "b_device_id": "dev-g",
+      "a_interface_id": null,
+      "b_interface_id": null,
+      "link_type": "ethernet",
+      "bandwidth_mbps": null,
+      "bandwidth_auto": true,
+      "label": "",
+      "cable": null,
+      "length_m": null,
+      "id": "lnk-6"
+    },
+    {
+      "a_device_id": "dev-g",
+      "b_device_id": "dev-h",
+      "a_interface_id": null,
+      "b_interface_id": null,
+      "link_type": "ethernet",
+      "bandwidth_mbps": null,
+      "bandwidth_auto": true,
+      "label": "",
+      "cable": null,
+      "length_m": null,
+      "id": "lnk-7"
     }
   ],
   "subnets": [],
