@@ -552,9 +552,9 @@ Open **Edit properties… → Configs**:
 
 | Button | Does |
 |---|---|
-| **Import config…** | Pick one or more files. The format is detected automatically: **Cisco IOS**, **MikroTik RouterOS**, **Ubiquiti** (EdgeOS and VyOS, in `set` commands, a brace-style `config.boot`, or a brace fragment of one that gives an interface a static IPv4 address), or plain text. Save configs as UTF-8 (UTF-16 or UTF-32 with a byte-order mark also work). A file that isn't text (an image or archive picked by mistake) is refused with *Import failed*, and so may text written in another encoding: save it as UTF-8 and import it again. |
+| **Import config…** | Pick one or more files. The format is detected automatically: **Cisco IOS**, **MikroTik RouterOS**, **Ubiquiti** (EdgeOS and VyOS, in `set` commands, a brace-style `config.boot`, or a brace fragment of one that gives an interface a static IPv4 address), or plain text. Save configs as UTF-8 (UTF-16 or UTF-32 with a byte-order mark also work). A file that isn't text (an image or archive picked by mistake) is refused with *Import failed*, and so may text written in another encoding: save it as UTF-8 and import it again. Text that mostly reads but has a few bytes that aren't valid UTF-8 (a Latin-1 accent, say) is imported with each such sequence replaced by `�`, and *Imported with changes* names the file and how many were replaced. |
 | **View** (or double-click) | Opens the read-only viewer. |
-| **Rename** | Changes the stored file name. |
+| **Rename** | Changes the stored file name. A blank name is refused, and the file keeps its name. |
 | **Format…** | Changes the format a file is read as, when the guess made at import is wrong. *Sync interfaces* parses by format, so a config stored as plain text syncs nothing until it's set to its vendor. |
 | **Save a copy…** | Writes the config back out to disk. |
 | **Remove** | Detaches it. |
@@ -771,7 +771,11 @@ white page.
 - **Duplicate device names**, ignoring case and surrounding spaces. Renaming
   or adding a device refuses a name another device has, but a plan saved
   before that, or imported, can still hold two.
-- **Duplicate IP addresses**
+- **Duplicate IP addresses**, on ports and loopbacks alike: a loopback that
+  is also a port's address on another device is an error. Two routers
+  given one loopback get a warning, since an anycast loopback is sometimes
+  shared on purpose. A loopback that repeats a port on its own device (a
+  `Loopback0` port synced from a config) is fine.
 - **IP addresses that can't be read**, on a port or as a device's loopback,
   such as `10.0.0.256/24`. Device properties refuses an unreadable loopback
   on OK, but a port's IP cell takes any text, and a plan file or an older
@@ -838,7 +842,7 @@ file show up here too.
 | **Rename plan…** | Sets the plan's name, which is also the export title. |
 | **Save** (`Ctrl+S`) | Saves to your local plan database (`~/.local/share/netplanner/plans.db`). |
 | **Open saved plan…** (`Ctrl+O`) | Lists the plans saved in your local plan database, the most recently saved first, each with the date and time it was last saved in your local time, and opens the one you pick, replacing the current plan. A plan last saved by a version from before save times were recorded shows no time and is listed last, by name, until you save it again. An older version saving to the same database leaves the time it last showed in place. Plans that share a name also show their id; hover over a row for the full name and save time. With nothing saved yet, it says so. A saved plan that can't be read says why and leaves the current plan as it was. |
-| **Open project…** | Opens a `.netplan` file, replacing the current plan. If the file is a plan already saved in your plan database, NetPlanner asks first: **Yes** replaces the saved plan with the file, **No** imports it as a separate copy, **Cancel** leaves everything as it was. If some of the file's device or link ids are already used by a different saved plan, those are given new ids as the plan is stored, and NetPlanner says so. |
+| **Open project…** | Opens a `.netplan` file, replacing the current plan. If the file is a plan already saved in your plan database, NetPlanner asks first: **Yes** replaces the saved plan with the file, **No** imports it as a separate copy, **Cancel** leaves everything as it was. When the file is the plan you have open, the question says so: answering **Save** to the unsaved-changes question just before puts your edits in the saved plan, and **Yes** would then replace them with the file. If some of the file's device or link ids are already used by a different saved plan, those are given new ids as the plan is stored, and NetPlanner says so. |
 | **Open Recent** | The last five projects you opened, most recent first. Files that have since been moved or deleted drop off the list; click one that went while the menu was open and it drops off too, with a note in the status bar. A file that is still there but won't open (corrupt, unreadable, or not a plan) says why, and offers to remove it from the list. |
 | **Export project…** | Writes the plan to a portable `.netplan` (JSON) file, and names it in the status bar when done. |
 | **Quit** (`Ctrl+Q`) | Closes the window. |
@@ -848,7 +852,13 @@ plan*, *Open saved plan…*, *Open project…*, *Open Recent* and closing
 the window ask first:
 **Save** saves them and goes on, **Discard** goes on without them, and
 **Cancel** leaves everything as it was. Undoing back to the last save
-counts as saved. Pressing OK in a dialog without changing anything, or
+counts as saved. Logging out of the desktop or shutting down asks the
+same question when your desktop lets apps ask; **Cancel** then asks the
+desktop to stop the logout, though a forced shutdown may go ahead
+anyway. When it doesn't let apps ask, NetPlanner saves the plan rather
+than lose the changes; so it does when the desktop saves its session
+without ending it. Desktops without a session manager, which includes
+many Wayland ones, don't tell apps about a logout at all. Pressing OK in a dialog without changing anything, or
 pressing and releasing a resize handle in place, is no change: it adds
 no undo step and doesn't count as unsaved.
 
@@ -1061,9 +1071,16 @@ join text without showing, are shown as escapes such as `\n` for a
 line break or `\x1b` for the escape character: control characters,
 line and paragraph separators, invisible format characters (the bidi
 controls, zero-width spaces, the byte order mark, the soft hyphen),
-and private-use or unassigned code points. Everything else, accents,
-emoji, the zero-width joiners in emoji and Persian names and every
-kind of space, shows as it is. Where a name is quoted with these
+and private-use or unassigned code points. So do characters that draw
+as blank though they are letters (a Hangul filler, blank Braille),
+variation selectors other than an emoji's, and an accent that would
+draw over the text beside it: one that starts a name, follows a slash,
+a quote or an escape, or is the fifth piled on one letter. Everything
+else, accents after a letter, emoji, the zero-width joiners in emoji
+and Persian names and every kind of space, shows as it is. The Open
+Recent and Open saved plan menus show names and paths the same way,
+with the whole of a shortened one in its tooltip; entries that would
+still read alike are told apart by their id or a number. Where a name is quoted with these
 escapes, a quote in it shows as `\'` and a backslash as `\\`, so the
 name can't seem to end early. A name that came from an imported file
 can't fill the screen or break up a log line.

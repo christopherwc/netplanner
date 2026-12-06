@@ -98,15 +98,48 @@ def _check_duplicate_ips(plan: NetworkPlan) -> list[Issue]:
     intact. Parsing it raised ValueError out of the whole validation
     run, which meant the one tool built to report bad data instead
     failed on it. A malformed address is now simply an issue.
+    Surrounding spaces are ignored, as they are for the loopback.
+
+    A device's loopback counts too (#285): a loopback that is also a
+    port's address on another device is a clash. Two loopbacks that
+    share an address are only a warning, since an anycast address is
+    sometimes shared on purpose. A loopback that repeats a port on its
+    own device is the same address described twice (a Loopback0 port
+    synced from a config, say), not a clash. One that can't be read is
+    left to _check_loopback_ips.
     """
-    seen: dict[str, str] = {}  # ip -> device name
+    seen: dict[str, tuple[Device, bool]] = {}  # ip -> (first device, a loopback?)
     issues = []
+
+    def where(device: Device, loopback: bool) -> str:
+        return f"the loopback of {shown(device.name)}" if loopback else shown(device.name)
+
+    def note(ip: str, device: Device, loopback: bool) -> None:
+        if ip not in seen:
+            seen[ip] = (device, loopback)
+            return
+        first, first_loopback = seen[ip]
+        if first is device and loopback != first_loopback:
+            return  # the loopback and a port of one device describe one address
+        both_loopbacks = loopback and first_loopback
+        issues.append(
+            Issue(
+                Severity.WARNING if both_loopbacks else Severity.ERROR,
+                f"Duplicate IP {ip} on {where(device, loopback)} "
+                f"(also on {where(first, first_loopback)})"
+                + ("; fine if it is an anycast address shared on purpose"
+                   if both_loopbacks else ""),
+                device_id=device.id,
+            )
+        )
+
     for device in plan.devices:
         for iface in device.interfaces:
-            if not iface.ip_address:
+            text = (iface.ip_address or "").strip()
+            if not text:
                 continue
             try:
-                ip = str(ip_interface(iface.ip_address).ip)
+                ip = str(ip_interface(text).ip)
             except ValueError:
                 issues.append(
                     Issue(
@@ -117,17 +150,21 @@ def _check_duplicate_ips(plan: NetworkPlan) -> list[Issue]:
                     )
                 )
                 continue
-            if ip in seen:
-                issues.append(
-                    Issue(
-                        Severity.ERROR,
-                        f"Duplicate IP {ip} on {shown(device.name)} (also on {shown(seen[ip])})",
-                        device_id=device.id,
-                    )
-                )
-            else:
-                seen[ip] = device.name
+            note(ip, device, loopback=False)
+        loopback_ip = _readable_loopback(device)
+        if loopback_ip is not None:
+            note(loopback_ip, device, loopback=True)
     return issues
+
+
+def _readable_loopback(device: Device) -> str | None:
+    """The device's loopback address, or None when it has none or it
+    can't be read (_check_loopback_ips reports that)."""
+    text = (device.loopback_ip or "").strip()
+    try:
+        return str(ip_interface(text).ip) if text else None
+    except ValueError:
+        return None
 
 
 def _check_loopback_ips(plan: NetworkPlan) -> list[Issue]:

@@ -457,7 +457,7 @@ def test_configs_tab_import_view_rename_export_remove(app, device, tmp_path):
         "netplanner.gui.dialogs.QFileDialog.getOpenFileNames",
         return_value=([str(tmp_path / "missing.cfg")], ""),
     ), patch(
-        "netplanner.app.controller.AppController.read_config_file",
+        "netplanner.app.controller.AppController.read_config",
         side_effect=OSError("no such file"),
     ), patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warn:
         tab._import_configs()

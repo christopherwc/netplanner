@@ -867,7 +867,7 @@ def test_the_import_failed_dialog_escapes_the_path(dialog, tmp_path, failure):
         _netplanner_log() as records,
         patch("netplanner.gui.dialogs.QFileDialog.getOpenFileNames",
               return_value=([str(tmp_path / FILE_NAME)], "")),
-        patch("netplanner.app.controller.AppController.read_config_file",
+        patch("netplanner.app.controller.AppController.read_config",
               side_effect=error),
         patch("netplanner.gui.dialogs.PlainMessageBox.warning") as warning,
     ):
