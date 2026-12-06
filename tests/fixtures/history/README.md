@@ -28,16 +28,24 @@ Add a new fixture instead, when:
 - a column or table is added to the database (`netplanner/persistence/db.py`,
   including each new `_ADDED_COLUMNS` entry).
 
-The tests fail on a version with no fixture, an `_ADDED_COLUMNS` entry
-with no sample from before it, and a schema no sample has.
+The tests fail on:
+
+- a format version with no fixture;
+- a change to what `save_project` writes: the newest `.netplan` fixture
+  (by the date in its name), loaded and saved again, must come back byte
+  for byte;
+- an `_ADDED_COLUMNS` entry with no sample from just before it: each
+  entry is mapped, in `SAMPLE_BEFORE_COLUMN` in the test, to a sample
+  that lacks that column and has every earlier entry's;
+- a table or column no sample has.
 
 ## The `.netplan` files
 
 All are format version 1. Each is listed with the build that wrote it
 and the commits it stands for. A later shape only adds fields, so the
-scaffold file covers every field being absent and the current file
-every field being present; the files in between pin the shapes the
-loader converts.
+scaffold file covers every field being absent and the hardware and
+optics file every field being present; the files in between pin the
+shapes the loader converts.
 
 | File | Written by | Stands for | What it exercises |
 |---|---|---|---|
@@ -46,7 +54,7 @@ loader converts.
 | `v1-2026-08-26-media-class.netplan` | 67f606a | a787f63 to 67f606a (the parent of 0737e92); files from 869122f on hold a subset of these fields | `interface_type` with `speed_mbps_override` and `type_label_override` instead of a rate; a repeated trunk VLAN; status, configs (with their `source_path`, not yet stripped), text boxes |
 | `v1-2026-08-27-rate-beside-class.netplan` | 0737e92 | 0737e92 only | `max_speed_mbps` beside `interface_type`: the stated rate wins |
 | `v1-2026-08-27-stated-rate.netplan` | 38a41d1 | 3c8613c to 38a41d1 (the parent of f22f252); `underlays` from 23e51e7 | a stated rate and no media class; underlays; an exported config with `source_path` null |
-| `v1-2026-11-26-current.netplan` | ab30dd4 (main, 2026-12-05) | d5189df and f15a6ce on; fractional rates from 5efdae2 | every current field: terminal ports, a cage and module, server parts, an enclosure and bay, link cable and length, kilobit rates |
+| `v1-2026-11-26-hardware-and-optics.netplan` | ab30dd4 (main, 2026-12-05) | d5189df and f15a6ce on; fractional rates from 5efdae2 | what that shape added: terminal ports, a cage and module, server parts, an enclosure and bay, link cable and length; and kilobit rates |
 
 `../netplan/legacy-ports.netplan` pins the media-class port rates too,
 and `../netplan/maximal.netplan` and `minimal.netplan` follow the current
@@ -63,7 +71,7 @@ JSON columns hold changed with the file format above, and `meta` gained
 
 | File | Schema | Plans |
 |---|---|---|
-| `plans-2026-08-19-before-saved-at.db` | 99e6573 to the parent of 519a8fc: no `saved_at` | Head office, as 99e6573 stored it (meta has only subnets, VLANs and sites); Warehouse, as 38a41d1 stored it (stated rates, a config with its `source_path`, text boxes and underlays, no `device_order`) |
+| `plans-2026-08-19-before-saved-at.db` | 99e6573 to the parent of 519a8fc: no `saved_at` | Head office, as 99e6573 stored it (meta has only subnets, VLANs and sites); Warehouse, as 38a41d1 (2026-10-28) stored it (stated rates, a config with its `source_path`, text boxes and underlays, no `device_order`) |
 | `plans-2026-12-05-saved-at.db` | 519a8fc on: `saved_at` | Data room and Rack row, as ab30dd4 stores them, with save times; Rack row's rows are in insertion order and its `device_order` differs, as a restacked plan saved again leaves it |
 
 `make_db_samples.py` built both, with the standard library's `sqlite3`:
@@ -73,17 +81,28 @@ committed files still hold what it describes. The tests always open a
 copy, never the sample itself: opening one through the app adds the
 missing column.
 
+This directory's `.gitignore` lets `plans-*.db` in past the repository's
+`*.db` rule; any other database here, such as a stray real `plans.db`,
+stays ignored.
+
 ## Adding a fixture
 
 1. **A `.netplan` file:** save a small synthetic plan with the build
    that writes the new shape, using documentation addresses and no
-   secrets, and name the file `v<version>-<date>-<what changed>.netplan`.
+   secrets, and name the file `v<version>-<date>-<what it adds>.netplan`.
+   The date makes it the newest, which the byte-for-byte test then uses.
 2. **A `plans.db` sample:** add the new DDL (copied from `sqlite_master`
    of a database the new build creates) and its plans to
-   `make_db_samples.py`, add an entry to `SAMPLES`, and run
-   `python tests/fixtures/history/make_db_samples.py <empty directory>`.
-   Copy only the new file in; the script refuses to overwrite one.
-3. Append its digest: `sha256sum <file> >> MANIFEST.sha256`, from this
-   directory.
+   `make_db_samples.py`, and add an entry to `SAMPLES`. Name it
+   `plans-<date>-<what it has>.db`. Build into a new, empty directory,
+   which the script requires; it refuses this one and any existing file,
+   and removes a file whose build failed:
+   `python tests/fixtures/history/make_db_samples.py "$(mktemp -d)"`.
+   Copy only the new sample in from there.
+   - For a new `_ADDED_COLUMNS` entry, the sample is the schema just
+     before it: add the entry and the sample's name to
+     `SAMPLE_BEFORE_COLUMN` in `tests/test_format_history.py`.
+3. Append its digest: `sha256sum <file> >> MANIFEST.sha256`, run from
+   this directory.
 4. Add a row to the tables above, and a test in
    `tests/test_format_history.py` that checks what it holds.

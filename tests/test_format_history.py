@@ -12,8 +12,10 @@ them. The tests here:
 - open each plans.db sample, always a copy, through the repository:
   list the plans, load them, add any column the file predates, and
   save into it;
-- fail when FORMAT_VERSION moves, or a column or table is added,
-  without a fixture for it;
+- fail when FORMAT_VERSION moves, or what save_project writes changes
+  (the newest fixture must save back byte for byte), or a column or
+  table is added, without a fixture for it: each _ADDED_COLUMNS entry
+  is mapped to the sample from just before it (SAMPLE_BEFORE_COLUMN);
 - check every fixture against MANIFEST.sha256, so none is edited or
   deleted, and the .db files against the script that made them.
 """
@@ -24,6 +26,7 @@ import hashlib
 import importlib.util
 import json
 import logging
+import re
 import shutil
 import sqlite3
 from contextlib import closing
@@ -74,12 +77,64 @@ def ports(device) -> dict:
 
 
 # ------------------------------------------------------------- permanence
-def manifest() -> dict[str, str]:
-    entries = {}
-    for line in MANIFEST.read_text(encoding="utf-8").splitlines():
-        hexdigest, name = line.split(maxsplit=1)
-        entries[name] = hexdigest
+class ManifestError(ValueError):
+    """MANIFEST.sha256 itself is malformed: not a fixture changing."""
+
+
+# sha256sum's two forms: "<digest>  <name>" (text) and "<digest> *<name>" (binary).
+_MANIFEST_LINE = re.compile(r"(?P<digest>[0-9a-f]{64}) [ *](?P<name>\S.*)")
+
+
+def parse_manifest(text: str) -> dict[str, str]:
+    """Fixture name to digest, from sha256sum output; blank lines skipped.
+
+    Each name is a bare file name in tests/fixtures/history: a line with
+    a directory in it, or that isn't a digest and a name, is refused.
+    """
+    entries: dict[str, str] = {}
+    for number, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        match = _MANIFEST_LINE.fullmatch(line)
+        if match is None:
+            raise ManifestError(f"MANIFEST.sha256 line {number} isn't a SHA-256 digest "
+                                f"and a file name, as sha256sum writes: {line!r}")
+        name = match["name"]
+        if "/" in name or "\\" in name or name in (".", ".."):
+            raise ManifestError(f"MANIFEST.sha256 line {number} names {name!r}: give the "
+                                f"bare file name, run from tests/fixtures/history")
+        if name in entries:
+            raise ManifestError(f"MANIFEST.sha256 lists {name!r} twice (line {number})")
+        entries[name] = match["digest"]
     return entries
+
+
+def manifest() -> dict[str, str]:
+    return parse_manifest(MANIFEST.read_text(encoding="utf-8"))
+
+
+DIGEST = "0123456789abcdef" * 4
+
+
+def test_the_manifest_reads_both_sha256sum_forms_and_skips_blank_lines():
+    text = f"\n{DIGEST}  a.netplan\n  \n{DIGEST} *b.db\n"
+    assert parse_manifest(text) == {"a.netplan": DIGEST, "b.db": DIGEST}
+
+
+@pytest.mark.parametrize(("text", "says"), [
+    (f"{DIGEST}  history/a.netplan", "bare file name"),
+    (f"{DIGEST}  ..\\a.netplan", "bare file name"),
+    (f"{DIGEST}  ..", "bare file name"),
+    (f"{DIGEST[:-1]}  a.netplan", "isn't a SHA-256 digest"),
+    (f"{DIGEST.upper()}  a.netplan", "isn't a SHA-256 digest"),
+    (f"{DIGEST} a.netplan", "isn't a SHA-256 digest"),
+    ("a.netplan", "isn't a SHA-256 digest"),
+    (f"{DIGEST}  a.netplan\n{DIGEST}  a.netplan", "twice"),
+])
+def test_a_malformed_manifest_line_is_refused_as_such(text, says):
+    with pytest.raises(ManifestError, match=says) as raised:
+        parse_manifest(text)
+    assert "never edited" not in str(raised.value)
 
 
 def test_every_fixture_matches_its_committed_digest():
@@ -148,12 +203,41 @@ def copies(tmp_path) -> dict[str, Path]:
     assert {path.name: digest(path) for path in DBS} == before, NEVER_EDITED
 
 
-def test_every_added_column_has_a_sample_from_before_it(copies):
-    schemas = [columns(copy) for copy in copies.values()]
-    for table, column, _ in _ADDED_COLUMNS:
-        assert any(column not in schema.get(table, {column}) for schema in schemas), (
-            f"No plans.db sample in tests/fixtures/history predates {table}.{column}. "
-            f"Add one built with the DDL from before it (make_db_samples.py, README.md).")
+# Each _ADDED_COLUMNS entry, and the sample made just before it: the
+# schema with every earlier entry's column and without this one. A new
+# entry needs a new sample, and a line here naming it.
+SAMPLE_BEFORE_COLUMN = {
+    ("plans", "saved_at"): BEFORE_SAVED_AT,
+}
+
+
+def check_samples_before_columns(added, samples: dict[str, Path]) -> None:
+    """Fail unless each entry of `added` has its sample from just before it."""
+    for index, (table, column, _) in enumerate(added):
+        name = SAMPLE_BEFORE_COLUMN.get((table, column))
+        assert name is not None and name in samples, (
+            f"No plans.db sample from before {table}.{column}, which _ADDED_COLUMNS "
+            f"adds. Add a sample from before this column: built with the DDL just "
+            f"before it (make_db_samples.py, README.md), named in SAMPLE_BEFORE_COLUMN.")
+        schema = columns(samples[name])
+        assert column not in schema.get(table, set()), (
+            f"{name} already has {table}.{column}, so it can't stand for the schema "
+            f"before it")
+        earlier = [(t, c) for t, c, _ in added[:index] if c not in schema.get(t, set())]
+        assert not earlier, (
+            f"{name}, the sample from before {table}.{column}, lacks earlier added "
+            f"columns {earlier}: it must be the schema just before this one")
+
+
+def test_every_added_column_has_a_sample_from_just_before_it(copies):
+    check_samples_before_columns(_ADDED_COLUMNS, copies)
+
+
+def test_a_new_added_column_without_a_sample_fails(copies):
+    """The guard above can fail: one more column, and no sample for it."""
+    added = (*_ADDED_COLUMNS, ("devices", "rack", "ALTER TABLE devices ADD COLUMN rack"))
+    with pytest.raises(AssertionError, match=r"Add a sample from before this column"):
+        check_samples_before_columns(added, copies)
 
 
 def test_a_sample_has_every_current_table_and_column(copies):
@@ -281,8 +365,8 @@ def test_the_stated_rate_file_opens_with_its_underlay():
     assert sorted(v.name for v in plan.vlans.values()) == ["Guest", "Staff"]
 
 
-def test_the_current_file_opens_with_everything_in_it():
-    plan = load_project(HISTORY / "v1-2026-11-26-current.netplan")
+def test_the_hardware_and_optics_file_opens_with_everything_in_it():
+    plan = load_project(HISTORY / "v1-2026-11-26-hardware-and-optics.netplan")
     devices = by_name(plan.devices)
     assert list(devices) == ["dc-core", "chassis-1", "blade-1", "cam-dock-1"]
     core = ports(devices["dc-core"])
@@ -315,6 +399,24 @@ def test_each_file_saves_as_the_current_version_and_reads_back_the_same(path, tm
     assert snapshot(load_project(saved)) == exported(snapshot(plan))
 
 
+def newest_fixture() -> Path:
+    """The .netplan fixture with the latest date in its name."""
+    dated = [path for path in NETPLANS if re.match(r"v\d+-\d{4}-\d{2}-\d{2}-", path.name)]
+    return max(dated, key=lambda path: (file_version(path), path.name.split("-", 1)[1]))
+
+
+def test_todays_saver_writes_the_newest_fixture_byte_for_byte(tmp_path):
+    """A change to what save_project writes needs a fixture of its own."""
+    newest = newest_fixture()
+    saved = tmp_path / newest.name
+    save_project(load_project(newest), saved)
+    assert saved.read_bytes() == newest.read_bytes(), (
+        f"save_project no longer writes {newest.name} as it was saved: the saver's "
+        f"output shape changed. Add a new fixture saved by this build (see "
+        f"tests/fixtures/history/README.md), dated in its name so it becomes the "
+        f"newest, rather than editing this one.")
+
+
 # ------------------------------------------------------------ the plans.db
 def test_a_database_from_before_saved_at_lists_and_loads_its_plans(copies, caplog):
     copy = copies[BEFORE_SAVED_AT]
@@ -325,7 +427,7 @@ def test_a_database_from_before_saved_at_lists_and_loads_its_plans(copies, caplo
             StoredPlan("11000000000000000000000000000001",
                        "Head office (stored 2026-08-19)", None),
             StoredPlan("14000000000000000000000000000001",
-                       "Warehouse (stored 2026-11-26)", None),
+                       "Warehouse (stored 2026-10-28)", None),
         ]
         head = repository.load("11000000000000000000000000000001")
         warehouse = repository.load("14000000000000000000000000000001")
@@ -440,3 +542,21 @@ def test_the_script_never_overwrites_a_sample(tmp_path):
     with pytest.raises(FileExistsError, match="never rebuilt"):
         module.build(target, module.DDL_BEFORE_SAVED_AT, module.PLANS_BEFORE_SAVED_AT)
     assert target.read_bytes() == b"kept"
+
+
+def test_the_script_needs_a_directory_and_refuses_the_fixtures_own(capsys):
+    module = builder()
+    digests = {path.name: digest(path) for path in DBS}
+    assert module.main(["make_db_samples.py"]) == 2
+    assert "usage" in capsys.readouterr().err
+    assert module.main(["make_db_samples.py", str(HISTORY)]) == 2
+    assert "never rebuilt" in capsys.readouterr().err
+    assert {path.name: digest(path) for path in DBS} == digests
+
+
+def test_a_failed_build_leaves_no_file(tmp_path):
+    module = builder()
+    target = tmp_path / "broken.db"
+    with pytest.raises(sqlite3.OperationalError):
+        module.build(target, ("CREATE TABLE plans (",), [])
+    assert not target.exists()

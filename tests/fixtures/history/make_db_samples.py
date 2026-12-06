@@ -1,4 +1,4 @@
-"""Build the plans.db samples in this directory, once.
+"""Build the plans.db samples, into a directory other than this one.
 
 The two .db files beside this script are permanent fixtures: synthetic
 plans in the database schema of a past build, which every later build
@@ -8,13 +8,14 @@ emitted for that schema, copied from sqlite_master, and the rows are
 the JSON the repository of that era stored. Only the standard library
 is used, so the script doesn't depend on the code it pins.
 
-It refuses to overwrite a file. A sample is never rebuilt or edited:
-a schema change gets a new sample, with its DDL and rows added here
-(see README.md). The committed .db files are the record; this script
-is the explanation, and tests/test_format_history.py checks the two
-still agree.
+It builds into the directory it is given, never this one, and refuses
+to overwrite a file. A sample is never rebuilt or edited: a schema
+change gets a new sample, with its DDL and rows added here, built into
+an empty directory and copied in on its own (see README.md). The
+committed .db files are the record; this script is the explanation,
+and tests/test_format_history.py checks the two still agree.
 
-    python tests/fixtures/history/make_db_samples.py [output-directory]
+    python tests/fixtures/history/make_db_samples.py <empty-directory>
 """
 
 from __future__ import annotations
@@ -152,7 +153,7 @@ PLANS_BEFORE_SAVED_AT = [{'id': '11000000000000000000000000000001',
              'label': '',
              'id': '11060000000000000000000000000002'}]},
  {'id': '14000000000000000000000000000001',
-  'name': 'Warehouse (stored 2026-11-26)',
+  'name': 'Warehouse (stored 2026-10-28)',
   'meta': {'subnets': [{'cidr': '198.51.100.0/25',
                         'name': 'staff',
                         'vlan_id': '14010000000000000000000000000001',
@@ -639,26 +640,42 @@ def build(path: Path, ddl: tuple[str, ...], plans: list[dict]) -> None:
             f"(see README.md)")
     con = sqlite3.connect(path)
     try:
-        with con:
-            for statement in ddl:
-                con.execute(statement)
-            for plan in plans:
-                if "saved_at" in plan:
-                    con.execute(_INSERT_PLAN_SAVED_AT, (plan["id"], plan["name"],
-                                                        _json(plan["meta"]), plan["saved_at"]))
-                else:
-                    con.execute(_INSERT_PLAN, (plan["id"], plan["name"], _json(plan["meta"])))
-                for device in plan["devices"]:
-                    con.execute(_INSERT_DEVICE, (device["id"], plan["id"], _json(device)))
-                for link in plan["links"]:
-                    con.execute(_INSERT_LINK, (link["id"], plan["id"], _json(link)))
+        _fill(con, ddl, plans)
         con.execute("VACUUM")
-    finally:
+    except BaseException:
         con.close()
+        path.unlink(missing_ok=True)  # no half-built sample left behind
+        raise
+    con.close()
+
+
+def _fill(con: sqlite3.Connection, ddl: tuple[str, ...], plans: list[dict]) -> None:
+    """Create the tables and insert the plans, in one transaction."""
+    with con:
+        for statement in ddl:
+            con.execute(statement)
+        for plan in plans:
+            if "saved_at" in plan:
+                con.execute(_INSERT_PLAN_SAVED_AT, (plan["id"], plan["name"],
+                                                    _json(plan["meta"]), plan["saved_at"]))
+            else:
+                con.execute(_INSERT_PLAN, (plan["id"], plan["name"], _json(plan["meta"])))
+            for device in plan["devices"]:
+                con.execute(_INSERT_DEVICE, (device["id"], plan["id"], _json(device)))
+            for link in plan["links"]:
+                con.execute(_INSERT_LINK, (link["id"], plan["id"], _json(link)))
 
 
 def main(argv: list[str]) -> int:
-    folder = Path(argv[1]) if len(argv) > 1 else HERE
+    if len(argv) != 2:
+        print(f"usage: {Path(argv[0]).name} <empty-directory>", file=sys.stderr)
+        return 2
+    folder = Path(argv[1])
+    if folder.resolve() == HERE:
+        print("Refusing to build into the fixture directory: the samples there are "
+              "never rebuilt. Build into an empty directory and copy a new sample in "
+              "(see README.md).", file=sys.stderr)
+        return 2
     for name, ddl, plans in SAMPLES:
         build(folder / name, ddl, plans)
     return 0
