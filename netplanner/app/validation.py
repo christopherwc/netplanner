@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from enum import Enum
 from ipaddress import ip_interface
 
-from netplanner.domain.catalog import find_template, optics
+from netplanner.domain.catalog import find_template, misplaced_ports, optics
 from netplanner.domain.catalog.hardware import compatibility_warnings
 from netplanner.domain.entities import (
     Device,
@@ -56,6 +56,7 @@ def validate(plan: NetworkPlan) -> list[Issue]:
     issues += _check_overlapping_subnets(plan)
     issues += _check_empty_trunks(plan)
     issues += _check_module_fit(plan)
+    issues += _check_module_slots(plan)
     issues += _check_link_ports(plan)
     issues += _check_link_media(plan)
     issues += _check_server_hardware(plan)
@@ -340,6 +341,40 @@ def _check_module_fit(plan: NetworkPlan) -> list[Issue]:
                         device_id=device.id,
                     )
                 )
+    return issues
+
+
+def _module_kind(kind: str) -> str:
+    """A slot kind as the message names it: NIM, PIM and SM in capitals."""
+    return {"linecard": "line card"}.get(kind, kind.upper() if len(kind) <= 3 else kind)
+
+
+def _check_module_slots(plan: NetworkPlan) -> list[Issue]:
+    """Flag a module's port left in a slot that takes another kind (#319).
+
+    The catalog can give a slot a different kind after a plan is saved:
+    the C8300 2RU models' subslot 0/2 was the PIM slot and is now their
+    second NIM slot (#109). The old PIM's port then sits in a NIM slot,
+    and Add module reads that slot as full and the PIM slot as free. A
+    warning, as the port still works on the canvas; removing it and
+    fitting the module again puts it where the catalog says.
+    """
+    issues = []
+    for device in plan.devices:
+        if not device.device_model:
+            continue
+        host = find_template(f"{device.manufacturer}/{device.device_model}")
+        if host is None or not host.module_slots:
+            continue
+        for iface, slot, kind in misplaced_ports(host, device.interfaces):
+            issues.append(Issue(
+                Severity.WARNING,
+                f"Interface {shown(iface.name)} on {shown(device.name)} is in slot "
+                f"{escaped(slot.id, _VALUE_MAX)}, which takes {_module_kind(slot.kind)} "
+                f"modules, but only {_module_kind(kind)} modules name a port like "
+                "that: remove it and fit the module again",
+                device_id=device.id,
+            ))
     return issues
 
 

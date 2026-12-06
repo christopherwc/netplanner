@@ -498,6 +498,45 @@ def free_slots(
     ]
 
 
+@cache
+def _port_kinds_in_slot(manufacturer: str, model: str, slot_id: str) -> dict[str, frozenset[str]]:
+    """Each port name the modules that fit this host would give in
+    `slot_id`, with the kinds of module that give it."""
+    kinds: dict[str, set[str]] = {}
+    for module in modules_for(manufacturer, model):
+        for iface in module.build_interfaces(slot_id):
+            kinds.setdefault(iface.name, set()).add(module.kind)
+    return {name: frozenset(found) for name, found in kinds.items()}
+
+
+def misplaced_ports(
+    host: DeviceTemplate, interfaces: list[Interface]
+) -> list[tuple[Interface, Slot, str]]:
+    """Ports numbered inside a slot whose name only a different kind of
+    module gives there: (port, slot, that kind), in port order.
+
+    free_slots counts any port in a slot as the module in it. When the
+    catalog gives a slot a different kind, as #109 did with the C8300
+    2RU subslot 0/2 (the PIM's, now the second NIM's), a device saved
+    before keeps the old module's ports, and the slot reads as holding a
+    module it can't take (#319). A port no fitting module names, one
+    the user typed, is left alone: nothing says which module it is.
+    """
+    found = []
+    for iface in interfaces:
+        match = _SLOT_PORT_RE.search(iface.name)
+        if not match:
+            continue
+        numbers = match.group(1)
+        for slot in host.module_slots:
+            if not numbers.startswith(slot.id + "/"):
+                continue
+            kinds = _port_kinds_in_slot(host.manufacturer, host.model, slot.id).get(iface.name)
+            if kinds and slot.kind not in kinds:
+                found.append((iface, slot, min(kinds)))
+    return found
+
+
 def find_template(key: str) -> DeviceTemplate | None:
     return next((t for t in load_catalog() if t.key == key), None)
 
