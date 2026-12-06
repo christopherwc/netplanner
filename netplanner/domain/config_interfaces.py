@@ -158,9 +158,10 @@ def mirror_interfaces(
     are, else all of them: the only one of those that isn't a terminal is
     the match; if all are terminals, it is a terminal match and nothing
     changes (#315); if several aren't, the match is ambiguous and the
-    parsed interface is left out, as sync_outcome() reports (#187). A parsed interface matching no existing
-    one becomes a new Interface, named exactly as the config wrote it (not
-    abbreviated) since there's no existing row to defer to. Order is
+    parsed interface is left out, as sync_outcome() reports (#187). A
+    parsed interface matching no existing one becomes a new Interface,
+    named exactly as the config wrote it (not abbreviated) since there's
+    no existing row to defer to. Order is
     preserved: matched interfaces stay where they were, unmatched parsed
     interfaces are appended in the order they were parsed. A parsed
     interface matching a terminal leaves it as it is; sync_outcome() names
